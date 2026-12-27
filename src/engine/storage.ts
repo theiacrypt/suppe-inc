@@ -35,6 +35,7 @@ export function createDefaultPersistentMeta(): PersistentMeta {
       muted: false,
       animSpeed: 'normal',
       highContrast: false,
+      autoPauseInUpgradeTabs: true,
     },
   };
 }
@@ -137,6 +138,10 @@ export function loadPersistentMeta(): PersistentMeta {
       settings: {
         ...defaults.settings,
         ...(parsed.settings ?? {}),
+        autoPauseInUpgradeTabs:
+          typeof parsed.settings?.autoPauseInUpgradeTabs === 'boolean'
+            ? parsed.settings.autoPauseInUpgradeTabs
+            : true,
       },
     };
   } catch {

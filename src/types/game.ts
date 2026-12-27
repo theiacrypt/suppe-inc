@@ -580,6 +580,7 @@ export interface GameSettings {
   muted: boolean;
   animSpeed: 'slow' | 'normal' | 'fast';
   highContrast: boolean;
+  autoPauseInUpgradeTabs: boolean;
 }
 
 export interface GameStats {

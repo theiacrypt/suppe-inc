@@ -21,6 +21,7 @@ export interface HudBarProps {
   state: GameState;
   activeTab: ViewTab;
   buyableCounts: Record<TabId, number>;
+  isAutoPaused?: boolean;
   onChangeTab: (tab: ViewTab) => void;
   onChangeSpeed: (speed: 0 | 1 | 2 | 4) => void;
   onOpenMenu: () => void;
@@ -73,6 +74,7 @@ export const HudBar: React.FC<HudBarProps> = ({
   state,
   activeTab,
   buyableCounts,
+  isAutoPaused = false,
   onChangeTab,
   onChangeSpeed,
   onOpenMenu,
@@ -128,8 +130,16 @@ export const HudBar: React.FC<HudBarProps> = ({
         })}
       </nav>
 
-      {/* Right: Compact Status Pill + Tiny Speed Controls + Menu Button */}
+      {/* Right: Compact Status Pill + Auto-Pause Badge + Tiny Speed Controls + Menu Button */}
       <div className="flex shrink-0 items-center gap-1.5">
+        {isAutoPaused && (
+          <span
+            title="Automatisch pausiert im Upgrade-Tab (läuft auf der Weltkarte weiter)"
+            className="inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-md border border-amber-500/45 bg-amber-500/15 px-1.5 text-[10px] font-semibold tracking-tight text-amber-200"
+          >
+            Auto-Pause
+          </span>
+        )}
         <div className="flex h-8 items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/90 px-1.5 sm:px-2">
           <span className="pr-1 font-mono text-[11px] font-semibold tabular-nums text-amber-200/95">
             Tag {state.day}

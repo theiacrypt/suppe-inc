@@ -8,6 +8,7 @@ import {
   Home,
   Map as MapIcon,
   Newspaper,
+  Pause,
   Save,
   Terminal,
   Volume2,
@@ -83,12 +84,17 @@ const BASE_TICK_MS: Record<1 | 2 | 4, number> = {
   4: 240,
 };
 
+function isUpgradeTab(tab: ViewTab): tab is TabId {
+  return tab === 'rezept' || tab === 'infrastruktur' || tab === 'specials';
+}
+
 export function App() {
   const [meta, setMeta] = useState<PersistentMeta>(() => loadPersistentMeta());
   const [saveSlots, setSaveSlots] = useState<SaveSlotMeta[]>(() => getSaveSlots());
   const [gameState, setGameState] = useState<GameState | null>(null);
 
   const [activeTab, setActiveTab] = useState<ViewTab>('map');
+  const [autoPauseActive, setAutoPauseActive] = useState(false);
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
 
@@ -101,6 +107,7 @@ export function App() {
   const [logCopied, setLogCopied] = useState(false);
   const [toast, setToast] = useState<{ text: string; kind: 'ok' | 'warn' } | null>(null);
 
+  const speedBeforeAutoPauseRef = useRef<0 | 1 | 2 | 4 | null>(null);
   const lastSavedDayRef = useRef<number>(-1);
   const lastPhaseRef = useRef<GameState['phase'] | null>(null);
   const lastStoryIdRef = useRef<string | null>(null);
@@ -306,6 +313,73 @@ export function App() {
     return () => window.clearInterval(id);
   }, [phase, speed, isOverlayPaused, meta.settings.animSpeed]);
 
+  const handleChangeSpeed = useCallback(
+    (nextSpeed: 0 | 1 | 2 | 4) => {
+      if (isUpgradeTab(activeTab)) {
+        if (nextSpeed === 0) {
+          // Explicit pause inside an upgrade tab keeps the game paused on return to map
+          setAutoPauseActive(false);
+          speedBeforeAutoPauseRef.current = 0;
+        } else {
+          // Explicit play/fast-forward inside an upgrade tab overrides auto-pause for this visit
+          setAutoPauseActive(false);
+          speedBeforeAutoPauseRef.current = null;
+        }
+      }
+      setGameState((prev) => (prev ? { ...prev, speed: nextSpeed } : prev));
+    },
+    [activeTab]
+  );
+
+  const handleChangeTab = useCallback(
+    (nextTab: ViewTab) => {
+      if (nextTab === 'analytics') {
+        setAnalyticsOpen(true);
+        return;
+      }
+      if (nextTab === activeTab) {
+        return;
+      }
+
+      const wasUpgrade = isUpgradeTab(activeTab);
+      const willBeUpgrade = isUpgradeTab(nextTab);
+
+      if (!wasUpgrade && willBeUpgrade) {
+        const autoPauseEnabled = meta.settings.autoPauseInUpgradeTabs !== false;
+        if (autoPauseEnabled && gameState?.phase === 'playing') {
+          if (gameState.speed > 0) {
+            speedBeforeAutoPauseRef.current = gameState.speed;
+            setAutoPauseActive(true);
+            setGameState((prev) =>
+              prev && prev.phase === 'playing' ? { ...prev, speed: 0 } : prev
+            );
+          } else {
+            // Already manually paused before opening upgrade tab: keep paused on return
+            speedBeforeAutoPauseRef.current = 0;
+            setAutoPauseActive(false);
+          }
+        } else {
+          speedBeforeAutoPauseRef.current = null;
+          setAutoPauseActive(false);
+        }
+      } else if (wasUpgrade && nextTab === 'map') {
+        const savedSpeed = speedBeforeAutoPauseRef.current;
+        if (autoPauseActive && savedSpeed !== null && savedSpeed > 0) {
+          setGameState((prev) =>
+            prev && prev.phase === 'playing' && prev.speed === 0
+              ? { ...prev, speed: savedSpeed }
+              : prev
+          );
+        }
+        setAutoPauseActive(false);
+        speedBeforeAutoPauseRef.current = null;
+      }
+
+      setActiveTab(nextTab);
+    },
+    [activeTab, autoPauseActive, gameState, meta.settings.autoPauseInUpgradeTabs]
+  );
+
   // Spacebar pause/resume, F9 TelemetryDrawer, Escape top-layer close
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -361,10 +435,7 @@ export function App() {
       if (!gameState || gameState.phase !== 'playing' || isOverlayPaused) return;
       e.preventDefault();
       soundEngine.playClick();
-      setGameState((prev) => {
-        if (!prev || prev.phase !== 'playing') return prev;
-        return { ...prev, speed: prev.speed === 0 ? 1 : 0 };
-      });
+      handleChangeSpeed(gameState.speed === 0 ? 1 : 0);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -377,6 +448,7 @@ export function App() {
     saveModalOpen,
     menuOpen,
     isOverlayPaused,
+    handleChangeSpeed,
   ]);
 
   // Compute buyable counts per tree tab for HudBar badges
@@ -400,6 +472,8 @@ export function App() {
       const next = createNewGameState(companyName, difficulty);
       setGameState(next);
       setActiveTab('map');
+      setAutoPauseActive(false);
+      speedBeforeAutoPauseRef.current = null;
       setSelectedRegionId(null);
       setFocusNodeId(null);
       setMenuOpen(false);
@@ -495,10 +569,13 @@ export function App() {
     [showToast]
   );
 
-  const handleJumpToNode = useCallback((tab: TabId, nodeId: string) => {
-    setActiveTab(tab);
-    setFocusNodeId(nodeId);
-  }, []);
+  const handleJumpToNode = useCallback(
+    (tab: TabId, nodeId: string) => {
+      handleChangeTab(tab);
+      setFocusNodeId(nodeId);
+    },
+    [handleChangeTab]
+  );
 
   const handleResolveEvent = useCallback((optionId: string) => {
     setGameState((prev) => {
@@ -522,10 +599,6 @@ export function App() {
     });
   }, []);
 
-  const handleChangeSpeed = useCallback((nextSpeed: 0 | 1 | 2 | 4) => {
-    setGameState((prev) => (prev ? { ...prev, speed: nextSpeed } : prev));
-  }, []);
-
   const handleLoadSlot = useCallback(
     (slot: string) => {
       const loaded = loadGame(slot);
@@ -544,6 +617,8 @@ export function App() {
       }
       setGameState({ ...loaded, speed: loaded.phase === 'playing' ? 0 : loaded.speed });
       setActiveTab('map');
+      setAutoPauseActive(false);
+      speedBeforeAutoPauseRef.current = null;
       setSelectedRegionId(loaded.hqRegionId);
       setFocusNodeId(null);
       setMenuOpen(false);
@@ -587,6 +662,8 @@ export function App() {
       refreshSlots();
     }
     setGameState(null);
+    setAutoPauseActive(false);
+    speedBeforeAutoPauseRef.current = null;
     setMenuOpen(false);
     setAnalyticsOpen(false);
     setSaveModalOpen(false);
@@ -606,6 +683,17 @@ export function App() {
     updateMeta((prev) => ({
       ...prev,
       settings: { ...prev.settings, muted: !prev.settings.muted },
+    }));
+  }, [updateMeta]);
+
+  const handleToggleAutoPause = useCallback(() => {
+    soundEngine.playClick();
+    updateMeta((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        autoPauseInUpgradeTabs: prev.settings.autoPauseInUpgradeTabs === false,
+      },
     }));
   }, [updateMeta]);
 
@@ -745,13 +833,8 @@ export function App() {
         state={gameState}
         activeTab={activeTab}
         buyableCounts={buyableCounts}
-        onChangeTab={(tab) => {
-          if (tab === 'analytics') {
-            setAnalyticsOpen(true);
-            return;
-          }
-          setActiveTab(tab);
-        }}
+        isAutoPaused={autoPauseActive && isUpgradeTab(activeTab) && gameState.speed === 0}
+        onChangeTab={handleChangeTab}
         onChangeSpeed={handleChangeSpeed}
         onOpenMenu={() => setMenuOpen(true)}
       />
@@ -946,6 +1029,35 @@ export function App() {
                 </span>
               </button>
 
+              {/* Auto-Pause in Upgrade-Tabs Toggle */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={meta.settings.autoPauseInUpgradeTabs !== false}
+                onClick={handleToggleAutoPause}
+                className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2.5 text-left text-sm font-medium text-slate-200 transition hover:border-slate-700"
+              >
+                <span className="flex items-center gap-3">
+                  <Pause
+                    className={`h-4 w-4 shrink-0 ${
+                      meta.settings.autoPauseInUpgradeTabs !== false
+                        ? 'text-amber-400'
+                        : 'text-slate-500'
+                    }`}
+                  />
+                  <span>In Upgrade-Tabs pausieren</span>
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    meta.settings.autoPauseInUpgradeTabs !== false
+                      ? 'bg-amber-500/20 text-amber-200'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {meta.settings.autoPauseInUpgradeTabs !== false ? 'An' : 'Aus'}
+                </span>
+              </button>
+
               <div className="my-2 border-t border-slate-800/80" />
 
               {/* Balancing Exports */}
@@ -1033,7 +1145,7 @@ export function App() {
           onResolveEvent={handleResolveEvent}
           onDismiss={handleDismissStory}
           onJumpToTab={(tab) => {
-            setActiveTab(tab);
+            handleChangeTab(tab);
             handleDismissStory();
           }}
         />
@@ -1128,6 +1240,8 @@ export function App() {
           onNewGame={() => {
             setGameState(createNewGameState(gameState.companyName, gameState.difficulty));
             setActiveTab('map');
+            setAutoPauseActive(false);
+            speedBeforeAutoPauseRef.current = null;
             setSelectedRegionId(null);
             setFocusNodeId(null);
           }}
