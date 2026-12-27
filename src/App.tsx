@@ -1,5 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, Download, Save, Sparkles, X } from 'lucide-react';
+import {
+  Activity,
+  BookOpen,
+  Check,
+  Copy,
+  Download,
+  Home,
+  Newspaper,
+  Save,
+  Terminal,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { TREES_BY_TAB } from './data';
 import { checkNodePurchase } from './engine/gearEngine';
 import { buildFacilityAtCell, buildFacilityInRegion } from './engine/expansion';
@@ -7,11 +20,13 @@ import {
   advanceDay,
   claimRegionMilestone,
   createNewGameState,
+  dismissStoryModal,
   purchaseNode,
   resolveActiveEvent,
   selectHqAtCell,
   selectHqRegion,
   setRegionPrice,
+  toggleMilestonePopups,
 } from './engine/simulation';
 import { soundEngine } from './engine/sound';
 import {
@@ -30,17 +45,18 @@ import type {
   GameState,
   PersistentMeta,
   SaveSlotMeta,
+  StoryModalItem,
   TabId,
   ViewTab,
 } from './types/game';
 import { AnalyticsPanel } from './components/AnalyticsPanel';
 import { CodexModal } from './components/CodexModal';
 import { EndScreenModal } from './components/EndScreenModal';
-import { EventModal } from './components/EventModal';
 import { HexSkillTree } from './components/HexSkillTree';
-import { HudBar } from './components/HudBar';
+import { BottomStatusBar, HudBar } from './components/HudBar';
 import { MainMenu } from './components/MainMenu';
 import { NewsTicker } from './components/NewsTicker';
+import { StoryModal } from './components/StoryModal';
 import { TelemetryDrawer } from './components/TelemetryDrawer';
 import { WorldMap } from './components/WorldMap';
 
@@ -71,16 +87,17 @@ export function App() {
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [codexOpen, setCodexOpen] = useState(false);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [telemetryOpen, setTelemetryOpen] = useState(false);
   const [logCopied, setLogCopied] = useState(false);
   const [toast, setToast] = useState<{ text: string; kind: 'ok' | 'warn' } | null>(null);
-  const [dismissedBannerId, setDismissedBannerId] = useState<string | null>(null);
 
   const lastSavedDayRef = useRef<number>(-1);
   const lastPhaseRef = useRef<GameState['phase'] | null>(null);
-  const lastEventIdRef = useRef<string | null>(null);
+  const lastStoryIdRef = useRef<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((text: string, kind: 'ok' | 'warn' = 'ok') => {
@@ -90,7 +107,7 @@ export function App() {
     }
     toastTimerRef.current = window.setTimeout(() => {
       setToast(null);
-    }, 2800);
+    }, 2600);
   }, []);
 
   // Sync audio engine with persistent settings
@@ -154,13 +171,36 @@ export function App() {
     setSaveSlots(getSaveSlots());
   }, []);
 
-  // Sync discovered synergies, achievements & win counters into PersistentMeta
+  // Build effective StoryModal queue (with graceful fallback to activeEvent)
+  const effectiveStoryQueue = useMemo<StoryModalItem[]>(() => {
+    if (!gameState || gameState.phase !== 'playing') return [];
+    if (gameState.storyQueue && gameState.storyQueue.length > 0) {
+      return gameState.storyQueue;
+    }
+    if (gameState.activeEvent) {
+      const ev = gameState.activeEvent;
+      return [
+        {
+          kind: 'event',
+          id: ev.id,
+          day: gameState.day,
+          title: ev.title,
+          subtitle: ev.triggerReason,
+          body: ev.body,
+          accentColor: ev.category === 'crisis' ? '#ef4444' : '#f59e0b',
+          event: ev,
+        },
+      ];
+    }
+    return [];
+  }, [gameState]);
+
+  // Sync discovered synergies, achievements, story chimes & win counters into PersistentMeta
   useEffect(() => {
     if (!gameState) return;
     const prevPhase = lastPhaseRef.current;
     lastPhaseRef.current = gameState.phase;
 
-    // Trigger end screen sounds + autosave
     if (prevPhase === 'playing' && gameState.phase === 'victory') {
       soundEngine.playVictory();
       saveGame('autosave', gameState);
@@ -171,12 +211,19 @@ export function App() {
       refreshSlots();
     }
 
-    // Trigger warning chime when a new event appears
-    const evId = gameState.activeEvent?.id ?? null;
-    if (evId && evId !== lastEventIdRef.current) {
-      soundEngine.playWarning();
+    // Play sound when a new story card enters the front of the queue
+    const topStory = effectiveStoryQueue[0] ?? null;
+    const topStoryId = topStory?.id ?? null;
+    if (topStoryId && topStoryId !== lastStoryIdRef.current) {
+      if (topStory.kind === 'synergy' || topStory.kind === 'domain') {
+        soundEngine.playSynergy();
+      } else if (topStory.kind === 'milestone') {
+        soundEngine.playCash();
+      } else {
+        soundEngine.playWarning();
+      }
     }
-    lastEventIdRef.current = evId;
+    lastStoryIdRef.current = topStoryId;
 
     // Autosave every 15 days
     if (
@@ -211,15 +258,24 @@ export function App() {
         wins: wonNow ? prev.wins + 1 : prev.wins,
       }));
     }
-  }, [gameState, meta.discoveredSynergies, meta.unlockedAchievements, updateMeta, refreshSlots]);
+  }, [
+    gameState,
+    effectiveStoryQueue,
+    meta.discoveredSynergies,
+    meta.unlockedAchievements,
+    updateMeta,
+    refreshSlots,
+  ]);
 
   // Main simulation tick loop
   const speed = gameState?.speed ?? 0;
   const phase = gameState?.phase ?? 'menu';
-  const hasActiveEvent = Boolean(gameState?.activeEvent);
+  const hasStoryModal = effectiveStoryQueue.length > 0;
+  const isOverlayPaused =
+    hasStoryModal || menuOpen || analyticsOpen || codexOpen || saveModalOpen;
 
   useEffect(() => {
-    if (phase !== 'playing' || speed === 0 || hasActiveEvent || codexOpen || saveModalOpen) {
+    if (phase !== 'playing' || speed === 0 || isOverlayPaused) {
       return;
     }
 
@@ -228,7 +284,13 @@ export function App() {
 
     const id = window.setInterval(() => {
       setGameState((prev) => {
-        if (!prev || prev.phase !== 'playing' || prev.speed === 0 || prev.activeEvent) {
+        if (
+          !prev ||
+          prev.phase !== 'playing' ||
+          prev.speed === 0 ||
+          prev.activeEvent ||
+          (prev.storyQueue && prev.storyQueue.length > 0)
+        ) {
           return prev;
         }
         return advanceDay(prev);
@@ -236,9 +298,9 @@ export function App() {
     }, intervalMs);
 
     return () => window.clearInterval(id);
-  }, [phase, speed, hasActiveEvent, codexOpen, saveModalOpen, meta.settings.animSpeed]);
+  }, [phase, speed, isOverlayPaused, meta.settings.animSpeed]);
 
-  // Spacebar pause / resume toggle & F9 TelemetryDrawer shortcut
+  // Spacebar pause/resume, F9 TelemetryDrawer, Escape top-layer close
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'F9') {
@@ -247,10 +309,32 @@ export function App() {
         setTelemetryOpen((prev) => !prev);
         return;
       }
-      if (e.key === 'Escape' && telemetryOpen) {
-        e.preventDefault();
-        setTelemetryOpen(false);
-        return;
+      if (e.key === 'Escape') {
+        if (telemetryOpen) {
+          e.preventDefault();
+          setTelemetryOpen(false);
+          return;
+        }
+        if (analyticsOpen) {
+          e.preventDefault();
+          setAnalyticsOpen(false);
+          return;
+        }
+        if (codexOpen) {
+          e.preventDefault();
+          setCodexOpen(false);
+          return;
+        }
+        if (saveModalOpen) {
+          e.preventDefault();
+          setSaveModalOpen(false);
+          return;
+        }
+        if (menuOpen) {
+          e.preventDefault();
+          setMenuOpen(false);
+          return;
+        }
       }
       if (e.code !== 'Space') return;
       const target = e.target as HTMLElement | null;
@@ -263,7 +347,7 @@ export function App() {
       ) {
         return;
       }
-      if (!gameState || gameState.phase !== 'playing' || gameState.activeEvent) return;
+      if (!gameState || gameState.phase !== 'playing' || isOverlayPaused) return;
       e.preventDefault();
       soundEngine.playClick();
       setGameState((prev) => {
@@ -273,7 +357,15 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [gameState, telemetryOpen]);
+  }, [
+    gameState,
+    telemetryOpen,
+    analyticsOpen,
+    codexOpen,
+    saveModalOpen,
+    menuOpen,
+    isOverlayPaused,
+  ]);
 
   // Compute buyable counts per tree tab for HudBar badges
   const buyableCounts = useMemo<Record<TabId, number>>(() => {
@@ -298,7 +390,8 @@ export function App() {
       setActiveTab('map');
       setSelectedRegionId(null);
       setFocusNodeId(null);
-      setDismissedBannerId(null);
+      setMenuOpen(false);
+      setAnalyticsOpen(false);
       lastSavedDayRef.current = -1;
       updateMeta((prev) => ({ ...prev, gamesPlayed: prev.gamesPlayed + 1 }));
     },
@@ -345,15 +438,12 @@ export function App() {
     [showToast]
   );
 
-  const handleSetRegionPrice = useCallback(
-    (regionId: string, multiplier: number) => {
-      setGameState((prev) => {
-        if (!prev) return prev;
-        return setRegionPrice(prev, regionId, multiplier);
-      });
-    },
-    []
-  );
+  const handleSetRegionPrice = useCallback((regionId: string, multiplier: number) => {
+    setGameState((prev) => {
+      if (!prev) return prev;
+      return setRegionPrice(prev, regionId, multiplier);
+    });
+  }, []);
 
   const handleSelectTier = useCallback((tierKey: string) => {
     setGameState((prev) => (prev ? { ...prev, selectedFacilityTierKey: tierKey } : prev));
@@ -383,8 +473,6 @@ export function App() {
         }
         if (res.newSynergies.length > 0) {
           soundEngine.playSynergy();
-          setDismissedBannerId(null);
-          showToast(`Synergie aktiviert: ${res.newSynergies[0].name}!`);
         } else {
           soundEngine.playBubble();
         }
@@ -406,6 +494,21 @@ export function App() {
     });
   }, []);
 
+  const handleDismissStory = useCallback(() => {
+    setGameState((prev) => {
+      if (!prev) return prev;
+      return dismissStoryModal(prev);
+    });
+  }, []);
+
+  const handleToggleMilestonePopups = useCallback(() => {
+    soundEngine.playClick();
+    setGameState((prev) => {
+      if (!prev) return prev;
+      return toggleMilestonePopups(prev);
+    });
+  }, []);
+
   const handleChangeSpeed = useCallback((nextSpeed: 0 | 1 | 2 | 4) => {
     setGameState((prev) => (prev ? { ...prev, speed: nextSpeed } : prev));
   }, []);
@@ -418,16 +521,17 @@ export function App() {
         showToast('Spielstand konnte nicht geladen werden.', 'warn');
         return;
       }
-      if (loaded.version !== 2) {
+      if (loaded.version !== 3) {
         soundEngine.playWarning();
-        showToast('Alter v1-Spielstand ist mit v2.0 nicht kompatibel.', 'warn');
+        showToast(`Alter Spielstand (v${loaded.version ?? 1}) ist mit v3.0 nicht kompatibel.`, 'warn');
         return;
       }
       setGameState({ ...loaded, speed: loaded.phase === 'playing' ? 0 : loaded.speed });
       setActiveTab('map');
       setSelectedRegionId(loaded.hqRegionId);
       setFocusNodeId(null);
-      setDismissedBannerId(null);
+      setMenuOpen(false);
+      setAnalyticsOpen(false);
       setTelemetryOpen(false);
       lastSavedDayRef.current = loaded.day;
       showToast(`Spielstand geladen (Tag ${loaded.day}).`);
@@ -466,6 +570,8 @@ export function App() {
       refreshSlots();
     }
     setGameState(null);
+    setMenuOpen(false);
+    setAnalyticsOpen(false);
     setSaveModalOpen(false);
     setCodexOpen(false);
     setTelemetryOpen(false);
@@ -521,7 +627,7 @@ export function App() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('Telemetrie-JSON heruntergeladen.');
+      showToast('Rohdaten (.json) heruntergeladen.');
     } catch {
       showToast('Export fehlgeschlagen.', 'warn');
     }
@@ -558,9 +664,9 @@ export function App() {
         {toast && (
           <div className="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
             <div
-              className={`rounded-xl border px-4 py-2 text-sm font-semibold shadow-xl backdrop-blur ${
+              className={`rounded-full border px-4 py-1.5 text-xs font-semibold shadow-xl backdrop-blur ${
                 toast.kind === 'warn'
-                  ? 'border-red-500/50 bg-red-950/90 text-red-100'
+                  ? 'border-rose-500/50 bg-rose-950/90 text-rose-100'
                   : 'border-amber-500/50 bg-slate-900/95 text-amber-100'
               }`}
             >
@@ -578,25 +684,23 @@ export function App() {
       <div
         className={`flex h-screen w-screen flex-col overflow-hidden overscroll-none bg-slate-950 text-slate-100 ${highContrastClass}`}
       >
-        <header className="flex shrink-0 items-center justify-between border-b border-amber-500/40 bg-slate-950/95 px-5 py-3 shadow-lg">
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-400">
-              Gründungsphase · {gameState.companyName}
-            </div>
-            <h1 className="text-lg font-black text-slate-100">
-              Wählen Sie Ihren ersten Standort (Hauptquartier)
+        <header className="flex h-11 shrink-0 items-center justify-between border-b border-amber-500/35 bg-slate-950/95 px-3 shadow-sm sm:px-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" />
+            <h1 className="truncate text-xs font-bold tracking-tight text-slate-100 sm:text-sm">
+              Standort für dein Hauptquartier wählen
             </h1>
           </div>
           <button
             type="button"
             onClick={handleReturnMenu}
-            className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-slate-500"
+            className="shrink-0 rounded-lg border border-slate-700/80 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-300 transition hover:border-slate-500 hover:text-white"
           >
             Abbrechen
           </button>
         </header>
 
-        <main className="min-h-0 flex-1 overflow-hidden">
+        <main className="relative min-h-0 flex-1 overflow-hidden">
           <WorldMap
             state={gameState}
             selectedRegionId={selectedRegionId}
@@ -612,61 +716,30 @@ export function App() {
     );
   }
 
-  const synergyBanner =
-    gameState.recentSynergyBanner &&
-    gameState.recentSynergyBanner.id !== dismissedBannerId
-      ? gameState.recentSynergyBanner
-      : null;
+  const milestonePopupsOn = gameState.milestonePopupsEnabled !== false;
 
   return (
     <div
       className={`flex h-screen w-screen flex-col overflow-hidden overscroll-none bg-slate-950 text-slate-100 ${highContrastClass}`}
     >
+      {/* Top Minimalist Bar (~44px) */}
       <HudBar
         state={gameState}
         activeTab={activeTab}
-        muted={meta.settings.muted}
         buyableCounts={buyableCounts}
-        telemetryOpen={telemetryOpen}
         onChangeTab={(tab) => {
+          if (tab === 'analytics') {
+            setAnalyticsOpen(true);
+            return;
+          }
           setActiveTab(tab);
         }}
         onChangeSpeed={handleChangeSpeed}
-        onOpenSave={() => {
-          refreshSlots();
-          setSaveModalOpen(true);
-        }}
-        onOpenCodex={() => setCodexOpen(true)}
-        onToggleTelemetry={() => setTelemetryOpen((prev) => !prev)}
-        onToggleMute={handleToggleMute}
-        onReturnMenu={handleReturnMenu}
+        onOpenMenu={() => setMenuOpen(true)}
       />
 
-      {/* Active Synergy Banner Toast */}
-      {synergyBanner && (
-        <div className="relative z-20 shrink-0 border-b border-emerald-500/50 bg-gradient-to-r from-emerald-950/90 via-slate-900 to-amber-950/70 px-4 py-2">
-          <div className="mx-auto flex max-w-6xl items-center gap-3">
-            <Sparkles className="h-5 w-5 shrink-0 text-amber-300" />
-            <div className="min-w-0 flex-1 text-xs sm:text-sm">
-              <strong className="text-emerald-300">
-                SYNERGIE ENTDECKT: {synergyBanner.name}
-              </strong>
-              <span className="ml-2 text-slate-300">{synergyBanner.desc}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDismissedBannerId(synergyBanner.id)}
-              className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
-              aria-label="Banner schließen"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Main Content Area */}
-      <main className="min-h-0 flex-1 overflow-hidden">
+      {/* Main Content Area (80%+ Canvas) */}
+      <main className="relative min-h-0 flex-1 overflow-hidden">
         {activeTab === 'map' && (
           <WorldMap
             state={gameState}
@@ -691,18 +764,247 @@ export function App() {
             onJumpToNode={handleJumpToNode}
           />
         )}
-
-        {activeTab === 'analytics' && <AnalyticsPanel state={gameState} />}
       </main>
 
-      <NewsTicker news={gameState.news} day={gameState.day} />
+      {/* Subtle Floating Auto-Fading News Toast + Archive */}
+      <NewsTicker news={gameState.news} />
 
-      {/* Deterministic Event Modal */}
-      {gameState.activeEvent && gameState.phase === 'playing' && (
-        <EventModal
-          event={gameState.activeEvent}
+      {/* Bottom Minimalist Status Bar (~40px) */}
+      <BottomStatusBar state={gameState} />
+
+      {/* Slide-Over Menü Drawer */}
+      {menuOpen && (
+        <div
+          className="fixed inset-0 z-40 flex justify-end bg-slate-950/65 backdrop-blur-xs"
+          onClick={() => setMenuOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Spielmenü"
+        >
+          <aside
+            className="flex h-full w-72 max-w-[85vw] flex-col border-l border-slate-800 bg-slate-950/98 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex h-12 shrink-0 items-center justify-between border-b border-slate-800/90 px-4">
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold text-slate-100">
+                  {gameState.companyName}
+                </div>
+                <div className="font-mono text-[10px] text-amber-300/85">
+                  Tag {gameState.day} · {gameState.finance.seasonLabel}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setMenuOpen(false);
+                }}
+                aria-label="Menü schließen"
+                className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-300 transition hover:border-amber-500/50 hover:text-amber-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-1.5 overflow-y-auto p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setMenuOpen(false);
+                  setAnalyticsOpen(true);
+                }}
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+              >
+                <Activity className="h-4 w-4 shrink-0 text-amber-400" />
+                <span>Bilanz & Analyse</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setMenuOpen(false);
+                  setTelemetryOpen(true);
+                }}
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+              >
+                <Terminal className="h-4 w-4 shrink-0 text-cyan-400" />
+                <span>Live-Monitor (F9)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setMenuOpen(false);
+                  setCodexOpen(true);
+                }}
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+              >
+                <BookOpen className="h-4 w-4 shrink-0 text-emerald-400" />
+                <span>Codex & Erfolge</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  refreshSlots();
+                  setMenuOpen(false);
+                  setSaveModalOpen(true);
+                }}
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+              >
+                <Save className="h-4 w-4 shrink-0 text-amber-300" />
+                <span>Spielstand speichern</span>
+              </button>
+
+              <div className="my-2 border-t border-slate-800/80" />
+
+              {/* Audio Toggle */}
+              <button
+                type="button"
+                onClick={() => {
+                  handleToggleMute();
+                }}
+                className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2.5 text-left text-sm font-medium text-slate-200 transition hover:border-slate-700"
+              >
+                <span className="flex items-center gap-3">
+                  {meta.settings.muted ? (
+                    <VolumeX className="h-4 w-4 shrink-0 text-rose-400" />
+                  ) : (
+                    <Volume2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                  )}
+                  <span>Audio</span>
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    meta.settings.muted
+                      ? 'bg-rose-500/20 text-rose-300'
+                      : 'bg-emerald-500/20 text-emerald-300'
+                  }`}
+                >
+                  {meta.settings.muted ? 'Stumm' : 'An'}
+                </span>
+              </button>
+
+              {/* Milestone Popups Toggle */}
+              <button
+                type="button"
+                onClick={handleToggleMilestonePopups}
+                className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2.5 text-left text-sm font-medium text-slate-200 transition hover:border-slate-700"
+              >
+                <span className="flex items-center gap-3">
+                  <Newspaper
+                    className={`h-4 w-4 shrink-0 ${
+                      milestonePopupsOn ? 'text-sky-400' : 'text-slate-500'
+                    }`}
+                  />
+                  <span>Meilenstein-Popups</span>
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    milestonePopupsOn
+                      ? 'bg-sky-500/20 text-sky-200'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {milestonePopupsOn ? 'An' : 'Aus'}
+                </span>
+              </button>
+
+              <div className="my-2 border-t border-slate-800/80" />
+
+              {/* Balancing Exports */}
+              <div className="space-y-1.5 px-0.5">
+                <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Export
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyBalancingLog}
+                  className="flex w-full items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                >
+                  {logCopied ? (
+                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span>{logCopied ? 'Log kopiert!' : 'Balancing-Log kopieren'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadTelemetryJson}
+                  className="flex w-full items-center gap-2.5 rounded-xl border border-slate-700/90 bg-slate-900/75 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-200"
+                >
+                  <Download className="h-3.5 w-3.5 shrink-0" />
+                  <span>Rohdaten (.json)</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="shrink-0 border-t border-slate-800/90 p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  handleReturnMenu();
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-rose-500/50 hover:text-rose-200"
+              >
+                <Home className="h-4 w-4" />
+                <span>Hauptmenü</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Full-Screen / Modal Bilanz & Analyse */}
+      {analyticsOpen && (
+        <div
+          className="fixed inset-0 z-40 flex flex-col bg-slate-950/92 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Bilanz und Analyse"
+        >
+          <div className="flex h-11 shrink-0 items-center justify-between border-b border-slate-800 bg-slate-950 px-4">
+            <div className="flex items-center gap-2">
+              <Activity className="h-4 w-4 text-amber-400" />
+              <h2 className="text-sm font-bold text-slate-100">Bilanz & Analyse</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setAnalyticsOpen(false);
+              }}
+              aria-label="Schließen"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:border-amber-500/50 hover:text-amber-200"
+            >
+              <X className="h-3.5 w-3.5" />
+              Schließen
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <AnalyticsPanel state={gameState} />
+          </div>
+        </div>
+      )}
+
+      {/* Unified StoryModal Queue (events, synergies, domains, milestones) */}
+      {effectiveStoryQueue.length > 0 && gameState.phase === 'playing' && (
+        <StoryModal
+          queue={effectiveStoryQueue}
           state={gameState}
-          onResolve={handleResolveEvent}
+          onResolveEvent={handleResolveEvent}
+          onDismiss={handleDismissStory}
+          onJumpToTab={(tab) => {
+            setActiveTab(tab);
+            handleDismissStory();
+          }}
         />
       )}
 
@@ -770,35 +1072,8 @@ export function App() {
                   </div>
                 );
               })}
-              <div className="border-t border-slate-800 pt-3">
-                <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Telemetrie & Balancing-Export
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCopyBalancingLog}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950"
-                  >
-                    {logCopied ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-400" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                    {logCopied ? 'Kopiert!' : 'Balancing-Log kopieren'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDownloadTelemetryJson}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 transition hover:border-cyan-500/60 hover:text-cyan-200"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    JSON Export
-                  </button>
-                </div>
-              </div>
               <p className="pt-1 text-center text-[11px] text-slate-500">
-                Autosave wird automatisch alle 15 Spieltage sowie beim Beenden erstellt.
+                Autosave wird alle 15 Spieltage sowie beim Beenden erstellt.
               </p>
             </div>
           </div>
@@ -826,14 +1101,14 @@ export function App() {
         />
       )}
 
-      {/* Transient Feedback Toast */}
+      {/* Transient Action Feedback Toast (top so it never overlaps bottom NewsTicker) */}
       {toast && (
-        <div className="pointer-events-none fixed bottom-14 left-1/2 z-50 -translate-x-1/2">
+        <div className="pointer-events-none fixed left-1/2 top-13 z-50 -translate-x-1/2">
           <div
-            className={`rounded-xl border px-4 py-2 text-xs font-bold shadow-xl backdrop-blur sm:text-sm ${
+            className={`rounded-full border px-3.5 py-1 text-xs font-semibold shadow-lg backdrop-blur-md ${
               toast.kind === 'warn'
-                ? 'border-red-500/60 bg-red-950/95 text-red-100'
-                : 'border-amber-500/50 bg-slate-900/95 text-amber-200'
+                ? 'border-rose-500/60 bg-rose-950/92 text-rose-100'
+                : 'border-amber-500/50 bg-slate-950/92 text-amber-200'
             }`}
           >
             {toast.text}

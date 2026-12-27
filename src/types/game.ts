@@ -106,6 +106,13 @@ export interface RiskMitigation {
   factor: number;
 }
 
+export interface RevealCondition {
+  nodes?: string[];
+  minFacilities?: number;
+  minTotalRevenue?: number;
+  eventGate?: string;
+}
+
 export interface SkillNodeData {
   id: string;
   domain: DomainId;
@@ -115,8 +122,11 @@ export interface SkillNodeData {
   name: string;
   cost: NodeCost;
   prereq: string[];
+  unlockAnyOf?: string[];
   crossTabPrereq?: string[];
   eventGate?: string;
+  revealCondition?: RevealCondition;
+  hiddenIslandId?: string;
   secret?: boolean;
   physics?: NodePhysicsDelta;
   mods?: NodeMods;
@@ -393,6 +403,7 @@ export interface EventOption {
   costInf?: number;
   requiredTag?: string;
   isGearCounter?: boolean;
+  branchDomain?: DomainId;
   effects: EventOptionEffect;
 }
 
@@ -571,6 +582,7 @@ export interface GameSettings {
 export interface GameStats {
   peakDailyProfit: number;
   peakDailyRevenue: number;
+  totalRevenueEur?: number;
   totalFacilitiesBuilt: number;
   crisesMitigated: number;
   eventsResolved: number;
@@ -579,8 +591,26 @@ export interface GameStats {
   daysToHalfWorld: number | null;
 }
 
+export type StoryModalKind = 'event' | 'synergy' | 'domain' | 'milestone';
+
+export interface StoryModalItem {
+  kind: StoryModalKind;
+  id: string;
+  day: number;
+  title: string;
+  subtitle?: string;
+  body: string;
+  accentColor: string;
+  iconKeys?: string[];
+  event?: GameEvent;
+  synergyId?: string;
+  domainId?: DomainId;
+  detailsText?: string;
+  dismissLabel?: string;
+}
+
 export interface GameState {
-  version: number; // 2 in v2.0
+  version: number; // 3 in v3.0
   phase: 'menu' | 'select_hq' | 'playing' | 'victory' | 'defeat';
   companyName: string;
   difficulty: DifficultyId;
@@ -613,6 +643,10 @@ export interface GameState {
   causalQueue: CausalQueueItem[];
   activeEvent: GameEvent | null;
   pendingEvents: GameEvent[];
+  storyQueue: StoryModalItem[];
+  revealedHiddenIslands: string[];
+  branchDecisionCounts: Partial<Record<DomainId, number>>;
+  milestonePopupsEnabled: boolean;
   recentSynergyBanner: { id: string; name: string; desc: string; day: number } | null;
   eventHistory: Array<{ day: number; eventId: string; optionId: string; title: string }>;
   resolvedOneTimeEvents: string[];
@@ -647,6 +681,7 @@ export interface NodePurchaseCheck {
   canBuy: boolean;
   alreadyOwned: boolean;
   missingPrereqs: string[];
+  missingUnlockAnyOf?: string[];
   missingCrossTabPrereqs: string[];
   missingEventGate: string | null;
   missingResources: { eur: number; rnd: number; inf: number };

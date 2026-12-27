@@ -12,7 +12,6 @@ import {
   Gauge,
   Globe2,
   Layers,
-  Lock,
   MapPin,
   Minus,
   Navigation,
@@ -33,12 +32,12 @@ import {
 import {
   FACILITY_TIER_MAP,
   FACILITY_TIER_LABELS,
-  NODE_MAP,
   REGIONS,
   REGION_MAP,
   getFacilityRoleForTierKey,
 } from '../data';
 import { computeBuildPreviewAtCell } from '../engine/expansion';
+import { getDiscoveredDomains } from '../engine/gearEngine';
 import {
   GRID_H,
   GRID_SIZE,
@@ -131,11 +130,26 @@ const WORLD_LAND_PATHS = WORLD_LAND_POLYGONS.map((poly) => ({
   d: polygonToSvgPath(poly.pts),
 }));
 
-const HEATMAP_CATEGORY_LABELS: Record<'base' | 'ops' | 'domain', string> = {
-  base: 'Basis',
-  ops: 'Betrieb',
-  domain: 'Domänen',
-};
+const BASE_LAYER_ITEMS: Array<{ id: HeatmapId; label: string; hint: string }> = [
+  { id: 'climate', label: 'Klima', hint: 'Saisonale Temperaturen weltweit' },
+  { id: 'wealth', label: 'Städte & Mieten', hint: 'Kaufkraft & Standortkosten' },
+  { id: 'logistics', label: 'Versorgung & Verderb', hint: 'Lieferwege & Frische' },
+];
+
+const DOMAIN_LAYER_ITEMS: Array<{
+  id: HeatmapId;
+  domain: DomainId;
+  label: string;
+  hint: string;
+}> = [
+  { id: 'underworld', domain: 'mafia', label: 'Unterwelt', hint: 'Schattenmärkte & Häfen' },
+  { id: 'ecosystem', domain: 'biologie', label: 'Ökosystem', hint: 'Lebensräume & Wege' },
+  { id: 'military', domain: 'militaer', label: 'Militär', hint: 'Stützpunkte & Engpässe' },
+  { id: 'burnout', domain: 'guru', label: 'Resonanz', hint: 'Offenheit für Gemeinschaften' },
+  { id: 'orbital', domain: 'raumfahrt', label: 'Orbital', hint: 'Startzonen am Äquator' },
+];
+
+type MapLayerMode = HeatmapId | 'clean';
 
 const HEATMAP_LEGEND_GRADIENTS: Record<HeatmapId, string> = {
   terrain:
@@ -582,10 +596,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const [camera, setCamera] = useState<CameraState>({ tx: 0, ty: 0, scale: 1 });
   const [isDragging, setIsDragging] = useState(false);
 
-  // Heatmap UI
-  const [activeHeatmap, setActiveHeatmap] = useState<HeatmapId>('terrain');
-  const [heatmapOpen, setHeatmapOpen] = useState(true);
-  const [heatmapTab, setHeatmapTab] = useState<'base' | 'ops' | 'domain'>('base');
+  // v3.0 Minimal Default View: clean living world map with opt-in Ebenen popover
+  const [activeHeatmap, setActiveHeatmap] = useState<MapLayerMode>('clean');
+  const [heatmapOpen, setHeatmapOpen] = useState(false);
   const [showRoutes, setShowRoutes] = useState(true);
 
   // Spatial cursor & selection
@@ -632,14 +645,19 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
   const seasonInfo = useMemo(() => getSeasonInfo(state.day), [state.day]);
 
-  const unlockedDomains = useMemo(() => {
-    const set = new Set<DomainId>();
-    for (const nodeId of state.unlockedNodes) {
-      const node = NODE_MAP[nodeId];
-      if (node) set.add(node.domain);
+  const discoveredDomains = useMemo(() => getDiscoveredDomains(state), [state]);
+  const visibleDomainLayers = useMemo(
+    () => DOMAIN_LAYER_ITEMS.filter((item) => discoveredDomains.includes(item.domain)),
+    [discoveredDomains]
+  );
+
+  // If a domain layer is somehow no longer discovered (e.g. new run), fall back to clean map
+  useEffect(() => {
+    const domItem = DOMAIN_LAYER_ITEMS.find((d) => d.id === activeHeatmap);
+    if (domItem && !discoveredDomains.includes(domItem.domain)) {
+      setActiveHeatmap('clean');
     }
-    return set;
-  }, [state.unlockedNodes]);
+  }, [activeHeatmap, discoveredDomains]);
 
   const unlockedTiers: FacilityTier[] = state.mods.unlockedFacilityTiers;
 
@@ -783,8 +801,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return () => el.removeEventListener('wheel', handleWheel);
   }, [clientToSvg, zoomAtSvgPoint]);
 
-  // Compute dynamic operational layers (only when relevant heatmap or updates happen)
+  // Compute dynamic operational layers when relevant layer or clean coverage shading needs them
   const needsOpsLayers =
+    activeHeatmap === 'clean' ||
     activeHeatmap === 'competition' ||
     activeHeatmap === 'coverage' ||
     activeHeatmap === 'logistics';
@@ -822,6 +841,42 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const off = i * 4;
       const t = grid.terrain[i] as TerrainType;
       const isWater = t === 0;
+
+      if (activeHeatmap === 'clean') {
+        if (isWater) {
+          const gy = Math.floor(i / GRID_W);
+          const lat = Math.abs(gy / GRID_H - 0.5) * 2;
+          data[off] = Math.round(8 - lat * 2);
+          data[off + 1] = Math.round(21 - lat * 6);
+          data[off + 2] = Math.round(37 - lat * 10);
+          data[off + 3] = 255;
+        } else {
+          // Calm, rich atmospheric landmass base (Rebel Inc. clarity)
+          let r = 46;
+          let g = 60;
+          let b = 64;
+          if (t === 1) { r = 56; g = 73; b = 74; }
+          else if (t === 2) { r = 44; g = 62; b = 60; }
+          else if (t === 3) { r = 74; g = 76; b = 80; }
+          else if (t === 4) { r = 88; g = 78; b = 62; }
+          else if (t === 5) { r = 92; g = 112; b = 128; }
+
+          // Subtle warm amber soup-coverage shading where your reach > 0%
+          const cov = opsLayers ? opsLayers.coverage[i] : 0;
+          if (cov > 1) {
+            const blend = clamp((cov / 100) * 0.52 + 0.14, 0.14, 0.58);
+            r = Math.round(r * (1 - blend) + 245 * blend);
+            g = Math.round(g * (1 - blend) + 158 * blend);
+            b = Math.round(b * (1 - blend) + 11 * blend);
+          }
+
+          data[off] = r;
+          data[off + 1] = g;
+          data[off + 2] = b;
+          data[off + 3] = 255;
+        }
+        continue;
+      }
 
       if (activeHeatmap === 'terrain') {
         if (isWater) {
@@ -1101,6 +1156,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       }
       const { gx, gy } = svgToGrid(sx, sy);
       setSelectedCell({ gx, gy });
+      setHeatmapOpen(false);
       const exactRegion = getRegionIdAtCell(gx, gy);
       const resolvedRegion =
         exactRegion ?? (isHqSelection ? null : getNearestRegionId(gx, gy));
@@ -1273,13 +1329,18 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return Array.from(counts.entries()).map(([regionId, data]) => ({ regionId, ...data }));
   }, [placedFacilities]);
 
-  // Current active heatmap metadata
+  // Current active heatmap metadata (null when on clean default map)
   const activeHeatmapMeta =
-    HEATMAP_META.find((h) => h.id === activeHeatmap) ?? HEATMAP_META[0];
-  const heatmapsInTab = useMemo(
-    () => HEATMAP_META.filter((h) => h.category === heatmapTab),
-    [heatmapTab]
-  );
+    activeHeatmap === 'clean'
+      ? null
+      : HEATMAP_META.find((h) => h.id === activeHeatmap) ?? null;
+  const activeLayerLabel =
+    activeHeatmap === 'clean'
+      ? 'Ebenen'
+      : BASE_LAYER_ITEMS.find((b) => b.id === activeHeatmap)?.label ??
+        DOMAIN_LAYER_ITEMS.find((d) => d.id === activeHeatmap)?.label ??
+        activeHeatmapMeta?.short ??
+        'Ebenen';
 
   // Minimap viewport rect in minimap coords (0..MINIMAP_W x 0..MINIMAP_H)
   const minimapViewport = useMemo(() => {
@@ -1437,7 +1498,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 d={land.d}
                 fill="none"
                 stroke="#cbd5e1"
-                strokeOpacity={activeHeatmap === 'terrain' ? 0.58 : 0.42}
+                strokeOpacity={activeHeatmap === 'clean' || activeHeatmap === 'terrain' ? 0.56 : 0.4}
                 strokeWidth={camera.scale >= 2.5 ? 1.25 : 0.9}
                 strokeLinejoin="round"
                 vectorEffect="non-scaling-stroke"
@@ -1740,124 +1801,147 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
         {/* HQ Selection Top Banner */}
         {isHqSelection && (
-          <div className="pointer-events-none absolute top-3 left-1/2 z-30 w-full max-w-xl -translate-x-1/2 px-4">
-            <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-amber-400/50 bg-[#0d121d]/92 px-4 py-2.5 shadow-[0_0_30px_rgba(245,158,11,0.22)] backdrop-blur-md">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-500/20 text-amber-300">
-                <Crown className="h-5 w-5" />
+          <div className="pointer-events-none absolute top-14 left-1/2 z-30 w-[calc(100%-24px)] max-w-md -translate-x-1/2 md:top-3">
+            <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-amber-400/45 bg-[#0d121d]/92 px-3.5 py-2 shadow-[0_0_24px_rgba(245,158,11,0.18)] backdrop-blur-md">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-500/20 text-amber-300">
+                <Crown className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold tracking-tight text-amber-200">
-                  Wähle deine Start-Koordinate (1. Suppenstand kostenlos)
+                <p className="text-xs font-bold tracking-tight text-amber-200 sm:text-sm">
+                  Wähle deinen Startort auf der Karte
                 </p>
-                <p className="text-[11px] text-slate-300/90">
-                  Klicke eine Land-Zelle für Klima, Bevölkerungsdichte, Miete & Kontrolle.
+                <p className="text-[11px] text-slate-300/85">
+                  Dein erster Suppenstand ist kostenlos.
                 </p>
               </div>
             </div>
           </div>
         )}
 
-        {/* Top-Left Collapsible 13-Heatmap Switcher */}
+        {/* Top-Left Minimal Opt-In "Ebenen" Button & Popover */}
         <div
-          className="absolute top-3 left-3 z-20 w-[268px] max-w-[calc(100%-24px)] rounded-xl border border-slate-700/80 bg-[#0c111b]/92 shadow-2xl backdrop-blur-md"
+          className="absolute top-3 left-3 z-20"
           onPointerDown={(e) => e.stopPropagation()}
         >
           <button
             type="button"
             onClick={() => setHeatmapOpen((v) => !v)}
-            className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition hover:bg-slate-800/40 rounded-xl"
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold shadow-xl backdrop-blur-md transition cursor-pointer ${
+              heatmapOpen || activeHeatmap !== 'clean'
+                ? 'border-amber-400/65 bg-[#0c111b]/95 text-amber-200'
+                : 'border-slate-700/75 bg-[#0c111b]/82 text-slate-100 hover:border-slate-500'
+            }`}
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <Layers className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-              <span className="truncate text-xs font-bold text-slate-100">
-                {activeHeatmapMeta.name}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
-                {seasonInfo.monthName}
-              </span>
-              {heatmapOpen ? (
-                <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
-              ) : (
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-              )}
-            </div>
+            <Layers className="h-3.5 w-3.5 text-amber-400" />
+            <span>{activeLayerLabel}</span>
+            {heatmapOpen ? (
+              <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+            )}
           </button>
 
           {heatmapOpen && (
-            <div className="border-t border-slate-800/90 px-2.5 pb-2.5 pt-2">
-              {/* Category Tabs */}
-              <div className="mb-2 grid grid-cols-3 gap-1 rounded-lg bg-slate-950/70 p-0.5">
-                {(['base', 'ops', 'domain'] as const).map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setHeatmapTab(cat)}
-                    className={`rounded-md py-1 text-[11px] font-semibold transition cursor-pointer ${
-                      heatmapTab === cat
-                        ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40'
-                        : 'text-slate-400 border border-transparent hover:text-slate-200'
-                    }`}
-                  >
-                    {HEATMAP_CATEGORY_LABELS[cat]}
-                  </button>
-                ))}
-              </div>
+            <div className="mt-2 w-[252px] max-w-[calc(100vw-24px)] rounded-2xl border border-slate-700/85 bg-[#0c111b]/96 p-2.5 shadow-2xl backdrop-blur-md space-y-2">
+              {/* Standard / Clean Map */}
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveHeatmap('clean');
+                  setHeatmapOpen(false);
+                }}
+                className={`flex w-full items-center justify-between rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition cursor-pointer ${
+                  activeHeatmap === 'clean'
+                    ? 'border-amber-400/65 bg-amber-500/18 text-amber-100'
+                    : 'border-slate-800 bg-slate-900/70 text-slate-200 hover:border-slate-600'
+                }`}
+              >
+                <span>Standardkarte</span>
+                <span className="text-[10px] font-medium text-slate-400">{seasonInfo.monthName}</span>
+              </button>
 
-              {/* Heatmap Pills */}
-              <div className="grid grid-cols-2 gap-1">
-                {heatmapsInTab.map((hm) => {
-                  const locked =
-                    hm.category === 'domain' &&
-                    hm.requiredDomain !== undefined &&
-                    !unlockedDomains.has(hm.requiredDomain);
-                  const active = activeHeatmap === hm.id;
+              {/* 3 Clear Base Layers + optional Abdeckung */}
+              <div className="space-y-1">
+                <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Ansichten
+                </div>
+                {BASE_LAYER_ITEMS.map((item) => {
+                  const active = activeHeatmap === item.id;
                   return (
                     <button
-                      key={hm.id}
+                      key={item.id}
                       type="button"
-                      disabled={locked}
-                      title={
-                        locked
-                          ? `Gesperrt – schalte zuerst einen Knoten in der Domäne „${hm.requiredDomain}“ frei.`
-                          : hm.desc
-                      }
-                      onClick={() => {
-                        if (!locked) setActiveHeatmap(hm.id);
-                      }}
-                      className={`flex items-center justify-between gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-medium transition ${
-                        locked
-                          ? 'cursor-not-allowed border-slate-800/80 bg-slate-900/40 text-slate-500 opacity-70'
-                          : active
-                          ? 'cursor-pointer border-amber-400/60 bg-amber-500/20 text-amber-100 shadow-sm'
-                          : 'cursor-pointer border-slate-800 bg-slate-900/60 text-slate-300 hover:border-slate-600 hover:text-white'
+                      onClick={() => setActiveHeatmap(item.id)}
+                      className={`flex w-full flex-col rounded-lg border px-2.5 py-1.5 text-left transition cursor-pointer ${
+                        active
+                          ? 'border-amber-400/65 bg-amber-500/18 text-amber-100'
+                          : 'border-slate-800/80 bg-slate-900/55 text-slate-200 hover:border-slate-600'
                       }`}
                     >
-                      <span className="truncate">{hm.short}</span>
-                      {locked && <Lock className="h-3 w-3 shrink-0 text-slate-500" />}
+                      <span className="text-xs font-semibold">{item.label}</span>
+                      <span className="text-[10px] text-slate-400">{item.hint}</span>
                     </button>
                   );
                 })}
+                <button
+                  type="button"
+                  onClick={() => setActiveHeatmap('coverage')}
+                  className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition cursor-pointer ${
+                    activeHeatmap === 'coverage'
+                      ? 'border-amber-400/65 bg-amber-500/18 text-amber-100'
+                      : 'border-slate-800/80 bg-slate-900/55 text-slate-300 hover:border-slate-600'
+                  }`}
+                >
+                  <span>Abdeckung</span>
+                  <span className="text-[10px] text-slate-500">Überschneidung</span>
+                </button>
               </div>
 
-              {/* Dynamic Scale Legend */}
-              <div className="mt-2.5 rounded-lg border border-slate-800/90 bg-slate-950/60 px-2.5 py-2">
-                <div
-                  className="h-2 w-full rounded-full"
-                  style={{ background: HEATMAP_LEGEND_GRADIENTS[activeHeatmap] }}
-                />
-                <div className="mt-1 flex items-center justify-between text-[10px] font-medium text-slate-400">
-                  <span>{activeHeatmapMeta.legendLow}</span>
-                  <span>{activeHeatmapMeta.legendHigh}</span>
+              {/* Discovered-Only Domain Layers (NO spoiler locks!) */}
+              {visibleDomainLayers.length > 0 && (
+                <div className="space-y-1 border-t border-slate-800/80 pt-2">
+                  <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Entdeckte Zweige
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {visibleDomainLayers.map((item) => {
+                      const active = activeHeatmap === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          title={item.hint}
+                          onClick={() => setActiveHeatmap(item.id)}
+                          className={`rounded-lg border px-2 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                            active
+                              ? 'border-amber-400/65 bg-amber-500/20 text-amber-100'
+                              : 'border-slate-800 bg-slate-900/60 text-slate-300 hover:border-slate-600 hover:text-white'
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <p className="mt-1 text-[10px] leading-snug text-slate-400">
-                  {activeHeatmapMeta.desc}
-                </p>
-              </div>
+              )}
 
-              {/* Route toggle & Season chip */}
-              <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-400">
+              {/* Compact Scale Legend when an analytical layer is active */}
+              {activeHeatmap !== 'clean' && activeHeatmapMeta && (
+                <div className="rounded-lg border border-slate-800/90 bg-slate-950/70 px-2.5 py-2">
+                  <div
+                    className="h-1.5 w-full rounded-full"
+                    style={{ background: HEATMAP_LEGEND_GRADIENTS[activeHeatmap] }}
+                  />
+                  <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                    <span>{activeHeatmapMeta.legendLow}</span>
+                    <span>{activeHeatmapMeta.legendHigh}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Route toggle */}
+              <div className="flex items-center justify-between border-t border-slate-800/80 pt-2 text-[10px] text-slate-400">
                 <button
                   type="button"
                   onClick={() => setShowRoutes((v) => !v)}
@@ -1945,9 +2029,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           </span>
         </div>
 
-        {/* Bottom-Right Interactive Minimap */}
+        {/* Bottom-Right Interactive Minimap (hidden on portrait mobile so canvas breathes) */}
         <div
-          className="absolute bottom-3 right-3 z-20 hidden sm:block overflow-hidden rounded-xl border border-slate-700/80 bg-[#090e17]/92 p-1 shadow-2xl backdrop-blur-md"
+          className="absolute bottom-3 right-3 z-20 hidden md:block overflow-hidden rounded-xl border border-slate-700/80 bg-[#090e17]/92 p-1 shadow-2xl backdrop-blur-md"
           onPointerDown={(e) => e.stopPropagation()}
         >
           <svg
@@ -2007,7 +2091,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         {/* Bottom-Left Horizontal Build Bar (Hidden in HQ Selection Mode) */}
         {!isHqSelection && unlockedTiers.length > 0 && (
           <div
-            className="absolute bottom-3 left-3 z-20 flex max-w-[calc(100%-204px)] items-stretch gap-1.5 overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0c111b]/92 p-1.5 shadow-2xl backdrop-blur-md"
+            className="absolute bottom-3 left-3 z-20 flex max-w-[calc(100%-24px)] md:max-w-[calc(100%-198px)] items-stretch gap-1.5 overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0c111b]/92 p-1.5 shadow-2xl backdrop-blur-md"
             onPointerDown={(e) => e.stopPropagation()}
           >
             {unlockedTiers.map((tier) => {
@@ -2073,23 +2157,30 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         )}
       </div>
 
-      {/* Right Spatial Inspector Sidebar */}
-      <aside className="flex h-full w-[312px] lg:w-[336px] shrink-0 flex-col border-l border-slate-800/90 bg-[#0b1018] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800/90 bg-[#0e141f] px-4 py-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-400">
-              <Globe2 className="h-3.5 w-3.5" />
-              <span>{isHqSelection ? 'Start-Analyse' : 'Standort-Inspektor'}</span>
-            </div>
-            <h2 className="mt-0.5 truncate text-sm font-black text-slate-100">
-              {selectedRegion
-                ? selectedRegion.name
-                : activeCell
-                ? 'Offener Ozean'
-                : 'Zelle auf Karte wählen'}
-            </h2>
+      {/* Responsive Inspector: Desktop Sidebar (md+) & Portrait Bottom-Sheet (<768px) — shown only when a cell/region is selected */}
+      {(activeCell || selectedRegion) && (
+        <aside
+          className="fixed inset-x-0 bottom-0 z-40 flex max-h-[58vh] flex-col rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/97 shadow-2xl backdrop-blur-lg md:static md:inset-auto md:z-auto md:h-full md:max-h-none md:w-[300px] md:shrink-0 md:rounded-none md:border-l md:border-t-0 md:border-slate-800/90 lg:w-[320px]"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <div className="flex justify-center pt-2 pb-0.5 md:hidden">
+            <div className="h-1 w-10 rounded-full bg-slate-700" />
           </div>
-          {selectedRegion && (
+          <div className="flex items-center justify-between border-b border-slate-800/90 bg-[#0e141f] px-4 py-2.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-400">
+                <Globe2 className="h-3.5 w-3.5" />
+                <span>{isHqSelection ? 'Startort' : 'Standort'}</span>
+              </div>
+              <h2 className="mt-0.5 truncate text-sm font-black text-slate-100">
+                {selectedRegion
+                  ? selectedRegion.name
+                  : activeCell
+                  ? 'Offener Ozean'
+                  : 'Standort wählen'}
+              </h2>
+            </div>
+          {(selectedRegion || activeCell) && (
             <button
               type="button"
               onClick={() => {
@@ -2097,7 +2188,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 setSelectedCell(null);
               }}
               className="rounded-lg border border-slate-700 bg-slate-800/80 p-1.5 text-slate-400 hover:text-white cursor-pointer"
-              title="Auswahl leeren"
+              title="Schließen"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -2271,7 +2362,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     </div>
                   </div>
                   <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                    <div className="text-[9px] text-slate-400">Hub-Versorgung</div>
+                    <div className="text-[9px] text-slate-400">Versorgung</div>
                     <div
                       className={`font-bold ${
                         (selectedRegionState.hubSupplyRatio ?? 1) < 0.9
@@ -2283,7 +2374,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     </div>
                   </div>
                   <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                    <div className="text-[9px] text-slate-400">Kannibalisierung</div>
+                    <div className="text-[9px] text-slate-400">Überschneidung</div>
                     <div
                       className={`font-bold ${
                         (selectedRegionState.cannibalizationPct ?? 0) > 25
@@ -2408,7 +2499,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       </span>
                     </div>
                     <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                      <span className="text-slate-400">Miete-Faktor</span>
+                      <span className="text-slate-400">Preisniveau</span>
                       <span className="font-semibold text-slate-200">
                         {buildPreview.localRentMult.toFixed(2)}×
                       </span>
@@ -2420,7 +2511,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       </span>
                     </div>
                     <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                      <span className="text-slate-400">Hub-Vers.</span>
+                      <span className="text-slate-400">Versorgung</span>
                       <span
                         className={`font-bold ${
                           buildPreview.hubSupplyRatio < 0.9 ? 'text-red-400' : 'text-emerald-300'
@@ -2430,7 +2521,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       </span>
                     </div>
                     <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                      <span className="text-slate-400">Kannibal.</span>
+                      <span className="text-slate-400">Überschneid.</span>
                       <span
                         className={`font-bold ${
                           buildPreview.cannibalizationPct > 25
@@ -2571,6 +2662,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           )}
         </div>
       </aside>
+      )}
     </div>
   );
 };

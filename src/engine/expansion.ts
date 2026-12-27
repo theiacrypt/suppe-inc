@@ -18,6 +18,7 @@ import {
   isHubRole,
   requiresHubSupply,
 } from './economy';
+import { checkAndRevealHiddenIslands, enqueueStoryItems } from './eventComposer';
 import { recordTelemetryAction } from './telemetryLogger';
 import {
   canBuildOnCell,
@@ -704,15 +705,39 @@ export function buildFacilityAtCell(
     `${isAuto ? '[Auto] ' : ''}${label} in ${regionName} (${gx},${gy}) für ${buildCostEur} €`
   );
 
+  const baseBuiltState: GameState = {
+    ...draft,
+    regions: econ.regions,
+    placedFacilities: econ.placedFacilities,
+    finance: econ.finance,
+    globalMarketShare: econ.globalMarketShare,
+    telemetry: withTelemetry,
+  };
+
+  const hiddenRes = checkAndRevealHiddenIslands(baseBuiltState);
+  if (hiddenRes.revealedIds.length === 0) {
+    return {
+      ok: true,
+      state: baseBuiltState,
+    };
+  }
+
+  const nextStoryQueue = enqueueStoryItems(
+    baseBuiltState.storyQueue ?? [],
+    hiddenRes.storyItems
+  );
+  const nextNews = [...hiddenRes.news, ...baseBuiltState.news].slice(0, 120);
+
   return {
     ok: true,
     state: {
-      ...draft,
-      regions: econ.regions,
-      placedFacilities: econ.placedFacilities,
-      finance: econ.finance,
-      globalMarketShare: econ.globalMarketShare,
-      telemetry: withTelemetry,
+      ...baseBuiltState,
+      revealedHiddenIslands: Array.from(
+        new Set([...(baseBuiltState.revealedHiddenIslands ?? []), ...hiddenRes.revealedIds])
+      ),
+      storyQueue: nextStoryQueue,
+      speed: nextStoryQueue.length > 0 && !isAuto ? 0 : baseBuiltState.speed,
+      news: nextNews,
     },
   };
 }

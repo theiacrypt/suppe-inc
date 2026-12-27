@@ -308,7 +308,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               </div>
 
               {saveSlots.map((slot) => {
-                const isIncompatible = slot.exists && slot.version !== 2;
+                const isIncompatible = slot.exists && slot.version !== 3;
+                const versionLabel = `v${slot.version ?? 1}`;
                 return (
                   <div
                     key={slot.slot}
@@ -325,7 +326,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                         </span>
                         {isIncompatible && (
                           <span className="rounded border border-red-500/50 bg-red-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-200">
-                            v1 (inkompatibel)
+                            {versionLabel} (inkompatibel)
                           </span>
                         )}
                         {slot.exists && !isIncompatible && slot.difficulty && (
@@ -361,7 +362,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                           }}
                           title={
                             isIncompatible
-                              ? 'Alter v1-Spielstand ist mit v2.0 nicht kompatibel'
+                              ? `Alter Spielstand (${versionLabel}) ist mit v3.0 nicht kompatibel`
                               : 'Spielstand laden'
                           }
                           className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${

@@ -251,6 +251,14 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
   const missingPrereqs = (node.prereq ?? []).filter((id) => !owned.has(id));
   const missingCrossTabPrereqs = (node.crossTabPrereq ?? []).filter((id) => !owned.has(id));
 
+  let missingUnlockAnyOf: string[] = [];
+  if (node.unlockAnyOf && node.unlockAnyOf.length > 0) {
+    const anySatisfied = node.unlockAnyOf.some((id) => owned.has(id));
+    if (!anySatisfied) {
+      missingUnlockAnyOf = node.unlockAnyOf;
+    }
+  }
+
   const gateSet = new Set(state.unlockedEventGates);
   const missingEventGate =
     node.eventGate && !gateSet.has(node.eventGate) ? node.eventGate : null;
@@ -287,6 +295,7 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
   const canBuy =
     !alreadyOwned &&
     missingPrereqs.length === 0 &&
+    missingUnlockAnyOf.length === 0 &&
     missingCrossTabPrereqs.length === 0 &&
     missingEventGate === null &&
     missingEur === 0 &&
@@ -297,6 +306,7 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
     canBuy,
     alreadyOwned,
     missingPrereqs,
+    missingUnlockAnyOf,
     missingCrossTabPrereqs,
     missingEventGate,
     missingResources: {
@@ -307,6 +317,94 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
     physicsWarnings,
     usesDirtyCash,
   };
+}
+
+/**
+ * Checks whether a hidden island anchor's revealCondition is met by the current game state.
+ * Zero Math.random() — purely deterministic from player actions & operational metrics.
+ */
+export function isHiddenIslandConditionMet(
+  state: GameState,
+  node: { revealCondition?: { nodes?: string[]; minFacilities?: number; minTotalRevenue?: number; eventGate?: string } }
+): boolean {
+  const rc = node.revealCondition;
+  if (!rc) return false;
+  const owned = new Set(state.unlockedNodes);
+  if (rc.nodes && rc.nodes.some((id) => owned.has(id))) return true;
+  if (rc.eventGate && state.unlockedEventGates.includes(rc.eventGate)) return true;
+  if (
+    rc.minFacilities !== undefined &&
+    (state.placedFacilities?.length ?? state.finance.totalFacilities) >= rc.minFacilities
+  ) {
+    return true;
+  }
+  if (
+    rc.minTotalRevenue !== undefined &&
+    (state.stats.totalRevenueEur ?? state.stats.peakDailyRevenue * Math.max(1, state.day * 0.4)) >=
+      rc.minTotalRevenue
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Anti-Spoiler Fog of War (Rebel Inc.-style progressive reveal):
+ * - Owned nodes: always visible
+ * - Open multi-origin anchors (prereq=[] && !unlockAnyOf && !revealCondition): always visible
+ * - Hidden anchors (revealCondition set): visible ONLY once revealedHiddenIslands includes node.id OR condition met
+ * - Direct 1-step children (prereq OR unlockAnyOf references an owned node): visible as dim buyable silhouettes
+ * - Everything else: completely invisible (no ??? spoiler blobs!)
+ */
+export function isNodeVisibleInFog(
+  state: GameState,
+  node: {
+    id: string;
+    prereq: string[];
+    unlockAnyOf?: string[];
+    revealCondition?: { nodes?: string[]; minFacilities?: number; minTotalRevenue?: number; eventGate?: string };
+    hiddenIslandId?: string;
+  }
+): boolean {
+  const owned = new Set(state.unlockedNodes);
+  if (owned.has(node.id)) return true;
+
+  const isAnchor = (node.prereq?.length ?? 0) === 0 && (!node.unlockAnyOf || node.unlockAnyOf.length === 0);
+  if (isAnchor) {
+    if (!node.revealCondition) return true;
+    const revealed = state.revealedHiddenIslands ?? [];
+    if (
+      revealed.includes(node.id) ||
+      (node.hiddenIslandId && revealed.includes(node.hiddenIslandId))
+    ) {
+      return true;
+    }
+    return isHiddenIslandConditionMet(state, node);
+  }
+
+  // Visible when any direct parent or convergence incoming branch is owned
+  if (node.prereq.some((id) => owned.has(id))) return true;
+  if (node.unlockAnyOf && node.unlockAnyOf.some((id) => owned.has(id))) return true;
+
+  return false;
+}
+
+/**
+ * Returns only the domains that the player has actually unlocked or spotted on the map/tree.
+ * Keeps spoiler domains completely hidden from filter menus and heatmap selectors.
+ */
+export function getDiscoveredDomains(state: GameState): DomainId[] {
+  const found = new Set<DomainId>(['gastro']);
+  for (const id of state.unlockedNodes) {
+    const n = NODE_MAP[id];
+    if (n) found.add(n.domain);
+  }
+  // If a domain event gate was unlocked, consider that domain discovered too
+  if (state.unlockedEventGates.includes('evt_militaer_anfrage')) found.add('militaer');
+  if (state.unlockedEventGates.includes('evt_unterwelt_angebot')) found.add('mafia');
+  if (state.unlockedEventGates.includes('evt_guru_resonanz')) found.add('guru');
+  if (state.unlockedEventGates.includes('evt_raumfahrt_interesse')) found.add('raumfahrt');
+  return ALL_DOMAINS.filter((d) => found.has(d));
 }
 
 export function getDominantDomain(unlockedNodes: string[]): DomainId {

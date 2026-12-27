@@ -15,6 +15,7 @@ import {
   SYSTEM_TAGS,
   TREES_BY_TAB,
 } from '../src/data/index';
+import { composeDynamicEvent, CROSS_BRANCH_RIPPLES } from '../src/engine/eventComposer';
 import { ACHIEVEMENTS, EVENT_TEMPLATES, NEWS_TEMPLATES } from '../src/engine/eventEngine';
 import { buildFacilityInRegion } from '../src/engine/expansion';
 import { checkNodePurchase } from '../src/engine/gearEngine';
@@ -22,6 +23,7 @@ import {
   advanceDay,
   claimRegionMilestone,
   createNewGameState,
+  dismissStoryModal,
   purchaseNode,
   resolveActiveEvent,
   selectHqRegion,
@@ -101,6 +103,9 @@ function validateStaticData() {
       if (!NODE_MAP[p]) badPrereqs.push(`${node.id}.prereq -> ${p}`);
       else if (NODE_MAP[p].tab !== node.tab) badPrereqs.push(`${node.id}.prereq cross-tab -> ${p}`);
     }
+    for (const up of node.unlockAnyOf ?? []) {
+      if (!NODE_MAP[up]) badPrereqs.push(`${node.id}.unlockAnyOf -> ${up}`);
+    }
     for (const cp of node.crossTabPrereq ?? []) {
       if (!NODE_MAP[cp]) badPrereqs.push(`${node.id}.crossTabPrereq -> ${cp}`);
       else if (NODE_MAP[cp].tab === node.tab) badPrereqs.push(`${node.id}.crossTabPrereq same-tab -> ${cp}`);
@@ -116,7 +121,7 @@ function validateStaticData() {
     }
   }
   assertCheck(
-    'Prereq / CrossTabPrereq Referenzen',
+    'Prereq / unlockAnyOf / CrossTabPrereq',
     badPrereqs.length === 0,
     badPrereqs.length === 0 ? '100 % gültige IDs' : badPrereqs.join('; ')
   );
@@ -156,12 +161,15 @@ function validateStaticData() {
   );
 
   const eventCount = Object.keys(EVENT_TEMPLATES).length;
+  const rippleCount = Object.keys(CROSS_BRANCH_RIPPLES).length;
+  const missingRipples = Object.values(CROSS_BRANCH_RIPPLES).filter((r) => !EVENT_TEMPLATES[r.eventId]);
   assertCheck(
-    'Events, Headlines & Erfolge',
-    eventCount >= 32 && NEWS_TEMPLATES.length >= 80 && ACHIEVEMENTS.length === 30,
-    `events=${eventCount}, headlines=${NEWS_TEMPLATES.length}, achievements=${ACHIEVEMENTS.length}`
+    'Events, Ripples, Headlines & Erfolge',
+    eventCount >= 40 && rippleCount >= 12 && missingRipples.length === 0 && NEWS_TEMPLATES.length >= 80 && ACHIEVEMENTS.length === 30,
+    `events=${eventCount}, ripples=${rippleCount} (missing=${missingRipples.length}), headlines=${NEWS_TEMPLATES.length}, achievements=${ACHIEVEMENTS.length}`
   );
 
+  // Topological sort across all 309 nodes (prereq + unlockAnyOf + crossTabPrereq)
   const inDegree = new Map<string, number>();
   const adjacency = new Map<string, string[]>();
   for (const node of ALL_NODES) {
@@ -169,7 +177,7 @@ function validateStaticData() {
     adjacency.set(node.id, []);
   }
   for (const node of ALL_NODES) {
-    const deps = new Set([...node.prereq, ...(node.crossTabPrereq ?? [])]);
+    const deps = new Set([...node.prereq, ...(node.unlockAnyOf ?? []), ...(node.crossTabPrereq ?? [])]);
     inDegree.set(node.id, deps.size);
     for (const d of deps) {
       adjacency.get(d)?.push(node.id);
@@ -193,6 +201,34 @@ function validateStaticData() {
     'Topologischer Sort (0 Zyklen)',
     visited === ALL_NODES.length,
     `${visited}/${ALL_NODES.length} Nodes sortiert (${ALL_NODES.length - visited} in Zyklen)`
+  );
+
+  // Multi-Origin Reachability BFS (prereq ALL + unlockAnyOf ANY + crossTabPrereq ALL)
+  const reachable = new Set<string>(
+    ALL_NODES.filter((n) => n.prereq.length === 0 && (!n.unlockAnyOf || n.unlockAnyOf.length === 0)).map((n) => n.id)
+  );
+  const anchorCount = reachable.size;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const node of ALL_NODES) {
+      if (reachable.has(node.id)) continue;
+      const pOk = node.prereq.every((id) => reachable.has(id));
+      const cOk = (node.crossTabPrereq ?? []).every((id) => reachable.has(id));
+      const uOk =
+        !node.unlockAnyOf || node.unlockAnyOf.length === 0
+          ? true
+          : node.unlockAnyOf.some((id) => reachable.has(id));
+      if (pOk && cOk && uOk) {
+        reachable.add(node.id);
+        changed = true;
+      }
+    }
+  }
+  assertCheck(
+    'Multi-Origin Erreichbarkeit (100%)',
+    reachable.size === ALL_NODES.length && anchorCount === 18,
+    `anchors=${anchorCount} (6 pro Tab), erreichbar=${reachable.size}/${ALL_NODES.length}`
   );
 
   // Zero Math.random() calls in executable code inside src/engine/
@@ -219,6 +255,38 @@ function validateStaticData() {
   );
 }
 
+function validateEventComposer() {
+  const baseEvt = EVENT_TEMPLATES['evt_hygiene_razzia'];
+  const makeState = (extraNodes: string[]): GameState => {
+    const base = selectHqRegion(createNewGameState('ComposerTest', 'standard'), 'reg_fr');
+    return {
+      ...base,
+      unlockedNodes: Array.from(new Set([...base.unlockedNodes, ...extraNodes])),
+    };
+  };
+  const sA = makeState(['rez_ind_konservierung', 'spc_ind_lobby']);
+  const sB = makeState(['spc_bio_artenschutz', 'inf_mafia_waschsalon', 'spc_ind_suopdeutsche', 'spc_bio_ratten_koeche']);
+  const sC = makeState(['spc_guru_religion', 'spc_mil_staatsgeheimnis', 'spc_raum_weltraumrecht']);
+
+  const eA = composeDynamicEvent(sA, baseEvt);
+  const eB = composeDynamicEvent(sB, baseEvt);
+  const eC = composeDynamicEvent(sC, baseEvt);
+
+  const distinctBodies = new Set([eA.body, eB.body, eC.body]).size === 3;
+  const distinctOptions =
+    eA.options.map((o) => o.label).join('|') !== eB.options.map((o) => o.label).join('|') &&
+    eB.options.map((o) => o.label).join('|') !== eC.options.map((o) => o.label).join('|');
+  const noRawIds = ![eA, eB, eC].some((e) =>
+    /spc_|inf_|rez_|hygieneDruck|fahndungsDruck/.test(e.body + ' ' + e.options.map((o) => o.label + o.desc).join(' '))
+  );
+
+  assertCheck(
+    'Event-Composer (3 Zweig-Kombinationen)',
+    distinctBodies && distinctOptions && noRawIds,
+    `bodies=3/3 unterschiedlich, opts=[A:${eA.options.length}, B:${eB.options.length}, C:${eC.options.length}], keine internen IDs=${noRawIds}`
+  );
+}
+
 function validateWorldGrid() {
   const grid = getWorldGrid();
   let landCells = 0;
@@ -227,15 +295,15 @@ function validateWorldGrid() {
     if (grid.terrain[i] === 0) waterCells++;
     else landCells++;
   }
-  const euIdx = getCellIndex(122, 35); // Central Europe
-  const auIdx = getCellIndex(202, 92); // Southern Australia
+  const euIdx = getCellIndex(122, 35);
+  const auIdx = getCellIndex(202, 92);
   const euJan = getCellSeasonalTempC(euIdx, 15);
   const euJul = getCellSeasonalTempC(euIdx, 196);
   const auJan = getCellSeasonalTempC(auIdx, 15);
   const auJul = getCellSeasonalTempC(auIdx, 196);
   const seasonFlipOk = euJul > euJan + 10 && auJan > auJul + 8;
 
-  const oceanIdx = getCellIndex(85, 55); // Atlantic Ocean
+  const oceanIdx = getCellIndex(85, 55);
   const waterBlockedForRetail = !canBuildOnCell(oceanIdx % GRID_W, Math.floor(oceanIdx / GRID_W), 'retail', []).valid;
   const waterAllowedForCarrier = canBuildOnCell(oceanIdx % GRID_W, Math.floor(oceanIdx / GRID_W), 'carrier', ['inf_mil_flugzeugtraeger']).valid;
 
@@ -286,6 +354,23 @@ function chooseBestEventOption(state: GameState, preferSafe: boolean): string {
   return ranked[0]?.id ?? evt.options[0].id;
 }
 
+function drainStoryQueue(state: GameState, preferSafe: boolean): GameState {
+  let guard = 0;
+  while ((state.storyQueue.length > 0 || state.activeEvent) && guard < 20) {
+    guard++;
+    const front = state.storyQueue[0];
+    if (front && front.kind !== 'event' && !(front.kind === 'domain' && front.event)) {
+      state = dismissStoryModal(state);
+    } else if (state.activeEvent) {
+      const optId = chooseBestEventOption(state, preferSafe);
+      state = resolveActiveEvent(state, optId);
+    } else {
+      state = dismissStoryModal(state);
+    }
+  }
+  return state;
+}
+
 function runStrategy(
   label: string,
   hq: string,
@@ -299,10 +384,7 @@ function runStrategy(
   const domainSet = new Set<DomainId>(preferredDomains);
 
   for (let i = 0; i < maxDays && state.phase === 'playing'; i++) {
-    while (state.activeEvent) {
-      const optId = chooseBestEventOption(state, !opts?.reckless);
-      state = resolveActiveEvent(state, optId);
-    }
+    state = drainStoryQueue(state, !opts?.reckless);
 
     if (!opts?.reckless) {
       for (const r of REGIONS) {
@@ -340,7 +422,6 @@ function runStrategy(
       }
     }
 
-    // Build hubs & facilities strategically
     if (!opts?.reckless && state.day % 5 === 0 && state.finance.netProfitEur >= -20) {
       const tiers = state.mods.unlockedFacilityTiers;
       const hubTier =
@@ -351,7 +432,6 @@ function runStrategy(
       const retailTiers = tiers.filter((t) => !t.role || t.role === 'retail' || t.role === 'military' || t.role === 'temple');
       const chosenRetail = retailTiers[Math.min(retailTiers.length - 1, state.day > 80 ? retailTiers.length - 1 : 3)] ?? tiers[0];
 
-      // Build hub if undersupplied or hub utilization high
       if (
         hubTier &&
         (state.finance.undersuppliedCount > 0 || state.finance.avgHubUtilizationPct > 78) &&
@@ -383,7 +463,6 @@ function runStrategy(
       }
     }
 
-    // Reckless overspend in hot/high-rent regions
     if (opts?.reckless && state.day % 4 === 0) {
       const hotExpensive = ['reg_us', 'reg_jp', 'reg_au', 'reg_me', 'reg_it', 'reg_in'];
       const rId = hotExpensive[state.day % hotExpensive.length];
@@ -395,19 +474,20 @@ function runStrategy(
       }
     }
 
+    state = drainStoryQueue(state, !opts?.reckless);
     state = advanceDay(state);
   }
   return { state, days: state.day };
 }
 
 function main() {
-  console.log('=== Suppe Inc. v2.0 Validierung ===\n');
+  console.log('=== Suppe Inc. v3.0 Validierung ===\n');
   validateStaticData();
   validateWorldGrid();
+  validateEventComposer();
 
-  console.log('\n=== Headless-Balancing-Tests (v2.0) ===\n');
+  console.log('\n=== Headless-Balancing-Tests (v3.0 Multi-Origin) ===\n');
 
-  // 1. Gastro-Only Glass Ceiling Test
   const gastroOnly = runStrategy(
     'Pure Gastro',
     'reg_de',
@@ -417,7 +497,7 @@ function main() {
     { allowHubs: true }
   );
   console.log(
-    `  Pure Gastro: phase=${gastroOnly.state.phase}, day=${gastroOnly.days}, share=${gastroOnly.state.globalMarketShare.toFixed(2)}%, gastroMax=${gastroOnly.state.telemetry.diagnostics.gastroOnlyMaxShare.toFixed(2)}%, auth=${gastroOnly.state.authoritiesLevel.toFixed(1)}%, peakAuth=${gastroOnly.state.telemetry.diagnostics.peakAuthoritiesLevel.toFixed(1)}%, flags=${gastroOnly.state.telemetry.diagnostics.flags.map((f) => f.code).join(',')}`
+    `  Pure Gastro: phase=${gastroOnly.state.phase}, day=${gastroOnly.days}, share=${gastroOnly.state.globalMarketShare.toFixed(2)}%, gastroMax=${gastroOnly.state.telemetry.diagnostics.gastroOnlyMaxShare.toFixed(2)}%, auth=${gastroOnly.state.authoritiesLevel.toFixed(1)}%`
   );
   assertCheck(
     'Gastro-Glasdecke (< 50% ohne Spezial-Domänen)',
@@ -425,7 +505,6 @@ function main() {
     `gastroOnlyMaxShare=${gastroOnly.state.telemetry.diagnostics.gastroOnlyMaxShare.toFixed(2)}%, phase=${gastroOnly.state.phase}`
   );
 
-  // 2. Multi-Domain Victory Path 1: Gastro -> Industrie + Militär + Raumfahrt
   const run1 = runStrategy(
     'Industrie/Militär/Raumfahrt',
     'reg_de',
@@ -440,15 +519,14 @@ function main() {
     750
   );
   console.log(
-    `  Pfad 1 (Ind/Mil/Raum): phase=${run1.state.phase}, day=${run1.days}, share=${run1.state.globalMarketShare.toFixed(2)}%, auth=${run1.state.authoritiesLevel.toFixed(1)}%, peakAuth=${run1.state.telemetry.diagnostics.peakAuthoritiesLevel.toFixed(1)}%, syn=${run1.state.activeSynergies.length}, profit=${run1.state.finance.netProfitEur.toFixed(0)}€/d, fac=${run1.state.placedFacilities.length}`
+    `  Pfad 1 (Ind/Mil/Raum): phase=${run1.state.phase}, day=${run1.days}, share=${run1.state.globalMarketShare.toFixed(2)}%, syn=${run1.state.activeSynergies.length}, revealed=${run1.state.revealedHiddenIslands.length}`
   );
   assertCheck(
     'Siegespfad 1 (Industrie + Militär + Raumfahrt)',
     run1.state.phase === 'victory',
-    `phase=${run1.state.phase} an Tag ${run1.days} (Share ${run1.state.globalMarketShare.toFixed(2)}%, Syn=${run1.state.activeSynergies.length}, PeakAuth=${run1.state.telemetry.diagnostics.peakAuthoritiesLevel.toFixed(1)}%)`
+    `phase=${run1.state.phase} an Tag ${run1.days} (Share ${run1.state.globalMarketShare.toFixed(2)}%, Syn=${run1.state.activeSynergies.length})`
   );
 
-  // 3. Multi-Domain Victory Path 2: Gastro -> Mafia + Biologie + Guru
   const run2 = runStrategy(
     'Mafia/Biologie/Guru',
     'reg_de',
@@ -465,15 +543,14 @@ function main() {
     750
   );
   console.log(
-    `  Pfad 2 (Mafia/Bio/Guru): phase=${run2.state.phase}, day=${run2.days}, share=${run2.state.globalMarketShare.toFixed(2)}%, auth=${run2.state.authoritiesLevel.toFixed(1)}%, peakAuth=${run2.state.telemetry.diagnostics.peakAuthoritiesLevel.toFixed(1)}%, syn=${run2.state.activeSynergies.length}, profit=${run2.state.finance.netProfitEur.toFixed(0)}€/d, fac=${run2.state.placedFacilities.length}`
+    `  Pfad 2 (Mafia/Bio/Guru): phase=${run2.state.phase}, day=${run2.days}, share=${run2.state.globalMarketShare.toFixed(2)}%, syn=${run2.state.activeSynergies.length}, revealed=${run2.state.revealedHiddenIslands.length}`
   );
   assertCheck(
     'Siegespfad 2 (Mafia + Biologie + Guru)',
     run2.state.phase === 'victory',
-    `phase=${run2.state.phase} an Tag ${run2.days} (Share ${run2.state.globalMarketShare.toFixed(2)}%, Syn=${run2.state.activeSynergies.length}, PeakAuth=${run2.state.telemetry.diagnostics.peakAuthoritiesLevel.toFixed(1)}%)`
+    `phase=${run2.state.phase} an Tag ${run2.days} (Share ${run2.state.globalMarketShare.toFixed(2)}%, Syn=${run2.state.activeSynergies.length})`
   );
 
-  // 4. Defeat Test
   const defeatRun = runStrategy(
     'Risiko ohne Gegenmaßnahmen',
     'reg_it',
@@ -487,7 +564,7 @@ function main() {
     { reckless: true }
   );
   console.log(
-    `  Niederlage-Test: phase=${defeatRun.state.phase}, day=${defeatRun.days}, share=${defeatRun.state.globalMarketShare.toFixed(2)}%, auth=${defeatRun.state.authoritiesLevel.toFixed(1)}%, dirty=${defeatRun.state.domainSystems.mafia.dirtyEur.toFixed(0)}€`
+    `  Niederlage-Test: phase=${defeatRun.state.phase}, day=${defeatRun.days}, share=${defeatRun.state.globalMarketShare.toFixed(2)}%, auth=${defeatRun.state.authoritiesLevel.toFixed(1)}%`
   );
   assertCheck(
     'Headless Niederlage-Test',
@@ -495,7 +572,6 @@ function main() {
     `phase=${defeatRun.state.phase} an Tag ${defeatRun.days} (Behörden ${defeatRun.state.authoritiesLevel.toFixed(1)}%)`
   );
 
-  // 5. Telemetry Export Check
   const md = formatTelemetryMarkdown(run1.state);
   const jsonStr = exportTelemetryJson(run1.state);
   const parsedJson = JSON.parse(jsonStr);

@@ -2,110 +2,3223 @@
   "tab": "rezept",
   "coordinateSystem": "axial_pointy_top",
   "totalNodes": 103,
-  "basePhysics": { "shelfLifeDays": 2, "temp": "hot", "stability": 10, "nutrition": 20, "naturalness": 80, "addiction": 5 },
+  "basePhysics": {
+    "shelfLifeDays": 2,
+    "temp": "hot",
+    "stability": 10,
+    "nutrition": 20,
+    "naturalness": 80,
+    "addiction": 5
+  },
   "nodes": [
-    {"id":"rez_gemuesebruehe","domain":"gastro","ring":0,"q":0,"r":0,"name":"Klare Gemüsebrühe","cost":{"eur":0,"rnd":0,"inf":0},"prereq":[],"physics":{"shelfLifeDays":0,"temp":"hot","stability":0,"nutrition":0,"naturalness":0,"addiction":0},"mods":{"demand":5},"tags":["heiss_geeignet"],"desc":"Das solide Grundrezept jeder Suppenküche. Start-Wabe."},
-    {"id":"rez_tomaten","domain":"gastro","ring":1,"q":1,"r":0,"name":"Strauchtomaten","cost":{"eur":120,"rnd":10,"inf":0},"prereq":["rez_gemuesebruehe"],"physics":{"shelfLifeDays":1,"nutrition":5,"naturalness":4,"addiction":2},"mods":{"demand":8,"prestige":3},"tags":["heiss_geeignet"],"desc":"Klassische Tomatensuppe mit breiter Akzeptanz."},
-    {"id":"rez_pilze","domain":"gastro","ring":1,"q":0,"r":1,"name":"Waldpilze","cost":{"eur":140,"rnd":12,"inf":0},"prereq":["rez_gemuesebruehe"],"physics":{"shelfLifeDays":0,"nutrition":6,"naturalness":5,"addiction":3},"mods":{"demand":6,"prestige":6,"revenueMult":4},"tags":["gourmet_status"],"desc":"Aromatische Pilzcreme für anspruchsvolle Gäste."},
-    {"id":"rez_kartoffeln","domain":"gastro","ring":1,"q":-1,"r":1,"name":"Kartoffel-Basis","cost":{"eur":100,"rnd":10,"inf":0},"prereq":["rez_gemuesebruehe"],"physics":{"shelfLifeDays":2,"stability":5,"nutrition":12,"naturalness":2},"mods":{"demand":7,"opCostMult":-4},"tags":["hochkalorisch"],"desc":"Günstig, dickflüssig und extrem sättigend."},
-    {"id":"rez_karotten","domain":"gastro","ring":1,"q":-1,"r":0,"name":"Karotten & Sellerie","cost":{"eur":110,"rnd":10,"inf":0},"prereq":["rez_gemuesebruehe"],"physics":{"shelfLifeDays":1,"nutrition":6,"naturalness":6},"mods":{"demand":6,"prestige":2},"tags":["heiss_geeignet"],"desc":"Wurzelgemüse für ausgewogenen Geschmack und Farbe."},
-    {"id":"rez_zwiebeln","domain":"gastro","ring":1,"q":0,"r":-1,"name":"Röstzwiebeln","cost":{"eur":110,"rnd":11,"inf":0},"prereq":["rez_gemuesebruehe"],"physics":{"shelfLifeDays":2,"nutrition":4,"addiction":4},"mods":{"demand":8,"revenueMult":3},"tags":["heiss_geeignet"],"desc":"Duftet bis auf die Straße und lockt Laufkundschaft an."},
-    {"id":"rez_huehnerbruehe","domain":"gastro","ring":1,"q":1,"r":-1,"name":"Hühnerkraftbrühe","cost":{"eur":150,"rnd":14,"inf":0},"prereq":["rez_gemuesebruehe"],"physics":{"shelfLifeDays":1,"nutrition":10,"naturalness":4,"addiction":3},"mods":{"demand":10,"prestige":4},"tags":["heiss_geeignet","hochkalorisch"],"desc":"Bewährtes Hausmittel mit starker Nachfrage im Winter."},
-    {"id":"rez_salz_pfeffer","domain":"gastro","ring":2,"q":2,"r":0,"name":"Präzisions-Würzung","cost":{"eur":220,"rnd":22,"inf":0},"prereq":["rez_tomaten"],"physics":{"shelfLifeDays":3,"addiction":5},"mods":{"demand":7,"revenueMult":5},"tags":["heiss_geeignet"],"desc":"Standardisierte Salz-Pfeffer-Mischung für konstanten Geschmack."},
-    {"id":"rez_nudeln","domain":"gastro","ring":2,"q":1,"r":1,"name":"Suppeneinlage Nudeln","cost":{"eur":240,"rnd":24,"inf":0},"prereq":["rez_tomaten","rez_pilze"],"physics":{"shelfLifeDays":1,"stability":6,"nutrition":10},"mods":{"demand":9,"revenueMult":4},"tags":["hochkalorisch"],"desc":"Macht aus einer Vorspeise eine vollwertige Mahlzeit."},
-    {"id":"rez_gulasch","domain":"gastro","ring":2,"q":0,"r":2,"name":"Deftiger Gulasch-Sud","cost":{"eur":280,"rnd":28,"inf":0},"prereq":["rez_pilze"],"physics":{"shelfLifeDays":3,"stability":8,"nutrition":14,"addiction":4},"mods":{"demand":8,"fastFoodBreak":5},"tags":["heiss_geeignet","hochkalorisch"],"desc":"Schwere Fleischbrühe gegen kalte Winter und Burger-Konkurrenz."},
-    {"id":"rez_borscht","domain":"gastro","ring":2,"q":-1,"r":2,"name":"Borscht-Rezeptur","cost":{"eur":260,"rnd":26,"inf":0},"prereq":["rez_kartoffeln"],"physics":{"shelfLifeDays":4,"nutrition":10,"naturalness":5},"mods":{"demand":10,"prestige":4},"tags":["heiss_geeignet"],"desc":"Osteuropäischer Klassiker mit starkem Bonus in Kältezonen."},
-    {"id":"rez_knoblauch","domain":"gastro","ring":2,"q":-2,"r":2,"name":"Knoblauch-Konzentrat","cost":{"eur":230,"rnd":24,"inf":0},"prereq":["rez_kartoffeln"],"physics":{"shelfLifeDays":4,"addiction":6},"mods":{"demand":7,"spoilageReduction":5},"tags":["heiss_geeignet"],"desc":"Natürlich keimhemmend und intensiv im Aroma."},
-    {"id":"rez_kraeuter","domain":"gastro","ring":2,"q":-2,"r":1,"name":"Gartenkräuter-Bouquet","cost":{"eur":210,"rnd":22,"inf":0},"prereq":["rez_karotten"],"physics":{"naturalness":8},"mods":{"prestige":8,"demand":5},"tags":["gourmet_status"],"desc":"Frische Petersilie, Thymian und Schnittlauch als Aushängeschild."},
-    {"id":"rez_truffel_basis","domain":"gastro","ring":2,"q":-2,"r":0,"name":"Feine Pilz-Reduktion","cost":{"eur":320,"rnd":30,"inf":0},"prereq":["rez_karotten"],"physics":{"naturalness":6,"addiction":4},"mods":{"prestige":12,"revenueMult":8},"tags":["gourmet_status"],"desc":"Konzentrierte Waldnoten für das gehobene Segment."},
-    {"id":"rez_kuerbis","domain":"gastro","ring":2,"q":-1,"r":-1,"name":"Hokkaido-Kürbiscreme","cost":{"eur":240,"rnd":24,"inf":0},"prereq":["rez_zwiebeln"],"physics":{"shelfLifeDays":2,"stability":6,"nutrition":8,"naturalness":7},"mods":{"demand":8,"prestige":6},"tags":["gourmet_status"],"desc":"Saison-Bestseller mit hoher Marge und starker Optik."},
-    {"id":"rez_ingwer","domain":"gastro","ring":2,"q":0,"r":-2,"name":"Ingwer-Kurkuma-Basis","cost":{"eur":260,"rnd":28,"inf":0},"prereq":["rez_zwiebeln"],"physics":{"shelfLifeDays":3,"naturalness":10,"nutrition":6},"mods":{"prestige":7,"demand":7},"tags":["gourmet_status"],"desc":"Spricht Gesundheitsbewusste an und ebnet den Wellness-Pfad."},
-    {"id":"rez_gazpacho","domain":"gastro","ring":2,"q":1,"r":-2,"name":"Andalusische Gazpacho","cost":{"eur":300,"rnd":32,"inf":0},"prereq":["rez_huehnerbruehe"],"physics":{"shelfLifeDays":2,"temp":"dual","naturalness":8,"nutrition":5},"mods":{"demand":12},"tags":["kalt_geeignet"],"desc":"Schaltet das Dual-Menü frei und knackt heiße Klimazonen."},
-    {"id":"rez_ramen_tare","domain":"gastro","ring":2,"q":2,"r":-2,"name":"Umami-Ramen-Tare","cost":{"eur":340,"rnd":34,"inf":0},"prereq":["rez_huehnerbruehe"],"physics":{"shelfLifeDays":4,"nutrition":10,"addiction":7},"mods":{"demand":11,"prestige":10,"fastFoodBreak":6},"tags":["gourmet_status","heiss_geeignet"],"desc":"Tiefes Umami-Profil für asiatische und urbane Spitzenmärkte."},
-    {"id":"rez_kokos_curry","domain":"gastro","ring":2,"q":2,"r":-1,"name":"Kokos-Curry-Suppe","cost":{"eur":280,"rnd":28,"inf":0},"prereq":["rez_tomaten"],"physics":{"shelfLifeDays":3,"temp":"dual","nutrition":9,"addiction":5},"mods":{"demand":10,"revenueMult":6},"tags":["kalt_geeignet","heiss_geeignet"],"desc":"Würzige Tropen-Rezeptur für globale Expansion."},
-    {"id":"rez_ind_hefeextrakt","domain":"industrie","ring":3,"q":3,"r":0,"name":"Hefeextrakt-Verstärker","cost":{"eur":450,"rnd":45,"inf":0},"prereq":["rez_salz_pfeffer"],"physics":{"shelfLifeDays":4,"naturalness":-8,"addiction":8},"mods":{"demand":10,"opCostMult":-6,"revenueMult":6},"tags":["chemie_zusatz"],"desc":"Maximiert Umami zu minimalen Zutatenkosten."},
-    {"id":"rez_ind_konservierung","domain":"industrie","ring":3,"q":2,"r":1,"name":"Sorbinsäure-Schutz","cost":{"eur":500,"rnd":50,"inf":0},"prereq":["rez_salz_pfeffer"],"physics":{"shelfLifeDays":20,"naturalness":-10},"mods":{"spoilageReduction":25},"tags":["chemie_zusatz","ultra_haltbar"],"desc":"Verlängert die Haltbarkeit deutlich für überregionale Routen."},
-    {"id":"rez_ind_verdicker","domain":"industrie","ring":3,"q":1,"r":2,"name":"Anti-Schwapp-Verdicker","cost":{"eur":480,"rnd":48,"inf":0},"prereq":["rez_nudeln"],"physics":{"shelfLifeDays":5,"stability":22,"naturalness":-6},"mods":{"spoilageReduction":10},"tags":["chemie_zusatz","gel_stabil"],"desc":"Stabilisiert die Viskosität für Tankzüge und Luftfracht."},
-    {"id":"rez_ind_msg","domain":"industrie","ring":4,"q":4,"r":0,"name":"Reines MSG-Konzentrat","cost":{"eur":900,"rnd":80,"inf":5},"prereq":["rez_ind_hefeextrakt"],"physics":{"naturalness":-12,"addiction":14},"mods":{"demand":14,"revenueMult":12},"tags":["chemie_zusatz","suchterzeugend"],"desc":"Erzeugt intensiven Nachbestell-Impuls auf Kosten der Natürlichkeit."},
-    {"id":"rez_ind_ultrahoch","domain":"industrie","ring":4,"q":3,"r":1,"name":"Ultrahocherhitzung (UHT)","cost":{"eur":1000,"rnd":90,"inf":0},"prereq":["rez_ind_konservierung"],"physics":{"shelfLifeDays":65,"stability":10,"naturalness":-8},"mods":{"spoilageReduction":30},"tags":["ultra_haltbar","chemie_zusatz"],"desc":"Macht Suppen monatelang ungekühlt lagerfähig."},
-    {"id":"rez_ind_roestaroma","domain":"industrie","ring":4,"q":2,"r":2,"name":"Synthetisches Röstaroma","cost":{"eur":850,"rnd":75,"inf":5},"prereq":["rez_ind_konservierung"],"physics":{"naturalness":-10,"addiction":9},"mods":{"opCostMult":-10,"demand":10},"tags":["chemie_zusatz"],"desc":"Ersetzt teures frisches Gemüse durch exakte Labor-Duftstoffe."},
-    {"id":"rez_ind_pulver_konz","domain":"industrie","ring":4,"q":1,"r":3,"name":"Industrie-Trockenkonzentrat","cost":{"eur":950,"rnd":85,"inf":0},"prereq":["rez_ind_verdicker"],"physics":{"shelfLifeDays":90,"stability":25,"naturalness":-10},"mods":{"opCostMult":-12},"tags":["ultra_haltbar","gel_stabil"],"tagBonus":{"tag":"kuehlkette","effect":"opCostMult","value":-8},"desc":"Senkt Transportgewicht um 80 %; vor Ort nur Wasser zugeben."},
-    {"id":"rez_ind_neon_optik","domain":"industrie","ring":5,"q":5,"r":0,"name":"Hochglanz-Farbstabilisator","cost":{"eur":1800,"rnd":130,"inf":10},"prereq":["rez_ind_msg"],"physics":{"naturalness":-10,"addiction":6},"mods":{"demand":12,"prestige":6},"tags":["chemie_zusatz"],"desc":"Lässt jede Suppe auch nach Tagen wie frisch fotografiert wirken."},
-    {"id":"rez_ind_ewig_haltbar","domain":"industrie","ring":5,"q":4,"r":1,"name":"Unbegrenzte Haltbarkeit","cost":{"eur":2200,"rnd":160,"inf":15},"prereq":["rez_ind_ultrahoch"],"crossTabPrereq":["spc_ind_deklaration"],"physics":{"shelfLifeDays":365,"stability":15,"naturalness":-15},"mods":{"spoilageReduction":50},"tags":["ultra_haltbar","chemie_zusatz"],"tagBonus":{"tag":"auto_expansion","effect":"expansionSpeed","value":20},"desc":"Schaltet Verderb weltweit praktisch vollständig aus."},
-    {"id":"rez_ind_appetit_trigger","domain":"industrie","ring":5,"q":3,"r":2,"name":"Künstlicher Appetit-Trigger","cost":{"eur":2400,"rnd":170,"inf":20},"prereq":["rez_ind_roestaroma"],"physics":{"naturalness":-12,"addiction":18},"mods":{"revenueMult":18,"fastFoodBreak":12},"tags":["suchterzeugend","festkost_sabotage"],"desc":"Verhindert Sättigungsgefühl und verdoppelt die Nachbestellrate."},
-    {"id":"rez_ind_selbstwaermer","domain":"industrie","ring":5,"q":2,"r":3,"name":"Exotherme Selbstwärme-Dose","cost":{"eur":2000,"rnd":150,"inf":10},"prereq":["rez_ind_pulver_konz"],"physics":{"temp":"dual","stability":20},"mods":{"demand":12},"tags":["heiss_geeignet","gel_stabil"],"desc":"Erhitzt sich auf Knopfdruck ohne Küche oder Stromnetz."},
-    {"id":"rez_ind_geschmacks_ki","domain":"industrie","ring":6,"q":5,"r":1,"name":"Algorithmische Rezept-Synthese","cost":{"eur":4500,"rnd":280,"inf":30},"prereq":["rez_ind_neon_optik","rez_ind_ewig_haltbar"],"secret":true,"physics":{"addiction":15,"nutrition":10},"mods":{"demand":22,"revenueMult":20},"tags":["chemie_zusatz","suchterzeugend"],"desc":"Passt Aromen automatisch an regionale Geschmacksprofile an."},
-    {"id":"rez_ind_nanobot_kraeuter","domain":"industrie","ring":6,"q":4,"r":2,"name":"Nanobot-Petersilie","cost":{"eur":5500,"rnd":340,"inf":40},"prereq":["rez_ind_ewig_haltbar","rez_ind_appetit_trigger"],"secret":true,"physics":{"shelfLifeDays":999,"stability":25,"addiction":20},"mods":{"demand":25,"prestige":15,"spoilageReduction":40},"tags":["ultra_haltbar","suchterzeugend","gel_stabil"],"desc":"Mikroskopische Sensoren halten Temperatur und Geschmack konstant."},
-    {"id":"rez_ind_universal_fluessig","domain":"industrie","ring":6,"q":3,"r":3,"name":"Vollwert-Flüssignahrung","cost":{"eur":5000,"rnd":300,"inf":35},"prereq":["rez_ind_appetit_trigger","rez_ind_selbstwaermer"],"secret":true,"physics":{"nutrition":35,"shelfLifeDays":180},"mods":{"fastFoodBreak":25,"demand":20},"tags":["hochkalorisch","festkost_sabotage"],"desc":"Ersetzt sämtliche feste Nahrung dauerhaft im Alltag."},
-    {"id":"rez_mil_marschbruehe","domain":"militaer","ring":3,"q":0,"r":3,"name":"Hochkalorische Marschbrühe","cost":{"eur":520,"rnd":55,"inf":5},"prereq":["rez_gulasch"],"physics":{"shelfLifeDays":30,"stability":12,"nutrition":22},"mods":{"demand":8,"fastFoodBreak":6},"tags":["hochkalorisch","heiss_geeignet"],"desc":"Liefert 1.200 kcal pro Schüssel für Schwerarbeit und Märsche."},
-    {"id":"rez_mil_elektrolyt","domain":"militaer","ring":3,"q":-1,"r":3,"name":"Elektrolyt-Bouillon","cost":{"eur":480,"rnd":50,"inf":5},"prereq":["rez_borscht"],"physics":{"shelfLifeDays":25,"temp":"dual","nutrition":14},"mods":{"demand":9},"tags":["hochkalorisch","kalt_geeignet"],"desc":"Funktioniert in Wüsten- wie Wintereinsätzen zuverlässig."},
-    {"id":"rez_mil_eisen_fond","domain":"militaer","ring":3,"q":-2,"r":3,"name":"Eisen-Protein-Sud","cost":{"eur":500,"rnd":52,"inf":5},"prereq":["rez_borscht"],"physics":{"shelfLifeDays":20,"stability":10,"nutrition":18},"mods":{"opCostMult":-5,"demand":7},"tags":["hochkalorisch"],"desc":"Robuste Basis für Großkantinen und Notlager."},
-    {"id":"rez_mil_feldration","domain":"militaer","ring":4,"q":0,"r":4,"name":"MRE-Suppen-Feldration","cost":{"eur":1100,"rnd":95,"inf":15},"prereq":["rez_mil_marschbruehe"],"crossTabPrereq":["spc_mil_ausschreibung"],"physics":{"shelfLifeDays":180,"stability":30,"nutrition":20,"naturalness":-6},"mods":{"spoilageReduction":35,"revenueMult":10},"tags":["ultra_haltbar","militaer_freigabe","hochkalorisch"],"tagBonus":{"tag":"militaer_freigabe","effect":"demand","value":12},"desc":"Standardisierte Armeeration; übersteht Abwürfe aus großer Höhe."},
-    {"id":"rez_mil_tarn_spinat","domain":"militaer","ring":4,"q":-1,"r":4,"name":"Tarnfarben-Spinatcreme","cost":{"eur":950,"rnd":80,"inf":12},"prereq":["rez_mil_elektrolyt"],"crossTabPrereq":["spc_mil_ausschreibung"],"physics":{"shelfLifeDays":60,"nutrition":15,"naturalness":4},"mods":{"demand":8,"prestige":5},"tags":["militaer_freigabe","tarnung"],"desc":"Unauffällige Gefechtsverpflegung mit überraschend hoher Akzeptanz."},
-    {"id":"rez_mil_nachtwache","domain":"militaer","ring":4,"q":-2,"r":4,"name":"Nachtwachen-Aufputschsud","cost":{"eur":1050,"rnd":90,"inf":15},"prereq":["rez_mil_eisen_fond"],"crossTabPrereq":["spc_mil_ausschreibung"],"physics":{"shelfLifeDays":90,"addiction":14,"nutrition":10},"mods":{"demand":12,"revenueMult":12},"tags":["suchterzeugend","militaer_freigabe"],"desc":"Hält Schichtarbeiter und Soldaten 18 Stunden hellwach."},
-    {"id":"rez_mil_bunker_konserve","domain":"militaer","ring":4,"q":-3,"r":4,"name":"Langzeit-Bunkerkonserve","cost":{"eur":1200,"rnd":100,"inf":15},"prereq":["rez_mil_eisen_fond"],"physics":{"shelfLifeDays":300,"stability":25},"mods":{"spoilageReduction":30},"tags":["ultra_haltbar","untergrund_netz"],"desc":"Speziell versiegelt für Jahrzehnte im unterirdischen Depot."},
-    {"id":"rez_mil_notfall_gel","domain":"militaer","ring":5,"q":0,"r":5,"name":"Stoßfestes Abwurf-Gel","cost":{"eur":2100,"rnd":155,"inf":25},"prereq":["rez_mil_feldration"],"physics":{"shelfLifeDays":120,"stability":35},"mods":{"spoilageReduction":25},"tags":["gel_stabil","militaer_freigabe"],"tagBonus":{"tag":"grenz_umgehung","effect":"expansionSpeed","value":18},"desc":"Übersteht Fallschirmabwürfe ohne Verpackungsschaden."},
-    {"id":"rez_mil_druckdose","domain":"militaer","ring":5,"q":-1,"r":5,"name":"Taktische Druckkammer-Dose","cost":{"eur":2200,"rnd":160,"inf":25},"prereq":["rez_mil_feldration","rez_mil_tarn_spinat"],"physics":{"shelfLifeDays":240,"stability":30,"temp":"dual"},"mods":{"demand":14,"revenueMult":12},"tags":["ultra_haltbar","gel_stabil","militaer_freigabe"],"desc":"Wärmt oder kühlt sich unabhängig vom Klima per Kapsel."},
-    {"id":"rez_mil_adrenalin_bruehe","domain":"militaer","ring":5,"q":-2,"r":5,"name":"Gefechts-Stimulanz-Brühe","cost":{"eur":2400,"rnd":175,"inf":30},"prereq":["rez_mil_nachtwache"],"physics":{"addiction":18,"nutrition":15},"mods":{"revenueMult":18,"fastFoodBreak":15},"tags":["suchterzeugend","militaer_freigabe"],"desc":"Maximale Bindung bei extremer Einsatzbereitschaft."},
-    {"id":"rez_mil_strahlen_jod","domain":"militaer","ring":5,"q":-3,"r":5,"name":"Jod-Dekontaminations-Sud","cost":{"eur":2300,"rnd":165,"inf":25},"prereq":["rez_mil_bunker_konserve"],"physics":{"shelfLifeDays":365,"nutrition":15,"naturalness":4},"mods":{"prestige":14,"demand":12},"tags":["ultra_haltbar","militaer_freigabe"],"desc":"Von Zivilschutzbehörden als Pflichtvorrat empfohlen."},
-    {"id":"rez_mil_hyper_ration","domain":"militaer","ring":6,"q":-1,"r":6,"name":"Strategische Einheitsration","cost":{"eur":5200,"rnd":320,"inf":50},"prereq":["rez_mil_notfall_gel","rez_mil_druckdose"],"secret":true,"physics":{"shelfLifeDays":730,"stability":35,"nutrition":30},"mods":{"demand":24,"fastFoodBreak":22},"tags":["ultra_haltbar","hochkalorisch","militaer_freigabe"],"desc":"Wird weltweit als staatliche Standard-Notnahrung gelistet."},
-    {"id":"rez_mil_moral_serum","domain":"militaer","ring":6,"q":-2,"r":6,"name":"Disziplin- & Moral-Bouillon","cost":{"eur":4800,"rnd":300,"inf":55},"prereq":["rez_mil_druckdose","rez_mil_adrenalin_bruehe"],"secret":true,"physics":{"addiction":20},"mods":{"revenueMult":22,"infRate":6},"tags":["suchterzeugend","staatsgeheimnis"],"desc":"Verschluss-Rezeptur für absolute Loyalität von Kunden und Personal."},
-    {"id":"rez_mil_tarn_nebel","domain":"militaer","ring":6,"q":-3,"r":6,"name":"Aerosol-Tarnbrühe","cost":{"eur":4600,"rnd":290,"inf":45},"prereq":["rez_mil_adrenalin_bruehe","rez_mil_strahlen_jod"],"secret":true,"physics":{"stability":20},"mods":{"demand":18},"tags":["tarnung","grenz_umgehung"],"riskMitigation":{"targetPressure":"fahndungsDruck","factor":0.25},"desc":"Geruchlose Spezialrezeptur für diskrete Versorgung in Sperrzonen."},
-    {"id":"rez_mafia_espresso","domain":"mafia","ring":3,"q":-3,"r":3,"name":"Doppelter Espresso-Sud","cost":{"eur":460,"rnd":45,"inf":8},"prereq":["rez_knoblauch"],"physics":{"shelfLifeDays":5,"addiction":12,"naturalness":-4},"mods":{"demand":10,"revenueMult":10},"tags":["suchterzeugend"],"desc":"Legal, extrem koffeinhaltig – erster Schritt zur Dauerbindung."},
-    {"id":"rez_mafia_zucker_sirup","domain":"mafia","ring":3,"q":-3,"r":2,"name":"Versteckter Glukose-Sirup","cost":{"eur":440,"rnd":42,"inf":6},"prereq":["rez_knoblauch"],"physics":{"shelfLifeDays":8,"addiction":10,"naturalness":-6},"mods":{"demand":9,"opCostMult":-5},"tags":["suchterzeugend","chemie_zusatz"],"desc":"Verzerrt den Geschmackssinn hin zu ständigem Nachkauf."},
-    {"id":"rez_mafia_schwarz_pfeffer","domain":"mafia","ring":3,"q":-3,"r":1,"name":"Unverzollter Spezialpfeffer","cost":{"eur":520,"rnd":48,"inf":10},"prereq":["rez_kraeuter"],"physics":{"shelfLifeDays":15,"addiction":8},"mods":{"revenueMult":12,"opCostMult":-8},"tags":["grenz_umgehung"],"desc":"Billig über Schattenhäfen importierte Gewürzchargen."},
-    {"id":"rez_mafia_taurin","domain":"mafia","ring":4,"q":-4,"r":4,"name":"Taurin-Energie-Brühe","cost":{"eur":980,"rnd":85,"inf":18},"prereq":["rez_mafia_espresso"],"physics":{"shelfLifeDays":20,"addiction":16,"naturalness":-8},"mods":{"demand":14,"revenueMult":14},"tags":["suchterzeugend"],"desc":"Sorgt für spürbare Entzugserscheinungen nach 24 Stunden."},
-    {"id":"rez_mafia_spezialgewuerz","domain":"mafia","ring":4,"q":-4,"r":3,"name":"Kolumbianisches Spezialgewürz","cost":{"eur":1400,"rnd":110,"inf":30},"prereq":["rez_mafia_zucker_sirup"],"crossTabPrereq":["spc_mafia_kontakt"],"secret":true,"physics":{"shelfLifeDays":45,"addiction":30,"naturalness":-15},"mods":{"demand":22,"revenueMult":30},"tags":["suchterzeugend","grenz_umgehung"],"desc":"Satirische Untergrund-Zutat: extremer Umsatz, enormer Fahndungsdruck."},
-    {"id":"rez_mafia_hafen_pfeffer","domain":"mafia","ring":4,"q":-4,"r":2,"name":"Container-Schmuggel-Mischung","cost":{"eur":1150,"rnd":90,"inf":22},"prereq":["rez_mafia_schwarz_pfeffer"],"crossTabPrereq":["spc_mafia_kontakt"],"physics":{"shelfLifeDays":60,"stability":15},"mods":{"opCostMult":-14,"revenueMult":12},"tags":["grenz_umgehung","tarnung"],"desc":"Unauffällige Gewürzpakete, die jeden Zolltest bestehen."},
-    {"id":"rez_mafia_verschnitt","domain":"mafia","ring":4,"q":-4,"r":1,"name":"Streckmittel-Technik","cost":{"eur":900,"rnd":75,"inf":16},"prereq":["rez_mafia_schwarz_pfeffer"],"physics":{"shelfLifeDays":10,"naturalness":-14},"mods":{"opCostMult":-18,"revenueMult":10},"tags":["chemie_zusatz"],"desc":"Halbiert den Materialeinsatz pro Liter auf Kosten der Qualität."},
-    {"id":"rez_mafia_gold_extrakt","domain":"mafia","ring":5,"q":-5,"r":4,"name":"Hochreines Kartell-Extrakt","cost":{"eur":2600,"rnd":175,"inf":45},"prereq":["rez_mafia_taurin","rez_mafia_spezialgewuerz"],"secret":true,"physics":{"shelfLifeDays":90,"addiction":28},"mods":{"revenueMult":32,"demand":18},"tags":["suchterzeugend"],"tagBonus":{"tag":"tarnung","effect":"revenueMult","value":15},"desc":"Verwandelt jede Eck-Filiale in eine hochprofitable Goldgrube."},
-    {"id":"rez_mafia_kauen_blocker","domain":"mafia","ring":5,"q":-5,"r":3,"name":"Festkost-Appetitblocker","cost":{"eur":2400,"rnd":170,"inf":40},"prereq":["rez_mafia_spezialgewuerz","rez_mafia_hafen_pfeffer"],"secret":true,"physics":{"addiction":15,"naturalness":-10},"mods":{"fastFoodBreak":30,"demand":16},"tags":["festkost_sabotage","suchterzeugend"],"desc":"Gäste verlieren schlagartig jede Lust auf Burger, Pizza und Brot."},
-    {"id":"rez_mafia_mikro_dosis","domain":"mafia","ring":5,"q":-5,"r":2,"name":"Mikrodosierte Kristalle","cost":{"eur":2200,"rnd":155,"inf":35},"prereq":["rez_mafia_hafen_pfeffer"],"physics":{"shelfLifeDays":120,"stability":30,"addiction":16},"mods":{"spoilageReduction":20},"tags":["gel_stabil","grenz_umgehung","suchterzeugend"],"tagBonus":{"tag":"schwarm_logistik","effect":"demand","value":20},"desc":"Ultraleichte Kristalle – perfekt für diskrete Kurier- und Ameisenketten."},
-    {"id":"rez_mafia_spurlos","domain":"mafia","ring":5,"q":-5,"r":1,"name":"Rückstandsfreie Formel","cost":{"eur":2100,"rnd":160,"inf":35},"prereq":["rez_mafia_verschnitt"],"physics":{"naturalness":6},"mods":{"prestige":8},"tags":["tarnung"],"riskMitigation":{"targetPressure":"fahndungsDruck","factor":0.3},"desc":"Zerfällt im Labor binnen Minuten in gewöhnliches Kochsalz."},
-    {"id":"rez_mafia_don_reserve","domain":"mafia","ring":6,"q":-6,"r":5,"name":"La-Famiglia-Privatreserve","cost":{"eur":5000,"rnd":300,"inf":65},"prereq":["rez_mafia_gold_extrakt","rez_mafia_kauen_blocker"],"secret":true,"physics":{"addiction":24,"naturalness":10},"mods":{"prestige":20,"revenueMult":28,"infRate":8},"tags":["gourmet_status","suchterzeugend"],"desc":"Luxus-Schmuggelbrühe für Politiker, Banker und Medienbosse."},
-    {"id":"rez_mafia_absolut_sucht","domain":"mafia","ring":6,"q":-6,"r":4,"name":"Totale Geschmacksbindung","cost":{"eur":5800,"rnd":340,"inf":75},"prereq":["rez_mafia_gold_extrakt","rez_mafia_mikro_dosis"],"secret":true,"physics":{"addiction":35,"shelfLifeDays":180},"mods":{"demand":30,"revenueMult":35},"tags":["suchterzeugend","festkost_sabotage"],"desc":"Kunden akzeptieren keinerlei Ersatzprodukt mehr."},
-    {"id":"rez_mafia_phantom_stoff","domain":"mafia","ring":6,"q":-6,"r":3,"name":"Phantom-Aroma","cost":{"eur":4800,"rnd":310,"inf":60},"prereq":["rez_mafia_mikro_dosis","rez_mafia_spurlos"],"secret":true,"physics":{"stability":20},"mods":{"demand":18},"tags":["tarnung","grenz_umgehung"],"riskMitigation":{"targetPressure":"fahndungsDruck","factor":0.35},"desc":"Chemisch nicht nachweisbar – Zolltests laufen ins Leere."},
-    {"id":"rez_bio_truffel_fond","domain":"biologie","ring":3,"q":-3,"r":0,"name":"Trüffelschwein-Fond","cost":{"eur":520,"rnd":55,"inf":5},"prereq":["rez_truffel_basis"],"physics":{"shelfLifeDays":3,"naturalness":12,"addiction":6},"mods":{"prestige":16,"revenueMult":14},"tags":["gourmet_status","bio_alchemie"],"desc":"Hochfeiner Fond aus handverlesenen Untergrund-Trüffeln."},
-    {"id":"rez_bio_insekten_fond","domain":"biologie","ring":3,"q":-2,"r":-1,"name":"Insekten-Protein-Fond","cost":{"eur":460,"rnd":52,"inf":5},"prereq":["rez_kuerbis"],"physics":{"shelfLifeDays":14,"nutrition":20,"stability":12},"mods":{"opCostMult":-10,"demand":8},"tags":["bio_alchemie","hochkalorisch"],"desc":"Extrem günstiges Eiweißkonzentrat mit hoher Sättigung."},
-    {"id":"rez_bio_ferment","domain":"biologie","ring":3,"q":-1,"r":-2,"name":"Lebend-Fermentation","cost":{"eur":480,"rnd":54,"inf":5},"prereq":["rez_kuerbis"],"physics":{"shelfLifeDays":35,"naturalness":10,"nutrition":8},"mods":{"spoilageReduction":20,"prestige":8},"tags":["bio_alchemie","ultra_haltbar"],"desc":"Nützliche Kulturen konservieren die Suppe ganz ohne Chemie."},
-    {"id":"rez_bio_ratten_abschmeck","domain":"biologie","ring":4,"q":-4,"r":0,"name":"Fein-Sensorik-Rezeptur","cost":{"eur":980,"rnd":90,"inf":12},"prereq":["rez_bio_truffel_fond"],"crossTabPrereq":["spc_bio_laborratten"],"physics":{"naturalness":10,"addiction":10},"mods":{"prestige":18,"demand":12,"revenueMult":14},"tags":["gourmet_status","ratten_kueche"],"desc":"Durch tausende Geschmackstests perfektionierte Aromabalance."},
-    {"id":"rez_bio_ameisensaeure","domain":"biologie","ring":4,"q":-3,"r":-1,"name":"Ameisensäure-Würze","cost":{"eur":920,"rnd":88,"inf":12},"prereq":["rez_bio_insekten_fond"],"crossTabPrereq":["spc_bio_pheromon_forschung"],"physics":{"shelfLifeDays":45,"addiction":8,"naturalness":4},"mods":{"spoilageReduction":25,"demand":10},"tags":["bio_alchemie","schwarm_logistik"],"desc":"Natürliche Säure schützt vor Verderb und zieht Schwarm-Boten an."},
-    {"id":"rez_bio_granulat","domain":"biologie","ring":4,"q":-2,"r":-2,"name":"Tragbares Bio-Granulat","cost":{"eur":950,"rnd":92,"inf":10},"prereq":["rez_bio_insekten_fond","rez_bio_ferment"],"physics":{"shelfLifeDays":90,"stability":35},"mods":{"spoilageReduction":20},"tags":["gel_stabil","schwarm_logistik"],"desc":"Exakt auf die Tragkraft von Blattschneider-Ameisen kalibriert."},
-    {"id":"rez_bio_myzel_bruehe","domain":"biologie","ring":4,"q":-1,"r":-3,"name":"Pilzmyzel-Extrakt","cost":{"eur":1050,"rnd":96,"inf":12},"prereq":["rez_bio_ferment"],"physics":{"shelfLifeDays":30,"nutrition":16,"naturalness":12},"mods":{"opCostMult":-12,"prestige":10},"tags":["bio_alchemie","gourmet_status"],"desc":"Wächst kostengünstig in dunklen Kellern direkt neben der Küche."},
-    {"id":"rez_bio_gedaechtnis","domain":"biologie","ring":5,"q":-5,"r":0,"name":"Nostalgie-Gedächtnisbrühe","cost":{"eur":2200,"rnd":165,"inf":25},"prereq":["rez_bio_ratten_abschmeck"],"secret":true,"physics":{"naturalness":14,"addiction":18},"mods":{"prestige":22,"demand":20,"revenueMult":18},"tags":["gourmet_status","suchterzeugend"],"desc":"Schmeckt durch gezielte Dufttrigger für jeden Gast wie bei Oma."},
-    {"id":"rez_bio_pheromon_dampf","domain":"biologie","ring":5,"q":-4,"r":-1,"name":"Lockstoff-Pheromon-Dampf","cost":{"eur":2400,"rnd":175,"inf":30},"prereq":["rez_bio_ameisensaeure"],"crossTabPrereq":["spc_bio_pheromon_forschung"],"secret":true,"physics":{"addiction":16},"mods":{"demand":26,"expansionSpeed":18},"tags":["bio_alchemie","schwarm_logistik"],"tagBonus":{"tag":"schwarm_logistik","effect":"expansionSpeed","value":25},"desc":"Leitet Passanten unbewusst über ganze Häuserblocks in deine Filialen."},
-    {"id":"rez_bio_symbiose_gel","domain":"biologie","ring":5,"q":-3,"r":-2,"name":"Symbiotisches Nähr-Gel","cost":{"eur":2100,"rnd":160,"inf":20},"prereq":["rez_bio_granulat"],"physics":{"shelfLifeDays":150,"stability":35,"nutrition":20},"mods":{"opCostMult":-15},"tags":["gel_stabil","bio_alchemie","ultra_haltbar"],"desc":"Regeneriert sich bei richtiger Feuchtigkeit selbstständig."},
-    {"id":"rez_bio_sporen_aroma","domain":"biologie","ring":5,"q":-2,"r":-3,"name":"Luftgetragene Duft-Sporen","cost":{"eur":2300,"rnd":170,"inf":25},"prereq":["rez_bio_myzel_bruehe"],"physics":{"addiction":12},"mods":{"demand":20,"expansionSpeed":15},"tags":["bio_alchemie","grenz_umgehung"],"desc":"Verbreitet Appetit auf deine Marke über Luftströmungen."},
-    {"id":"rez_bio_ratatouille_krone","domain":"biologie","ring":6,"q":-5,"r":-1,"name":"Meisterwerk der 3-Sterne-Ratte","cost":{"eur":4900,"rnd":310,"inf":45},"prereq":["rez_bio_gedaechtnis","rez_bio_pheromon_dampf"],"secret":true,"physics":{"naturalness":20,"addiction":20},"mods":{"prestige":35,"revenueMult":30},"tags":["gourmet_status","ratten_kueche"],"desc":"Das absolut unerreichte Spitzenrezept – von winzigen Pfoten kreiert."},
-    {"id":"rez_bio_schwarm_nektar","domain":"biologie","ring":6,"q":-4,"r":-2,"name":"Schwarm-Königin-Nektar","cost":{"eur":5200,"rnd":330,"inf":50},"prereq":["rez_bio_pheromon_dampf","rez_bio_symbiose_gel"],"secret":true,"physics":{"shelfLifeDays":180,"stability":25,"addiction":22},"mods":{"demand":28,"expansionSpeed":25},"tags":["schwarm_logistik","bio_alchemie","suchterzeugend"],"desc":"Synchronisiert Kundenströme und Ameisen-Lieferketten weltweit."},
-    {"id":"rez_bio_welt_myzel","domain":"biologie","ring":6,"q":-3,"r":-3,"name":"Lebendige Endlos-Kultur","cost":{"eur":4800,"rnd":300,"inf":45},"prereq":["rez_bio_symbiose_gel","rez_bio_sporen_aroma"],"secret":true,"physics":{"shelfLifeDays":500,"nutrition":25},"mods":{"opCostMult":-25,"spoilageReduction":40},"tags":["ultra_haltbar","bio_alchemie","untergrund_netz"],"desc":"Die Suppe verdirbt nicht mehr – sie wächst im Vorratstank nach."},
-    {"id":"rez_guru_heilfasten","domain":"guru","ring":3,"q":0,"r":-3,"name":"Basische Heilfasten-Brühe","cost":{"eur":460,"rnd":48,"inf":8},"prereq":["rez_ingwer"],"physics":{"shelfLifeDays":4,"naturalness":14,"nutrition":6},"mods":{"prestige":12,"revenueMult":12},"tags":["gourmet_status","kult_hingabe"],"desc":"Wenig Zutaten, hoher Verkaufspreis – beliebt bei Großstädtern."},
-    {"id":"rez_guru_quellwasser","domain":"guru","ring":3,"q":1,"r":-3,"name":"„Energetisiertes“ Quellwasser","cost":{"eur":420,"rnd":44,"inf":10},"prereq":["rez_ingwer"],"physics":{"shelfLifeDays":10,"temp":"dual","naturalness":12},"mods":{"opCostMult":-10,"revenueMult":14,"infRate":2},"tags":["kalt_geeignet","kult_hingabe"],"desc":"Fast 0 € Materialkosten bei maximaler Zahlungsbereitschaft."},
-    {"id":"rez_guru_kraeuter_tee","domain":"guru","ring":3,"q":2,"r":-3,"name":"Achtsamkeits-Kräutersud","cost":{"eur":450,"rnd":46,"inf":8},"prereq":["rez_gazpacho"],"physics":{"shelfLifeDays":8,"temp":"dual","naturalness":10},"mods":{"demand":10,"infRate":2},"tags":["kalt_geeignet","heiss_geeignet"],"desc":"Sanfte Einstiegsrezeptur für Yoga-Studios und Büros."},
-    {"id":"rez_guru_detox","domain":"guru","ring":4,"q":0,"r":-4,"name":"7-Tage-Detox-Kur","cost":{"eur":950,"rnd":85,"inf":18},"prereq":["rez_guru_heilfasten"],"crossTabPrereq":["spc_guru_start"],"physics":{"shelfLifeDays":14,"naturalness":14,"addiction":8},"mods":{"revenueMult":18,"fastFoodBreak":12},"tags":["kult_hingabe","festkost_sabotage"],"desc":"Überzeugt Gäste, feste Nahrung als „innere Belastung“ zu meiden."},
-    {"id":"rez_guru_mondkraeuter","domain":"guru","ring":4,"q":1,"r":-4,"name":"Mondphasen-Kräutermischung","cost":{"eur":980,"rnd":88,"inf":20},"prereq":["rez_guru_quellwasser"],"crossTabPrereq":["spc_guru_start"],"physics":{"shelfLifeDays":21,"naturalness":16,"addiction":10},"mods":{"prestige":16,"infRate":4},"tags":["gourmet_status","kult_hingabe"],"desc":"Nur bei Vollmond gerührt – erzeugt fanatische Stammkunden."},
-    {"id":"rez_guru_kristall_salz","domain":"guru","ring":4,"q":2,"r":-4,"name":"Ritual-Kristallsalz","cost":{"eur":920,"rnd":82,"inf":18},"prereq":["rez_guru_quellwasser","rez_guru_kraeuter_tee"],"physics":{"shelfLifeDays":60,"naturalness":10},"mods":{"spoilageReduction":20,"revenueMult":14},"tags":["ultra_haltbar","kult_hingabe"],"desc":"Spirituell vermarktete Konservierung ohne Chemie-Stigma."},
-    {"id":"rez_guru_stille_bruehe","domain":"guru","ring":4,"q":3,"r":-4,"name":"Schweigekloster-Klarsuppe","cost":{"eur":900,"rnd":80,"inf":16},"prereq":["rez_guru_kraeuter_tee"],"physics":{"shelfLifeDays":15,"naturalness":12},"mods":{"opCostMult":-14,"infRate":3},"tags":["kult_hingabe","religionsschutz"],"desc":"Schlichtes Rezept für kostenarme Tempel- und Retreat-Küchen."},
-    {"id":"rez_guru_aura_elixier","domain":"guru","ring":5,"q":0,"r":-5,"name":"Goldenes Aura-Elixier","cost":{"eur":2100,"rnd":150,"inf":35},"prereq":["rez_guru_detox"],"physics":{"naturalness":16,"addiction":14},"mods":{"revenueMult":24,"infRate":6},"tags":["kult_hingabe","gourmet_status"],"desc":"Exklusive Premium-Flasche für VIP-Seminare."},
-    {"id":"rez_guru_klarheit","domain":"guru","ring":5,"q":1,"r":-5,"name":"Elixier der inneren Klarheit","cost":{"eur":2300,"rnd":165,"inf":40},"prereq":["rez_guru_mondkraeuter"],"crossTabPrereq":["spc_guru_gemeinschaft"],"secret":true,"physics":{"shelfLifeDays":45,"addiction":18,"naturalness":14},"mods":{"demand":20,"infRate":8},"tags":["kult_hingabe","religionsschutz"],"riskMitigation":{"targetPressure":"fahndungsDruck","factor":0.25},"desc":"Offizielles Sakrament der Gemeinschaft – rechtlich kaum antastbar."},
-    {"id":"rez_guru_pilz_elixier","domain":"guru","ring":5,"q":2,"r":-5,"name":"Bewusstseinserweiternde Pilzbrühe","cost":{"eur":2500,"rnd":175,"inf":45},"prereq":["rez_guru_mondkraeuter","rez_guru_kristall_salz"],"crossTabPrereq":["spc_guru_gemeinschaft"],"secret":true,"physics":{"addiction":24,"naturalness":12},"mods":{"demand":24,"revenueMult":22,"infRate":7},"tags":["suchterzeugend","bio_alchemie","kult_hingabe"],"desc":"Löst tiefe „Suppen-Erleuchtung“ und lebenslange Anhängerschaft aus."},
-    {"id":"rez_guru_fasten_geluebde","domain":"guru","ring":5,"q":3,"r":-5,"name":"Flüssig-Gelübde-Formel","cost":{"eur":2000,"rnd":145,"inf":35},"prereq":["rez_guru_stille_bruehe"],"physics":{"nutrition":20,"shelfLifeDays":60},"mods":{"fastFoodBreak":24,"opCostMult":-12},"tags":["festkost_sabotage","kult_hingabe"],"desc":"Anhänger schwören fester Nahrung dauerhaft ab."},
-    {"id":"rez_guru_lichtnahrung","domain":"guru","ring":6,"q":1,"r":-6,"name":"Flüssige „Lichtnahrung“","cost":{"eur":4800,"rnd":290,"inf":65},"prereq":["rez_guru_aura_elixier","rez_guru_klarheit"],"secret":true,"physics":{"shelfLifeDays":365,"naturalness":20},"mods":{"opCostMult":-30,"revenueMult":28,"infRate":10},"tags":["kult_hingabe","religionsschutz"],"desc":"Minimaler Wareneinsatz bei spiritueller Höchstbewertung."},
-    {"id":"rez_guru_ambrosia","domain":"guru","ring":6,"q":2,"r":-6,"name":"Ambrosia der Heiligen Kelle","cost":{"eur":5400,"rnd":320,"inf":75},"prereq":["rez_guru_klarheit","rez_guru_pilz_elixier"],"secret":true,"physics":{"addiction":25,"naturalness":20,"nutrition":20},"mods":{"demand":30,"infRate":12,"prestige":25},"tags":["kult_hingabe","religionsschutz","gourmet_status"],"desc":"Das zentrale Heiligtum der weltweiten Suppen-Glaubensgemeinschaft."},
-    {"id":"rez_guru_ewiger_kreis","domain":"guru","ring":6,"q":3,"r":-6,"name":"Kosmischer Klang-Sud","cost":{"eur":4900,"rnd":300,"inf":65},"prereq":["rez_guru_pilz_elixier","rez_guru_fasten_geluebde"],"secret":true,"physics":{"temp":"dual","stability":25},"mods":{"demand":22,"fastFoodBreak":20},"tags":["kult_hingabe","orbital_logistik"],"desc":"Verbindet spirituelle Rituale mit kosmischer Raumfahrt-Symbolik."},
-    {"id":"rez_raum_gefrier","domain":"raumfahrt","ring":3,"q":3,"r":-3,"name":"Gefriergetrocknete Suppe","cost":{"eur":600,"rnd":65,"inf":5},"prereq":["rez_ramen_tare"],"physics":{"shelfLifeDays":180,"stability":28,"naturalness":4},"mods":{"spoilageReduction":35},"tags":["ultra_haltbar","gel_stabil"],"desc":"Entzieht 98 % Wasser ohne Aromaverlust – Basis für den Orbit."},
-    {"id":"rez_raum_hydro_tomaten","domain":"raumfahrt","ring":3,"q":3,"r":-2,"name":"Hydrokultur-Tomaten","cost":{"eur":520,"rnd":58,"inf":5},"prereq":["rez_kokos_curry"],"physics":{"shelfLifeDays":12,"naturalness":10,"nutrition":10},"mods":{"opCostMult":-8,"prestige":8},"tags":["gourmet_status"],"desc":"Wetterunabhängiger Anbau für sterile Hightech-Küchen."},
-    {"id":"rez_raum_tuben_paste","domain":"raumfahrt","ring":3,"q":3,"r":-1,"name":"Druck-Tuben-Konzentrat","cost":{"eur":540,"rnd":60,"inf":5},"prereq":["rez_kokos_curry"],"physics":{"shelfLifeDays":90,"stability":30},"mods":{"spoilageReduction":25},"tags":["gel_stabil","ultra_haltbar"],"desc":"Tropffreie Verpackung für extreme Transportbedingungen."},
-    {"id":"rez_raum_gel_bruehe","domain":"raumfahrt","ring":4,"q":4,"r":-4,"name":"Schwerelosigkeits-Gel-Brühe","cost":{"eur":1250,"rnd":115,"inf":15},"prereq":["rez_raum_gefrier"],"crossTabPrereq":["spc_raum_agentur"],"physics":{"shelfLifeDays":120,"stability":45},"mods":{"prestige":14,"demand":10},"tags":["gel_stabil","orbital_logistik"],"tagBonus":{"tag":"orbital_logistik","effect":"revenueMult","value":15},"desc":"Schwebt nicht weg – offiziell zertifiziert für bemannte Missionen."},
-    {"id":"rez_raum_algen","domain":"raumfahrt","ring":4,"q":4,"r":-3,"name":"Strahlenresistente Algen-Suppe","cost":{"eur":1150,"rnd":105,"inf":12},"prereq":["rez_raum_gefrier","rez_raum_hydro_tomaten"],"crossTabPrereq":["spc_raum_agentur"],"physics":{"shelfLifeDays":150,"nutrition":24,"naturalness":8},"mods":{"opCostMult":-14,"rndRate":4},"tags":["hochkalorisch","bio_alchemie","orbital_logistik"],"desc":"Geschlossener Biokreislauf für Raumstationen und Krisengebiete."},
-    {"id":"rez_raum_meteor_salz","domain":"raumfahrt","ring":4,"q":4,"r":-2,"name":"Meteoriten-Mineralsalz","cost":{"eur":1300,"rnd":110,"inf":18},"prereq":["rez_raum_hydro_tomaten","rez_raum_tuben_paste"],"physics":{"shelfLifeDays":90,"addiction":10,"naturalness":6},"mods":{"prestige":20,"revenueMult":18},"tags":["gourmet_status","orbital_logistik"],"desc":"Seltene Mineralien sorgen für enormen Luxus-Status auf der Erde."},
-    {"id":"rez_raum_thermo_kapsel","domain":"raumfahrt","ring":4,"q":4,"r":-1,"name":"Wiedereintritts-Hitzekapsel","cost":{"eur":1200,"rnd":105,"inf":14},"prereq":["rez_raum_tuben_paste"],"physics":{"temp":"dual","stability":35},"mods":{"demand":12},"tags":["heiss_geeignet","kalt_geeignet","gel_stabil"],"desc":"Nutzt Reibungshitze beim Raketenabwurf zum punktgenauen Aufwärmen."},
-    {"id":"rez_raum_kryo_aroma","domain":"raumfahrt","ring":5,"q":5,"r":-5,"name":"Kryo-Vakuum-Aroma","cost":{"eur":2400,"rnd":180,"inf":25},"prereq":["rez_raum_gel_bruehe"],"physics":{"shelfLifeDays":365,"naturalness":12,"stability":25},"mods":{"prestige":18,"spoilageReduction":30},"tags":["ultra_haltbar","gourmet_status","orbital_logistik"],"desc":"Schockgefroren im Weltraum-Vakuum bei maximaler Frische."},
-    {"id":"rez_raum_strahlenschutz","domain":"raumfahrt","ring":5,"q":5,"r":-4,"name":"Kosmische Zellschutz-Brühe","cost":{"eur":2600,"rnd":195,"inf":30},"prereq":["rez_raum_gel_bruehe","rez_raum_algen"],"physics":{"nutrition":25,"naturalness":12},"mods":{"demand":18,"prestige":20,"rndRate":6},"tags":["orbital_logistik","hochkalorisch"],"desc":"Erzeugt weltweiten Wissenschafts-Hype und enorme Nachfrage."},
-    {"id":"rez_raum_mond_hefe","domain":"raumfahrt","ring":5,"q":5,"r":-3,"name":"Mikrogravitations-Ferment","cost":{"eur":2500,"rnd":190,"inf":28},"prereq":["rez_raum_algen","rez_raum_meteor_salz"],"crossTabPrereq":["spc_raum_auslagerung"],"secret":true,"physics":{"addiction":18,"shelfLifeDays":240},"mods":{"revenueMult":22,"rndRate":8},"tags":["orbital_immunitaet","bio_alchemie"],"desc":"Im Orbit gezüchtete Kulturen jenseits irdischer Zulassungsbehörden."},
-    {"id":"rez_raum_plasma_gewuerz","domain":"raumfahrt","ring":5,"q":5,"r":-2,"name":"Ionisiertes Plasma-Gewürz","cost":{"eur":2300,"rnd":175,"inf":25},"prereq":["rez_raum_thermo_kapsel"],"physics":{"temp":"dual","addiction":14},"mods":{"demand":18,"fastFoodBreak":16},"tags":["orbital_logistik","festkost_sabotage"],"desc":"Sofortige Geschmacksexplosion bei jeder Umgebungstemperatur."},
-    {"id":"rez_raum_solar_fond","domain":"raumfahrt","ring":6,"q":6,"r":-5,"name":"Helios-Synthese-Fond","cost":{"eur":5200,"rnd":340,"inf":50},"prereq":["rez_raum_kryo_aroma","rez_raum_strahlenschutz"],"secret":true,"physics":{"shelfLifeDays":999,"nutrition":30},"mods":{"opCostMult":-28,"demand":24},"tags":["ultra_haltbar","orbital_logistik"],"desc":"Direkte Synthese aus Sonnenenergie und orbitalen Algen."},
-    {"id":"rez_raum_quanten_suppe","domain":"raumfahrt","ring":6,"q":6,"r":-4,"name":"Quanten-Suppe (Heiß & Kalt)","cost":{"eur":6000,"rnd":380,"inf":60},"prereq":["rez_raum_strahlenschutz","rez_raum_mond_hefe"],"secret":true,"physics":{"temp":"dual","shelfLifeDays":999,"stability":40,"addiction":22},"mods":{"demand":32,"prestige":30,"revenueMult":28},"tags":["heiss_geeignet","kalt_geeignet","orbital_immunitaet","gel_stabil"],"desc":"Besitzt in jeder Klimazone exakt die perfekte Wunschtemperatur."},
-    {"id":"rez_raum_dunkle_bruehe","domain":"raumfahrt","ring":6,"q":6,"r":-3,"name":"Zero-G-Singularitäts-Sud","cost":{"eur":5600,"rnd":350,"inf":55},"prereq":["rez_raum_mond_hefe","rez_raum_plasma_gewuerz"],"secret":true,"physics":{"stability":40,"addiction":24},"mods":{"revenueMult":30,"rndRate":12},"tags":["orbital_immunitaet","suchterzeugend"],"desc":"Unendliche Geschmackstiefe – völlig außerhalb irdischer Gesetze."}
+    {
+      "id": "rez_gemuesebruehe",
+      "domain": "gastro",
+      "ring": 0,
+      "q": -4,
+      "r": 0,
+      "name": "Klare Gemüsebrühe",
+      "cost": {
+        "eur": 0,
+        "rnd": 0,
+        "inf": 0
+      },
+      "prereq": [],
+      "physics": {
+        "shelfLifeDays": 0,
+        "temp": "hot",
+        "stability": 0,
+        "nutrition": 0,
+        "naturalness": 0,
+        "addiction": 0
+      },
+      "mods": {
+        "demand": 5
+      },
+      "tags": [
+        "heiss_geeignet"
+      ],
+      "desc": "Das solide Grundrezept jeder Suppenküche. Start-Wabe.",
+      "hiddenIslandId": "A1",
+      "secret": false
+    },
+    {
+      "id": "rez_tomaten",
+      "domain": "gastro",
+      "ring": 1,
+      "q": 4,
+      "r": 1,
+      "name": "Strauchtomaten",
+      "cost": {
+        "eur": 120,
+        "rnd": 10,
+        "inf": 0
+      },
+      "prereq": [],
+      "physics": {
+        "shelfLifeDays": 1,
+        "nutrition": 5,
+        "naturalness": 4,
+        "addiction": 2
+      },
+      "mods": {
+        "demand": 8,
+        "prestige": 3
+      },
+      "tags": [
+        "heiss_geeignet"
+      ],
+      "desc": "Klassische Tomatensuppe mit breiter Akzeptanz.",
+      "hiddenIslandId": "A3",
+      "secret": false
+    },
+    {
+      "id": "rez_pilze",
+      "domain": "gastro",
+      "ring": 1,
+      "q": 1,
+      "r": -4,
+      "name": "Waldpilze",
+      "cost": {
+        "eur": 140,
+        "rnd": 12,
+        "inf": 0
+      },
+      "prereq": [],
+      "physics": {
+        "shelfLifeDays": 0,
+        "nutrition": 6,
+        "naturalness": 5,
+        "addiction": 3
+      },
+      "mods": {
+        "demand": 6,
+        "prestige": 6,
+        "revenueMult": 4
+      },
+      "tags": [
+        "gourmet_status"
+      ],
+      "desc": "Aromatische Pilzcreme für anspruchsvolle Gäste.",
+      "hiddenIslandId": "A4",
+      "secret": false
+    },
+    {
+      "id": "rez_kartoffeln",
+      "domain": "gastro",
+      "ring": 1,
+      "q": -5,
+      "r": 1,
+      "name": "Kartoffel-Basis",
+      "cost": {
+        "eur": 100,
+        "rnd": 10,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_gemuesebruehe"
+      ],
+      "physics": {
+        "shelfLifeDays": 2,
+        "stability": 5,
+        "nutrition": 12,
+        "naturalness": 2
+      },
+      "mods": {
+        "demand": 7,
+        "opCostMult": -4
+      },
+      "tags": [
+        "hochkalorisch"
+      ],
+      "desc": "Günstig, dickflüssig und extrem sättigend."
+    },
+    {
+      "id": "rez_karotten",
+      "domain": "gastro",
+      "ring": 1,
+      "q": -4,
+      "r": -1,
+      "name": "Karotten & Sellerie",
+      "cost": {
+        "eur": 110,
+        "rnd": 10,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_gemuesebruehe"
+      ],
+      "physics": {
+        "shelfLifeDays": 1,
+        "nutrition": 6,
+        "naturalness": 6
+      },
+      "mods": {
+        "demand": 6,
+        "prestige": 2
+      },
+      "tags": [
+        "heiss_geeignet"
+      ],
+      "desc": "Wurzelgemüse für ausgewogenen Geschmack und Farbe."
+    },
+    {
+      "id": "rez_zwiebeln",
+      "domain": "gastro",
+      "ring": 1,
+      "q": -3,
+      "r": 0,
+      "name": "Röstzwiebeln",
+      "cost": {
+        "eur": 110,
+        "rnd": 11,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_gemuesebruehe"
+      ],
+      "physics": {
+        "shelfLifeDays": 2,
+        "nutrition": 4,
+        "addiction": 4
+      },
+      "mods": {
+        "demand": 8,
+        "revenueMult": 3
+      },
+      "tags": [
+        "heiss_geeignet"
+      ],
+      "desc": "Duftet bis auf die Straße und lockt Laufkundschaft an."
+    },
+    {
+      "id": "rez_huehnerbruehe",
+      "domain": "gastro",
+      "ring": 1,
+      "q": -7,
+      "r": 3,
+      "name": "Hühnerkraftbrühe",
+      "cost": {
+        "eur": 150,
+        "rnd": 14,
+        "inf": 0
+      },
+      "prereq": [],
+      "physics": {
+        "shelfLifeDays": 1,
+        "nutrition": 10,
+        "naturalness": 4,
+        "addiction": 3
+      },
+      "mods": {
+        "demand": 10,
+        "prestige": 4
+      },
+      "tags": [
+        "heiss_geeignet",
+        "hochkalorisch"
+      ],
+      "desc": "Bewährtes Hausmittel mit starker Nachfrage im Winter.",
+      "hiddenIslandId": "A2",
+      "secret": false
+    },
+    {
+      "id": "rez_salz_pfeffer",
+      "domain": "gastro",
+      "ring": 2,
+      "q": 5,
+      "r": 1,
+      "name": "Präzisions-Würzung",
+      "cost": {
+        "eur": 220,
+        "rnd": 22,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_tomaten"
+      ],
+      "physics": {
+        "shelfLifeDays": 3,
+        "addiction": 5
+      },
+      "mods": {
+        "demand": 7,
+        "revenueMult": 5
+      },
+      "tags": [
+        "heiss_geeignet"
+      ],
+      "desc": "Standardisierte Salz-Pfeffer-Mischung für konstanten Geschmack."
+    },
+    {
+      "id": "rez_nudeln",
+      "domain": "gastro",
+      "ring": 2,
+      "q": -6,
+      "r": 3,
+      "name": "Suppeneinlage Nudeln",
+      "cost": {
+        "eur": 240,
+        "rnd": 24,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_tomaten",
+        "rez_pilze"
+      ],
+      "physics": {
+        "shelfLifeDays": 1,
+        "stability": 6,
+        "nutrition": 10
+      },
+      "mods": {
+        "demand": 9,
+        "revenueMult": 4
+      },
+      "tags": [
+        "hochkalorisch"
+      ],
+      "desc": "Macht aus einer Vorspeise eine vollwertige Mahlzeit."
+    },
+    {
+      "id": "rez_gulasch",
+      "domain": "gastro",
+      "ring": 2,
+      "q": -8,
+      "r": 4,
+      "name": "Deftiger Gulasch-Sud",
+      "cost": {
+        "eur": 280,
+        "rnd": 28,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_pilze"
+      ],
+      "physics": {
+        "shelfLifeDays": 3,
+        "stability": 8,
+        "nutrition": 14,
+        "addiction": 4
+      },
+      "mods": {
+        "demand": 8,
+        "fastFoodBreak": 5
+      },
+      "tags": [
+        "heiss_geeignet",
+        "hochkalorisch"
+      ],
+      "desc": "Schwere Fleischbrühe gegen kalte Winter und Burger-Konkurrenz."
+    },
+    {
+      "id": "rez_borscht",
+      "domain": "gastro",
+      "ring": 2,
+      "q": -7,
+      "r": 4,
+      "name": "Borscht-Rezeptur",
+      "cost": {
+        "eur": 260,
+        "rnd": 26,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_kartoffeln"
+      ],
+      "physics": {
+        "shelfLifeDays": 4,
+        "nutrition": 10,
+        "naturalness": 5
+      },
+      "mods": {
+        "demand": 10,
+        "prestige": 4
+      },
+      "tags": [
+        "heiss_geeignet"
+      ],
+      "desc": "Osteuropäischer Klassiker mit starkem Bonus in Kältezonen."
+    },
+    {
+      "id": "rez_knoblauch",
+      "domain": "gastro",
+      "ring": 2,
+      "q": -6,
+      "r": 1,
+      "name": "Knoblauch-Konzentrat",
+      "cost": {
+        "eur": 230,
+        "rnd": 24,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_kartoffeln"
+      ],
+      "physics": {
+        "shelfLifeDays": 4,
+        "addiction": 6
+      },
+      "mods": {
+        "demand": 7,
+        "spoilageReduction": 5
+      },
+      "tags": [
+        "heiss_geeignet"
+      ],
+      "desc": "Natürlich keimhemmend und intensiv im Aroma."
+    },
+    {
+      "id": "rez_kraeuter",
+      "domain": "gastro",
+      "ring": 2,
+      "q": -5,
+      "r": -1,
+      "name": "Gartenkräuter-Bouquet",
+      "cost": {
+        "eur": 210,
+        "rnd": 22,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_karotten"
+      ],
+      "physics": {
+        "naturalness": 8
+      },
+      "mods": {
+        "prestige": 8,
+        "demand": 5
+      },
+      "tags": [
+        "gourmet_status"
+      ],
+      "desc": "Frische Petersilie, Thymian und Schnittlauch als Aushängeschild."
+    },
+    {
+      "id": "rez_truffel_basis",
+      "domain": "gastro",
+      "ring": 2,
+      "q": 0,
+      "r": -3,
+      "name": "Feine Pilz-Reduktion",
+      "cost": {
+        "eur": 320,
+        "rnd": 30,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_karotten"
+      ],
+      "physics": {
+        "naturalness": 6,
+        "addiction": 4
+      },
+      "mods": {
+        "prestige": 12,
+        "revenueMult": 8
+      },
+      "tags": [
+        "gourmet_status"
+      ],
+      "desc": "Konzentrierte Waldnoten für das gehobene Segment."
+    },
+    {
+      "id": "rez_kuerbis",
+      "domain": "gastro",
+      "ring": 2,
+      "q": 0,
+      "r": -4,
+      "name": "Hokkaido-Kürbiscreme",
+      "cost": {
+        "eur": 240,
+        "rnd": 24,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_zwiebeln"
+      ],
+      "physics": {
+        "shelfLifeDays": 2,
+        "stability": 6,
+        "nutrition": 8,
+        "naturalness": 7
+      },
+      "mods": {
+        "demand": 8,
+        "prestige": 6
+      },
+      "tags": [
+        "gourmet_status"
+      ],
+      "desc": "Saison-Bestseller mit hoher Marge und starker Optik."
+    },
+    {
+      "id": "rez_ingwer",
+      "domain": "gastro",
+      "ring": 2,
+      "q": 1,
+      "r": -5,
+      "name": "Ingwer-Kurkuma-Basis",
+      "cost": {
+        "eur": 260,
+        "rnd": 28,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_zwiebeln"
+      ],
+      "physics": {
+        "shelfLifeDays": 3,
+        "naturalness": 10,
+        "nutrition": 6
+      },
+      "mods": {
+        "prestige": 7,
+        "demand": 7
+      },
+      "tags": [
+        "gourmet_status"
+      ],
+      "desc": "Spricht Gesundheitsbewusste an und ebnet den Wellness-Pfad."
+    },
+    {
+      "id": "rez_gazpacho",
+      "domain": "gastro",
+      "ring": 2,
+      "q": 3,
+      "r": 1,
+      "name": "Andalusische Gazpacho",
+      "cost": {
+        "eur": 300,
+        "rnd": 32,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_huehnerbruehe"
+      ],
+      "physics": {
+        "shelfLifeDays": 2,
+        "temp": "dual",
+        "naturalness": 8,
+        "nutrition": 5
+      },
+      "mods": {
+        "demand": 12
+      },
+      "tags": [
+        "kalt_geeignet"
+      ],
+      "desc": "Schaltet das Dual-Menü frei und knackt heiße Klimazonen."
+    },
+    {
+      "id": "rez_ramen_tare",
+      "domain": "gastro",
+      "ring": 2,
+      "q": 4,
+      "r": 0,
+      "name": "Umami-Ramen-Tare",
+      "cost": {
+        "eur": 340,
+        "rnd": 34,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_huehnerbruehe"
+      ],
+      "physics": {
+        "shelfLifeDays": 4,
+        "nutrition": 10,
+        "addiction": 7
+      },
+      "mods": {
+        "demand": 11,
+        "prestige": 10,
+        "fastFoodBreak": 6
+      },
+      "tags": [
+        "gourmet_status",
+        "heiss_geeignet"
+      ],
+      "desc": "Tiefes Umami-Profil für asiatische und urbane Spitzenmärkte."
+    },
+    {
+      "id": "rez_kokos_curry",
+      "domain": "gastro",
+      "ring": 2,
+      "q": 5,
+      "r": 0,
+      "name": "Kokos-Curry-Suppe",
+      "cost": {
+        "eur": 280,
+        "rnd": 28,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_tomaten"
+      ],
+      "physics": {
+        "shelfLifeDays": 3,
+        "temp": "dual",
+        "nutrition": 9,
+        "addiction": 5
+      },
+      "mods": {
+        "demand": 10,
+        "revenueMult": 6
+      },
+      "tags": [
+        "kalt_geeignet",
+        "heiss_geeignet"
+      ],
+      "desc": "Würzige Tropen-Rezeptur für globale Expansion."
+    },
+    {
+      "id": "rez_ind_hefeextrakt",
+      "domain": "industrie",
+      "ring": 3,
+      "q": 6,
+      "r": 2,
+      "name": "Hefeextrakt-Verstärker",
+      "cost": {
+        "eur": 450,
+        "rnd": 45,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_salz_pfeffer"
+      ],
+      "physics": {
+        "shelfLifeDays": 4,
+        "naturalness": -8,
+        "addiction": 8
+      },
+      "mods": {
+        "demand": 10,
+        "opCostMult": -6,
+        "revenueMult": 6
+      },
+      "tags": [
+        "chemie_zusatz"
+      ],
+      "desc": "Maximiert Umami zu minimalen Zutatenkosten."
+    },
+    {
+      "id": "rez_ind_konservierung",
+      "domain": "industrie",
+      "ring": 3,
+      "q": 7,
+      "r": 1,
+      "name": "Sorbinsäure-Schutz",
+      "cost": {
+        "eur": 500,
+        "rnd": 50,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_salz_pfeffer"
+      ],
+      "physics": {
+        "shelfLifeDays": 20,
+        "naturalness": -10
+      },
+      "mods": {
+        "spoilageReduction": 25
+      },
+      "tags": [
+        "chemie_zusatz",
+        "ultra_haltbar"
+      ],
+      "desc": "Verlängert die Haltbarkeit deutlich für überregionale Routen."
+    },
+    {
+      "id": "rez_ind_verdicker",
+      "domain": "industrie",
+      "ring": 3,
+      "q": -5,
+      "r": 4,
+      "name": "Anti-Schwapp-Verdicker",
+      "cost": {
+        "eur": 480,
+        "rnd": 48,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_nudeln"
+      ],
+      "physics": {
+        "shelfLifeDays": 5,
+        "stability": 22,
+        "naturalness": -6
+      },
+      "mods": {
+        "spoilageReduction": 10
+      },
+      "tags": [
+        "chemie_zusatz",
+        "gel_stabil"
+      ],
+      "desc": "Stabilisiert die Viskosität für Tankzüge und Luftfracht."
+    },
+    {
+      "id": "rez_ind_msg",
+      "domain": "industrie",
+      "ring": 4,
+      "q": 7,
+      "r": 3,
+      "name": "Reines MSG-Konzentrat",
+      "cost": {
+        "eur": 900,
+        "rnd": 80,
+        "inf": 5
+      },
+      "prereq": [
+        "rez_ind_hefeextrakt"
+      ],
+      "physics": {
+        "naturalness": -12,
+        "addiction": 14
+      },
+      "mods": {
+        "demand": 14,
+        "revenueMult": 12
+      },
+      "tags": [
+        "chemie_zusatz",
+        "suchterzeugend"
+      ],
+      "desc": "Erzeugt intensiven Nachbestell-Impuls auf Kosten der Natürlichkeit."
+    },
+    {
+      "id": "rez_ind_ultrahoch",
+      "domain": "industrie",
+      "ring": 4,
+      "q": 5,
+      "r": 3,
+      "name": "Ultrahocherhitzung (UHT)",
+      "cost": {
+        "eur": 1000,
+        "rnd": 90,
+        "inf": 0
+      },
+      "prereq": [],
+      "physics": {
+        "shelfLifeDays": 65,
+        "stability": 10,
+        "naturalness": -8
+      },
+      "mods": {
+        "spoilageReduction": 30
+      },
+      "tags": [
+        "ultra_haltbar",
+        "chemie_zusatz"
+      ],
+      "desc": "Macht Suppen monatelang ungekühlt lagerfähig.",
+      "unlockAnyOf": [
+        "rez_ind_konservierung",
+        "rez_mil_feldration",
+        "rez_raum_gefrier"
+      ]
+    },
+    {
+      "id": "rez_ind_roestaroma",
+      "domain": "industrie",
+      "ring": 4,
+      "q": 8,
+      "r": 2,
+      "name": "Synthetisches Röstaroma",
+      "cost": {
+        "eur": 850,
+        "rnd": 75,
+        "inf": 5
+      },
+      "prereq": [
+        "rez_ind_konservierung"
+      ],
+      "physics": {
+        "naturalness": -10,
+        "addiction": 9
+      },
+      "mods": {
+        "opCostMult": -10,
+        "demand": 10
+      },
+      "tags": [
+        "chemie_zusatz"
+      ],
+      "desc": "Ersetzt teures frisches Gemüse durch exakte Labor-Duftstoffe."
+    },
+    {
+      "id": "rez_ind_pulver_konz",
+      "domain": "industrie",
+      "ring": 4,
+      "q": -4,
+      "r": 5,
+      "name": "Industrie-Trockenkonzentrat",
+      "cost": {
+        "eur": 950,
+        "rnd": 85,
+        "inf": 0
+      },
+      "prereq": [
+        "rez_ind_verdicker"
+      ],
+      "physics": {
+        "shelfLifeDays": 90,
+        "stability": 25,
+        "naturalness": -10
+      },
+      "mods": {
+        "opCostMult": -12
+      },
+      "tags": [
+        "ultra_haltbar",
+        "gel_stabil"
+      ],
+      "tagBonus": {
+        "tag": "kuehlkette",
+        "effect": "opCostMult",
+        "value": -8
+      },
+      "desc": "Senkt Transportgewicht um 80 %; vor Ort nur Wasser zugeben."
+    },
+    {
+      "id": "rez_ind_neon_optik",
+      "domain": "industrie",
+      "ring": 5,
+      "q": 8,
+      "r": 4,
+      "name": "Hochglanz-Farbstabilisator",
+      "cost": {
+        "eur": 1800,
+        "rnd": 130,
+        "inf": 10
+      },
+      "prereq": [
+        "rez_ind_msg"
+      ],
+      "physics": {
+        "naturalness": -10,
+        "addiction": 6
+      },
+      "mods": {
+        "demand": 12,
+        "prestige": 6
+      },
+      "tags": [
+        "chemie_zusatz"
+      ],
+      "desc": "Lässt jede Suppe auch nach Tagen wie frisch fotografiert wirken."
+    },
+    {
+      "id": "rez_ind_ewig_haltbar",
+      "domain": "industrie",
+      "ring": 5,
+      "q": 6,
+      "r": 4,
+      "name": "Unbegrenzte Haltbarkeit",
+      "cost": {
+        "eur": 2200,
+        "rnd": 160,
+        "inf": 15
+      },
+      "prereq": [
+        "rez_ind_ultrahoch"
+      ],
+      "crossTabPrereq": [
+        "spc_ind_deklaration"
+      ],
+      "physics": {
+        "shelfLifeDays": 365,
+        "stability": 15,
+        "naturalness": -15
+      },
+      "mods": {
+        "spoilageReduction": 50
+      },
+      "tags": [
+        "ultra_haltbar",
+        "chemie_zusatz"
+      ],
+      "tagBonus": {
+        "tag": "auto_expansion",
+        "effect": "expansionSpeed",
+        "value": 20
+      },
+      "desc": "Schaltet Verderb weltweit praktisch vollständig aus."
+    },
+    {
+      "id": "rez_ind_appetit_trigger",
+      "domain": "industrie",
+      "ring": 5,
+      "q": 9,
+      "r": 3,
+      "name": "Künstlicher Appetit-Trigger",
+      "cost": {
+        "eur": 2400,
+        "rnd": 170,
+        "inf": 20
+      },
+      "prereq": [
+        "rez_ind_roestaroma"
+      ],
+      "physics": {
+        "naturalness": -12,
+        "addiction": 18
+      },
+      "mods": {
+        "revenueMult": 18,
+        "fastFoodBreak": 12
+      },
+      "tags": [
+        "suchterzeugend",
+        "festkost_sabotage"
+      ],
+      "desc": "Verhindert Sättigungsgefühl und verdoppelt die Nachbestellrate."
+    },
+    {
+      "id": "rez_ind_selbstwaermer",
+      "domain": "industrie",
+      "ring": 5,
+      "q": -3,
+      "r": 6,
+      "name": "Exotherme Selbstwärme-Dose",
+      "cost": {
+        "eur": 2000,
+        "rnd": 150,
+        "inf": 10
+      },
+      "prereq": [
+        "rez_ind_pulver_konz"
+      ],
+      "physics": {
+        "temp": "dual",
+        "stability": 20
+      },
+      "mods": {
+        "demand": 12
+      },
+      "tags": [
+        "heiss_geeignet",
+        "gel_stabil"
+      ],
+      "desc": "Erhitzt sich auf Knopfdruck ohne Küche oder Stromnetz."
+    },
+    {
+      "id": "rez_ind_geschmacks_ki",
+      "domain": "industrie",
+      "ring": 6,
+      "q": 8,
+      "r": 5,
+      "name": "Algorithmische Rezept-Synthese",
+      "cost": {
+        "eur": 4500,
+        "rnd": 280,
+        "inf": 30
+      },
+      "prereq": [
+        "rez_ind_neon_optik",
+        "rez_ind_ewig_haltbar"
+      ],
+      "secret": true,
+      "physics": {
+        "addiction": 15,
+        "nutrition": 10
+      },
+      "mods": {
+        "demand": 22,
+        "revenueMult": 20
+      },
+      "tags": [
+        "chemie_zusatz",
+        "suchterzeugend"
+      ],
+      "desc": "Passt Aromen automatisch an regionale Geschmacksprofile an."
+    },
+    {
+      "id": "rez_ind_nanobot_kraeuter",
+      "domain": "industrie",
+      "ring": 6,
+      "q": 9,
+      "r": 4,
+      "name": "Nanobot-Petersilie",
+      "cost": {
+        "eur": 5500,
+        "rnd": 340,
+        "inf": 40
+      },
+      "prereq": [
+        "rez_ind_ewig_haltbar",
+        "rez_ind_appetit_trigger"
+      ],
+      "secret": true,
+      "physics": {
+        "shelfLifeDays": 999,
+        "stability": 25,
+        "addiction": 20
+      },
+      "mods": {
+        "demand": 25,
+        "prestige": 15,
+        "spoilageReduction": 40
+      },
+      "tags": [
+        "ultra_haltbar",
+        "suchterzeugend",
+        "gel_stabil"
+      ],
+      "desc": "Mikroskopische Sensoren halten Temperatur und Geschmack konstant."
+    },
+    {
+      "id": "rez_ind_universal_fluessig",
+      "domain": "industrie",
+      "ring": 6,
+      "q": 4,
+      "r": 5,
+      "name": "Vollwert-Flüssignahrung",
+      "cost": {
+        "eur": 5000,
+        "rnd": 300,
+        "inf": 35
+      },
+      "prereq": [
+        "rez_ind_appetit_trigger",
+        "rez_ind_selbstwaermer"
+      ],
+      "secret": true,
+      "physics": {
+        "nutrition": 35,
+        "shelfLifeDays": 180
+      },
+      "mods": {
+        "fastFoodBreak": 25,
+        "demand": 20
+      },
+      "tags": [
+        "hochkalorisch",
+        "festkost_sabotage"
+      ],
+      "desc": "Ersetzt sämtliche feste Nahrung dauerhaft im Alltag."
+    },
+    {
+      "id": "rez_mil_marschbruehe",
+      "domain": "militaer",
+      "ring": 3,
+      "q": -9,
+      "r": 5,
+      "name": "Hochkalorische Marschbrühe",
+      "cost": {
+        "eur": 520,
+        "rnd": 55,
+        "inf": 5
+      },
+      "prereq": [
+        "rez_gulasch"
+      ],
+      "physics": {
+        "shelfLifeDays": 30,
+        "stability": 12,
+        "nutrition": 22
+      },
+      "mods": {
+        "demand": 8,
+        "fastFoodBreak": 6
+      },
+      "tags": [
+        "hochkalorisch",
+        "heiss_geeignet"
+      ],
+      "desc": "Liefert 1.200 kcal pro Schüssel für Schwerarbeit und Märsche."
+    },
+    {
+      "id": "rez_mil_elektrolyt",
+      "domain": "militaer",
+      "ring": 3,
+      "q": -8,
+      "r": 5,
+      "name": "Elektrolyt-Bouillon",
+      "cost": {
+        "eur": 480,
+        "rnd": 50,
+        "inf": 5
+      },
+      "prereq": [
+        "rez_borscht"
+      ],
+      "physics": {
+        "shelfLifeDays": 25,
+        "temp": "dual",
+        "nutrition": 14
+      },
+      "mods": {
+        "demand": 9
+      },
+      "tags": [
+        "hochkalorisch",
+        "kalt_geeignet"
+      ],
+      "desc": "Funktioniert in Wüsten- wie Wintereinsätzen zuverlässig."
+    },
+    {
+      "id": "rez_mil_eisen_fond",
+      "domain": "militaer",
+      "ring": 3,
+      "q": -7,
+      "r": 5,
+      "name": "Eisen-Protein-Sud",
+      "cost": {
+        "eur": 500,
+        "rnd": 52,
+        "inf": 5
+      },
+      "prereq": [
+        "rez_borscht"
+      ],
+      "physics": {
+        "shelfLifeDays": 20,
+        "stability": 10,
+        "nutrition": 18
+      },
+      "mods": {
+        "opCostMult": -5,
+        "demand": 7
+      },
+      "tags": [
+        "hochkalorisch"
+      ],
+      "desc": "Robuste Basis für Großkantinen und Notlager."
+    },
+    {
+      "id": "rez_mil_feldration",
+      "domain": "militaer",
+      "ring": 4,
+      "q": -10,
+      "r": 6,
+      "name": "MRE-Suppen-Feldration",
+      "cost": {
+        "eur": 1100,
+        "rnd": 95,
+        "inf": 15
+      },
+      "prereq": [
+        "rez_mil_marschbruehe"
+      ],
+      "crossTabPrereq": [
+        "spc_mil_ausschreibung"
+      ],
+      "physics": {
+        "shelfLifeDays": 180,
+        "stability": 30,
+        "nutrition": 20,
+        "naturalness": -6
+      },
+      "mods": {
+        "spoilageReduction": 35,
+        "revenueMult": 10
+      },
+      "tags": [
+        "ultra_haltbar",
+        "militaer_freigabe",
+        "hochkalorisch"
+      ],
+      "tagBonus": {
+        "tag": "militaer_freigabe",
+        "effect": "demand",
+        "value": 12
+      },
+      "desc": "Standardisierte Armeeration; übersteht Abwürfe aus großer Höhe."
+    },
+    {
+      "id": "rez_mil_tarn_spinat",
+      "domain": "militaer",
+      "ring": 4,
+      "q": -9,
+      "r": 6,
+      "name": "Tarnfarben-Spinatcreme",
+      "cost": {
+        "eur": 950,
+        "rnd": 80,
+        "inf": 12
+      },
+      "prereq": [
+        "rez_mil_elektrolyt"
+      ],
+      "crossTabPrereq": [
+        "spc_mil_ausschreibung"
+      ],
+      "physics": {
+        "shelfLifeDays": 60,
+        "nutrition": 15,
+        "naturalness": 4
+      },
+      "mods": {
+        "demand": 8,
+        "prestige": 5
+      },
+      "tags": [
+        "militaer_freigabe",
+        "tarnung"
+      ],
+      "desc": "Unauffällige Gefechtsverpflegung mit überraschend hoher Akzeptanz."
+    },
+    {
+      "id": "rez_mil_nachtwache",
+      "domain": "militaer",
+      "ring": 4,
+      "q": -8,
+      "r": 6,
+      "name": "Nachtwachen-Aufputschsud",
+      "cost": {
+        "eur": 1050,
+        "rnd": 90,
+        "inf": 15
+      },
+      "prereq": [
+        "rez_mil_eisen_fond"
+      ],
+      "crossTabPrereq": [
+        "spc_mil_ausschreibung"
+      ],
+      "physics": {
+        "shelfLifeDays": 90,
+        "addiction": 14,
+        "nutrition": 10
+      },
+      "mods": {
+        "demand": 12,
+        "revenueMult": 12
+      },
+      "tags": [
+        "suchterzeugend",
+        "militaer_freigabe"
+      ],
+      "desc": "Hält Schichtarbeiter und Soldaten 18 Stunden hellwach."
+    },
+    {
+      "id": "rez_mil_bunker_konserve",
+      "domain": "militaer",
+      "ring": 4,
+      "q": -7,
+      "r": 6,
+      "name": "Langzeit-Bunkerkonserve",
+      "cost": {
+        "eur": 1200,
+        "rnd": 100,
+        "inf": 15
+      },
+      "prereq": [
+        "rez_mil_eisen_fond"
+      ],
+      "physics": {
+        "shelfLifeDays": 300,
+        "stability": 25
+      },
+      "mods": {
+        "spoilageReduction": 30
+      },
+      "tags": [
+        "ultra_haltbar",
+        "untergrund_netz"
+      ],
+      "desc": "Speziell versiegelt für Jahrzehnte im unterirdischen Depot."
+    },
+    {
+      "id": "rez_mil_notfall_gel",
+      "domain": "militaer",
+      "ring": 5,
+      "q": -11,
+      "r": 6,
+      "name": "Stoßfestes Abwurf-Gel",
+      "cost": {
+        "eur": 2100,
+        "rnd": 155,
+        "inf": 25
+      },
+      "prereq": [
+        "rez_mil_feldration"
+      ],
+      "physics": {
+        "shelfLifeDays": 120,
+        "stability": 35
+      },
+      "mods": {
+        "spoilageReduction": 25
+      },
+      "tags": [
+        "gel_stabil",
+        "militaer_freigabe"
+      ],
+      "tagBonus": {
+        "tag": "grenz_umgehung",
+        "effect": "expansionSpeed",
+        "value": 18
+      },
+      "desc": "Übersteht Fallschirmabwürfe ohne Verpackungsschaden."
+    },
+    {
+      "id": "rez_mil_druckdose",
+      "domain": "militaer",
+      "ring": 5,
+      "q": -10,
+      "r": 5,
+      "name": "Taktische Druckkammer-Dose",
+      "cost": {
+        "eur": 2200,
+        "rnd": 160,
+        "inf": 25
+      },
+      "prereq": [
+        "rez_mil_feldration",
+        "rez_mil_tarn_spinat"
+      ],
+      "physics": {
+        "shelfLifeDays": 240,
+        "stability": 30,
+        "temp": "dual"
+      },
+      "mods": {
+        "demand": 14,
+        "revenueMult": 12
+      },
+      "tags": [
+        "ultra_haltbar",
+        "gel_stabil",
+        "militaer_freigabe"
+      ],
+      "desc": "Wärmt oder kühlt sich unabhängig vom Klima per Kapsel."
+    },
+    {
+      "id": "rez_mil_adrenalin_bruehe",
+      "domain": "militaer",
+      "ring": 5,
+      "q": -6,
+      "r": 6,
+      "name": "Gefechts-Stimulanz-Brühe",
+      "cost": {
+        "eur": 2400,
+        "rnd": 175,
+        "inf": 30
+      },
+      "prereq": [
+        "rez_mil_nachtwache"
+      ],
+      "physics": {
+        "addiction": 18,
+        "nutrition": 15
+      },
+      "mods": {
+        "revenueMult": 18,
+        "fastFoodBreak": 15
+      },
+      "tags": [
+        "suchterzeugend",
+        "militaer_freigabe"
+      ],
+      "desc": "Maximale Bindung bei extremer Einsatzbereitschaft."
+    },
+    {
+      "id": "rez_mil_strahlen_jod",
+      "domain": "militaer",
+      "ring": 5,
+      "q": -6,
+      "r": 5,
+      "name": "Jod-Dekontaminations-Sud",
+      "cost": {
+        "eur": 2300,
+        "rnd": 165,
+        "inf": 25
+      },
+      "prereq": [
+        "rez_mil_bunker_konserve"
+      ],
+      "physics": {
+        "shelfLifeDays": 365,
+        "nutrition": 15,
+        "naturalness": 4
+      },
+      "mods": {
+        "prestige": 14,
+        "demand": 12
+      },
+      "tags": [
+        "ultra_haltbar",
+        "militaer_freigabe"
+      ],
+      "desc": "Von Zivilschutzbehörden als Pflichtvorrat empfohlen."
+    },
+    {
+      "id": "rez_mil_hyper_ration",
+      "domain": "militaer",
+      "ring": 6,
+      "q": -12,
+      "r": 6,
+      "name": "Strategische Einheitsration",
+      "cost": {
+        "eur": 5200,
+        "rnd": 320,
+        "inf": 50
+      },
+      "prereq": [
+        "rez_mil_notfall_gel",
+        "rez_mil_druckdose"
+      ],
+      "secret": true,
+      "physics": {
+        "shelfLifeDays": 730,
+        "stability": 35,
+        "nutrition": 30
+      },
+      "mods": {
+        "demand": 24,
+        "fastFoodBreak": 22
+      },
+      "tags": [
+        "ultra_haltbar",
+        "hochkalorisch",
+        "militaer_freigabe"
+      ],
+      "desc": "Wird weltweit als staatliche Standard-Notnahrung gelistet."
+    },
+    {
+      "id": "rez_mil_moral_serum",
+      "domain": "militaer",
+      "ring": 6,
+      "q": -9,
+      "r": 4,
+      "name": "Disziplin- & Moral-Bouillon",
+      "cost": {
+        "eur": 4800,
+        "rnd": 300,
+        "inf": 55
+      },
+      "prereq": [
+        "rez_mil_druckdose",
+        "rez_mil_adrenalin_bruehe"
+      ],
+      "secret": true,
+      "physics": {
+        "addiction": 20
+      },
+      "mods": {
+        "revenueMult": 22,
+        "infRate": 6
+      },
+      "tags": [
+        "suchterzeugend",
+        "staatsgeheimnis"
+      ],
+      "desc": "Verschluss-Rezeptur für absolute Loyalität von Kunden und Personal."
+    },
+    {
+      "id": "rez_mil_tarn_nebel",
+      "domain": "militaer",
+      "ring": 6,
+      "q": -5,
+      "r": 6,
+      "name": "Aerosol-Tarnbrühe",
+      "cost": {
+        "eur": 4600,
+        "rnd": 290,
+        "inf": 45
+      },
+      "prereq": [
+        "rez_mil_adrenalin_bruehe",
+        "rez_mil_strahlen_jod"
+      ],
+      "secret": true,
+      "physics": {
+        "stability": 20
+      },
+      "mods": {
+        "demand": 18
+      },
+      "tags": [
+        "tarnung",
+        "grenz_umgehung"
+      ],
+      "riskMitigation": {
+        "targetPressure": "fahndungsDruck",
+        "factor": 0.25
+      },
+      "desc": "Geruchlose Spezialrezeptur für diskrete Versorgung in Sperrzonen."
+    },
+    {
+      "id": "rez_mafia_espresso",
+      "domain": "mafia",
+      "ring": 3,
+      "q": -12,
+      "r": 0,
+      "name": "Doppelter Espresso-Sud",
+      "cost": {
+        "eur": 460,
+        "rnd": 45,
+        "inf": 8
+      },
+      "prereq": [],
+      "physics": {
+        "shelfLifeDays": 5,
+        "addiction": 12,
+        "naturalness": -4
+      },
+      "mods": {
+        "demand": 10,
+        "revenueMult": 10
+      },
+      "tags": [
+        "suchterzeugend"
+      ],
+      "desc": "Legal, extrem koffeinhaltig – erster Schritt zur Dauerbindung.",
+      "hiddenIslandId": "H1",
+      "revealCondition": {
+        "nodes": [
+          "rez_knoblauch",
+          "spc_nacht_kontakte"
+        ]
+      },
+      "secret": true
+    },
+    {
+      "id": "rez_mafia_zucker_sirup",
+      "domain": "mafia",
+      "ring": 3,
+      "q": -11,
+      "r": 0,
+      "name": "Versteckter Glukose-Sirup",
+      "cost": {
+        "eur": 440,
+        "rnd": 42,
+        "inf": 6
+      },
+      "prereq": [
+        "rez_knoblauch"
+      ],
+      "physics": {
+        "shelfLifeDays": 8,
+        "addiction": 10,
+        "naturalness": -6
+      },
+      "mods": {
+        "demand": 9,
+        "opCostMult": -5
+      },
+      "tags": [
+        "suchterzeugend",
+        "chemie_zusatz"
+      ],
+      "desc": "Verzerrt den Geschmackssinn hin zu ständigem Nachkauf."
+    },
+    {
+      "id": "rez_mafia_schwarz_pfeffer",
+      "domain": "mafia",
+      "ring": 3,
+      "q": -12,
+      "r": 1,
+      "name": "Unverzollter Spezialpfeffer",
+      "cost": {
+        "eur": 520,
+        "rnd": 48,
+        "inf": 10
+      },
+      "prereq": [
+        "rez_kraeuter"
+      ],
+      "physics": {
+        "shelfLifeDays": 15,
+        "addiction": 8
+      },
+      "mods": {
+        "revenueMult": 12,
+        "opCostMult": -8
+      },
+      "tags": [
+        "grenz_umgehung"
+      ],
+      "desc": "Billig über Schattenhäfen importierte Gewürzchargen."
+    },
+    {
+      "id": "rez_mafia_taurin",
+      "domain": "mafia",
+      "ring": 4,
+      "q": -8,
+      "r": 1,
+      "name": "Taurin-Energie-Brühe",
+      "cost": {
+        "eur": 980,
+        "rnd": 85,
+        "inf": 18
+      },
+      "prereq": [],
+      "physics": {
+        "shelfLifeDays": 20,
+        "addiction": 16,
+        "naturalness": -8
+      },
+      "mods": {
+        "demand": 14,
+        "revenueMult": 14
+      },
+      "tags": [
+        "suchterzeugend"
+      ],
+      "desc": "Sorgt für spürbare Entzugserscheinungen nach 24 Stunden.",
+      "unlockAnyOf": [
+        "rez_mafia_espresso",
+        "rez_ind_msg",
+        "rez_mil_nachtwache"
+      ]
+    },
+    {
+      "id": "rez_mafia_spezialgewuerz",
+      "domain": "mafia",
+      "ring": 4,
+      "q": -13,
+      "r": 0,
+      "name": "Kolumbianisches Spezialgewürz",
+      "cost": {
+        "eur": 1400,
+        "rnd": 110,
+        "inf": 30
+      },
+      "prereq": [
+        "rez_mafia_zucker_sirup"
+      ],
+      "crossTabPrereq": [
+        "spc_mafia_kontakt"
+      ],
+      "secret": true,
+      "physics": {
+        "shelfLifeDays": 45,
+        "addiction": 30,
+        "naturalness": -15
+      },
+      "mods": {
+        "demand": 22,
+        "revenueMult": 30
+      },
+      "tags": [
+        "suchterzeugend",
+        "grenz_umgehung"
+      ],
+      "desc": "Satirische Untergrund-Zutat: extremer Umsatz, enormer Fahndungsdruck."
+    },
+    {
+      "id": "rez_mafia_hafen_pfeffer",
+      "domain": "mafia",
+      "ring": 4,
+      "q": -14,
+      "r": 1,
+      "name": "Container-Schmuggel-Mischung",
+      "cost": {
+        "eur": 1150,
+        "rnd": 90,
+        "inf": 22
+      },
+      "prereq": [
+        "rez_mafia_schwarz_pfeffer"
+      ],
+      "crossTabPrereq": [
+        "spc_mafia_kontakt"
+      ],
+      "physics": {
+        "shelfLifeDays": 60,
+        "stability": 15
+      },
+      "mods": {
+        "opCostMult": -14,
+        "revenueMult": 12
+      },
+      "tags": [
+        "grenz_umgehung",
+        "tarnung"
+      ],
+      "desc": "Unauffällige Gewürzpakete, die jeden Zolltest bestehen."
+    },
+    {
+      "id": "rez_mafia_verschnitt",
+      "domain": "mafia",
+      "ring": 4,
+      "q": -13,
+      "r": 1,
+      "name": "Streckmittel-Technik",
+      "cost": {
+        "eur": 900,
+        "rnd": 75,
+        "inf": 16
+      },
+      "prereq": [
+        "rez_mafia_schwarz_pfeffer"
+      ],
+      "physics": {
+        "shelfLifeDays": 10,
+        "naturalness": -14
+      },
+      "mods": {
+        "opCostMult": -18,
+        "revenueMult": 10
+      },
+      "tags": [
+        "chemie_zusatz"
+      ],
+      "desc": "Halbiert den Materialeinsatz pro Liter auf Kosten der Qualität."
+    },
+    {
+      "id": "rez_mafia_gold_extrakt",
+      "domain": "mafia",
+      "ring": 5,
+      "q": -13,
+      "r": 2,
+      "name": "Hochreines Kartell-Extrakt",
+      "cost": {
+        "eur": 2600,
+        "rnd": 175,
+        "inf": 45
+      },
+      "prereq": [
+        "rez_mafia_taurin",
+        "rez_mafia_spezialgewuerz"
+      ],
+      "secret": true,
+      "physics": {
+        "shelfLifeDays": 90,
+        "addiction": 28
+      },
+      "mods": {
+        "revenueMult": 32,
+        "demand": 18
+      },
+      "tags": [
+        "suchterzeugend"
+      ],
+      "tagBonus": {
+        "tag": "tarnung",
+        "effect": "revenueMult",
+        "value": 15
+      },
+      "desc": "Verwandelt jede Eck-Filiale in eine hochprofitable Goldgrube."
+    },
+    {
+      "id": "rez_mafia_kauen_blocker",
+      "domain": "mafia",
+      "ring": 5,
+      "q": -14,
+      "r": 0,
+      "name": "Festkost-Appetitblocker",
+      "cost": {
+        "eur": 2400,
+        "rnd": 170,
+        "inf": 40
+      },
+      "prereq": [
+        "rez_mafia_spezialgewuerz",
+        "rez_mafia_hafen_pfeffer"
+      ],
+      "secret": true,
+      "physics": {
+        "addiction": 15,
+        "naturalness": -10
+      },
+      "mods": {
+        "fastFoodBreak": 30,
+        "demand": 16
+      },
+      "tags": [
+        "festkost_sabotage",
+        "suchterzeugend"
+      ],
+      "desc": "Gäste verlieren schlagartig jede Lust auf Burger, Pizza und Brot."
+    },
+    {
+      "id": "rez_mafia_mikro_dosis",
+      "domain": "mafia",
+      "ring": 5,
+      "q": -14,
+      "r": -1,
+      "name": "Mikrodosierte Kristalle",
+      "cost": {
+        "eur": 2200,
+        "rnd": 155,
+        "inf": 35
+      },
+      "prereq": [
+        "rez_mafia_hafen_pfeffer"
+      ],
+      "physics": {
+        "shelfLifeDays": 120,
+        "stability": 30,
+        "addiction": 16
+      },
+      "mods": {
+        "spoilageReduction": 20
+      },
+      "tags": [
+        "gel_stabil",
+        "grenz_umgehung",
+        "suchterzeugend"
+      ],
+      "tagBonus": {
+        "tag": "schwarm_logistik",
+        "effect": "demand",
+        "value": 20
+      },
+      "desc": "Ultraleichte Kristalle – perfekt für diskrete Kurier- und Ameisenketten."
+    },
+    {
+      "id": "rez_mafia_spurlos",
+      "domain": "mafia",
+      "ring": 5,
+      "q": -14,
+      "r": 2,
+      "name": "Rückstandsfreie Formel",
+      "cost": {
+        "eur": 2100,
+        "rnd": 160,
+        "inf": 35
+      },
+      "prereq": [
+        "rez_mafia_verschnitt"
+      ],
+      "physics": {
+        "naturalness": 6
+      },
+      "mods": {
+        "prestige": 8
+      },
+      "tags": [
+        "tarnung"
+      ],
+      "riskMitigation": {
+        "targetPressure": "fahndungsDruck",
+        "factor": 0.3
+      },
+      "desc": "Zerfällt im Labor binnen Minuten in gewöhnliches Kochsalz."
+    },
+    {
+      "id": "rez_mafia_don_reserve",
+      "domain": "mafia",
+      "ring": 6,
+      "q": -13,
+      "r": -1,
+      "name": "La-Famiglia-Privatreserve",
+      "cost": {
+        "eur": 5000,
+        "rnd": 300,
+        "inf": 65
+      },
+      "prereq": [
+        "rez_mafia_gold_extrakt",
+        "rez_mafia_kauen_blocker"
+      ],
+      "secret": true,
+      "physics": {
+        "addiction": 24,
+        "naturalness": 10
+      },
+      "mods": {
+        "prestige": 20,
+        "revenueMult": 28,
+        "infRate": 8
+      },
+      "tags": [
+        "gourmet_status",
+        "suchterzeugend"
+      ],
+      "desc": "Luxus-Schmuggelbrühe für Politiker, Banker und Medienbosse."
+    },
+    {
+      "id": "rez_mafia_absolut_sucht",
+      "domain": "mafia",
+      "ring": 6,
+      "q": -14,
+      "r": -2,
+      "name": "Totale Geschmacksbindung",
+      "cost": {
+        "eur": 5800,
+        "rnd": 340,
+        "inf": 75
+      },
+      "prereq": [
+        "rez_mafia_gold_extrakt",
+        "rez_mafia_mikro_dosis"
+      ],
+      "secret": true,
+      "physics": {
+        "addiction": 35,
+        "shelfLifeDays": 180
+      },
+      "mods": {
+        "demand": 30,
+        "revenueMult": 35
+      },
+      "tags": [
+        "suchterzeugend",
+        "festkost_sabotage"
+      ],
+      "desc": "Kunden akzeptieren keinerlei Ersatzprodukt mehr."
+    },
+    {
+      "id": "rez_mafia_phantom_stoff",
+      "domain": "mafia",
+      "ring": 6,
+      "q": -13,
+      "r": -2,
+      "name": "Phantom-Aroma",
+      "cost": {
+        "eur": 4800,
+        "rnd": 310,
+        "inf": 60
+      },
+      "prereq": [
+        "rez_mafia_mikro_dosis",
+        "rez_mafia_spurlos"
+      ],
+      "secret": true,
+      "physics": {
+        "stability": 20
+      },
+      "mods": {
+        "demand": 18
+      },
+      "tags": [
+        "tarnung",
+        "grenz_umgehung"
+      ],
+      "riskMitigation": {
+        "targetPressure": "fahndungsDruck",
+        "factor": 0.35
+      },
+      "desc": "Chemisch nicht nachweisbar – Zolltests laufen ins Leere."
+    },
+    {
+      "id": "rez_bio_truffel_fond",
+      "domain": "biologie",
+      "ring": 3,
+      "q": -1,
+      "r": -4,
+      "name": "Trüffelschwein-Fond",
+      "cost": {
+        "eur": 520,
+        "rnd": 55,
+        "inf": 5
+      },
+      "prereq": [
+        "rez_truffel_basis"
+      ],
+      "physics": {
+        "shelfLifeDays": 3,
+        "naturalness": 12,
+        "addiction": 6
+      },
+      "mods": {
+        "prestige": 16,
+        "revenueMult": 14
+      },
+      "tags": [
+        "gourmet_status",
+        "bio_alchemie"
+      ],
+      "desc": "Hochfeiner Fond aus handverlesenen Untergrund-Trüffeln."
+    },
+    {
+      "id": "rez_bio_insekten_fond",
+      "domain": "biologie",
+      "ring": 3,
+      "q": -1,
+      "r": -5,
+      "name": "Insekten-Protein-Fond",
+      "cost": {
+        "eur": 460,
+        "rnd": 52,
+        "inf": 5
+      },
+      "prereq": [
+        "rez_kuerbis"
+      ],
+      "physics": {
+        "shelfLifeDays": 14,
+        "nutrition": 20,
+        "stability": 12
+      },
+      "mods": {
+        "opCostMult": -10,
+        "demand": 8
+      },
+      "tags": [
+        "bio_alchemie",
+        "hochkalorisch"
+      ],
+      "desc": "Extrem günstiges Eiweißkonzentrat mit hoher Sättigung."
+    },
+    {
+      "id": "rez_bio_ferment",
+      "domain": "biologie",
+      "ring": 3,
+      "q": -2,
+      "r": -5,
+      "name": "Lebend-Fermentation",
+      "cost": {
+        "eur": 480,
+        "rnd": 54,
+        "inf": 5
+      },
+      "prereq": [
+        "rez_kuerbis"
+      ],
+      "physics": {
+        "shelfLifeDays": 35,
+        "naturalness": 10,
+        "nutrition": 8
+      },
+      "mods": {
+        "spoilageReduction": 20,
+        "prestige": 8
+      },
+      "tags": [
+        "bio_alchemie",
+        "ultra_haltbar"
+      ],
+      "desc": "Nützliche Kulturen konservieren die Suppe ganz ohne Chemie."
+    },
+    {
+      "id": "rez_bio_ratten_abschmeck",
+      "domain": "biologie",
+      "ring": 4,
+      "q": -3,
+      "r": -5,
+      "name": "Fein-Sensorik-Rezeptur",
+      "cost": {
+        "eur": 980,
+        "rnd": 90,
+        "inf": 12
+      },
+      "prereq": [
+        "rez_bio_truffel_fond"
+      ],
+      "crossTabPrereq": [
+        "spc_bio_laborratten"
+      ],
+      "physics": {
+        "naturalness": 10,
+        "addiction": 10
+      },
+      "mods": {
+        "prestige": 18,
+        "demand": 12,
+        "revenueMult": 14
+      },
+      "tags": [
+        "gourmet_status",
+        "ratten_kueche"
+      ],
+      "desc": "Durch tausende Geschmackstests perfektionierte Aromabalance."
+    },
+    {
+      "id": "rez_bio_ameisensaeure",
+      "domain": "biologie",
+      "ring": 4,
+      "q": -2,
+      "r": -6,
+      "name": "Ameisensäure-Würze",
+      "cost": {
+        "eur": 920,
+        "rnd": 88,
+        "inf": 12
+      },
+      "prereq": [
+        "rez_bio_insekten_fond"
+      ],
+      "crossTabPrereq": [
+        "spc_bio_pheromon_forschung"
+      ],
+      "physics": {
+        "shelfLifeDays": 45,
+        "addiction": 8,
+        "naturalness": 4
+      },
+      "mods": {
+        "spoilageReduction": 25,
+        "demand": 10
+      },
+      "tags": [
+        "bio_alchemie",
+        "schwarm_logistik"
+      ],
+      "desc": "Natürliche Säure schützt vor Verderb und zieht Schwarm-Boten an."
+    },
+    {
+      "id": "rez_bio_granulat",
+      "domain": "biologie",
+      "ring": 4,
+      "q": -3,
+      "r": -6,
+      "name": "Tragbares Bio-Granulat",
+      "cost": {
+        "eur": 950,
+        "rnd": 92,
+        "inf": 10
+      },
+      "prereq": [
+        "rez_bio_insekten_fond",
+        "rez_bio_ferment"
+      ],
+      "physics": {
+        "shelfLifeDays": 90,
+        "stability": 35
+      },
+      "mods": {
+        "spoilageReduction": 20
+      },
+      "tags": [
+        "gel_stabil",
+        "schwarm_logistik"
+      ],
+      "desc": "Exakt auf die Tragkraft von Blattschneider-Ameisen kalibriert."
+    },
+    {
+      "id": "rez_bio_myzel_bruehe",
+      "domain": "biologie",
+      "ring": 4,
+      "q": -4,
+      "r": -6,
+      "name": "Pilzmyzel-Extrakt",
+      "cost": {
+        "eur": 1050,
+        "rnd": 96,
+        "inf": 12
+      },
+      "prereq": [
+        "rez_bio_ferment"
+      ],
+      "physics": {
+        "shelfLifeDays": 30,
+        "nutrition": 16,
+        "naturalness": 12
+      },
+      "mods": {
+        "opCostMult": -12,
+        "prestige": 10
+      },
+      "tags": [
+        "bio_alchemie",
+        "gourmet_status"
+      ],
+      "desc": "Wächst kostengünstig in dunklen Kellern direkt neben der Küche."
+    },
+    {
+      "id": "rez_bio_gedaechtnis",
+      "domain": "biologie",
+      "ring": 5,
+      "q": -5,
+      "r": -6,
+      "name": "Nostalgie-Gedächtnisbrühe",
+      "cost": {
+        "eur": 2200,
+        "rnd": 165,
+        "inf": 25
+      },
+      "prereq": [
+        "rez_bio_ratten_abschmeck"
+      ],
+      "secret": true,
+      "physics": {
+        "naturalness": 14,
+        "addiction": 18
+      },
+      "mods": {
+        "prestige": 22,
+        "demand": 20,
+        "revenueMult": 18
+      },
+      "tags": [
+        "gourmet_status",
+        "suchterzeugend"
+      ],
+      "desc": "Schmeckt durch gezielte Dufttrigger für jeden Gast wie bei Oma."
+    },
+    {
+      "id": "rez_bio_pheromon_dampf",
+      "domain": "biologie",
+      "ring": 5,
+      "q": -4,
+      "r": -5,
+      "name": "Lockstoff-Pheromon-Dampf",
+      "cost": {
+        "eur": 2400,
+        "rnd": 175,
+        "inf": 30
+      },
+      "prereq": [
+        "rez_bio_ameisensaeure"
+      ],
+      "crossTabPrereq": [
+        "spc_bio_pheromon_forschung"
+      ],
+      "secret": true,
+      "physics": {
+        "addiction": 16
+      },
+      "mods": {
+        "demand": 26,
+        "expansionSpeed": 18
+      },
+      "tags": [
+        "bio_alchemie",
+        "schwarm_logistik"
+      ],
+      "tagBonus": {
+        "tag": "schwarm_logistik",
+        "effect": "expansionSpeed",
+        "value": 25
+      },
+      "desc": "Leitet Passanten unbewusst über ganze Häuserblocks in deine Filialen."
+    },
+    {
+      "id": "rez_bio_symbiose_gel",
+      "domain": "biologie",
+      "ring": 5,
+      "q": -6,
+      "r": -6,
+      "name": "Symbiotisches Nähr-Gel",
+      "cost": {
+        "eur": 2100,
+        "rnd": 160,
+        "inf": 20
+      },
+      "prereq": [
+        "rez_bio_granulat"
+      ],
+      "physics": {
+        "shelfLifeDays": 150,
+        "stability": 35,
+        "nutrition": 20
+      },
+      "mods": {
+        "opCostMult": -15
+      },
+      "tags": [
+        "gel_stabil",
+        "bio_alchemie",
+        "ultra_haltbar"
+      ],
+      "desc": "Regeneriert sich bei richtiger Feuchtigkeit selbstständig."
+    },
+    {
+      "id": "rez_bio_sporen_aroma",
+      "domain": "biologie",
+      "ring": 5,
+      "q": -7,
+      "r": -6,
+      "name": "Luftgetragene Duft-Sporen",
+      "cost": {
+        "eur": 2300,
+        "rnd": 170,
+        "inf": 25
+      },
+      "prereq": [
+        "rez_bio_myzel_bruehe"
+      ],
+      "physics": {
+        "addiction": 12
+      },
+      "mods": {
+        "demand": 20,
+        "expansionSpeed": 15
+      },
+      "tags": [
+        "bio_alchemie",
+        "grenz_umgehung"
+      ],
+      "desc": "Verbreitet Appetit auf deine Marke über Luftströmungen."
+    },
+    {
+      "id": "rez_bio_ratatouille_krone",
+      "domain": "biologie",
+      "ring": 6,
+      "q": -6,
+      "r": -5,
+      "name": "Meisterwerk der 3-Sterne-Ratte",
+      "cost": {
+        "eur": 4900,
+        "rnd": 310,
+        "inf": 45
+      },
+      "prereq": [
+        "rez_bio_gedaechtnis",
+        "rez_bio_pheromon_dampf"
+      ],
+      "secret": true,
+      "physics": {
+        "naturalness": 20,
+        "addiction": 20
+      },
+      "mods": {
+        "prestige": 35,
+        "revenueMult": 30
+      },
+      "tags": [
+        "gourmet_status",
+        "ratten_kueche"
+      ],
+      "desc": "Das absolut unerreichte Spitzenrezept – von winzigen Pfoten kreiert."
+    },
+    {
+      "id": "rez_bio_schwarm_nektar",
+      "domain": "biologie",
+      "ring": 6,
+      "q": -7,
+      "r": -5,
+      "name": "Schwarm-Königin-Nektar",
+      "cost": {
+        "eur": 5200,
+        "rnd": 330,
+        "inf": 50
+      },
+      "prereq": [
+        "rez_bio_pheromon_dampf",
+        "rez_bio_symbiose_gel"
+      ],
+      "secret": true,
+      "physics": {
+        "shelfLifeDays": 180,
+        "stability": 25,
+        "addiction": 22
+      },
+      "mods": {
+        "demand": 28,
+        "expansionSpeed": 25
+      },
+      "tags": [
+        "schwarm_logistik",
+        "bio_alchemie",
+        "suchterzeugend"
+      ],
+      "desc": "Synchronisiert Kundenströme und Ameisen-Lieferketten weltweit."
+    },
+    {
+      "id": "rez_bio_welt_myzel",
+      "domain": "biologie",
+      "ring": 6,
+      "q": -8,
+      "r": -6,
+      "name": "Lebendige Endlos-Kultur",
+      "cost": {
+        "eur": 4800,
+        "rnd": 300,
+        "inf": 45
+      },
+      "prereq": [
+        "rez_bio_symbiose_gel",
+        "rez_bio_sporen_aroma"
+      ],
+      "secret": true,
+      "physics": {
+        "shelfLifeDays": 500,
+        "nutrition": 25
+      },
+      "mods": {
+        "opCostMult": -25,
+        "spoilageReduction": 40
+      },
+      "tags": [
+        "ultra_haltbar",
+        "bio_alchemie",
+        "untergrund_netz"
+      ],
+      "desc": "Die Suppe verdirbt nicht mehr – sie wächst im Vorratstank nach."
+    },
+    {
+      "id": "rez_guru_heilfasten",
+      "domain": "guru",
+      "ring": 3,
+      "q": 1,
+      "r": -6,
+      "name": "Basische Heilfasten-Brühe",
+      "cost": {
+        "eur": 460,
+        "rnd": 48,
+        "inf": 8
+      },
+      "prereq": [
+        "rez_ingwer"
+      ],
+      "physics": {
+        "shelfLifeDays": 4,
+        "naturalness": 14,
+        "nutrition": 6
+      },
+      "mods": {
+        "prestige": 12,
+        "revenueMult": 12
+      },
+      "tags": [
+        "gourmet_status",
+        "kult_hingabe"
+      ],
+      "desc": "Wenig Zutaten, hoher Verkaufspreis – beliebt bei Großstädtern."
+    },
+    {
+      "id": "rez_guru_quellwasser",
+      "domain": "guru",
+      "ring": 3,
+      "q": 2,
+      "r": -6,
+      "name": "„Energetisiertes“ Quellwasser",
+      "cost": {
+        "eur": 420,
+        "rnd": 44,
+        "inf": 10
+      },
+      "prereq": [
+        "rez_ingwer"
+      ],
+      "physics": {
+        "shelfLifeDays": 10,
+        "temp": "dual",
+        "naturalness": 12
+      },
+      "mods": {
+        "opCostMult": -10,
+        "revenueMult": 14,
+        "infRate": 2
+      },
+      "tags": [
+        "kalt_geeignet",
+        "kult_hingabe"
+      ],
+      "desc": "Fast 0 € Materialkosten bei maximaler Zahlungsbereitschaft."
+    },
+    {
+      "id": "rez_guru_kraeuter_tee",
+      "domain": "guru",
+      "ring": 3,
+      "q": 3,
+      "r": 0,
+      "name": "Achtsamkeits-Kräutersud",
+      "cost": {
+        "eur": 450,
+        "rnd": 46,
+        "inf": 8
+      },
+      "prereq": [
+        "rez_gazpacho"
+      ],
+      "physics": {
+        "shelfLifeDays": 8,
+        "temp": "dual",
+        "naturalness": 10
+      },
+      "mods": {
+        "demand": 10,
+        "infRate": 2
+      },
+      "tags": [
+        "kalt_geeignet",
+        "heiss_geeignet"
+      ],
+      "desc": "Sanfte Einstiegsrezeptur für Yoga-Studios und Büros."
+    },
+    {
+      "id": "rez_guru_detox",
+      "domain": "guru",
+      "ring": 4,
+      "q": 0,
+      "r": -6,
+      "name": "7-Tage-Detox-Kur",
+      "cost": {
+        "eur": 950,
+        "rnd": 85,
+        "inf": 18
+      },
+      "prereq": [
+        "rez_guru_heilfasten"
+      ],
+      "crossTabPrereq": [
+        "spc_guru_start"
+      ],
+      "physics": {
+        "shelfLifeDays": 14,
+        "naturalness": 14,
+        "addiction": 8
+      },
+      "mods": {
+        "revenueMult": 18,
+        "fastFoodBreak": 12
+      },
+      "tags": [
+        "kult_hingabe",
+        "festkost_sabotage"
+      ],
+      "desc": "Überzeugt Gäste, feste Nahrung als „innere Belastung“ zu meiden."
+    },
+    {
+      "id": "rez_guru_mondkraeuter",
+      "domain": "guru",
+      "ring": 4,
+      "q": 3,
+      "r": -6,
+      "name": "Mondphasen-Kräutermischung",
+      "cost": {
+        "eur": 980,
+        "rnd": 88,
+        "inf": 20
+      },
+      "prereq": [
+        "rez_guru_quellwasser"
+      ],
+      "crossTabPrereq": [
+        "spc_guru_start"
+      ],
+      "physics": {
+        "shelfLifeDays": 21,
+        "naturalness": 16,
+        "addiction": 10
+      },
+      "mods": {
+        "prestige": 16,
+        "infRate": 4
+      },
+      "tags": [
+        "gourmet_status",
+        "kult_hingabe"
+      ],
+      "desc": "Nur bei Vollmond gerührt – erzeugt fanatische Stammkunden."
+    },
+    {
+      "id": "rez_guru_kristall_salz",
+      "domain": "guru",
+      "ring": 4,
+      "q": 3,
+      "r": -4,
+      "name": "Ritual-Kristallsalz",
+      "cost": {
+        "eur": 920,
+        "rnd": 82,
+        "inf": 18
+      },
+      "prereq": [
+        "rez_guru_quellwasser",
+        "rez_guru_kraeuter_tee"
+      ],
+      "physics": {
+        "shelfLifeDays": 60,
+        "naturalness": 10
+      },
+      "mods": {
+        "spoilageReduction": 20,
+        "revenueMult": 14
+      },
+      "tags": [
+        "ultra_haltbar",
+        "kult_hingabe"
+      ],
+      "desc": "Spirituell vermarktete Konservierung ohne Chemie-Stigma."
+    },
+    {
+      "id": "rez_guru_stille_bruehe",
+      "domain": "guru",
+      "ring": 4,
+      "q": 3,
+      "r": -1,
+      "name": "Schweigekloster-Klarsuppe",
+      "cost": {
+        "eur": 900,
+        "rnd": 80,
+        "inf": 16
+      },
+      "prereq": [
+        "rez_guru_kraeuter_tee"
+      ],
+      "physics": {
+        "shelfLifeDays": 15,
+        "naturalness": 12
+      },
+      "mods": {
+        "opCostMult": -14,
+        "infRate": 3
+      },
+      "tags": [
+        "kult_hingabe",
+        "religionsschutz"
+      ],
+      "desc": "Schlichtes Rezept für kostenarme Tempel- und Retreat-Küchen."
+    },
+    {
+      "id": "rez_guru_aura_elixier",
+      "domain": "guru",
+      "ring": 5,
+      "q": -1,
+      "r": -6,
+      "name": "Goldenes Aura-Elixier",
+      "cost": {
+        "eur": 2100,
+        "rnd": 150,
+        "inf": 35
+      },
+      "prereq": [
+        "rez_guru_detox"
+      ],
+      "physics": {
+        "naturalness": 16,
+        "addiction": 14
+      },
+      "mods": {
+        "revenueMult": 24,
+        "infRate": 6
+      },
+      "tags": [
+        "kult_hingabe",
+        "gourmet_status"
+      ],
+      "desc": "Exklusive Premium-Flasche für VIP-Seminare."
+    },
+    {
+      "id": "rez_guru_klarheit",
+      "domain": "guru",
+      "ring": 5,
+      "q": 4,
+      "r": -6,
+      "name": "Elixier der inneren Klarheit",
+      "cost": {
+        "eur": 2300,
+        "rnd": 165,
+        "inf": 40
+      },
+      "prereq": [
+        "rez_guru_mondkraeuter"
+      ],
+      "crossTabPrereq": [
+        "spc_guru_gemeinschaft"
+      ],
+      "secret": true,
+      "physics": {
+        "shelfLifeDays": 45,
+        "addiction": 18,
+        "naturalness": 14
+      },
+      "mods": {
+        "demand": 20,
+        "infRate": 8
+      },
+      "tags": [
+        "kult_hingabe",
+        "religionsschutz"
+      ],
+      "riskMitigation": {
+        "targetPressure": "fahndungsDruck",
+        "factor": 0.25
+      },
+      "desc": "Offizielles Sakrament der Gemeinschaft – rechtlich kaum antastbar."
+    },
+    {
+      "id": "rez_guru_pilz_elixier",
+      "domain": "guru",
+      "ring": 5,
+      "q": 0,
+      "r": -5,
+      "name": "Bewusstseinserweiternde Pilzbrühe",
+      "cost": {
+        "eur": 2500,
+        "rnd": 175,
+        "inf": 45
+      },
+      "prereq": [],
+      "crossTabPrereq": [
+        "spc_guru_gemeinschaft"
+      ],
+      "secret": true,
+      "physics": {
+        "addiction": 24,
+        "naturalness": 12
+      },
+      "mods": {
+        "demand": 24,
+        "revenueMult": 22,
+        "infRate": 7
+      },
+      "tags": [
+        "suchterzeugend",
+        "bio_alchemie",
+        "kult_hingabe"
+      ],
+      "desc": "Löst tiefe „Suppen-Erleuchtung“ und lebenslange Anhängerschaft aus.",
+      "unlockAnyOf": [
+        "rez_guru_mondkraeuter",
+        "rez_bio_myzel_bruehe",
+        "rez_raum_algen"
+      ]
+    },
+    {
+      "id": "rez_guru_fasten_geluebde",
+      "domain": "guru",
+      "ring": 5,
+      "q": 3,
+      "r": -2,
+      "name": "Flüssig-Gelübde-Formel",
+      "cost": {
+        "eur": 2000,
+        "rnd": 145,
+        "inf": 35
+      },
+      "prereq": [
+        "rez_guru_stille_bruehe"
+      ],
+      "physics": {
+        "nutrition": 20,
+        "shelfLifeDays": 60
+      },
+      "mods": {
+        "fastFoodBreak": 24,
+        "opCostMult": -12
+      },
+      "tags": [
+        "festkost_sabotage",
+        "kult_hingabe"
+      ],
+      "desc": "Anhänger schwören fester Nahrung dauerhaft ab."
+    },
+    {
+      "id": "rez_guru_lichtnahrung",
+      "domain": "guru",
+      "ring": 6,
+      "q": 2,
+      "r": -5,
+      "name": "Flüssige „Lichtnahrung“",
+      "cost": {
+        "eur": 4800,
+        "rnd": 290,
+        "inf": 65
+      },
+      "prereq": [
+        "rez_guru_aura_elixier",
+        "rez_guru_klarheit"
+      ],
+      "secret": true,
+      "physics": {
+        "shelfLifeDays": 365,
+        "naturalness": 20
+      },
+      "mods": {
+        "opCostMult": -30,
+        "revenueMult": 28,
+        "infRate": 10
+      },
+      "tags": [
+        "kult_hingabe",
+        "religionsschutz"
+      ],
+      "desc": "Minimaler Wareneinsatz bei spiritueller Höchstbewertung."
+    },
+    {
+      "id": "rez_guru_ambrosia",
+      "domain": "guru",
+      "ring": 6,
+      "q": 3,
+      "r": -5,
+      "name": "Ambrosia der Heiligen Kelle",
+      "cost": {
+        "eur": 5400,
+        "rnd": 320,
+        "inf": 75
+      },
+      "prereq": [
+        "rez_guru_klarheit",
+        "rez_guru_pilz_elixier"
+      ],
+      "secret": true,
+      "physics": {
+        "addiction": 25,
+        "naturalness": 20,
+        "nutrition": 20
+      },
+      "mods": {
+        "demand": 30,
+        "infRate": 12,
+        "prestige": 25
+      },
+      "tags": [
+        "kult_hingabe",
+        "religionsschutz",
+        "gourmet_status"
+      ],
+      "desc": "Das zentrale Heiligtum der weltweiten Suppen-Glaubensgemeinschaft."
+    },
+    {
+      "id": "rez_guru_ewiger_kreis",
+      "domain": "guru",
+      "ring": 6,
+      "q": 2,
+      "r": -4,
+      "name": "Kosmischer Klang-Sud",
+      "cost": {
+        "eur": 4900,
+        "rnd": 300,
+        "inf": 65
+      },
+      "prereq": [
+        "rez_guru_pilz_elixier",
+        "rez_guru_fasten_geluebde"
+      ],
+      "secret": true,
+      "physics": {
+        "temp": "dual",
+        "stability": 25
+      },
+      "mods": {
+        "demand": 22,
+        "fastFoodBreak": 20
+      },
+      "tags": [
+        "kult_hingabe",
+        "orbital_logistik"
+      ],
+      "desc": "Verbindet spirituelle Rituale mit kosmischer Raumfahrt-Symbolik."
+    },
+    {
+      "id": "rez_raum_gefrier",
+      "domain": "raumfahrt",
+      "ring": 3,
+      "q": 12,
+      "r": -3,
+      "name": "Gefriergetrocknete Suppe",
+      "cost": {
+        "eur": 600,
+        "rnd": 65,
+        "inf": 5
+      },
+      "prereq": [],
+      "physics": {
+        "shelfLifeDays": 180,
+        "stability": 28,
+        "naturalness": 4
+      },
+      "mods": {
+        "spoilageReduction": 35
+      },
+      "tags": [
+        "ultra_haltbar",
+        "gel_stabil"
+      ],
+      "desc": "Entzieht 98 % Wasser ohne Aromaverlust – Basis für den Orbit.",
+      "hiddenIslandId": "H2",
+      "revealCondition": {
+        "nodes": [
+          "rez_ramen_tare",
+          "spc_tech_messe"
+        ]
+      },
+      "secret": true
+    },
+    {
+      "id": "rez_raum_hydro_tomaten",
+      "domain": "raumfahrt",
+      "ring": 3,
+      "q": 7,
+      "r": -1,
+      "name": "Hydrokultur-Tomaten",
+      "cost": {
+        "eur": 520,
+        "rnd": 58,
+        "inf": 5
+      },
+      "prereq": [
+        "rez_kokos_curry"
+      ],
+      "physics": {
+        "shelfLifeDays": 12,
+        "naturalness": 10,
+        "nutrition": 10
+      },
+      "mods": {
+        "opCostMult": -8,
+        "prestige": 8
+      },
+      "tags": [
+        "gourmet_status"
+      ],
+      "desc": "Wetterunabhängiger Anbau für sterile Hightech-Küchen."
+    },
+    {
+      "id": "rez_raum_tuben_paste",
+      "domain": "raumfahrt",
+      "ring": 3,
+      "q": 11,
+      "r": -3,
+      "name": "Druck-Tuben-Konzentrat",
+      "cost": {
+        "eur": 540,
+        "rnd": 60,
+        "inf": 5
+      },
+      "prereq": [
+        "rez_kokos_curry"
+      ],
+      "physics": {
+        "shelfLifeDays": 90,
+        "stability": 30
+      },
+      "mods": {
+        "spoilageReduction": 25
+      },
+      "tags": [
+        "gel_stabil",
+        "ultra_haltbar"
+      ],
+      "desc": "Tropffreie Verpackung für extreme Transportbedingungen."
+    },
+    {
+      "id": "rez_raum_gel_bruehe",
+      "domain": "raumfahrt",
+      "ring": 4,
+      "q": 11,
+      "r": -2,
+      "name": "Schwerelosigkeits-Gel-Brühe",
+      "cost": {
+        "eur": 1250,
+        "rnd": 115,
+        "inf": 15
+      },
+      "prereq": [
+        "rez_raum_gefrier"
+      ],
+      "crossTabPrereq": [
+        "spc_raum_agentur"
+      ],
+      "physics": {
+        "shelfLifeDays": 120,
+        "stability": 45
+      },
+      "mods": {
+        "prestige": 14,
+        "demand": 10
+      },
+      "tags": [
+        "gel_stabil",
+        "orbital_logistik"
+      ],
+      "tagBonus": {
+        "tag": "orbital_logistik",
+        "effect": "revenueMult",
+        "value": 15
+      },
+      "desc": "Schwebt nicht weg – offiziell zertifiziert für bemannte Missionen."
+    },
+    {
+      "id": "rez_raum_algen",
+      "domain": "raumfahrt",
+      "ring": 4,
+      "q": 10,
+      "r": -2,
+      "name": "Strahlenresistente Algen-Suppe",
+      "cost": {
+        "eur": 1150,
+        "rnd": 105,
+        "inf": 12
+      },
+      "prereq": [
+        "rez_raum_gefrier",
+        "rez_raum_hydro_tomaten"
+      ],
+      "crossTabPrereq": [
+        "spc_raum_agentur"
+      ],
+      "physics": {
+        "shelfLifeDays": 150,
+        "nutrition": 24,
+        "naturalness": 8
+      },
+      "mods": {
+        "opCostMult": -14,
+        "rndRate": 4
+      },
+      "tags": [
+        "hochkalorisch",
+        "bio_alchemie",
+        "orbital_logistik"
+      ],
+      "desc": "Geschlossener Biokreislauf für Raumstationen und Krisengebiete."
+    },
+    {
+      "id": "rez_raum_meteor_salz",
+      "domain": "raumfahrt",
+      "ring": 4,
+      "q": 10,
+      "r": -3,
+      "name": "Meteoriten-Mineralsalz",
+      "cost": {
+        "eur": 1300,
+        "rnd": 110,
+        "inf": 18
+      },
+      "prereq": [
+        "rez_raum_hydro_tomaten",
+        "rez_raum_tuben_paste"
+      ],
+      "physics": {
+        "shelfLifeDays": 90,
+        "addiction": 10,
+        "naturalness": 6
+      },
+      "mods": {
+        "prestige": 20,
+        "revenueMult": 18
+      },
+      "tags": [
+        "gourmet_status",
+        "orbital_logistik"
+      ],
+      "desc": "Seltene Mineralien sorgen für enormen Luxus-Status auf der Erde."
+    },
+    {
+      "id": "rez_raum_thermo_kapsel",
+      "domain": "raumfahrt",
+      "ring": 4,
+      "q": 13,
+      "r": -4,
+      "name": "Wiedereintritts-Hitzekapsel",
+      "cost": {
+        "eur": 1200,
+        "rnd": 105,
+        "inf": 14
+      },
+      "prereq": [
+        "rez_raum_tuben_paste"
+      ],
+      "physics": {
+        "temp": "dual",
+        "stability": 35
+      },
+      "mods": {
+        "demand": 12
+      },
+      "tags": [
+        "heiss_geeignet",
+        "kalt_geeignet",
+        "gel_stabil"
+      ],
+      "desc": "Nutzt Reibungshitze beim Raketenabwurf zum punktgenauen Aufwärmen."
+    },
+    {
+      "id": "rez_raum_kryo_aroma",
+      "domain": "raumfahrt",
+      "ring": 5,
+      "q": 13,
+      "r": -3,
+      "name": "Kryo-Vakuum-Aroma",
+      "cost": {
+        "eur": 2400,
+        "rnd": 180,
+        "inf": 25
+      },
+      "prereq": [
+        "rez_raum_gel_bruehe"
+      ],
+      "physics": {
+        "shelfLifeDays": 365,
+        "naturalness": 12,
+        "stability": 25
+      },
+      "mods": {
+        "prestige": 18,
+        "spoilageReduction": 30
+      },
+      "tags": [
+        "ultra_haltbar",
+        "gourmet_status",
+        "orbital_logistik"
+      ],
+      "desc": "Schockgefroren im Weltraum-Vakuum bei maximaler Frische."
+    },
+    {
+      "id": "rez_raum_strahlenschutz",
+      "domain": "raumfahrt",
+      "ring": 5,
+      "q": 12,
+      "r": -2,
+      "name": "Kosmische Zellschutz-Brühe",
+      "cost": {
+        "eur": 2600,
+        "rnd": 195,
+        "inf": 30
+      },
+      "prereq": [
+        "rez_raum_gel_bruehe",
+        "rez_raum_algen"
+      ],
+      "physics": {
+        "nutrition": 25,
+        "naturalness": 12
+      },
+      "mods": {
+        "demand": 18,
+        "prestige": 20,
+        "rndRate": 6
+      },
+      "tags": [
+        "orbital_logistik",
+        "hochkalorisch"
+      ],
+      "desc": "Erzeugt weltweiten Wissenschafts-Hype und enorme Nachfrage."
+    },
+    {
+      "id": "rez_raum_mond_hefe",
+      "domain": "raumfahrt",
+      "ring": 5,
+      "q": 12,
+      "r": -4,
+      "name": "Mikrogravitations-Ferment",
+      "cost": {
+        "eur": 2500,
+        "rnd": 190,
+        "inf": 28
+      },
+      "prereq": [
+        "rez_raum_algen",
+        "rez_raum_meteor_salz"
+      ],
+      "crossTabPrereq": [
+        "spc_raum_auslagerung"
+      ],
+      "secret": true,
+      "physics": {
+        "addiction": 18,
+        "shelfLifeDays": 240
+      },
+      "mods": {
+        "revenueMult": 22,
+        "rndRate": 8
+      },
+      "tags": [
+        "orbital_immunitaet",
+        "bio_alchemie"
+      ],
+      "desc": "Im Orbit gezüchtete Kulturen jenseits irdischer Zulassungsbehörden."
+    },
+    {
+      "id": "rez_raum_plasma_gewuerz",
+      "domain": "raumfahrt",
+      "ring": 5,
+      "q": 14,
+      "r": -5,
+      "name": "Ionisiertes Plasma-Gewürz",
+      "cost": {
+        "eur": 2300,
+        "rnd": 175,
+        "inf": 25
+      },
+      "prereq": [
+        "rez_raum_thermo_kapsel"
+      ],
+      "physics": {
+        "temp": "dual",
+        "addiction": 14
+      },
+      "mods": {
+        "demand": 18,
+        "fastFoodBreak": 16
+      },
+      "tags": [
+        "orbital_logistik",
+        "festkost_sabotage"
+      ],
+      "desc": "Sofortige Geschmacksexplosion bei jeder Umgebungstemperatur."
+    },
+    {
+      "id": "rez_raum_solar_fond",
+      "domain": "raumfahrt",
+      "ring": 6,
+      "q": 14,
+      "r": -3,
+      "name": "Helios-Synthese-Fond",
+      "cost": {
+        "eur": 5200,
+        "rnd": 340,
+        "inf": 50
+      },
+      "prereq": [
+        "rez_raum_kryo_aroma",
+        "rez_raum_strahlenschutz"
+      ],
+      "secret": true,
+      "physics": {
+        "shelfLifeDays": 999,
+        "nutrition": 30
+      },
+      "mods": {
+        "opCostMult": -28,
+        "demand": 24
+      },
+      "tags": [
+        "ultra_haltbar",
+        "orbital_logistik"
+      ],
+      "desc": "Direkte Synthese aus Sonnenenergie und orbitalen Algen."
+    },
+    {
+      "id": "rez_raum_quanten_suppe",
+      "domain": "raumfahrt",
+      "ring": 6,
+      "q": 14,
+      "r": -4,
+      "name": "Quanten-Suppe (Heiß & Kalt)",
+      "cost": {
+        "eur": 6000,
+        "rnd": 380,
+        "inf": 60
+      },
+      "prereq": [
+        "rez_raum_strahlenschutz",
+        "rez_raum_mond_hefe"
+      ],
+      "secret": true,
+      "physics": {
+        "temp": "dual",
+        "shelfLifeDays": 999,
+        "stability": 40,
+        "addiction": 22
+      },
+      "mods": {
+        "demand": 32,
+        "prestige": 30,
+        "revenueMult": 28
+      },
+      "tags": [
+        "heiss_geeignet",
+        "kalt_geeignet",
+        "orbital_immunitaet",
+        "gel_stabil"
+      ],
+      "desc": "Besitzt in jeder Klimazone exakt die perfekte Wunschtemperatur."
+    },
+    {
+      "id": "rez_raum_dunkle_bruehe",
+      "domain": "raumfahrt",
+      "ring": 6,
+      "q": 14,
+      "r": -6,
+      "name": "Zero-G-Singularitäts-Sud",
+      "cost": {
+        "eur": 5600,
+        "rnd": 350,
+        "inf": 55
+      },
+      "prereq": [
+        "rez_raum_mond_hefe",
+        "rez_raum_plasma_gewuerz"
+      ],
+      "secret": true,
+      "physics": {
+        "stability": 40,
+        "addiction": 24
+      },
+      "mods": {
+        "revenueMult": 30,
+        "rndRate": 12
+      },
+      "tags": [
+        "orbital_immunitaet",
+        "suchterzeugend"
+      ],
+      "desc": "Unendliche Geschmackstiefe – völlig außerhalb irdischer Gesetze."
+    }
   ]
 }

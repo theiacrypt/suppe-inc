@@ -6,6 +6,7 @@ import {
   SYNERGY_MAP,
 } from '../data/index';
 import { getActiveSpecialDomains } from './domainSystems';
+import { getHumanTagLabel } from './eventComposer';
 import {
   DIFFICULTY_CONFIG,
   type AchievementDef,
@@ -2061,6 +2062,469 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
       },
     ],
   },
+
+  // --------------------------------------------------------------------------
+  // D) 14 Cross-Branch Ripple Follow-Up Events (v3.0)
+  // --------------------------------------------------------------------------
+  evt_veteranen_ausschuss: {
+    id: 'evt_veteranen_ausschuss',
+    title: 'Veteranen-Ausschuss fordert Einblick in geheime Feldküchen',
+    category: 'followup',
+    triggerReason: 'Ausgelöst durch die militärische Abschirmung eines Küchenvorfalls.',
+    body: 'Ein ehemaliger Logistik-General verlangt im Verteidigungsausschuss Auskunft, warum ausgerechnet eine Suppenküche unter höchster Geheimhaltungsstufe steht. Mehrere Abgeordnete fordern eine spontane Kostprobe unter Aufsicht.',
+    options: [
+      {
+        id: 'opt_vet_briefing',
+        label: 'Vertrauliche Kostprobe ansetzen',
+        desc: 'Serviere die beste Charge in feierlicher Runde und bitte höflich um Nachsicht.',
+        costEur: 600,
+        effects: {
+          eurDelta: -600,
+          authoritiesDelta: -5,
+          pressureDeltas: { hygieneDruck: -18, fahndungsDruck: -12 },
+          newsText: 'Der Ausschuss verlässt das Hinterzimmer satt und sichtlich weniger misstrauisch.',
+        },
+      },
+      {
+        id: 'opt_vet_redact',
+        label: 'Akten mit noch mehr Balken versehen',
+        desc: 'Spart Geld, weckt aber den Ehrgeiz von Haushaltsprüfern und Redaktionen.',
+        effects: {
+          authoritiesDelta: 6,
+          pressureDeltas: { fahndungsDruck: 12 },
+          newsText: 'Die geschwärzte Speisekarte sorgt im Bundestags-Bistro für anhaltendes Gelächter.',
+        },
+      },
+    ],
+  },
+
+  evt_rekordspenden_pruefung: {
+    id: 'evt_rekordspenden_pruefung',
+    title: 'Finanzamt prüft auffällige Rekordspenden',
+    category: 'followup',
+    triggerReason: 'Folge auffälliger Zahlungsströme zwischen Tageskasse und Tempelkreis.',
+    body: 'Ein freundlicher Prüfer staunt über ungewöhnlich runde Barspenden in den Büchern deiner Gemeinschaft. „Entweder glauben Ihre Anhänger sehr präzise an die Zahl Zehntausend – oder Ihre Buchhaltung hat Talent für Prosa.“',
+    options: [
+      {
+        id: 'opt_spende_nachzahlung',
+        label: 'Freiwillige Nachzahlung leisten',
+        desc: 'Korrigiere die Zahlen geräuschlos und ernte behördliches Wohlwollen.',
+        costEur: 750,
+        effects: {
+          eurDelta: -750,
+          authoritiesDelta: -6,
+          pressureDeltas: { fahndungsDruck: -20 },
+          newsText: 'Finanzamt akzeptiert den „Rundungsfehler im Geiste der Großzügigkeit“.',
+        },
+      },
+      {
+        id: 'opt_spende_charity',
+        label: 'Öffentliche Suppen-Gala ausrufen',
+        desc: 'Erkläre die Summe zur feierlichen Sammlung und lenke Kameras auf glänzende Töpfe.',
+        costInf: 6,
+        effects: {
+          infDelta: -6,
+          authoritiesDelta: 2,
+          pressureDeltas: { konkurrenzDruck: -12 },
+          newsText: 'Ein Fototermin mit Riesenscheck beruhigt vorerst die Lokalredaktionen.',
+        },
+      },
+    ],
+  },
+
+  evt_un_orbit_debatte: {
+    id: 'evt_un_orbit_debatte',
+    title: 'UN-Ausschuss debattiert Suppen-Hoheit im Orbit',
+    category: 'followup',
+    triggerReason: 'Ausgelöst durch Berufung auf exterritoriale Zuständigkeit.',
+    body: 'In Genf berät ein Unterausschuss zwei Tage lang ernsthaft darüber, ob ein Suppentopf im niedrigen Erdorbit noch als Gastronomie oder bereits als völkerrechtlicher Sonderfall gilt. Mehrere Botschafter wirken merklich übernächtigt.',
+    options: [
+      {
+        id: 'opt_un_charta',
+        label: 'Freiwillige Löffel-Charta unterzeichnen',
+        desc: 'Zeige diplomatischen guten Willen und sichere dir internationale Sichtbarkeit.',
+        costEur: 900,
+        effects: {
+          eurDelta: -900,
+          infDelta: 10,
+          authoritiesDelta: -7,
+          pressureDeltas: { fahndungsDruck: -22 },
+          newsText: 'Genf verabschiedet die „Erklärung über friedliche Flüssignahrung“ mit knapper Mehrheit.',
+        },
+      },
+      {
+        id: 'opt_un_ignore',
+        label: 'Zuständigkeit weiter anzweifeln',
+        desc: 'Kostet nichts, aber die diplomatischen Noten stapeln sich langsam im Vorzimmer.',
+        effects: {
+          rndDelta: 8,
+          authoritiesDelta: 5,
+          pressureDeltas: { fahndungsDruck: 10 },
+          newsText: 'Dein Botschaftsbrief wird offiziell mit „Zur Kenntnis, ohne Verständnis“ abgeheftet.',
+        },
+      },
+    ],
+  },
+
+  evt_ernaehrungsbericht: {
+    id: 'evt_ernaehrungsbericht',
+    title: 'Unabhängiger Ernährungsbericht sorgt für Wirbel',
+    category: 'followup',
+    triggerReason: 'Gegenreaktion auf Lobby- und Pressekampagnen.',
+    body: 'Ein kleines Institut ohne Konzern-Sponsoring veröffentlicht eine nüchterne Tabelle: Deine Suppen schlagen zwar jeden Geschmackstest, lassen aber Ernährungsmediziner leise nach Luft schnappen.',
+    options: [
+      {
+        id: 'opt_ern_dialog',
+        label: 'Fachdialog und Rezept-Anpassung ankündigen',
+        desc: 'Zeige Einsicht vor den Kameras und beruhige kritische Haushalte.',
+        costEur: 550,
+        effects: {
+          eurDelta: -550,
+          authoritiesDelta: -4,
+          pressureDeltas: { hygieneDruck: -14, konkurrenzDruck: -10 },
+          newsText: 'Dein Konzern gelobt „ausgewogenere Würze ab dem nächsten Quartal“.',
+        },
+      },
+      {
+        id: 'opt_ern_counter',
+        label: 'Gegenstudie in Auftrag geben',
+        desc: 'Finde drei Professoren, die Suppe als den eigentlichen Motor der Zivilisation würdigen.',
+        costEur: 350,
+        effects: {
+          eurDelta: -350,
+          infDelta: 5,
+          authoritiesDelta: 3,
+          pressureDeltas: { konkurrenzDruck: -16 },
+          newsText: 'Zwei widersprüchliche Studien liefern Talkshows genau den Streit, den sie lieben.',
+        },
+      },
+    ],
+  },
+
+  evt_heilige_kelle_doku: {
+    id: 'evt_heilige_kelle_doku',
+    title: 'Dokumentarfilm über die Heilige Kelle',
+    category: 'followup',
+    triggerReason: 'Aussteigerberichte nach aggressiver Berufung auf Kultus-Schutz.',
+    body: 'Ein Streaming-Dienst bringt einen dreiteiligen Film über deine Brühen-Gemeinschaft heraus. Zwischen dramatischen Drohnenaufnahmen erzählen ehemalige Mitarbeiter von nächtlichen Rühr-Ritualen und verdächtig fröhlichen Schichtplänen.',
+    options: [
+      {
+        id: 'opt_doku_open',
+        label: 'Türen für Zuschauer öffnen',
+        desc: 'Verwandle die Neugier in PR und empfange Gäste zu friedlichen Führungen.',
+        costEur: 600,
+        effects: {
+          eurDelta: -600,
+          infDelta: 9,
+          authoritiesDelta: -4,
+          pressureDeltas: { konkurrenzDruck: -14 },
+          newsText: 'Zehntausende Besucher stellen fest, dass die Küche vor allem erstaunlich gut riecht.',
+        },
+      },
+      {
+        id: 'opt_doku_quiet',
+        label: 'Als missverstandene Kunst abtun',
+        desc: 'Bewahrt die Kasse, lässt aber die Behörden genauer hinsehen.',
+        effects: {
+          authoritiesDelta: 5,
+          pressureDeltas: { fahndungsDruck: 10 },
+          newsText: 'Die Serie steigt in den Charts auf Platz eins – die Aufsichtsbehörde schaut Folge zwei.',
+        },
+      },
+    ],
+  },
+
+  evt_pressefreiheit_brief: {
+    id: 'evt_pressefreiheit_brief',
+    title: 'Offener Brief der Hauptstadt-Redaktionen',
+    category: 'followup',
+    triggerReason: 'Reaktion auf eine verhängte Informationssperre.',
+    body: 'Mehr als dreißig Chefredakteure unterschreiben einen ungewöhnlich höflichen, aber scharfen Protestbrief: Man verstehe nationale Sicherheit, aber doch nicht bei Sellerie und Nudeln.',
+    options: [
+      {
+        id: 'opt_pf_lift',
+        label: 'Sperre lockern und Hintergrundgespräch geben',
+        desc: 'Entspannt das Verhältnis zur Presse spürbar.',
+        effects: {
+          authoritiesDelta: -5,
+          infDelta: 4,
+          pressureDeltas: { fahndungsDruck: -15 },
+          newsText: 'Die Redaktionen zeigen sich versöhnt und widmen sich wieder Kommunalwahlen.',
+        },
+      },
+      {
+        id: 'opt_pf_hold',
+        label: 'Kurs beibehalten',
+        desc: 'Die Schlagzeile bleibt draußen – doch der Argwohn in den Ministerien wächst.',
+        effects: {
+          authoritiesDelta: 4,
+          infDelta: -3,
+          pressureDeltas: { konkurrenzDruck: -10 },
+          newsText: 'Journalisten tauschen fortan nur noch per Briefkasten Rezepte und Gerüchte aus.',
+        },
+      },
+    ],
+  },
+
+  evt_hafen_zeugen: {
+    id: 'evt_hafen_zeugen',
+    title: 'Nachtschicht-Protokolle aus dem Containerhafen',
+    category: 'followup',
+    triggerReason: 'Folge diskreter Absprachen bei früheren Kontrollen.',
+    body: 'Ein übereifriger Hafenmeister reicht Kopien alter Schichtpläne weiter. Darauf stehen auffällig viele Kühlcontainer, die nachts schwerer ankamen als sie tagsüber abgerechnet wurden.',
+    options: [
+      {
+        id: 'opt_hz_settle',
+        label: 'Verfahren mit Vergleich beenden',
+        desc: 'Zahlen, schweigen, weitermachen – der Klassiker der Hafenwirtschaft.',
+        costEur: 850,
+        effects: {
+          eurDelta: -850,
+          authoritiesDelta: -5,
+          pressureDeltas: { fahndungsDruck: -22 },
+          newsText: 'Der Vorgang landet im Archiv direkt neben verlorenen Fischkisten von 2004.',
+        },
+      },
+      {
+        id: 'opt_hz_reroute',
+        label: 'Lieferungen über Nebenstrecken umleiten',
+        desc: 'Spart Bargeld, belastet jedoch vorübergehend die Kosten.',
+        effects: {
+          authoritiesDelta: 4,
+          pressureDeltas: { kostenDruck: 14, fahndungsDruck: -8 },
+          newsText: 'Deine LKWs nehmen ab sofort den landschaftlich reizvolleren Umweg über drei Dörfer.',
+        },
+      },
+    ],
+  },
+
+  evt_tierschutz_demo: {
+    id: 'evt_tierschutz_demo',
+    title: 'Sitzblockade vor der Musterküche',
+    category: 'followup',
+    triggerReason: 'Öffentliches Echo auf die Berufung auf Artenschutz-Auflagen.',
+    body: 'Mit Papp-Schildern und Thermoskannen versammeln sich Aktivisten vor deinem Haupttor. Sie fordern Tariflöhne, Ruhezeiten und bessere Beleuchtung für deine außergewöhnlichen Küchenhelfer.',
+    options: [
+      {
+        id: 'opt_td_charter',
+        label: 'Freiwilliges Wohlfühl-Siegel einführen',
+        desc: 'Investiere in Komfort und verwandle Kritiker in überraschte Fürsprecher.',
+        costEur: 480,
+        effects: {
+          eurDelta: -480,
+          infDelta: 7,
+          authoritiesDelta: -4,
+          pressureDeltas: { hygieneDruck: -14 },
+          newsText: 'Die Blockade löst sich auf, nachdem jede Gruppe eine Schale warme Brühe erhalten hat.',
+        },
+      },
+      {
+        id: 'opt_td_ignore',
+        label: 'Hintereingang nutzen und abwarten',
+        desc: 'Günstig, aber der Lärm lockt neugierige Kamerateams an.',
+        effects: {
+          authoritiesDelta: 4,
+          pressureDeltas: { hygieneDruck: 8 },
+          newsText: 'Zwischen den Schildern bildet sich bereits der erste improvisierte Marktstand.',
+        },
+      },
+    ],
+  },
+
+  evt_inhaltsstoff_protest: {
+    id: 'evt_inhaltsstoff_protest',
+    title: 'Verbraucherzentrale untersucht Haltbarkeitswunder',
+    category: 'followup',
+    triggerReason: 'Folge deiner großindustriellen Lobby-Verteidigung.',
+    body: 'Ein Labor stellt fest, dass eine deiner Testdosen selbst nach dem dritten Umzug und einem Sommer im Kofferraum noch frisch aussieht. „Beeindruckend“, schreibt das Fazit – „und leicht beunruhigend.“',
+    options: [
+      {
+        id: 'opt_ip_label',
+        label: 'Neue Etiketten mit freundlichen Hinweisen drucken',
+        desc: 'Erkläre alles als fortschrittliche Frische-Kunst.',
+        costEur: 520,
+        effects: {
+          eurDelta: -520,
+          authoritiesDelta: -3,
+          pressureDeltas: { hygieneDruck: -16 },
+          newsText: 'Das Wort „Langzeit-Aroma“ kommt in Umfragen erstaunlich gut an.',
+        },
+      },
+      {
+        id: 'opt_ip_stall',
+        label: 'Auf laufende Norm-Prüfungen verweisen',
+        desc: 'Schiebt die Debatte weiter, reizt jedoch das Gesundheitsamt.',
+        effects: {
+          authoritiesDelta: 5,
+          pressureDeltas: { hygieneDruck: 10 },
+          newsText: 'Die Verbraucherzentrale kündigt eine Serie über „Suppen mit Ausdauer“ an.',
+        },
+      },
+    ],
+  },
+
+  evt_stromrechnung_anomalie: {
+    id: 'evt_stromrechnung_anomalie',
+    title: 'Stadtwerke wundern sich über Waschsalon-Verbrauch',
+    category: 'followup',
+    triggerReason: 'Auffällige Lastspitzen bei deinen Tarn-Waschsalons.',
+    body: 'Ein Techniker der Stadtwerke klingelt höflich und zeigt auf ein Diagramm: „Ihre Schleudergänge laufen nachts um drei auf Industriestufe. Haben Sie ein sehr dreckiges Hotel nebenan?“',
+    options: [
+      {
+        id: 'opt_sr_upgrade',
+        label: 'Eigene Zähler und Schallschutz bezahlen',
+        desc: 'Beruhige den Versorger sofort und halte die Fassade tadellos.',
+        costEur: 580,
+        effects: {
+          eurDelta: -580,
+          authoritiesDelta: -4,
+          pressureDeltas: { fahndungsDruck: -14 },
+          newsText: 'Die Stadtwerke loben deinen Vorbildbetrieb für zuverlässige Netzabnahme.',
+        },
+      },
+      {
+        id: 'opt_sr_bluff',
+        label: 'Von einem Sportvereins-Großauftrag sprechen',
+        desc: 'Spart Geld, aber die Erklärung wirkt nur mäßig wasserdicht.',
+        effects: {
+          authoritiesDelta: 5,
+          pressureDeltas: { fahndungsDruck: 10 },
+          newsText: 'Im Viertel wundert man sich, welcher Fußballclub so viele weiße Tischdecken besitzt.',
+        },
+      },
+    ],
+  },
+
+  evt_astronauten_neid: {
+    id: 'evt_astronauten_neid',
+    title: 'Sterneköche klagen gegen Orbit-Vorzugsbehandlung',
+    category: 'followup',
+    triggerReason: 'Verweis auf Weltraumrecht in einer Wettbewerbsfrage.',
+    body: 'Ein Zusammenschluss renommierter Küchenchefs beklagt vor Gericht, dass deine Beutel dank Weltraum-Klauseln an Vorschriften vorbeiziehen, die jedes irdische Bistro einhalten muss.',
+    options: [
+      {
+        id: 'opt_an_invite',
+        label: 'Prominente Köche zu Testverkostung einladen',
+        desc: 'Umwirb die Zunft mit Stil und großzügigen Honoraren.',
+        costEur: 700,
+        effects: {
+          eurDelta: -700,
+          infDelta: 8,
+          authoritiesDelta: -4,
+          pressureDeltas: { konkurrenzDruck: -18 },
+          newsText: 'Zwei der lautesten Kritiker loben am Abend öffentlich die „überraschend klare Tiefe“.',
+        },
+      },
+      {
+        id: 'opt_an_dismiss',
+        label: 'Klage als Bodenhaftungs-Neid abtun',
+        desc: 'Kostet nichts, heizt aber die Branchen-Debatte noch weiter an.',
+        effects: {
+          infDelta: 3,
+          authoritiesDelta: 4,
+          pressureDeltas: { konkurrenzDruck: 12 },
+          newsText: 'Die Gourmet-Presse startet ein Sonderheft unter dem Titel „Zurück auf den Teller“.',
+        },
+      },
+    ],
+  },
+
+  evt_schwarzmarkt_trueffel: {
+    id: 'evt_schwarzmarkt_trueffel',
+    title: 'Schmuggelbande kopiert dein Spezialgewürz',
+    category: 'followup',
+    triggerReason: 'Biologisches Rezeptwissen hat seinen Weg in Schattenmärkte gefunden.',
+    body: 'An mehreren Bahnhöfen tauchen kleine Papiertütchen mit deinem angeblichen „Geheim-Aroma“ auf. Der Inhalt riecht erstaunlich echt – die Marge landet bloß in falschen Taschen.',
+    options: [
+      {
+        id: 'opt_st_buyout',
+        label: 'Die Nachahmer diskret aufkaufen',
+        desc: 'Integriere die findigen Vertriebsleute kurzerhand in deine eigene Nachtlogistik.',
+        costEur: 620,
+        effects: {
+          eurDelta: -620,
+          infDelta: 6,
+          pressureDeltas: { konkurrenzDruck: -16 },
+          newsText: 'Die geheimnisvollen Tütchen verschwinden über Nacht – deine regulären Kassen klingeln lauter.',
+        },
+      },
+      {
+        id: 'opt_st_police',
+        label: 'Anzeige erstatten und Behörden einschalten',
+        desc: 'Stoppt die Kopien, rückt aber auch deine eigene Rezeptur in den Fokus.',
+        effects: {
+          authoritiesDelta: 5,
+          pressureDeltas: { fahndungsDruck: 12, konkurrenzDruck: -10 },
+          newsText: 'Ermittler beschlagnahmen drei Kisten Gewürzmischung – und fragen nach dem Original.',
+        },
+      },
+    ],
+  },
+
+  evt_parlaments_anfrage: {
+    id: 'evt_parlaments_anfrage',
+    title: 'Kleine Anfrage im Haushaltsausschuss',
+    category: 'followup',
+    triggerReason: 'Wiederholter Einsatz militärischer Geheimhaltungs-Klauseln.',
+    body: 'Drei neugierige Abgeordnete stellen siebzehn nummerierte Fragen zu den Kosten und Sonderrechten deiner Verpflegungs-Verträge. Die Antwortfrist endet bereits nächste Woche.',
+    options: [
+      {
+        id: 'opt_pa_answer',
+        label: 'Freundliche, umfangreiche Antwort schicken',
+        desc: 'Liefere vierhundert Seiten Tabellen – höflich, präzise und wunderbar einschläfernd.',
+        costEur: 450,
+        effects: {
+          eurDelta: -450,
+          authoritiesDelta: -5,
+          pressureDeltas: { fahndungsDruck: -14 },
+          newsText: 'Nach Seite 112 hat kein Ausschussmitglied mehr Energie für weitere Nachfragen.',
+        },
+      },
+      {
+        id: 'opt_pa_defer',
+        label: 'Fristverlängerung beantragen',
+        desc: 'Schont den Etat, lässt die Fragezeichen im Plenum aber größer werden.',
+        effects: {
+          authoritiesDelta: 4,
+          pressureDeltas: { fahndungsDruck: 10 },
+          newsText: 'Der Ausschuss setzt das Thema prompt noch einmal auf die Tagesordnung.',
+        },
+      },
+    ],
+  },
+
+  evt_etiketten_debatte: {
+    id: 'evt_etiketten_debatte',
+    title: 'Streit um „gesegnete“ Konservierungsstoffe',
+    category: 'followup',
+    triggerReason: 'Verbindung von industrieller Haltbarkeit und spirituellem Siegel.',
+    body: 'Ein Lebensmittelamt möchte wissen, ob ein priesterlicher Segen auf einer Konservendose das Mindesthaltbarkeitsdatum tatsächlich rechtlich verlängert. Die Antwort des Juristen lautet: „Das wäre mal etwas Neues.“',
+    options: [
+      {
+        id: 'opt_ed_split',
+        label: 'Siegel und Nährwerttabelle sauber trennen',
+        desc: 'Befriedigt das Amt und hält den Absatz ruhig.',
+        costEur: 400,
+        effects: {
+          eurDelta: -400,
+          authoritiesDelta: -4,
+          pressureDeltas: { hygieneDruck: -14 },
+          newsText: 'Das neue Etikett trennt ab sofort irdische Haltbarkeit und himmlischen Beistand.',
+        },
+      },
+      {
+        id: 'opt_ed_campaign',
+        label: 'Als Humor-Kampagne verkaufen',
+        desc: 'Nutze die Aufregung für mehr Reichweite – auch wenn Ämter die Augen verdrehen.',
+        effects: {
+          infDelta: 6,
+          authoritiesDelta: 3,
+          pressureDeltas: { konkurrenzDruck: -10 },
+          newsText: 'Slogans wie „Hält ewig – oder zumindest bis Dienstag“ gehen viral.',
+        },
+      },
+    ],
+  },
 };
 
 // ============================================================================
@@ -2726,11 +3190,12 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
   const updatedQueue: CausalQueueItem[] = [];
   for (const item of state.causalQueue) {
     if (item.preventedByTag && hasTag(state, item.preventedByTag)) {
+      const protectionLabel = getHumanTagLabel(item.preventedByTag);
       newNews.push(
         makeNews(
           state.day,
           `prevented_${item.id}`,
-          `Eskalation verhindert: „${item.title}“ durch aktiven Schutz-Tag (${item.preventedByTag}) lautlos entschärft.`,
+          `Eskalation verhindert: „${item.title}“ durch ${protectionLabel} lautlos entschärft.`,
           'info',
           item.regionId
         )
@@ -2977,6 +3442,44 @@ export function applyEventOption(state: GameState, event: GameEvent, optionId: s
       }
     : state.telemetry;
 
+  let resolvedBranch: DomainId | undefined = option.branchDomain;
+  if (!resolvedBranch && option.requiredTag) {
+    switch (option.requiredTag) {
+      case 'staatsgeheimnis':
+      case 'militaer_freigabe':
+        resolvedBranch = 'militaer';
+        break;
+      case 'tarnung':
+      case 'grenz_umgehung':
+        resolvedBranch = 'mafia';
+        break;
+      case 'religionsschutz':
+      case 'kult_hingabe':
+        resolvedBranch = 'guru';
+        break;
+      case 'orbital_immunitaet':
+      case 'orbital_logistik':
+        resolvedBranch = 'raumfahrt';
+        break;
+      case 'ratten_kueche':
+      case 'bio_alchemie':
+      case 'schwarm_logistik':
+        resolvedBranch = 'biologie';
+        break;
+      case 'medien_kontrolle':
+      case 'festkost_sabotage':
+        resolvedBranch = 'industrie';
+        break;
+    }
+  }
+
+  const nextBranchDecisionCounts = resolvedBranch
+    ? {
+        ...(state.branchDecisionCounts ?? {}),
+        [resolvedBranch]: ((state.branchDecisionCounts ?? {})[resolvedBranch] ?? 0) + 1,
+      }
+    : state.branchDecisionCounts;
+
   return {
     ...state,
     eur: nextEur,
@@ -2991,6 +3494,7 @@ export function applyEventOption(state: GameState, event: GameEvent, optionId: s
     news: nextNews.slice(0, 80),
     eventHistory: nextHistory,
     resolvedOneTimeEvents: nextResolvedOneTime,
+    branchDecisionCounts: nextBranchDecisionCounts,
     telemetry: nextTelemetry,
     activeEvent: null,
     stats: {

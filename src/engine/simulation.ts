@@ -5,6 +5,14 @@ import {
 } from './domainSystems';
 import { computeRegionAndGlobalEconomy, recomputeRegionConnections } from './economy';
 import {
+  checkAndRevealHiddenIslands,
+  composeMilestoneStoryItem,
+  composeSynergyStoryItem,
+  enqueueStoryItems as enqueueStoryItemsArray,
+  eventToStoryItem,
+  formatRevenueEur,
+} from './eventComposer';
+import {
   applyEventOption,
   createInitialPressures,
   evaluateAchievements,
@@ -36,6 +44,7 @@ import {
   type NewsItem,
   type PlacedFacility,
   type RegionState,
+  type StoryModalItem,
   type SynergyDef,
 } from '../types/game';
 
@@ -128,6 +137,48 @@ function mergeNews(existing: NewsItem[], incoming: NewsItem[]): NewsItem[] {
   return combined;
 }
 
+export function enqueueStoryItems(state: GameState, items: StoryModalItem[]): GameState {
+  if (items.length === 0) return state;
+  const nextQueue = enqueueStoryItemsArray(state.storyQueue ?? [], items);
+  if (nextQueue === state.storyQueue) return state;
+  const frontEvent = nextQueue[0]?.event ?? null;
+  return {
+    ...state,
+    storyQueue: nextQueue,
+    activeEvent: frontEvent,
+    speed: nextQueue.length > 0 ? 0 : state.speed,
+  };
+}
+
+export function dismissStoryModal(state: GameState): GameState {
+  const queue = state.storyQueue ?? [];
+  if (queue.length === 0) {
+    return state;
+  }
+  const front = queue[0];
+  // Only shift non-event items (events must be resolved via resolveActiveEvent)
+  if (front.event) {
+    return state;
+  }
+  const nextQueue = queue.slice(1);
+  const nextActiveEvent = nextQueue[0]?.event ?? null;
+  const nextSpeed =
+    nextQueue.length === 0 && state.phase === 'playing' ? 1 : state.speed;
+  return {
+    ...state,
+    storyQueue: nextQueue,
+    activeEvent: nextActiveEvent,
+    speed: nextSpeed,
+  };
+}
+
+export function toggleMilestonePopups(state: GameState): GameState {
+  return {
+    ...state,
+    milestonePopupsEnabled: !(state.milestonePopupsEnabled ?? true),
+  };
+}
+
 function recomputeDerivedState(state: GameState, advanceShare = false): GameState {
   const physics = computeSoupPhysics(state.unlockedNodes);
   const synergies = evaluateSynergies(state.unlockedNodes);
@@ -172,7 +223,7 @@ export function createNewGameState(
   const cleanName = companyName.trim() || 'Suppe Inc.';
 
   return {
-    version: 2,
+    version: 3,
     phase: 'select_hq',
     companyName: cleanName,
     difficulty,
@@ -205,6 +256,10 @@ export function createNewGameState(
     causalQueue: [],
     activeEvent: null,
     pendingEvents: [],
+    storyQueue: [],
+    revealedHiddenIslands: [],
+    branchDecisionCounts: {},
+    milestonePopupsEnabled: true,
     recentSynergyBanner: null,
     eventHistory: [],
     resolvedOneTimeEvents: [],
@@ -213,7 +268,7 @@ export function createNewGameState(
       {
         id: 'news_init_0',
         day: 0,
-        headline: `${cleanName} gegründet (v2.0): Wähle einen Land-Standort für den ersten Suppenstand.`,
+        headline: `${cleanName} gegründet (v3.0): Wähle einen Land-Standort für den ersten Suppenstand.`,
         category: 'info',
       },
     ],
@@ -221,6 +276,7 @@ export function createNewGameState(
     stats: {
       peakDailyProfit: 0,
       peakDailyRevenue: 0,
+      totalRevenueEur: 0,
       totalFacilitiesBuilt: 0,
       crisesMitigated: 0,
       eventsResolved: 0,
@@ -459,22 +515,41 @@ export function purchaseNode(
     nextTelemetry = recordTelemetrySnapshotIfDue(tempState, true);
   }
 
+  const synergyStoryItems = newSynergies.map((syn) =>
+    composeSynergyStoryItem(recomputed, syn)
+  );
+  const hiddenRes = checkAndRevealHiddenIslands(recomputed);
+  const queuedItems = [...synergyStoryItems, ...hiddenRes.storyItems];
+  const nextStoryQueue = enqueueStoryItemsArray(recomputed.storyQueue ?? [], queuedItems);
+  const nextActiveEvent = nextStoryQueue[0]?.event ?? recomputed.activeEvent;
+  const nextSpeed = nextStoryQueue.length > 0 ? 0 : recomputed.speed;
+
   return {
     ok: true,
     newSynergies,
     state: {
       ...recomputed,
+      speed: nextSpeed,
+      activeEvent: nextActiveEvent,
+      storyQueue: nextStoryQueue,
+      revealedHiddenIslands: Array.from(
+        new Set([...(recomputed.revealedHiddenIslands ?? []), ...hiddenRes.revealedIds])
+      ),
       telemetry: nextTelemetry,
       unlockedAchievements: Array.from(
         new Set([...recomputed.unlockedAchievements, ...achResult.newlyUnlocked.map((a) => a.id)])
       ),
-      news: mergeNews(recomputed.news, [...incomingNews, ...achResult.news]),
+      news: mergeNews(recomputed.news, [...incomingNews, ...hiddenRes.news, ...achResult.news]),
     },
   };
 }
 
 export function advanceDay(state: GameState): GameState {
-  if (state.phase !== 'playing' || state.activeEvent !== null) {
+  if (
+    state.phase !== 'playing' ||
+    state.activeEvent !== null ||
+    (state.storyQueue?.length ?? 0) > 0
+  ) {
     return state;
   }
 
@@ -565,6 +640,9 @@ export function advanceDay(state: GameState): GameState {
       ...current.stats,
       peakDailyProfit: Math.max(current.stats.peakDailyProfit, econ.finance.netProfitEur),
       peakDailyRevenue: Math.max(current.stats.peakDailyRevenue, econ.finance.netRevenueEur),
+      totalRevenueEur: round2(
+        (current.stats.totalRevenueEur ?? 0) + Math.max(0, econ.finance.netRevenueEur)
+      ),
       dominantDomain: getDominantDomain(current.unlockedNodes),
       daysToHalfWorld,
     },
@@ -610,8 +688,70 @@ export function advanceDay(state: GameState): GameState {
   let nextActiveEvent = current.activeEvent;
   let nextPendingEvents = [...current.pendingEvents, ...evResult.triggeredEvents];
   let nextSpeed = current.speed;
+  const newStoryItems: StoryModalItem[] = [];
+  const nextResolvedOneTime = [...current.resolvedOneTimeEvents];
 
-  if (!nextActiveEvent && nextPendingEvents.length > 0) {
+  // Check newly revealed hidden island anchors after expansion & revenue update
+  const hiddenRes = checkAndRevealHiddenIslands(current);
+  const nextRevealedHiddenIslands = Array.from(
+    new Set([...(current.revealedHiddenIslands ?? []), ...hiddenRes.revealedIds])
+  );
+  newStoryItems.push(...hiddenRes.storyItems);
+
+  // Check major share & portion milestone popups
+  if (current.milestonePopupsEnabled ?? true) {
+    for (const threshold of [25, 50, 75]) {
+      const msId = `ms_share_${threshold}`;
+      if (
+        prevShare < threshold &&
+        current.globalMarketShare >= threshold &&
+        !nextResolvedOneTime.includes(msId)
+      ) {
+        nextResolvedOneTime.push(msId);
+        newStoryItems.push(
+          composeMilestoneStoryItem(
+            current,
+            threshold === 50
+              ? 'Halbe Welt löffelt mit'
+              : threshold === 75
+              ? 'Drei Viertel unter der Kelle'
+              : 'Ein Viertel des Weltmarkts',
+            `${current.companyName} überschreitet ${threshold} % des globalen Marktes. Die Festkost-Verbände laden zum Krisengipfel – mit lauwarmem Filterkaffee.`,
+            `share_${threshold}`,
+            `Kumulierter Umsatz: ${formatRevenueEur(current.stats.totalRevenueEur ?? 0)} € · Marktanteil: ${current.globalMarketShare.toFixed(1)} %`
+          )
+        );
+      }
+    }
+
+    const portionsMsId = 'ms_1m_portions';
+    if (
+      current.finance.totalPortions >= 1_000_000 &&
+      !nextResolvedOneTime.includes(portionsMsId)
+    ) {
+      nextResolvedOneTime.push(portionsMsId);
+      newStoryItems.push(
+        composeMilestoneStoryItem(
+          current,
+          'Eine Million Portionen an einem Tag',
+          `An einem einzigen Tag hat ${current.companyName} über eine Million Schalen ausgegeben. Die Löffelindustrie meldet Lieferschwierigkeiten.`,
+          '1m_portions',
+          `Tagesabsatz: ${formatRevenueEur(current.finance.totalPortions)} Portionen`
+        )
+      );
+    }
+  }
+
+  // Enqueue triggered events via the parametric event composer
+  for (const ev of evResult.triggeredEvents) {
+    newStoryItems.push(eventToStoryItem(current, ev));
+  }
+
+  const nextStoryQueue = enqueueStoryItemsArray(current.storyQueue ?? [], newStoryItems);
+  if (nextStoryQueue.length > 0) {
+    nextActiveEvent = nextStoryQueue[0].event ?? null;
+    nextSpeed = 0;
+  } else if (!nextActiveEvent && nextPendingEvents.length > 0) {
     nextActiveEvent = nextPendingEvents[0];
     nextPendingEvents = nextPendingEvents.slice(1);
     nextSpeed = 0;
@@ -625,6 +765,9 @@ export function advanceDay(state: GameState): GameState {
     causalQueue: evResult.updatedQueue,
     activeEvent: nextActiveEvent,
     pendingEvents: nextPendingEvents,
+    storyQueue: nextStoryQueue,
+    revealedHiddenIslands: nextRevealedHiddenIslands,
+    resolvedOneTimeEvents: nextResolvedOneTime,
     speed: nextSpeed,
   };
 
@@ -636,6 +779,7 @@ export function advanceDay(state: GameState): GameState {
   );
 
   const incomingNews = [
+    ...hiddenRes.news,
     ...domRes.bonusNews,
     ...evResult.newNews,
     ...achResult.news,
@@ -700,17 +844,24 @@ export function resolveActiveEvent(state: GameState, optionId: string): GameStat
   const eventToResolve = state.activeEvent;
   const afterOption = applyEventOption(state, eventToResolve, optionId);
 
-  let nextActiveEvent = afterOption.activeEvent;
-  let nextPending = [...afterOption.pendingEvents];
+  const nextStoryQueue = (afterOption.storyQueue ?? []).filter(
+    (item) => item.event?.id !== eventToResolve.id
+  );
+  let nextPending = afterOption.pendingEvents.filter((ev) => ev.id !== eventToResolve.id);
+  let nextActiveEvent: GameState['activeEvent'] = null;
   let nextSpeed = afterOption.speed;
 
-  if (!nextActiveEvent || nextActiveEvent.id === eventToResolve.id) {
-    if (nextPending.length > 0) {
-      nextActiveEvent = nextPending[0];
-      nextPending = nextPending.slice(1);
-      nextSpeed = 0;
-    } else {
-      nextActiveEvent = null;
+  if (nextStoryQueue.length > 0) {
+    nextActiveEvent = nextStoryQueue[0].event ?? null;
+    nextSpeed = 0;
+  } else if (nextPending.length > 0) {
+    nextActiveEvent = nextPending[0];
+    nextPending = nextPending.slice(1);
+    nextSpeed = 0;
+  } else {
+    nextActiveEvent = null;
+    if (afterOption.phase === 'playing' && nextSpeed === 0) {
+      nextSpeed = 1;
     }
   }
 
@@ -718,6 +869,7 @@ export function resolveActiveEvent(state: GameState, optionId: string): GameStat
     ...afterOption,
     activeEvent: nextActiveEvent,
     pendingEvents: nextPending,
+    storyQueue: nextStoryQueue,
     speed: nextSpeed,
     stats: {
       ...afterOption.stats,
