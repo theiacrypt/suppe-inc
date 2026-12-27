@@ -95,6 +95,24 @@ const TAB_LABELS: Record<TabId, string> = {
   specials: 'Specials',
 };
 
+const VIEW_X = -640;
+const VIEW_Y = -420;
+const VIEW_W = 1280;
+const VIEW_H = 840;
+const MIN_ZOOM = 0.35;
+const MAX_ZOOM = 4.0;
+const DEFAULT_ZOOM = 0.88;
+
+interface CameraState {
+  tx: number;
+  ty: number;
+  scale: number;
+}
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
 const EVENT_GATE_LABELS: Record<string, string> = {
   evt_militaer_anfrage: 'Militär-Anfrage (Druck 100%)',
   evt_unterwelt_angebot: 'Unterwelt-Angebot (Druck 100%)',
@@ -117,18 +135,63 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [domainFilter, setDomainFilter] = useState<'all' | DomainId>('all');
 
-  // Pan & Zoom state
-  const [zoom, setZoom] = useState(0.88);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{
-    active: boolean;
-    startX: number;
-    startY: number;
-    origPanX: number;
-    origPanY: number;
-    moved: boolean;
-  }>({ active: false, startX: 0, startY: 0, origPanX: 0, origPanY: 0, moved: false });
+  // Camera Matrix { tx, ty, scale } (bounds 0.35x .. 4.0x)
+  const [camera, setCamera] = useState<CameraState>({
+    tx: 0,
+    ty: 0,
+    scale: DEFAULT_ZOOM,
+  });
+  const cameraRef = useRef<CameraState>(camera);
+  cameraRef.current = camera;
+
+  const [svgViewportWorld, setSvgViewportWorld] = useState<{
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }>({ x: VIEW_X / DEFAULT_ZOOM, y: VIEW_Y / DEFAULT_ZOOM, w: VIEW_W / DEFAULT_ZOOM, h: VIEW_H / DEFAULT_ZOOM });
+
   const svgWrapRef = useRef<HTMLDivElement | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const minimapRef = useRef<SVGSVGElement | null>(null);
+  const minimapDraggingRef = useRef(false);
+
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const gestureRef = useRef<{
+    mode: 'none' | 'pan' | 'pinch';
+    startSvgX: number;
+    startSvgY: number;
+    startClientX: number;
+    startClientY: number;
+    origCamera: CameraState;
+    startDist: number;
+    startMidSvgX: number;
+    startMidSvgY: number;
+    moved: boolean;
+  }>({
+    mode: 'none',
+    startSvgX: 0,
+    startSvgY: 0,
+    startClientX: 0,
+    startClientY: 0,
+    origCamera: { tx: 0, ty: 0, scale: DEFAULT_ZOOM },
+    startDist: 1,
+    startMidSvgX: 0,
+    startMidSvgY: 0,
+    moved: false,
+  });
+
+  const clientToSvg = useCallback((clientX: number, clientY: number) => {
+    const svg = svgRef.current;
+    if (!svg) return { x: 0, y: 0 };
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return { x: 0, y: 0 };
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const out = pt.matrixTransform(ctm.inverse());
+    return { x: out.x, y: out.y };
+  }, []);
 
   const ownedSet = useMemo(() => new Set(state.unlockedNodes), [state.unlockedNodes]);
 
@@ -140,22 +203,109 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     return map;
   }, [nodes]);
 
+  // Minimap coordinate bounds derived from node positions
+  const minimapBounds = useMemo(() => {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const n of nodes) {
+      const p = nodePosMap[n.id];
+      if (!p) continue;
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+    if (!Number.isFinite(minX)) {
+      return { minX: -500, maxX: 500, minY: -360, maxY: 360, w: 1000, h: 720 };
+    }
+    const pad = 80;
+    minX -= pad;
+    maxX += pad;
+    minY -= pad;
+    maxY += pad;
+    return { minX, maxX, minY, maxY, w: maxX - minX, h: maxY - minY };
+  }, [nodes, nodePosMap]);
+
+  // Track visible world viewport for minimap rectangle
+  const updateViewportRect = useCallback(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const tl = clientToSvg(rect.left, rect.top);
+    const br = clientToSvg(rect.right, rect.bottom);
+    const cam = cameraRef.current;
+    const x = (tl.x - cam.tx) / cam.scale;
+    const y = (tl.y - cam.ty) / cam.scale;
+    const w = (br.x - tl.x) / cam.scale;
+    const h = (br.y - tl.y) / cam.scale;
+    setSvgViewportWorld({ x, y, w, h });
+  }, [clientToSvg]);
+
+  useEffect(() => {
+    updateViewportRect();
+  }, [camera, tab, updateViewportRect]);
+
+  useEffect(() => {
+    const el = svgWrapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => updateViewportRect());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [updateViewportRect]);
+
+  // Native non-passive wheel listener for cursor-centered zoom (never zooms browser tab!)
+  useEffect(() => {
+    const el = svgWrapRef.current;
+    if (!el) return;
+    const onNativeWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      let dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 16;
+      else if (e.deltaMode === 2) dy *= 400;
+
+      const sensitivity = e.ctrlKey || e.metaKey ? 0.009 : 0.0018;
+      const factor = clamp(Math.exp(-dy * sensitivity), 0.72, 1.38);
+      const anchor = clientToSvg(e.clientX, e.clientY);
+
+      setCamera((prev) => {
+        const nextScale = clamp(prev.scale * factor, MIN_ZOOM, MAX_ZOOM);
+        if (Math.abs(nextScale - prev.scale) < 0.0001) return prev;
+        const worldX = (anchor.x - prev.tx) / prev.scale;
+        const worldY = (anchor.y - prev.ty) / prev.scale;
+        return {
+          scale: nextScale,
+          tx: anchor.x - worldX * nextScale,
+          ty: anchor.y - worldY * nextScale,
+        };
+      });
+    };
+
+    el.addEventListener('wheel', onNativeWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onNativeWheel);
+  }, [clientToSvg]);
+
   // Reset selection when switching tab (unless focusNodeId overrides)
   useEffect(() => {
     if (focusNodeId && nodes.some((n) => n.id === focusNodeId)) {
       const pos = nodePosMap[focusNodeId];
       setSelectedId(focusNodeId);
       if (pos) {
-        setPan({ x: -pos.x * zoom, y: -pos.y * zoom });
+        const curScale = cameraRef.current.scale;
+        setCamera({ tx: -pos.x * curScale, ty: -pos.y * curScale, scale: curScale });
       }
       onFocusConsumed?.();
       return;
     }
     if (!nodes.some((n) => n.id === selectedId)) {
       setSelectedId(nodes[0]?.id ?? '');
-      setPan({ x: 0, y: 0 });
+      setCamera({ tx: 0, ty: 0, scale: DEFAULT_ZOOM });
     }
-  }, [tab, focusNodeId, nodes, nodePosMap, selectedId, onFocusConsumed, zoom]);
+  }, [tab, focusNodeId, nodes, nodePosMap, selectedId, onFocusConsumed]);
 
   // Compute node purchase checks & fog-of-war state
   const nodeInfoMap = useMemo(() => {
@@ -264,50 +414,148 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedNode, selectedInfo, onBuyNode]);
 
-  // Pointer drag handlers
+  // Pointer drag + 2-finger pinch zoom handlers
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (e.button !== 0) return;
-    dragRef.current = {
-      active: true,
-      startX: e.clientX,
-      startY: e.clientY,
-      origPanX: pan.x,
-      origPanY: pan.y,
-      moved: false,
-    };
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture(e.pointerId);
+
+    const pts = Array.from(pointersRef.current.values());
+    if (pts.length === 1) {
+      const svgPt = clientToSvg(e.clientX, e.clientY);
+      gestureRef.current = {
+        mode: 'pan',
+        startSvgX: svgPt.x,
+        startSvgY: svgPt.y,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        origCamera: cameraRef.current,
+        startDist: 1,
+        startMidSvgX: 0,
+        startMidSvgY: 0,
+        moved: false,
+      };
+    } else if (pts.length >= 2) {
+      const [p1, p2] = pts;
+      const dist = Math.max(8, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+      const midSvg = clientToSvg((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+      gestureRef.current = {
+        mode: 'pinch',
+        startSvgX: midSvg.x,
+        startSvgY: midSvg.y,
+        startClientX: (p1.x + p2.x) / 2,
+        startClientY: (p1.y + p2.y) / 2,
+        origCamera: cameraRef.current,
+        startDist: dist,
+        startMidSvgX: midSvg.x,
+        startMidSvgY: midSvg.y,
+        moved: true,
+      };
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!dragRef.current.active) return;
-    const dx = e.clientX - dragRef.current.startX;
-    const dy = e.clientY - dragRef.current.startY;
-    if (Math.hypot(dx, dy) > 4) {
-      dragRef.current.moved = true;
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    const g = gestureRef.current;
+    const pts = Array.from(pointersRef.current.values());
+
+    if (g.mode === 'pinch' && pts.length >= 2) {
+      const [p1, p2] = pts;
+      const curDist = Math.max(8, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+      const curMidSvg = clientToSvg((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+      const nextScale = clamp(
+        g.origCamera.scale * (curDist / g.startDist),
+        MIN_ZOOM,
+        MAX_ZOOM
+      );
+      const worldX = (g.startMidSvgX - g.origCamera.tx) / g.origCamera.scale;
+      const worldY = (g.startMidSvgY - g.origCamera.ty) / g.origCamera.scale;
+      setCamera({
+        scale: nextScale,
+        tx: curMidSvg.x - worldX * nextScale,
+        ty: curMidSvg.y - worldY * nextScale,
+      });
+      return;
     }
-    setPan({
-      x: dragRef.current.origPanX + dx,
-      y: dragRef.current.origPanY + dy,
-    });
+
+    if (g.mode === 'pan' && pts.length === 1) {
+      if (Math.hypot(e.clientX - g.startClientX, e.clientY - g.startClientY) > 4) {
+        g.moved = true;
+      }
+      const curSvg = clientToSvg(e.clientX, e.clientY);
+      setCamera({
+        scale: g.origCamera.scale,
+        tx: g.origCamera.tx + (curSvg.x - g.startSvgX),
+        ty: g.origCamera.ty + (curSvg.y - g.startSvgY),
+      });
+    }
   };
 
   const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
-    dragRef.current.active = false;
+    pointersRef.current.delete(e.pointerId);
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
+
+    const remaining = Array.from(pointersRef.current.values());
+    if (remaining.length === 0) {
+      gestureRef.current.mode = 'none';
+    } else if (remaining.length === 1) {
+      // Smoothly transition back to single-finger pan without jump
+      const p = remaining[0];
+      const svgPt = clientToSvg(p.x, p.y);
+      gestureRef.current = {
+        mode: 'pan',
+        startSvgX: svgPt.x,
+        startSvgY: svgPt.y,
+        startClientX: p.x,
+        startClientY: p.y,
+        origCamera: cameraRef.current,
+        startDist: 1,
+        startMidSvgX: 0,
+        startMidSvgY: 0,
+        moved: true,
+      };
+    }
   };
 
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    setZoom((prev) => Math.max(0.35, Math.min(2.1, prev * factor)));
+  const zoomAtCenter = (factor: number) => {
+    setCamera((prev) => {
+      const nextScale = clamp(prev.scale * factor, MIN_ZOOM, MAX_ZOOM);
+      const worldX = -prev.tx / prev.scale;
+      const worldY = -prev.ty / prev.scale;
+      return {
+        scale: nextScale,
+        tx: -worldX * nextScale,
+        ty: -worldY * nextScale,
+      };
+    });
   };
+
+  const jumpToMinimapClient = useCallback(
+    (clientX: number, clientY: number) => {
+      const mm = minimapRef.current;
+      if (!mm) return;
+      const rect = mm.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const nx = clamp((clientX - rect.left) / rect.width, 0, 1);
+      const ny = clamp((clientY - rect.top) / rect.height, 0, 1);
+      const worldX = minimapBounds.minX + nx * minimapBounds.w;
+      const worldY = minimapBounds.minY + ny * minimapBounds.h;
+      setCamera((prev) => ({
+        scale: prev.scale,
+        tx: -worldX * prev.scale,
+        ty: -worldY * prev.scale,
+      }));
+    },
+    [minimapBounds]
+  );
 
   const handleResetView = () => {
     soundEngine.playClick();
-    setZoom(0.88);
-    setPan({ x: 0, y: 0 });
+    setCamera({ tx: 0, ty: 0, scale: DEFAULT_ZOOM });
   };
 
   const ownedInTab = nodes.filter((n) => ownedSet.has(n.id)).length;
@@ -399,8 +647,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
         {/* SVG Hex Canvas */}
         <div
           ref={svgWrapRef}
-          onWheel={handleWheel}
-          className="relative flex-1 cursor-grab select-none overflow-hidden active:cursor-grabbing"
+          className="canvas-zoom-surface relative flex-1 cursor-grab select-none overflow-hidden active:cursor-grabbing"
           style={{
             backgroundImage:
               'radial-gradient(circle at 50% 50%, rgba(245,158,11,0.06), transparent 62%), radial-gradient(rgba(148,163,184,0.12) 1px, transparent 1px)',
@@ -408,14 +655,15 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           }}
         >
           <svg
+            ref={svgRef}
             className="h-full w-full touch-none"
-            viewBox="-640 -420 1280 840"
+            viewBox={`${VIEW_X} ${VIEW_Y} ${VIEW_W} ${VIEW_H}`}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
           >
-            <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
+            <g transform={`translate(${camera.tx}, ${camera.ty}) scale(${camera.scale})`}>
               {/* Edges */}
               <g>
                 {edges.map((edge) => {
@@ -504,7 +752,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       className="cursor-pointer"
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (dragRef.current.moved) return;
+                        if (gestureRef.current.moved) return;
                         soundEngine.playClick();
                         setSelectedId(node.id);
                       }}
@@ -647,20 +895,20 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-xl border border-slate-700/80 bg-slate-900/90 p-1 shadow-lg backdrop-blur">
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.min(2.1, z * 1.18))}
+              onClick={() => zoomAtCenter(1.25)}
               className="rounded-lg p-1.5 text-slate-300 transition hover:bg-slate-800 hover:text-amber-300"
-              title="Heranzoomen"
+              title="Heranzoomen (bis 400%)"
             >
               <ZoomIn className="h-4 w-4" />
             </button>
-            <span className="min-w-[44px] text-center font-mono text-[11px] text-slate-300">
-              {Math.round(zoom * 100)}%
+            <span className="min-w-[46px] text-center font-mono text-[11px] text-slate-200">
+              {Math.round(camera.scale * 100)}%
             </span>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.max(0.35, z * 0.85))}
+              onClick={() => zoomAtCenter(0.8)}
               className="rounded-lg p-1.5 text-slate-300 transition hover:bg-slate-800 hover:text-amber-300"
-              title="Herauszoomen"
+              title="Herauszoomen (bis 35%)"
             >
               <ZoomOut className="h-4 w-4" />
             </button>
@@ -675,8 +923,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </button>
           </div>
 
-          {/* Legend Overlay */}
-          <div className="absolute bottom-3 right-3 hidden items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/85 px-3 py-1.5 text-[10px] text-slate-300 backdrop-blur sm:flex">
+          {/* Compact Legend Overlay */}
+          <div className="absolute bottom-3 left-1/2 hidden -translate-x-1/2 items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/85 px-3 py-1.5 text-[10px] text-slate-300 backdrop-blur sm:flex">
             <span className="flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-full border border-amber-400 bg-amber-500/40" />
               Kaufbar
@@ -693,6 +941,94 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
               <span className="font-mono text-slate-400">???</span>
               Geheim
             </span>
+          </div>
+
+          {/* Compact SVG Minimap (Click/Drag to Jump) */}
+          <div
+            className="absolute bottom-3 right-3 hidden overflow-hidden rounded-xl border border-slate-700/85 bg-slate-950/92 p-1.5 shadow-xl backdrop-blur sm:block"
+            title="Minimap — klicken oder ziehen zum Springen"
+          >
+            <div className="mb-1 flex items-center justify-between px-0.5 font-mono text-[9px] uppercase tracking-wider text-slate-400">
+              <span>{TAB_LABELS[tab]} ({nodes.length})</span>
+              <span className="text-amber-300">{Math.round(camera.scale * 100)}%</span>
+            </div>
+            <svg
+              ref={minimapRef}
+              width={156}
+              height={102}
+              viewBox={`${minimapBounds.minX} ${minimapBounds.minY} ${minimapBounds.w} ${minimapBounds.h}`}
+              className="block cursor-crosshair rounded-md border border-slate-800 bg-slate-900/80 touch-none"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                minimapDraggingRef.current = true;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                jumpToMinimapClient(e.clientX, e.clientY);
+              }}
+              onPointerMove={(e) => {
+                if (!minimapDraggingRef.current) return;
+                e.stopPropagation();
+                jumpToMinimapClient(e.clientX, e.clientY);
+              }}
+              onPointerUp={(e) => {
+                minimapDraggingRef.current = false;
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId);
+                }
+              }}
+              onPointerCancel={() => {
+                minimapDraggingRef.current = false;
+              }}
+            >
+              {/* Subtle minimap dots for all hex nodes */}
+              {nodes.map((n) => {
+                const p = nodePosMap[n.id];
+                const info = nodeInfoMap[n.id];
+                if (!p || !info) return null;
+                const meta = DOMAIN_META[n.domain];
+                const isSel = n.id === selectedId;
+                const fill =
+                  info.fog === 'hidden'
+                    ? '#1e293b'
+                    : info.owned
+                    ? meta.color
+                    : info.check.canBuy
+                    ? '#fbbf24'
+                    : meta.color;
+                const opacity =
+                  info.fog === 'hidden'
+                    ? 0.35
+                    : info.owned
+                    ? 1
+                    : info.check.canBuy
+                    ? 0.95
+                    : 0.42;
+                return (
+                  <circle
+                    key={n.id}
+                    cx={p.x}
+                    cy={p.y}
+                    r={isSel ? 24 : info.owned ? 17 : 13}
+                    fill={fill}
+                    opacity={opacity}
+                    stroke={isSel ? '#f8fafc' : info.check.canBuy ? '#fef3c7' : 'none'}
+                    strokeWidth={isSel ? 9 : 4}
+                  />
+                );
+              })}
+
+              {/* Live Viewport Rectangle */}
+              <rect
+                x={svgViewportWorld.x}
+                y={svgViewportWorld.y}
+                width={Math.max(10, svgViewportWorld.w)}
+                height={Math.max(10, svgViewportWorld.h)}
+                fill="rgba(245, 158, 11, 0.1)"
+                stroke="#fbbf24"
+                strokeWidth={Math.max(4, minimapBounds.w * 0.011)}
+                rx={10}
+                pointerEvents="none"
+              />
+            </svg>
           </div>
         </div>
       </div>
@@ -746,13 +1082,25 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
 
                   {selectedInfo.fog === 'mystery' && (
                     <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs">
-                      <div className="font-bold uppercase tracking-wider text-slate-400">
-                        Kosten
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="font-bold uppercase tracking-wider text-slate-400">
+                          Kosten
+                        </div>
+                        {selectedInfo.check.usesDirtyCash && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/50 bg-rose-950/50 px-2 py-0.5 text-[10px] font-bold text-rose-200">
+                            <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
+                            Schatten-€ (Mafia-Kasse)
+                          </span>
+                        )}
                       </div>
                       <div className="flex flex-wrap gap-2 font-mono">
                         <span
                           className={
-                            state.eur >= selectedNode.cost.eur
+                            selectedInfo.check.usesDirtyCash
+                              ? state.domainSystems.mafia.dirtyEur >= selectedNode.cost.eur
+                                ? 'text-rose-200'
+                                : 'text-red-300'
+                              : state.eur >= selectedNode.cost.eur
                               ? 'text-emerald-300'
                               : 'text-red-300'
                           }
@@ -822,38 +1170,50 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
 
                   {/* Cost Grid */}
                   {!selectedInfo.owned && (
-                    <div className="grid grid-cols-3 gap-2">
-                      <div
-                        className={`rounded-xl border p-2.5 text-center font-mono ${
-                          state.eur >= selectedNode.cost.eur
-                            ? 'border-emerald-500/35 bg-emerald-950/20 text-emerald-300'
-                            : 'border-red-500/40 bg-red-950/25 text-red-300'
-                        }`}
-                      >
-                        <Euro className="mx-auto mb-0.5 h-3.5 w-3.5" />
-                        <div className="text-xs font-bold">
-                          {selectedNode.cost.eur.toLocaleString('de-DE')}
+                    <div className="space-y-2">
+                      {selectedInfo.check.usesDirtyCash && (
+                        <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/50 bg-rose-950/50 px-2.5 py-1 text-[11px] font-bold text-rose-200">
+                          <span className="h-2 w-2 rounded-full bg-rose-400" />
+                          Schatten-€ (Mafia-Kasse)
                         </div>
-                      </div>
-                      <div
-                        className={`rounded-xl border p-2.5 text-center font-mono ${
-                          state.rnd >= selectedNode.cost.rnd
-                            ? 'border-emerald-500/35 bg-emerald-950/20 text-emerald-300'
-                            : 'border-red-500/40 bg-red-950/25 text-red-300'
-                        }`}
-                      >
-                        <FlaskConical className="mx-auto mb-0.5 h-3.5 w-3.5" />
-                        <div className="text-xs font-bold">{selectedNode.cost.rnd} F&E</div>
-                      </div>
-                      <div
-                        className={`rounded-xl border p-2.5 text-center font-mono ${
-                          state.inf >= selectedNode.cost.inf
-                            ? 'border-emerald-500/35 bg-emerald-950/20 text-emerald-300'
-                            : 'border-red-500/40 bg-red-950/25 text-red-300'
-                        }`}
-                      >
-                        <Megaphone className="mx-auto mb-0.5 h-3.5 w-3.5" />
-                        <div className="text-xs font-bold">{selectedNode.cost.inf} INF</div>
+                      )}
+                      <div className="grid grid-cols-3 gap-2">
+                        <div
+                          className={`rounded-xl border p-2.5 text-center font-mono ${
+                            selectedInfo.check.usesDirtyCash
+                              ? state.domainSystems.mafia.dirtyEur >= selectedNode.cost.eur
+                                ? 'border-rose-500/50 bg-rose-950/35 text-rose-200'
+                                : 'border-red-500/40 bg-red-950/25 text-red-300'
+                              : state.eur >= selectedNode.cost.eur
+                              ? 'border-emerald-500/35 bg-emerald-950/20 text-emerald-300'
+                              : 'border-red-500/40 bg-red-950/25 text-red-300'
+                          }`}
+                        >
+                          <Euro className="mx-auto mb-0.5 h-3.5 w-3.5" />
+                          <div className="text-xs font-bold">
+                            {selectedNode.cost.eur.toLocaleString('de-DE')}
+                          </div>
+                        </div>
+                        <div
+                          className={`rounded-xl border p-2.5 text-center font-mono ${
+                            state.rnd >= selectedNode.cost.rnd
+                              ? 'border-emerald-500/35 bg-emerald-950/20 text-emerald-300'
+                              : 'border-red-500/40 bg-red-950/25 text-red-300'
+                          }`}
+                        >
+                          <FlaskConical className="mx-auto mb-0.5 h-3.5 w-3.5" />
+                          <div className="text-xs font-bold">{selectedNode.cost.rnd} F&E</div>
+                        </div>
+                        <div
+                          className={`rounded-xl border p-2.5 text-center font-mono ${
+                            state.inf >= selectedNode.cost.inf
+                              ? 'border-emerald-500/35 bg-emerald-950/20 text-emerald-300'
+                              : 'border-red-500/40 bg-red-950/25 text-red-300'
+                          }`}
+                        >
+                          <Megaphone className="mx-auto mb-0.5 h-3.5 w-3.5" />
+                          <div className="text-xs font-bold">{selectedNode.cost.inf} INF</div>
+                        </div>
                       </div>
                     </div>
                   )}

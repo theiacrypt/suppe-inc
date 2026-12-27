@@ -1,15 +1,16 @@
-import { FACILITY_TIER_MAP, NODE_MAP, PRESSURES } from '../data';
+import { FACILITY_TIER_MAP, getFacilityRoleForTierKey, NODE_MAP, PRESSURES } from '../data';
 import { evaluateSynergies } from './synergyEngine';
-import type {
-  AggregatedModifiers,
-  DomainId,
-  ExpansionMode,
-  FacilityTier,
-  GameState,
-  NodeMods,
-  NodePurchaseCheck,
-  PressureId,
-  SynergyDef,
+import {
+  SPECIAL_MAP_TIERS,
+  type AggregatedModifiers,
+  type DomainId,
+  type ExpansionMode,
+  type FacilityTier,
+  type GameState,
+  type NodeMods,
+  type NodePurchaseCheck,
+  type PressureId,
+  type SynergyDef,
 } from '../types/game';
 
 const ALL_MOD_KEYS: Array<keyof NodeMods> = [
@@ -105,7 +106,11 @@ export function aggregateModifiers(
     }
 
     if (node.facilityTier) {
-      facilityTierMap.set(node.facilityTier.key, node.facilityTier);
+      facilityTierMap.set(node.facilityTier.key, {
+        ...node.facilityTier,
+        role: node.facilityTier.role ?? getFacilityRoleForTierKey(node.facilityTier.key),
+        unlockNodeId: node.facilityTier.unlockNodeId ?? node.id,
+      });
     }
 
     if (node.expansionMode === 'full_auto') {
@@ -119,6 +124,14 @@ export function aggregateModifiers(
       if (factor > 0 && riskFactors[targetPressure]) {
         riskFactors[targetPressure].push(Math.min(factor, 0.95));
       }
+    }
+  }
+
+  // Register specialized map-placeable infrastructure tiers whose unlockNodeId is owned
+  const ownedSet = new Set(uniqueNodeIds);
+  for (const specTier of SPECIAL_MAP_TIERS) {
+    if (!specTier.unlockNodeId || ownedSet.has(specTier.unlockNodeId)) {
+      facilityTierMap.set(specTier.key, { ...specTier });
     }
   }
 
@@ -176,9 +189,22 @@ export function aggregateModifiers(
     riskMitigationByPressure[p.id] = Math.min(MAX_RISK_MITIGATION, Math.max(0, 1 - remaining));
   }
 
-  const unlockedFacilityTiers = Array.from(facilityTierMap.values()).sort(
-    (a, b) => a.capacity - b.capacity
-  );
+  const roleOrder: Record<string, number> = {
+    retail: 0,
+    hub: 1,
+    launder: 2,
+    military: 3,
+    temple: 4,
+    carrier: 5,
+    spaceport: 6,
+    satellite: 7,
+  };
+  const unlockedFacilityTiers = Array.from(facilityTierMap.values()).sort((a, b) => {
+    const ra = roleOrder[a.role ?? 'retail'] ?? 0;
+    const rb = roleOrder[b.role ?? 'retail'] ?? 0;
+    if (ra !== rb) return ra - rb;
+    return a.capacity - b.capacity;
+  });
 
   const expansionMode: ExpansionMode = hasFullAuto
     ? 'full_auto'
@@ -229,7 +255,12 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
   const missingEventGate =
     node.eventGate && !gateSet.has(node.eventGate) ? node.eventGate : null;
 
-  const missingEur = Math.max(0, node.cost.eur - state.eur);
+  const isMafia = node.domain === 'mafia';
+  const dirtyAvailable = isMafia ? Math.max(0, state.domainSystems?.mafia?.dirtyEur ?? 0) : 0;
+  const availableEurForNode = state.eur + dirtyAvailable;
+  const usesDirtyCash = isMafia && dirtyAvailable > 0;
+
+  const missingEur = Math.max(0, node.cost.eur - availableEurForNode);
   const missingRnd = Math.max(0, node.cost.rnd - state.rnd);
   const missingInf = Math.max(0, node.cost.inf - state.inf);
 
@@ -274,6 +305,7 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
       inf: missingInf,
     },
     physicsWarnings,
+    usesDirtyCash,
   };
 }
 

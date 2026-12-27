@@ -3,6 +3,7 @@ import type { GameState, PersistentMeta, SaveSlotMeta } from '../types/game';
 const SAVE_SLOTS = ['autosave', 'slot_1', 'slot_2', 'slot_3'] as const;
 const SAVE_PREFIX = 'suppe_inc_save_v1_';
 const META_KEY = 'suppe_inc_meta_v1';
+export const SUPPORTED_SAVE_VERSION = 2;
 
 interface StoredSaveEnvelope {
   savedAt: string;
@@ -56,6 +57,7 @@ export function getSaveSlots(): SaveSlotMeta[] {
       return {
         slot,
         exists: true,
+        version: typeof parsed.state.version === 'number' ? parsed.state.version : 1,
         companyName: parsed.state.companyName,
         day: parsed.state.day,
         globalMarketShare: parsed.state.globalMarketShare,
@@ -91,7 +93,11 @@ export function loadGame(slot: string): GameState | null {
     const raw = storage.getItem(SAVE_PREFIX + slot);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredSaveEnvelope;
-    if (!parsed?.state || typeof parsed.state.day !== 'number') {
+    if (
+      !parsed?.state ||
+      typeof parsed.state.day !== 'number' ||
+      parsed.state.version !== SUPPORTED_SAVE_VERSION
+    ) {
       return null;
     }
     return parsed.state;

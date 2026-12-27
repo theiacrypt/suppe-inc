@@ -1,8 +1,8 @@
+import { NODE_MAP, REGION_MAP, REGIONS } from '../data';
 import {
-  NODE_MAP,
-  REGION_MAP,
-  REGIONS,
-} from '../data';
+  createInitialDomainSubsystems,
+  updateDomainSubsystems,
+} from './domainSystems';
 import { computeRegionAndGlobalEconomy, recomputeRegionConnections } from './economy';
 import {
   applyEventOption,
@@ -11,10 +11,22 @@ import {
   evaluatePressuresAndEvents,
   getContextNewsForTick,
 } from './eventEngine';
+import { chooseBestRoute, runAutoExpansion, setRegionPriceMultiplier } from './expansion';
 import { aggregateModifiers, checkNodePurchase, getDominantDomain } from './gearEngine';
 import { computeSoupPhysics } from './physics';
-import { chooseBestRoute, runAutoExpansion } from './expansion';
 import { evaluateSynergies } from './synergyEngine';
+import {
+  createInitialTelemetry,
+  recordTelemetryAction,
+  recordTelemetrySnapshotIfDue,
+  updateTelemetryDiagnostics,
+} from './telemetryLogger';
+import {
+  canBuildOnCell,
+  findBestBuildCellInRegion,
+  getNearestRegionId,
+  getSeasonInfo,
+} from './worldGrid';
 import {
   DIFFICULTY_CONFIG,
   DOMAIN_META,
@@ -22,17 +34,23 @@ import {
   type DifficultyId,
   type GameState,
   type NewsItem,
+  type PlacedFacility,
   type RegionState,
   type SynergyDef,
 } from '../types/game';
 
-export { applyEventOption };
+export { applyEventOption, setRegionPriceMultiplier };
+export const setRegionPrice = setRegionPriceMultiplier;
 
 const STARTER_NODES = ['rez_gemuesebruehe', 'inf_stand', 'spc_start_flyer'];
 const MAX_NEWS_ITEMS = 120;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 function createInitialRegions(): Record<string, RegionState> {
@@ -56,12 +74,19 @@ function createInitialRegions(): Record<string, RegionState> {
       autoProgress: 0,
       warningLevel: 'none',
       milestoneClaimable: false,
+      priceMultiplier: 1.0,
+      dynamicCompetitionBonus: 0,
+      localInflationMult: 1.0,
+      cannibalizationPct: 0,
+      hubSupplyRatio: 1.0,
+      cultFollowers: 0,
     };
   }
   return map;
 }
 
 function createEmptyFinance(): DailyFinanceReport {
+  const season = getSeasonInfo(1);
   return {
     grossRevenueEur: 0,
     spoilageLossEur: 0,
@@ -77,12 +102,21 @@ function createEmptyFinance(): DailyFinanceReport {
     infGain: 0,
     activeRegions: 0,
     totalFacilities: 0,
+    ingredientsEur: 0,
+    tributeEur: 0,
+    cannibalizationPct: 0,
+    profitMarginPct: 0,
+    avgHubUtilizationPct: 0,
+    undersuppliedCount: 0,
+    dirtyIncomeEur: 0,
+    launderedEur: 0,
+    seasonLabel: `${season.monthName} · ${season.seasonLabel}`,
+    monthIndex: season.monthIndex,
   };
 }
 
 function mergeNews(existing: NewsItem[], incoming: NewsItem[]): NewsItem[] {
   if (incoming.length === 0) return existing;
-  // Newest first, deduplicated by id
   const seen = new Set<string>();
   const combined: NewsItem[] = [];
   for (const item of [...incoming, ...existing]) {
@@ -118,6 +152,7 @@ function recomputeDerivedState(state: GameState, advanceShare = false): GameStat
   return {
     ...draft,
     regions: econ.regions,
+    placedFacilities: econ.placedFacilities,
     finance: econ.finance,
     globalMarketShare: econ.globalMarketShare,
   };
@@ -137,7 +172,7 @@ export function createNewGameState(
   const cleanName = companyName.trim() || 'Suppe Inc.';
 
   return {
-    version: 1,
+    version: 2,
     phase: 'select_hq',
     companyName: cleanName,
     difficulty,
@@ -158,10 +193,14 @@ export function createNewGameState(
     unlockedAchievements: [],
 
     regions: createInitialRegions(),
+    placedFacilities: [],
+    nextFacilitySeq: 1,
+    domainSystems: createInitialDomainSubsystems(),
     pressures: createInitialPressures(),
     physics,
     mods,
     finance: createEmptyFinance(),
+    telemetry: createInitialTelemetry(),
 
     causalQueue: [],
     activeEvent: null,
@@ -174,7 +213,7 @@ export function createNewGameState(
       {
         id: 'news_init_0',
         day: 0,
-        headline: `${cleanName} gegründet: Wähle eine Startregion für den ersten Suppenstand.`,
+        headline: `${cleanName} gegründet (v2.0): Wähle einen Land-Standort für den ersten Suppenstand.`,
         category: 'info',
       },
     ],
@@ -192,13 +231,37 @@ export function createNewGameState(
   };
 }
 
-export function selectHqRegion(state: GameState, regionId: string): GameState {
+export function selectHqAtCell(state: GameState, gx: number, gy: number): GameState {
+  const cellValid = canBuildOnCell(gx, gy, 'retail', state.unlockedNodes);
+  const regionId = getNearestRegionId(gx, gy);
   const region = REGION_MAP[regionId];
-  if (!region) {
-    return state;
-  }
+  if (!region) return state;
+
+  const targetCell = cellValid.valid
+    ? { gx, gy }
+    : findBestBuildCellInRegion(regionId, [], 'retail', state.unlockedNodes);
 
   const prevRegion = state.regions[regionId];
+  const hqFacility: PlacedFacility = {
+    id: `fac_${state.nextFacilitySeq}`,
+    tierKey: 'stand',
+    role: 'retail',
+    gx: targetCell.gx,
+    gy: targetCell.gy,
+    regionId,
+    builtDay: 1,
+    isAuto: false,
+    hubId: null,
+    supplyRatio: 1,
+    utilization: 0.78,
+    cannibalizationPct: 0,
+    dailyProfitEur: 0,
+    dailyPortions: 0,
+    dailySpoilageRate: 0,
+    deliveryDays: 0.5,
+    sightingScore: 0,
+  };
+
   const updatedRegions: Record<string, RegionState> = {
     ...state.regions,
     [regionId]: {
@@ -218,6 +281,8 @@ export function selectHqRegion(state: GameState, regionId: string): GameState {
     speed: 1,
     hqRegionId: regionId,
     regions: updatedRegions,
+    placedFacilities: [hqFacility],
+    nextFacilitySeq: state.nextFacilitySeq + 1,
     selectedFacilityTierKey: 'stand',
     stats: {
       ...state.stats,
@@ -229,19 +294,41 @@ export function selectHqRegion(state: GameState, regionId: string): GameState {
   const startNews: NewsItem = {
     id: `news_hq_${regionId}`,
     day: 1,
-    headline: `Erster Suppenstand in ${region.name} eröffnet! Der Kessel dampft.`,
+    headline: `Erster Suppenstand in ${region.name} (${targetCell.gx},${targetCell.gy}) eröffnet! Der Kessel dampft.`,
     category: 'milestone',
     regionId,
   };
 
   const achResult = evaluateAchievements(recomputed);
-  return {
+  let finalState: GameState = {
     ...recomputed,
     unlockedAchievements: Array.from(
       new Set([...recomputed.unlockedAchievements, ...achResult.newlyUnlocked.map((a) => a.id)])
     ),
     news: mergeNews(recomputed.news, [startNews, ...achResult.news]),
   };
+
+  const withAct = recordTelemetryAction(
+    finalState,
+    'SYSTEM',
+    `HQ in ${region.name} (${targetCell.gx},${targetCell.gy}) gegründet.`
+  );
+  finalState = { ...finalState, telemetry: withAct };
+  finalState = {
+    ...finalState,
+    telemetry: recordTelemetrySnapshotIfDue(finalState, true),
+  };
+
+  return finalState;
+}
+
+export function selectHqRegion(state: GameState, regionId: string): GameState {
+  const region = REGION_MAP[regionId];
+  if (!region) {
+    return state;
+  }
+  const bestCell = findBestBuildCellInRegion(regionId, [], 'retail', state.unlockedNodes);
+  return selectHqAtCell(state, bestCell.gx, bestCell.gy);
 }
 
 export function purchaseNode(
@@ -279,6 +366,20 @@ export function purchaseNode(
     return { ok: false, error: 'Unbekannte Technologie.', state, newSynergies: [] };
   }
 
+  // Mafia nodes spend dirtyEur first, then clean eur. Non-mafia strictly spend clean eur!
+  const isMafia = node.domain === 'mafia';
+  let nextDirty = state.domainSystems?.mafia?.dirtyEur ?? 0;
+  let nextEur = state.eur;
+  if (isMafia) {
+    const fromDirty = Math.min(Math.max(0, nextDirty), node.cost.eur);
+    const fromClean = node.cost.eur - fromDirty;
+    nextDirty = round2(Math.max(0, nextDirty - fromDirty));
+    nextEur = round2(nextEur - fromClean);
+  } else {
+    nextEur = round2(nextEur - node.cost.eur);
+  }
+
+  const prevExpansionMode = state.mods.expansionMode;
   const prevSynergyIds = new Set(state.activeSynergies);
   const nextUnlocked = [...state.unlockedNodes, nodeId];
   const nextSynergies = evaluateSynergies(nextUnlocked);
@@ -308,9 +409,16 @@ export function purchaseNode(
 
   const draft: GameState = {
     ...state,
-    eur: Math.round((state.eur - node.cost.eur) * 100) / 100,
-    rnd: Math.round((state.rnd - node.cost.rnd) * 100) / 100,
-    inf: Math.round((state.inf - node.cost.inf) * 100) / 100,
+    eur: nextEur,
+    rnd: round2(state.rnd - node.cost.rnd),
+    inf: round2(state.inf - node.cost.inf),
+    domainSystems: {
+      ...state.domainSystems,
+      mafia: {
+        ...state.domainSystems.mafia,
+        dirtyEur: nextDirty,
+      },
+    },
     unlockedNodes: nextUnlocked,
     recentSynergyBanner: latestSyn
       ? {
@@ -330,11 +438,33 @@ export function purchaseNode(
   const recomputed = recomputeDerivedState(draft, false);
   const achResult = evaluateAchievements(recomputed);
 
+  let nextTelemetry = updateTelemetryDiagnostics(recomputed, {
+    domain: node.domain,
+    eur: node.cost.eur,
+  });
+  let tempState: GameState = { ...recomputed, telemetry: nextTelemetry };
+  nextTelemetry = recordTelemetryAction(
+    tempState,
+    'UNLOCK',
+    `${node.name} (${node.domain}, ${node.cost.eur} €${isMafia && nextDirty !== state.domainSystems.mafia.dirtyEur ? ' inkl. Dirty' : ''})`
+  );
+  tempState = { ...tempState, telemetry: nextTelemetry };
+
+  for (const syn of newSynergies) {
+    nextTelemetry = recordTelemetryAction(tempState, 'SYNERGY', `Synergie: ${syn.name}`);
+    tempState = { ...tempState, telemetry: nextTelemetry };
+  }
+
+  if (recomputed.mods.expansionMode !== prevExpansionMode) {
+    nextTelemetry = recordTelemetrySnapshotIfDue(tempState, true);
+  }
+
   return {
     ok: true,
     newSynergies,
     state: {
       ...recomputed,
+      telemetry: nextTelemetry,
       unlockedAchievements: Array.from(
         new Set([...recomputed.unlockedAchievements, ...achResult.newlyUnlocked.map((a) => a.id)])
       ),
@@ -390,12 +520,11 @@ export function advanceDay(state: GameState): GameState {
     regions: tickedRegions,
   };
 
-  // Clear stale synergy banner after 6 days
   if (current.recentSynergyBanner && current.day - current.recentSynergyBanner.day >= 6) {
     current = { ...current, recentSynergyBanner: null };
   }
 
-  // 3. Auto-expansion
+  // 3. Auto-expansion (spawns real PlacedFacility pins & hubs when >92% util)
   const expResult = runAutoExpansion(current);
   current = expResult.state;
   const expansionNews: NewsItem[] = [];
@@ -412,11 +541,11 @@ export function advanceDay(state: GameState): GameState {
     }
   }
 
-  // 4. Economy & market share growth
+  // 4. Deep spatial economy & market share growth
   const econ = computeRegionAndGlobalEconomy(current, true);
-  const nextEur = Math.round((current.eur + econ.finance.netProfitEur) * 100) / 100;
-  const nextRnd = Math.round((current.rnd + econ.finance.rndGain) * 100) / 100;
-  const nextInf = Math.round((current.inf + econ.finance.infGain) * 100) / 100;
+  let nextEur = round2(current.eur + econ.finance.netProfitEur);
+  const nextRnd = round2(current.rnd + econ.finance.rndGain);
+  const nextInf = round2(current.inf + econ.finance.infGain);
 
   const daysToHalfWorld =
     current.stats.daysToHalfWorld === null && econ.globalMarketShare >= 50
@@ -426,6 +555,7 @@ export function advanceDay(state: GameState): GameState {
   current = {
     ...current,
     regions: econ.regions,
+    placedFacilities: econ.placedFacilities,
     finance: econ.finance,
     globalMarketShare: econ.globalMarketShare,
     eur: nextEur,
@@ -440,9 +570,39 @@ export function advanceDay(state: GameState): GameState {
     },
   };
 
-  // 5. Pressures & events
+  // 5. Domain Subsystems (Mafia laundering/tribute, Bio rats/ants, Military quotas, Guru cult, Space orbital)
+  const domRes = updateDomainSubsystems(current);
+  const updatedRegionsWithCult: Record<string, RegionState> = { ...current.regions };
+  for (const [rId, cult] of Object.entries(domRes.regionCultUpdates)) {
+    if (updatedRegionsWithCult[rId]) {
+      updatedRegionsWithCult[rId] = {
+        ...updatedRegionsWithCult[rId],
+        cultFollowers: cult,
+      };
+    }
+  }
+  nextEur = round2(current.eur + domRes.extraEurDelta);
+
+  current = {
+    ...current,
+    eur: nextEur,
+    domainSystems: domRes.domainSystems,
+    placedFacilities: domRes.placedFacilities,
+    regions: updatedRegionsWithCult,
+    finance: {
+      ...current.finance,
+      dirtyIncomeEur: domRes.domainSystems.mafia.dailyDirtyIncomeEur,
+      launderedEur: domRes.domainSystems.mafia.dailyLaunderedEur,
+    },
+  };
+
+  // 6. Pressures & events
   const evResult = evaluatePressuresAndEvents(current);
-  const nextAuthorities = clamp(current.authoritiesLevel + evResult.authoritiesDelta, 0, 100);
+  const nextAuthorities = clamp(
+    current.authoritiesLevel + evResult.authoritiesDelta + domRes.extraAuthoritiesDelta,
+    0,
+    100
+  );
   const nextGates = Array.from(
     new Set([...current.unlockedEventGates, ...evResult.unlockedGates])
   );
@@ -460,7 +620,7 @@ export function advanceDay(state: GameState): GameState {
   current = {
     ...current,
     pressures: evResult.pressures,
-    authoritiesLevel: Math.round(nextAuthorities * 100) / 100,
+    authoritiesLevel: round2(nextAuthorities),
     unlockedEventGates: nextGates,
     causalQueue: evResult.updatedQueue,
     activeEvent: nextActiveEvent,
@@ -468,16 +628,15 @@ export function advanceDay(state: GameState): GameState {
     speed: nextSpeed,
   };
 
-  // 6. Contextual news
+  // 7. Contextual news & achievements
   const contextNews = getContextNewsForTick(current, prevShare);
-
-  // 7. Achievements
   const achResult = evaluateAchievements(current);
   const nextAchievements = Array.from(
     new Set([...current.unlockedAchievements, ...achResult.newlyUnlocked.map((a) => a.id)])
   );
 
   const incomingNews = [
+    ...domRes.bonusNews,
     ...evResult.newNews,
     ...achResult.news,
     ...contextNews,
@@ -512,12 +671,22 @@ export function advanceDay(state: GameState): GameState {
     });
   }
 
+  const phaseChanged = phase !== current.phase;
+
+  // 9. Update telemetry diagnostics & 10-day snapshot (force on phase change)
+  let nextTelemetry = updateTelemetryDiagnostics({ ...current, phase });
+  nextTelemetry = recordTelemetrySnapshotIfDue(
+    { ...current, phase, telemetry: nextTelemetry },
+    phaseChanged
+  );
+
   return {
     ...current,
     phase,
     speed: nextSpeed,
     endReason,
     unlockedAchievements: nextAchievements,
+    telemetry: nextTelemetry,
     news: mergeNews(current.news, incomingNews),
     day: current.day + 1,
   };
@@ -535,7 +704,6 @@ export function resolveActiveEvent(state: GameState, optionId: string): GameStat
   let nextPending = [...afterOption.pendingEvents];
   let nextSpeed = afterOption.speed;
 
-  // If applyEventOption did not already set a new activeEvent, shift the next queued one
   if (!nextActiveEvent || nextActiveEvent.id === eventToResolve.id) {
     if (nextPending.length > 0) {
       nextActiveEvent = nextPending[0];
@@ -580,11 +748,17 @@ export function resolveActiveEvent(state: GameState, optionId: string): GameStat
     }
   }
 
+  const phaseChanged = phase !== recomputed.phase;
+  const nextTelemetry = phaseChanged
+    ? recordTelemetrySnapshotIfDue({ ...recomputed, phase }, true)
+    : recomputed.telemetry;
+
   return {
     ...recomputed,
     phase,
     speed: finalSpeed,
     endReason,
+    telemetry: nextTelemetry,
     unlockedAchievements: Array.from(
       new Set([...recomputed.unlockedAchievements, ...achResult.newlyUnlocked.map((a) => a.id)])
     ),
@@ -614,8 +788,8 @@ export function claimRegionMilestone(state: GameState, regionId: string): GameSt
 
   return {
     ...state,
-    eur: Math.round((state.eur + eurBonus) * 100) / 100,
-    inf: Math.round((state.inf + infBonus) * 100) / 100,
+    eur: round2(state.eur + eurBonus),
+    inf: round2(state.inf + infBonus),
     regions: {
       ...state.regions,
       [regionId]: {

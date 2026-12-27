@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Save, Sparkles, X } from 'lucide-react';
+import { Check, Copy, Download, Save, Sparkles, X } from 'lucide-react';
 import { TREES_BY_TAB } from './data';
 import { checkNodePurchase } from './engine/gearEngine';
-import { buildFacilityInRegion } from './engine/expansion';
+import { buildFacilityAtCell, buildFacilityInRegion } from './engine/expansion';
 import {
   advanceDay,
   claimRegionMilestone,
   createNewGameState,
   purchaseNode,
   resolveActiveEvent,
+  selectHqAtCell,
   selectHqRegion,
+  setRegionPrice,
 } from './engine/simulation';
 import { soundEngine } from './engine/sound';
 import {
@@ -21,6 +23,7 @@ import {
   saveGame,
   savePersistentMeta,
 } from './engine/storage';
+import { exportTelemetryJson, formatTelemetryMarkdown } from './engine/telemetryLogger';
 import type {
   DifficultyId,
   GameSettings,
@@ -38,6 +41,7 @@ import { HexSkillTree } from './components/HexSkillTree';
 import { HudBar } from './components/HudBar';
 import { MainMenu } from './components/MainMenu';
 import { NewsTicker } from './components/NewsTicker';
+import { TelemetryDrawer } from './components/TelemetryDrawer';
 import { WorldMap } from './components/WorldMap';
 
 const MANUAL_SAVE_SLOTS = [
@@ -69,6 +73,8 @@ export function App() {
 
   const [codexOpen, setCodexOpen] = useState(false);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
+  const [telemetryOpen, setTelemetryOpen] = useState(false);
+  const [logCopied, setLogCopied] = useState(false);
   const [toast, setToast] = useState<{ text: string; kind: 'ok' | 'warn' } | null>(null);
   const [dismissedBannerId, setDismissedBannerId] = useState<string | null>(null);
 
@@ -92,6 +98,48 @@ export function App() {
     soundEngine.setVolume(meta.settings.volume);
     soundEngine.setMuted(meta.settings.muted);
   }, [meta.settings.volume, meta.settings.muted]);
+
+  // Global browser zoom blockers so UI stays locked razor-sharp at 100%
+  useEffect(() => {
+    const onWindowWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+      }
+    };
+    const preventGesture = (e: Event) => {
+      e.preventDefault();
+    };
+    const onZoomKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        if (
+          e.key === '+' ||
+          e.key === '-' ||
+          e.key === '=' ||
+          e.key === '_' ||
+          e.key === '0' ||
+          e.code === 'NumpadAdd' ||
+          e.code === 'NumpadSubtract' ||
+          e.code === 'Numpad0'
+        ) {
+          e.preventDefault();
+        }
+      }
+    };
+
+    window.addEventListener('wheel', onWindowWheel, { passive: false });
+    window.addEventListener('keydown', onZoomKeyDown);
+    document.addEventListener('gesturestart', preventGesture);
+    document.addEventListener('gesturechange', preventGesture);
+    document.addEventListener('gestureend', preventGesture);
+
+    return () => {
+      window.removeEventListener('wheel', onWindowWheel);
+      window.removeEventListener('keydown', onZoomKeyDown);
+      document.removeEventListener('gesturestart', preventGesture);
+      document.removeEventListener('gesturechange', preventGesture);
+      document.removeEventListener('gestureend', preventGesture);
+    };
+  }, []);
 
   // Helper to update meta and persist
   const updateMeta = useCallback((updater: (prev: PersistentMeta) => PersistentMeta) => {
@@ -190,9 +238,20 @@ export function App() {
     return () => window.clearInterval(id);
   }, [phase, speed, hasActiveEvent, codexOpen, saveModalOpen, meta.settings.animSpeed]);
 
-  // Spacebar pause / resume toggle
+  // Spacebar pause / resume toggle & F9 TelemetryDrawer shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'F9') {
+        e.preventDefault();
+        soundEngine.playClick();
+        setTelemetryOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === 'Escape' && telemetryOpen) {
+        e.preventDefault();
+        setTelemetryOpen(false);
+        return;
+      }
       if (e.code !== 'Space') return;
       const target = e.target as HTMLElement | null;
       if (
@@ -214,7 +273,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [gameState]);
+  }, [gameState, telemetryOpen]);
 
   // Compute buyable counts per tree tab for HudBar badges
   const buyableCounts = useMemo<Record<TabId, number>>(() => {
@@ -247,10 +306,13 @@ export function App() {
   );
 
   const handleConfirmHq = useCallback(
-    (regionId: string) => {
+    (regionId: string, gx?: number, gy?: number) => {
       setGameState((prev) => {
         if (!prev) return prev;
-        const next = selectHqRegion(prev, regionId);
+        const next =
+          typeof gx === 'number' && typeof gy === 'number'
+            ? selectHqAtCell(prev, gx, gy)
+            : selectHqRegion(prev, regionId);
         saveGame('autosave', next);
         return next;
       });
@@ -263,21 +325,34 @@ export function App() {
   );
 
   const handleBuildFacility = useCallback(
-    (regionId: string, tierKey: string) => {
+    (regionId: string, tierKey: string, gx?: number, gy?: number) => {
       setGameState((prev) => {
         if (!prev) return prev;
-        const res = buildFacilityInRegion(prev, regionId, tierKey);
+        const res =
+          typeof gx === 'number' && typeof gy === 'number'
+            ? buildFacilityAtCell(prev, gx, gy, tierKey)
+            : buildFacilityInRegion(prev, regionId, tierKey);
         if (!res.ok) {
           soundEngine.playWarning();
           showToast(res.error ?? 'Bau nicht möglich.', 'warn');
           return prev;
         }
         soundEngine.playCash();
-        showToast('Neue Filiale errichtet!');
+        showToast('Neue Anlage errichtet!');
         return res.state;
       });
     },
     [showToast]
+  );
+
+  const handleSetRegionPrice = useCallback(
+    (regionId: string, multiplier: number) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        return setRegionPrice(prev, regionId, multiplier);
+      });
+    },
+    []
   );
 
   const handleSelectTier = useCallback((tierKey: string) => {
@@ -343,11 +418,17 @@ export function App() {
         showToast('Spielstand konnte nicht geladen werden.', 'warn');
         return;
       }
+      if (loaded.version !== 2) {
+        soundEngine.playWarning();
+        showToast('Alter v1-Spielstand ist mit v2.0 nicht kompatibel.', 'warn');
+        return;
+      }
       setGameState({ ...loaded, speed: loaded.phase === 'playing' ? 0 : loaded.speed });
       setActiveTab('map');
       setSelectedRegionId(loaded.hqRegionId);
       setFocusNodeId(null);
       setDismissedBannerId(null);
+      setTelemetryOpen(false);
       lastSavedDayRef.current = loaded.day;
       showToast(`Spielstand geladen (Tag ${loaded.day}).`);
     },
@@ -387,6 +468,7 @@ export function App() {
     setGameState(null);
     setSaveModalOpen(false);
     setCodexOpen(false);
+    setTelemetryOpen(false);
   }, [gameState, refreshSlots]);
 
   const handleUpdateSettings = useCallback(
@@ -411,12 +493,48 @@ export function App() {
     showToast('Alle Spielstände & Codex zurückgesetzt.');
   }, [refreshSlots, showToast]);
 
+  const handleCopyBalancingLog = useCallback(async () => {
+    if (!gameState) return;
+    soundEngine.playClick();
+    try {
+      await navigator.clipboard.writeText(formatTelemetryMarkdown(gameState));
+      setLogCopied(true);
+      showToast('Balancing-Log in Zwischenablage kopiert.');
+      window.setTimeout(() => setLogCopied(false), 2200);
+    } catch {
+      showToast('Kopieren fehlgeschlagen.', 'warn');
+    }
+  }, [gameState, showToast]);
+
+  const handleDownloadTelemetryJson = useCallback(() => {
+    if (!gameState) return;
+    soundEngine.playClick();
+    try {
+      const json = exportTelemetryJson(gameState);
+      const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `suppe-inc-run-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Telemetrie-JSON heruntergeladen.');
+    } catch {
+      showToast('Export fehlgeschlagen.', 'warn');
+    }
+  }, [gameState, showToast]);
+
   const highContrastClass = meta.settings.highContrast ? 'high-contrast' : '';
 
   // Render Main Menu
   if (!gameState || gameState.phase === 'menu') {
     return (
-      <div className={`h-full w-full bg-slate-950 text-slate-100 ${highContrastClass}`}>
+      <div
+        className={`h-screen w-screen overflow-hidden overscroll-none bg-slate-950 text-slate-100 ${highContrastClass}`}
+      >
         <MainMenu
           saveSlots={saveSlots}
           meta={meta}
@@ -458,7 +576,7 @@ export function App() {
   if (gameState.phase === 'select_hq') {
     return (
       <div
-        className={`flex h-full w-full flex-col overflow-hidden bg-slate-950 text-slate-100 ${highContrastClass}`}
+        className={`flex h-screen w-screen flex-col overflow-hidden overscroll-none bg-slate-950 text-slate-100 ${highContrastClass}`}
       >
         <header className="flex shrink-0 items-center justify-between border-b border-amber-500/40 bg-slate-950/95 px-5 py-3 shadow-lg">
           <div>
@@ -502,13 +620,14 @@ export function App() {
 
   return (
     <div
-      className={`flex h-full w-full flex-col overflow-hidden bg-slate-950 text-slate-100 ${highContrastClass}`}
+      className={`flex h-screen w-screen flex-col overflow-hidden overscroll-none bg-slate-950 text-slate-100 ${highContrastClass}`}
     >
       <HudBar
         state={gameState}
         activeTab={activeTab}
         muted={meta.settings.muted}
         buyableCounts={buyableCounts}
+        telemetryOpen={telemetryOpen}
         onChangeTab={(tab) => {
           setActiveTab(tab);
         }}
@@ -518,6 +637,7 @@ export function App() {
           setSaveModalOpen(true);
         }}
         onOpenCodex={() => setCodexOpen(true)}
+        onToggleTelemetry={() => setTelemetryOpen((prev) => !prev)}
         onToggleMute={handleToggleMute}
         onReturnMenu={handleReturnMenu}
       />
@@ -554,6 +674,7 @@ export function App() {
             onSelectRegion={setSelectedRegionId}
             onBuildFacility={handleBuildFacility}
             onSelectTier={handleSelectTier}
+            onSetRegionPrice={handleSetRegionPrice}
             onClaimMilestone={handleClaimMilestone}
           />
         )}
@@ -649,6 +770,33 @@ export function App() {
                   </div>
                 );
               })}
+              <div className="border-t border-slate-800 pt-3">
+                <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Telemetrie & Balancing-Export
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyBalancingLog}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950"
+                  >
+                    {logCopied ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {logCopied ? 'Kopiert!' : 'Balancing-Log kopieren'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadTelemetryJson}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 transition hover:border-cyan-500/60 hover:text-cyan-200"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    JSON Export
+                  </button>
+                </div>
+              </div>
               <p className="pt-1 text-center text-[11px] text-slate-500">
                 Autosave wird automatisch alle 15 Spieltage sowie beim Beenden erstellt.
               </p>
@@ -656,6 +804,13 @@ export function App() {
           </div>
         </div>
       )}
+
+      {/* Live Telemetry Drawer (F9) */}
+      <TelemetryDrawer
+        open={telemetryOpen}
+        state={gameState}
+        onClose={() => setTelemetryOpen(false)}
+      />
 
       {/* Victory / Defeat Modal */}
       {(gameState.phase === 'victory' || gameState.phase === 'defeat') && (

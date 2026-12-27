@@ -1,25 +1,40 @@
 import {
   FACILITY_TIER_MAP,
+  getFacilityRoleForTierKey,
   REGION_MAP,
   REGIONS,
   TOTAL_POPULATION_M,
 } from '../data';
+import { getActiveSpecialDomains } from './domainSystems';
 import { getClimatePenalty } from './physics';
+import {
+  getCellIndex,
+  getCellSeasonalTempC,
+  getCellTerrainInfo,
+  getSeasonInfo,
+  getWorldGrid,
+  GRID_H,
+  GRID_W,
+  gridDistance,
+} from './worldGrid';
 import {
   DIFFICULTY_CONFIG,
   type AggregatedModifiers,
   type DailyFinanceReport,
   type DifficultyId,
+  type FacilityRole,
   type GameState,
+  type PlacedFacility,
   type RegionData,
   type RegionState,
   type SoupPhysics,
+  type TerrainType,
 } from '../types/game';
 
 const BASE_PRICE_BY_WEALTH: Record<RegionData['wealth'], number> = {
   low: 1.55,
-  medium: 2.05,
-  high: 2.65,
+  medium: 2.15,
+  high: 2.75,
 };
 
 const BYPASS_TAGS = [
@@ -30,8 +45,24 @@ const BYPASS_TAGS = [
   'schwarm_logistik',
 ];
 
+const SELF_COOK_KEYS = new Set(['stand', 'dreirad', 'foodtruck']);
+const HUB_DEPENDENT_KEYS = new Set([
+  'bistro',
+  'diner',
+  'flagship',
+  'drivethru',
+  'megakuppel',
+  'kaserne',
+  'tempel',
+  'mondkantine',
+]);
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 export function hasBlockadeBypass(activeTags: Record<string, number>): boolean {
@@ -41,9 +72,19 @@ export function hasBlockadeBypass(activeTags: Record<string, number>): boolean {
 export function computeOpCostFactor(opCostMult: number): number {
   if (opCostMult <= 0) {
     // Hyperbolic reduction so stacking negative opCostMult stays rewarding without collapsing to 0
-    return Math.max(0.2, 1 / (1 + Math.abs(opCostMult) / 100));
+    return Math.max(0.24, 1 / (1 + Math.abs(opCostMult) / 100));
   }
   return 1 + opCostMult / 100;
+}
+
+export function isHubRole(role: FacilityRole): boolean {
+  return role === 'hub' || role === 'carrier' || role === 'spaceport';
+}
+
+export function requiresHubSupply(tierKey: string, role: FacilityRole): boolean {
+  if (isHubRole(role) || role === 'satellite' || role === 'launder') return false;
+  if (SELF_COOK_KEYS.has(tierKey)) return false;
+  return HUB_DEPENDENT_KEYS.has(tierKey) || role === 'retail' || role === 'temple' || role === 'military';
 }
 
 export function getRegionFacilityStats(regionState: RegionState): {
@@ -67,15 +108,176 @@ export function getRegionFacilityStats(regionState: RegionState): {
   return { totalCount, totalCapacity, totalUpkeep };
 }
 
+/**
+ * Seasonal temperature demand/spoilage impact for a specific cell on a given day.
+ * Hot-only soups suffer in summer (> 24 °C); cold-only soups suffer in winter (< 5 °C).
+ */
+export function computeSeasonalTempEffect(
+  tempC: number,
+  physics: SoupPhysics,
+  activeTags: Record<string, number>
+): { demandMult: number; spoilageMult: number; penalty: number; label: string } {
+  const hasColdTag = (activeTags['kalt_geeignet'] ?? 0) > 0;
+  const hasHotTag = (activeTags['heiss_geeignet'] ?? 0) > 0;
+
+  if (physics.temp === 'dual' || (hasColdTag && hasHotTag)) {
+    return { demandMult: 1.0, spoilageMult: 1.0, penalty: 0, label: 'Allwetter-Optimal' };
+  }
+
+  if (physics.temp === 'hot') {
+    if (tempC > 24 && !hasColdTag) {
+      const severity = clamp((tempC - 24) / 14, 0, 1);
+      const demandMult = 1 - severity * 0.48;
+      const spoilageMult = 1 + severity * 0.95;
+      return {
+        demandMult,
+        spoilageMult,
+        penalty: round2(1 - demandMult),
+        label: `Sommer-Hitze (${tempC.toFixed(0)} °C)`,
+      };
+    }
+    if (tempC > 27 && hasColdTag) {
+      const severity = clamp((tempC - 27) / 14, 0, 1);
+      return {
+        demandMult: 1 - severity * 0.14,
+        spoilageMult: 1 + severity * 0.25,
+        penalty: round2(severity * 0.14),
+        label: `Warm (${tempC.toFixed(0)} °C, angepasst)`,
+      };
+    }
+    // Cold winter boosts hot soup slightly!
+    if (tempC < 10) {
+      return { demandMult: 1.08, spoilageMult: 0.9, penalty: 0, label: `Ideal kühl (${tempC.toFixed(0)} °C)` };
+    }
+    return { demandMult: 1.0, spoilageMult: 1.0, penalty: 0, label: `Optimal (${tempC.toFixed(0)} °C)` };
+  }
+
+  // cold soup
+  if (tempC < 6 && !hasHotTag) {
+    const severity = clamp((6 - tempC) / 18, 0, 1);
+    const demandMult = 1 - severity * 0.46;
+    const spoilageMult = 1 + severity * 0.35;
+    return {
+      demandMult,
+      spoilageMult,
+      penalty: round2(1 - demandMult),
+      label: `Winter-Kälte (${tempC.toFixed(0)} °C)`,
+    };
+  }
+  if (tempC < 4 && hasHotTag) {
+    const severity = clamp((4 - tempC) / 18, 0, 1);
+    return {
+      demandMult: 1 - severity * 0.12,
+      spoilageMult: 1.05,
+      penalty: round2(severity * 0.12),
+      label: `Kühl (${tempC.toFixed(0)} °C, angepasst)`,
+    };
+  }
+  return { demandMult: 1.0, spoilageMult: 1.0, penalty: 0, label: `Optimal (${tempC.toFixed(0)} °C)` };
+}
+
+/**
+ * Computes spatial overlap cannibalization for a target footprint (gx, gy, reachRadius, capacity)
+ * against existing facilities. Returns cannibalizationPct (0..100) and effective demand share (0.25..1.0).
+ */
+export function computeCellCannibalization(
+  gx: number,
+  gy: number,
+  reachRadius: number,
+  capacity: number,
+  existing: PlacedFacility[],
+  ignoreFacilityId?: string
+): { cannibalizationPct: number; demandShareFactor: number } {
+  if (capacity <= 0) return { cannibalizationPct: 0, demandShareFactor: 1 };
+  const r = Math.max(1.5, reachRadius);
+  let competingCap = 0;
+
+  for (const other of existing) {
+    if (other.id === ignoreFacilityId) continue;
+    if (other.role === 'satellite' || isHubRole(other.role)) continue;
+    const oTier = FACILITY_TIER_MAP[other.tierKey];
+    const oRad = Math.max(1.5, oTier?.reachRadius ?? 1.5);
+    const d = gridDistance(gx, gy, other.gx, other.gy);
+    const overlapDist = r + oRad;
+    if (d < overlapDist) {
+      const overlapFactor = clamp(1 - d / overlapDist, 0, 1);
+      // Squared overlap factor so very close pins cannibalize strongly, distant edges lightly
+      const weight = overlapFactor * (0.45 + 0.55 * overlapFactor);
+      competingCap += (oTier?.capacity ?? 120) * weight;
+    }
+  }
+
+  if (competingCap <= 0) {
+    return { cannibalizationPct: 0, demandShareFactor: 1 };
+  }
+
+  const share = capacity / (capacity + competingCap);
+  const demandShareFactor = clamp(share, 0.24, 1.0);
+  const cannibalizationPct = round2(clamp((1 - demandShareFactor) * 100, 0, 76));
+  return { cannibalizationPct, demandShareFactor };
+}
+
+/**
+ * Computes market inflation multiplier driven by high local market share,
+ * mitigated by automation/cheap-labor domain tags.
+ */
+export function computeLocalInflationMult(
+  marketShare: number,
+  activeTags: Record<string, number>
+): number {
+  let mitigation = 1.0;
+  if ((activeTags['auto_expansion'] ?? 0) > 0) mitigation *= 0.72;
+  if ((activeTags['ratten_kueche'] ?? 0) > 0) mitigation *= 0.68;
+  if ((activeTags['kult_hingabe'] ?? 0) > 0) mitigation *= 0.74;
+  if ((activeTags['militaer_freigabe'] ?? 0) > 0) mitigation *= 0.8;
+  // Minimum 25% of base inflation pressure stays so monopoly stays costly
+  const effectiveShareInflation = (clamp(marketShare, 0, 100) / 100) * 0.8 * Math.max(0.28, mitigation);
+  return round2(1 + effectiveShareInflation);
+}
+
+/**
+ * Computes price elasticity demand factor for region priceMultiplier (0.70..1.60).
+ */
+export function computePriceElasticityFactor(
+  priceMultiplier: number,
+  addiction: number
+): number {
+  const pm = clamp(priceMultiplier, 0.7, 1.6);
+  // High addiction reduces price sensitivity; fresh customers resist steep price hikes!
+  const elasticity = clamp(1.6 - (addiction / 100) * 0.75, 0.6, 1.6);
+  return clamp(Math.pow(pm, -elasticity), 0.3, 1.55);
+}
+
+/**
+ * Pure Gastro Glass Ceiling:
+ * - 0 special domains: soft wall at 32%, hard equilibrium cap ~38–44%
+ * - 1 special domain: soft wall at 52%, cap ~62%
+ * - 2+ special domains (or >=3 active synergies): ceiling shattered! (100% achievable)
+ */
+export function getMarketShareCeiling(
+  activeSpecialDomainCount: number,
+  activeSynergyCount: number
+): { cap: number; wallStart: number } {
+  if (activeSpecialDomainCount >= 2 || activeSynergyCount >= 3) {
+    return { cap: 100, wallStart: 100 };
+  }
+  if (activeSpecialDomainCount === 1) {
+    return { cap: 62, wallStart: 46 };
+  }
+  return { cap: 42, wallStart: 28 };
+}
+
 export interface RegionEconomyCalc {
   dailyPortions: number;
   grossRevenueEur: number;
   spoilageRate: number;
   spoilageLossEur: number;
   netRevenueEur: number;
+  ingredientsEur: number;
   rentEur: number;
   staffEur: number;
   logisticsEur: number;
+  tributeEur: number;
   totalCostsEur: number;
   dailyProfitEur: number;
   climatePenalty: number;
@@ -83,6 +285,8 @@ export interface RegionEconomyCalc {
   effectiveResistance: number;
   shareGainPerDay: number;
   effectiveDeliveryDays: number;
+  dynamicCompetitionBonus: number;
+  localInflationMult: number;
 }
 
 export function computeRegionMetrics(params: {
@@ -96,6 +300,10 @@ export function computeRegionMetrics(params: {
   physics: SoupPhysics;
   mods: AggregatedModifiers;
   difficulty: DifficultyId;
+  priceMultiplier?: number;
+  activeSpecialDomainCount?: number;
+  activeSynergyCount?: number;
+  day?: number;
 }): RegionEconomyCalc {
   const {
     region,
@@ -108,32 +316,52 @@ export function computeRegionMetrics(params: {
     physics,
     mods,
     difficulty,
+    priceMultiplier = 1.0,
+    activeSpecialDomainCount = 0,
+    activeSynergyCount = 0,
   } = params;
 
   const diff = DIFFICULTY_CONFIG[difficulty];
   const climate = getClimatePenalty(region.climate, physics, mods.activeTags);
   const bypass = hasBlockadeBypass(mods.activeTags);
-
   const effectiveDeliveryDays = isBlocked && !bypass ? deliveryDays + 4 : deliveryDays;
 
+  const { cap: ceilingCap, wallStart } = getMarketShareCeiling(
+    activeSpecialDomainCount,
+    activeSynergyCount
+  );
+
+  let dynamicCompetitionBonus = 0;
+  if (activeSpecialDomainCount === 0 && marketShare >= 28) {
+    dynamicCompetitionBonus = clamp((marketShare - 24) * 2.2, 0, 45);
+  } else if (activeSpecialDomainCount === 1 && marketShare >= 48) {
+    dynamicCompetitionBonus = clamp((marketShare - 44) * 1.4, 0, 28);
+  }
+
+  const localInflationMult = computeLocalInflationMult(marketShare, mods.activeTags);
+
+  const effectiveResistance = clamp(
+    region.fastFoodResistance * diff.resistanceMult +
+      dynamicCompetitionBonus -
+      mods.fastFoodBreak * 1.05 -
+      physics.addiction * 0.32 -
+      physics.nutrition * 0.16,
+    0,
+    98
+  );
+
   if (totalCount <= 0 || totalCapacity <= 0) {
-    const effectiveResistance = clamp(
-      region.fastFoodResistance * diff.resistanceMult -
-        mods.fastFoodBreak * 1.15 -
-        physics.addiction * 0.35 -
-        physics.nutrition * 0.18,
-      0,
-      95
-    );
     return {
       dailyPortions: 0,
       grossRevenueEur: 0,
       spoilageRate: 0,
       spoilageLossEur: 0,
       netRevenueEur: 0,
+      ingredientsEur: 0,
       rentEur: 0,
       staffEur: 0,
       logisticsEur: 0,
+      tributeEur: 0,
       totalCostsEur: 0,
       dailyProfitEur: 0,
       climatePenalty: climate.penalty,
@@ -141,47 +369,44 @@ export function computeRegionMetrics(params: {
       effectiveResistance,
       shareGainPerDay: 0,
       effectiveDeliveryDays,
+      dynamicCompetitionBonus: round2(dynamicCompetitionBonus),
+      localInflationMult,
     };
   }
 
-  // Price per portion
+  const pm = clamp(priceMultiplier, 0.7, 1.6);
+  const elasticity = computePriceElasticityFactor(pm, physics.addiction);
   const basePrice = BASE_PRICE_BY_WEALTH[region.wealth];
-  const revenueFactor = Math.max(0.5, 1 + mods.revenueMult / 100);
-  const prestigeBonus = 1 + Math.min(mods.prestige, 400) * 0.0018;
-  const addictionPriceBonus = 1 + physics.addiction * 0.003;
+  const revenueFactor = Math.max(0.55, 1 + Math.min(mods.revenueMult, 320) / 160);
+  const prestigeBonus = 1 + Math.min(mods.prestige, 400) * 0.0014;
+  const addictionPriceBonus = 1 + physics.addiction * 0.0024;
   const pricePerPortion =
-    basePrice * revenueFactor * prestigeBonus * addictionPriceBonus * diff.revenueMult;
+    basePrice * pm * revenueFactor * prestigeBonus * addictionPriceBonus * diff.revenueMult;
 
-  // Resistance & demand
-  const effectiveResistance = clamp(
-    region.fastFoodResistance * diff.resistanceMult -
-      mods.fastFoodBreak * 1.15 -
-      physics.addiction * 0.35 -
-      physics.nutrition * 0.18,
-    0,
-    95
-  );
-  const resistanceFactor = Math.max(0.18, 1 - effectiveResistance / 120);
+  const resistanceFactor = Math.max(0.14, 1 - effectiveResistance / 118);
   const demandBoost =
     1 +
-    Math.min(mods.demand, 600) * 0.0045 +
-    physics.addiction * 0.006 +
-    physics.nutrition * 0.003;
-  const climateFactor = Math.max(0.25, 1 - climate.penalty);
+    Math.min(mods.demand, 600) * 0.0038 +
+    physics.addiction * 0.0052 +
+    physics.nutrition * 0.0025;
+  const climateFactor = Math.max(0.28, 1 - climate.penalty);
   const blockadeFactor = isBlocked ? (bypass ? 0.85 : 0.15) : 1.0;
 
-  const utilization = clamp(0.58 * demandBoost * resistanceFactor * climateFactor, 0.12, 1.35);
+  const utilization = clamp(
+    0.72 * demandBoost * resistanceFactor * climateFactor * elasticity,
+    0.1,
+    1.28
+  );
   const dailyPortions = Math.max(1, Math.round(totalCapacity * utilization * blockadeFactor));
 
-  // Spoilage calculation
   let rawSpoilage = 0;
   if (effectiveDeliveryDays <= physics.shelfLifeDays) {
-    rawSpoilage = clamp(0.015 + Math.max(0, effectiveDeliveryDays - 0.5) * 0.015, 0.01, 0.08);
+    rawSpoilage = clamp(0.015 + Math.max(0, effectiveDeliveryDays - 0.5) * 0.014, 0.01, 0.08);
   } else {
     const excess = effectiveDeliveryDays - physics.shelfLifeDays;
     rawSpoilage = Math.min(0.85, 0.06 + (excess / Math.max(1, physics.shelfLifeDays)) * 0.45);
   }
-  const spoilageReductionFactor = Math.max(0.05, 1 - Math.max(0, mods.spoilageReduction) / 100);
+  const spoilageReductionFactor = Math.max(0.08, 1 - Math.max(0, mods.spoilageReduction) / 100);
   const spoilageRate = clamp(
     rawSpoilage * climate.spoilageMult * spoilageReductionFactor,
     0.005,
@@ -192,34 +417,46 @@ export function computeRegionMetrics(params: {
   const spoilageLossEur = grossRevenueEur * spoilageRate;
   const netRevenueEur = grossRevenueEur - spoilageLossEur;
 
-  // Operating costs
   const opCostFactor = computeOpCostFactor(mods.opCostMult);
-  const rentScale = 0.34 + 0.05 * Math.min(Math.max(0, totalCount - 1), 12);
-  const rentEur = region.baseRentEur * rentScale * opCostFactor * diff.costMult;
-  const staffEur = totalUpkeep * 0.75 * opCostFactor * diff.costMult;
+  const ingredientsEur = dailyPortions * 0.68 * opCostFactor * diff.costMult;
+  const rentScale = 0.34 + 0.055 * Math.min(Math.max(0, totalCount - 1), 16);
+  const rentEur =
+    region.baseRentEur * rentScale * localInflationMult * opCostFactor * diff.costMult;
+  const staffEur = totalUpkeep * 0.92 * localInflationMult * opCostFactor * diff.costMult;
   const logisticsEur =
-    (totalUpkeep * 0.25 + effectiveDeliveryDays * totalCount * 3.5) * opCostFactor * diff.costMult;
-  const totalCostsEur = rentEur + staffEur + logisticsEur;
+    (totalUpkeep * 0.28 + effectiveDeliveryDays * totalCount * 4.0) *
+    opCostFactor *
+    diff.costMult;
+  const tributeEur = 0;
+  const totalCostsEur = ingredientsEur + rentEur + staffEur + logisticsEur + tributeEur;
   const dailyProfitEur = netRevenueEur - totalCostsEur;
 
-  // Market share growth per day
   const popScale = Math.max(0.55, Math.sqrt(region.populationM / 60));
-  const capacityFactor = Math.max(0.5, Math.log10(totalCapacity + 10) - 0.85);
+  const capacityFactor = Math.max(0.48, Math.log10(totalCapacity + 10) - 0.85);
   const techShareBoost =
     1 +
-    Math.min(mods.demand, 800) * 0.0028 +
-    Math.min(mods.expansionSpeed, 600) * 0.003 +
-    Math.min(mods.fastFoodBreak, 500) * 0.003 +
-    physics.addiction * 0.008 +
-    physics.nutrition * 0.004;
-  const tailMult = marketShare >= 90 ? 0.85 : 1.0;
-  const shareBlockFactor = isBlocked ? (bypass ? 0.65 : 0) : 1.0;
+    Math.min(mods.demand, 800) * 0.0024 +
+    Math.min(mods.expansionSpeed, 600) * 0.0026 +
+    Math.min(mods.fastFoodBreak, 500) * 0.0032 +
+    physics.addiction * 0.007 +
+    physics.nutrition * 0.0035 +
+    activeSpecialDomainCount * 0.16;
 
+  // Apply glass ceiling damping cleanly
+  let ceilingFactor = 1.0;
+  if (marketShare >= ceilingCap) {
+    ceilingFactor = 0;
+  } else if (marketShare > wallStart) {
+    const t = clamp((marketShare - wallStart) / Math.max(1, ceilingCap - wallStart), 0, 1);
+    ceilingFactor = Math.max(0.02, 1 - Math.pow(t, 1.35));
+  }
+
+  const shareBlockFactor = isBlocked ? (bypass ? 0.65 : 0) : 1.0;
   const shareGainPerDay =
-    marketShare >= 100
+    marketShare >= ceilingCap
       ? 0
-      : ((0.38 * capacityFactor * techShareBoost * resistanceFactor * climateFactor * tailMult) /
-          Math.pow(popScale, 0.55)) *
+      : ((0.20 * capacityFactor * techShareBoost * resistanceFactor * climateFactor * ceilingFactor) /
+          Math.pow(popScale, 0.58)) *
         shareBlockFactor;
 
   return {
@@ -228,9 +465,11 @@ export function computeRegionMetrics(params: {
     spoilageRate,
     spoilageLossEur,
     netRevenueEur,
+    ingredientsEur,
     rentEur,
     staffEur,
     logisticsEur,
+    tributeEur,
     totalCostsEur,
     dailyProfitEur,
     climatePenalty: climate.penalty,
@@ -238,6 +477,8 @@ export function computeRegionMetrics(params: {
     effectiveResistance,
     shareGainPerDay,
     effectiveDeliveryDays,
+    dynamicCompetitionBonus: round2(dynamicCompetitionBonus),
+    localInflationMult,
   };
 }
 
@@ -246,49 +487,542 @@ export function computeRegionAndGlobalEconomy(
   advanceShare = true
 ): {
   regions: Record<string, RegionState>;
+  placedFacilities: PlacedFacility[];
   finance: DailyFinanceReport;
   globalMarketShare: number;
 } {
-  const nextRegions: Record<string, RegionState> = {};
+  const grid = getWorldGrid();
+  const season = getSeasonInfo(state.day);
+  const diff = DIFFICULTY_CONFIG[state.difficulty];
+  const owned = new Set(state.unlockedNodes);
+  const bypass = hasBlockadeBypass(state.mods.activeTags);
+  const opCostFactor = computeOpCostFactor(state.mods.opCostMult);
+  const activeSpecials = getActiveSpecialDomains(state.unlockedNodes);
+  const activeSpecialCount = activeSpecials.length;
+  const activeSynergyCount = state.activeSynergies.length;
+  const { cap: ceilingCap, wallStart } = getMarketShareCeiling(
+    activeSpecialCount,
+    activeSynergyCount
+  );
 
+  const hasMafiaProtection =
+    owned.has('spc_mafia_kontakt') ||
+    owned.has('inf_mafia_schatten_zellen') ||
+    owned.has('spc_mafia_schatten_zellen') ||
+    owned.has('spc_mil_soeldner');
+  const hasRatKitchen = (state.mods.activeTags['ratten_kueche'] ?? 0) > 0;
+  const hasRocket = owned.has('inf_raum_raketen');
+  const hasAnt =
+    owned.has('inf_bio_ameisenstrassen') || owned.has('inf_bio_schwarm_drohnen');
+  const antFactor = state.domainSystems?.biology?.antThroughputFactor ?? 1.0;
+
+  // Satellite global bonus (each satellite lifts demand/awareness near its orbit)
+  const satellites = state.placedFacilities.filter((f) => f.role === 'satellite');
+  const satelliteCoverageBonus = Math.min(0.45, satellites.length * 0.08);
+
+  // ---------------------------------------------------------------------------
+  // Pass 1: Hub-and-spoke assignment & capacity utilization
+  // ---------------------------------------------------------------------------
+  const hubs = state.placedFacilities.filter((f) => isHubRole(f.role));
+  const hubDemandMap: Record<string, number> = {};
+  const hubCapacityMap: Record<string, number> = {};
+  for (const h of hubs) {
+    const t = FACILITY_TIER_MAP[h.tierKey];
+    const capBase = t?.capacity ?? 3000;
+    hubCapacityMap[h.id] = capBase * (h.role === 'spaceport' ? 1.15 : 1.0);
+    hubDemandMap[h.id] = 0;
+  }
+
+  const assignedHubByFacId: Record<string, string | null> = {};
+  const deliveryDaysByFacId: Record<string, number> = {};
+  const speedBonus = Math.max(
+    0.45,
+    1 - Math.min(state.mods.expansionSpeed, 200) * 0.0022
+  );
+
+  for (const fac of state.placedFacilities) {
+    if (fac.role === 'satellite') {
+      assignedHubByFacId[fac.id] = null;
+      deliveryDaysByFacId[fac.id] = 0.2;
+      continue;
+    }
+
+    const tier = FACILITY_TIER_MAP[fac.tierKey];
+    const needsHub = requiresHubSupply(fac.tierKey, fac.role);
+    const idx = getCellIndex(fac.gx, fac.gy);
+    const terrainInfo = getCellTerrainInfo(grid.terrain[idx] as TerrainType);
+
+    if (hubs.length > 0 && !isHubRole(fac.role)) {
+      let bestHub: PlacedFacility | null = null;
+      let bestDist = Infinity;
+      for (const h of hubs) {
+        const d = gridDistance(fac.gx, fac.gy, h.gx, h.gy);
+        if (d < bestDist) {
+          bestDist = d;
+          bestHub = h;
+        }
+      }
+      if (bestHub) {
+        assignedHubByFacId[fac.id] = bestHub.id;
+        const speedDiv = hasRocket
+          ? 28
+          : hasAnt
+          ? 14 * antFactor
+          : 9.5 * terrainInfo.landSpeedMult;
+        deliveryDaysByFacId[fac.id] = clamp(
+          (0.35 + bestDist / Math.max(2, speedDiv)) * speedBonus,
+          0.3,
+          10
+        );
+        if (needsHub) {
+          hubDemandMap[bestHub.id] += tier?.capacity ?? 600;
+        } else {
+          // Small retail opportunistically draws minor top-up (20%) if close
+          hubDemandMap[bestHub.id] += (tier?.capacity ?? 120) * 0.15;
+        }
+        continue;
+      }
+    }
+
+    assignedHubByFacId[fac.id] = null;
+    if (isHubRole(fac.role)) {
+      deliveryDaysByFacId[fac.id] = 0.4;
+    } else {
+      const regState = state.regions[fac.regionId];
+      deliveryDaysByFacId[fac.id] =
+        fac.regionId === state.hqRegionId
+          ? 0.5
+          : Math.max(0.5, regState?.effectiveDeliveryDays || 0.8);
+    }
+  }
+
+  const hubSupplyRatioMap: Record<string, number> = {};
+  const hubUtilMap: Record<string, number> = {};
+  let hubUtilSum = 0;
+  for (const h of hubs) {
+    const cap = Math.max(1, hubCapacityMap[h.id]);
+    const dem = hubDemandMap[h.id];
+    const util = dem / cap;
+    hubUtilMap[h.id] = util;
+    hubUtilSum += util;
+    hubSupplyRatioMap[h.id] = util <= 1 ? 1 : clamp(cap / dem, 0.25, 1);
+  }
+  const avgHubUtilizationPct =
+    hubs.length > 0 ? round2((hubUtilSum / hubs.length) * 100) : 0;
+
+  // ---------------------------------------------------------------------------
+  // Pass 2: Evaluate each PlacedFacility spatially
+  // ---------------------------------------------------------------------------
+  const nextRegions: Record<string, RegionState> = {};
+  const regAgg: Record<
+    string,
+    {
+      gross: number;
+      spoilageLoss: number;
+      netRev: number;
+      ingredients: number;
+      rent: number;
+      staff: number;
+      logistics: number;
+      tribute: number;
+      portions: number;
+      capacity: number;
+      spoilageWeight: number;
+      cannibWeight: number;
+      supplyWeight: number;
+      deliveryWeight: number;
+      climatePenWeight: number;
+      count: number;
+    }
+  > = {};
+
+  for (const r of REGIONS) {
+    regAgg[r.id] = {
+      gross: 0,
+      spoilageLoss: 0,
+      netRev: 0,
+      ingredients: 0,
+      rent: 0,
+      staff: 0,
+      logistics: 0,
+      tribute: 0,
+      portions: 0,
+      capacity: 0,
+      spoilageWeight: 0,
+      cannibWeight: 0,
+      supplyWeight: 0,
+      deliveryWeight: 0,
+      climatePenWeight: 0,
+      count: 0,
+    };
+  }
+
+  let undersuppliedCount = 0;
+  const activeClimates = new Set<RegionData['climate']>();
+  const updatedFacilities: PlacedFacility[] = [];
+
+  for (const fac of state.placedFacilities) {
+    const region = REGION_MAP[fac.regionId];
+    const prevReg = state.regions[fac.regionId];
+    const tier = FACILITY_TIER_MAP[fac.tierKey] ?? FACILITY_TIER_MAP['stand'];
+    if (!region || !prevReg || !tier) {
+      updatedFacilities.push(fac);
+      continue;
+    }
+
+    const agg = regAgg[region.id];
+    agg.count += 1;
+    activeClimates.add(region.climate);
+
+    const role = fac.role ?? getFacilityRoleForTierKey(fac.tierKey);
+    const idx = getCellIndex(fac.gx, fac.gy);
+    const localTempC = getCellSeasonalTempC(idx, state.day);
+    const tempEffect = computeSeasonalTempEffect(
+      localTempC,
+      state.physics,
+      state.mods.activeTags
+    );
+    const popDensity = grid.population[idx]; // 0..1
+    const wealthIdx = grid.wealthPrice[idx]; // 0.32..1.85
+    const localComp = grid.baseCompetition[idx]; // 0..100
+    const uw = grid.underworld[idx]; // 0..100
+
+    const pm = clamp(prevReg.priceMultiplier ?? 1.0, 0.7, 1.6);
+    const localInflationMult = computeLocalInflationMult(
+      prevReg.marketShare,
+      state.mods.activeTags
+    );
+
+    const assignedHubId = assignedHubByFacId[fac.id];
+    const needsHub = requiresHubSupply(fac.tierKey, role);
+    let supplyRatio = 1.0;
+    let utilReport = 0;
+
+    if (isHubRole(role)) {
+      utilReport = round2(hubUtilMap[fac.id] ?? 0);
+      supplyRatio = round2(hubSupplyRatioMap[fac.id] ?? 1);
+    } else if (role === 'satellite' || role === 'launder') {
+      supplyRatio = 1.0;
+      utilReport = 1.0;
+    } else if (assignedHubId) {
+      supplyRatio = hubSupplyRatioMap[assignedHubId] ?? 1;
+      if (needsHub && supplyRatio < 0.98) {
+        undersuppliedCount += 1;
+      }
+    } else if (needsHub) {
+      // No hub anywhere to feed large facility -> severe bottleneck!
+      supplyRatio = 0.62;
+      undersuppliedCount += 1;
+    }
+
+    const baseDeliveryDays = deliveryDaysByFacId[fac.id] ?? 0.5;
+    const deliveryDays =
+      prevReg.isBlocked && !bypass ? baseDeliveryDays + 4 : baseDeliveryDays;
+
+    // Non-retail infrastructure facilities generate upkeep (+ modest direct revenue if hub/launder/spaceport)
+    if (role === 'satellite' || isHubRole(role) || role === 'launder') {
+      const upkeepBase = tier.upkeepEur * opCostFactor * diff.costMult;
+      const rentEur = upkeepBase * 0.38 * localInflationMult;
+      const staffEur = upkeepBase * 0.44 * localInflationMult * (hasRatKitchen ? 0.72 : 1.0);
+      const logEur = upkeepBase * 0.18;
+      // Laundromats generate small legitimate wash revenue; hubs/spaceports recover minor logistics margin
+      const directRev =
+        role === 'launder'
+          ? 95 * diff.revenueMult
+          : role === 'spaceport'
+          ? 120 * diff.revenueMult
+          : 0;
+      const profit = directRev - (rentEur + staffEur + logEur);
+
+      agg.gross += directRev;
+      agg.netRev += directRev;
+      agg.rent += rentEur;
+      agg.staff += staffEur;
+      agg.logistics += logEur;
+
+      updatedFacilities.push({
+        ...fac,
+        hubId: assignedHubId,
+        supplyRatio: round2(supplyRatio),
+        utilization: utilReport,
+        cannibalizationPct: 0,
+        dailyProfitEur: round2(profit),
+        dailyPortions: 0,
+        dailySpoilageRate: 0,
+        deliveryDays: round2(deliveryDays),
+      });
+      continue;
+    }
+
+    // Retail / Military / Temple facilities
+    const { cannibalizationPct, demandShareFactor } = computeCellCannibalization(
+      fac.gx,
+      fac.gy,
+      tier.reachRadius,
+      tier.capacity,
+      state.placedFacilities,
+      fac.id
+    );
+
+    // Dynamic fast-food counter-offensive
+    let dynComp = 0;
+    if (activeSpecialCount === 0 && prevReg.marketShare >= 28) {
+      dynComp = clamp((prevReg.marketShare - 24) * 2.2, 0, 45);
+    } else if (activeSpecialCount === 1 && prevReg.marketShare >= 48) {
+      dynComp = clamp((prevReg.marketShare - 44) * 1.4, 0, 28);
+    }
+    if (activeSpecialCount === 0 && state.globalMarketShare >= 32) {
+      dynComp = Math.max(dynComp, clamp((state.globalMarketShare - 28) * 2.4, 0, 45));
+    }
+
+    const effRes = clamp(
+      (region.fastFoodResistance * 0.6 + localComp * 0.4) * diff.resistanceMult +
+        dynComp -
+        state.mods.fastFoodBreak * 1.05 -
+        state.physics.addiction * 0.32 -
+        state.physics.nutrition * 0.16,
+      0,
+      98
+    );
+
+    const resistanceFactor = Math.max(0.14, 1 - effRes / 118);
+    const popFactor = 0.62 + popDensity * 0.62;
+    const elasticity = computePriceElasticityFactor(pm, state.physics.addiction);
+    const demandBoost =
+      1 +
+      Math.min(state.mods.demand, 600) * 0.0038 +
+      state.physics.addiction * 0.0052 +
+      state.physics.nutrition * 0.0025 +
+      satelliteCoverageBonus;
+    const blockadeFactor = prevReg.isBlocked ? (bypass ? 0.85 : 0.15) : 1.0;
+
+    // Raw demand utilization before hub supply clamp
+    const rawUtil = clamp(
+      0.72 *
+        popFactor *
+        demandBoost *
+        resistanceFactor *
+        tempEffect.demandMult *
+        demandShareFactor *
+        elasticity *
+        blockadeFactor,
+      0.08,
+      1.32
+    );
+
+    const effectiveUtil = rawUtil * supplyRatio;
+    const portions = Math.max(1, Math.round(tier.capacity * effectiveUtil));
+
+    // Spoilage
+    let rawSpoilage = 0;
+    if (deliveryDays <= state.physics.shelfLifeDays) {
+      rawSpoilage = clamp(0.015 + Math.max(0, deliveryDays - 0.5) * 0.014, 0.01, 0.08);
+    } else {
+      const excess = deliveryDays - state.physics.shelfLifeDays;
+      rawSpoilage = Math.min(
+        0.85,
+        0.06 + (excess / Math.max(1, state.physics.shelfLifeDays)) * 0.45
+      );
+    }
+    const spRed = Math.max(0.08, 1 - Math.max(0, state.mods.spoilageReduction) / 100);
+    const spoilageRate = clamp(
+      rawSpoilage * tempEffect.spoilageMult * spRed,
+      0.005,
+      0.92
+    );
+
+    // Revenue
+    const basePrice = BASE_PRICE_BY_WEALTH[region.wealth];
+    const wealthPriceAdj = clamp(0.84 + (wealthIdx - 0.6) * 0.24, 0.72, 1.32);
+    const revenueFactor = Math.max(0.55, 1 + Math.min(state.mods.revenueMult, 320) / 160);
+    const prestigeBonus = 1 + Math.min(state.mods.prestige, 400) * 0.0014;
+    const addictionPriceBonus = 1 + state.physics.addiction * 0.0024;
+    const pricePerPortion =
+      basePrice *
+      wealthPriceAdj *
+      pm *
+      revenueFactor *
+      prestigeBonus *
+      addictionPriceBonus *
+      diff.revenueMult;
+
+    const grossRev = portions * pricePerPortion;
+    const spLoss = grossRev * spoilageRate;
+    const netRev = grossRev - spLoss;
+
+    // P&L Cost Split
+    const isSelfCook = SELF_COOK_KEYS.has(fac.tierKey);
+    const ingPerPortion = isSelfCook ? 0.68 * 1.28 : 0.68;
+    const ingredientsEur = portions * ingPerPortion * opCostFactor * diff.costMult;
+
+    const cellRentFactor = clamp(0.75 + wealthIdx * 0.32, 0.55, 1.65);
+    const rentEur =
+      Math.max(46, tier.upkeepEur * 2.55) *
+      cellRentFactor *
+      localInflationMult *
+      opCostFactor *
+      diff.costMult;
+    const wageDiscount = hasRatKitchen ? 0.68 : 1.0;
+    const staffEur =
+      Math.max(32, tier.upkeepEur * 1.9) *
+      localInflationMult *
+      wageDiscount *
+      opCostFactor *
+      diff.costMult;
+    const logisticsEur =
+      (tier.upkeepEur * 0.35 + deliveryDays * (2.5 + tier.capacity * 0.012)) *
+      opCostFactor *
+      diff.costMult;
+
+    // High-underworld tribute (15..25% of net rev * 0.35 local street cut) unless protected
+    let tributeEur = 0;
+    if (uw >= 62 && !hasMafiaProtection) {
+      const rate = 0.15 + clamp((uw - 62) / 38, 0, 1) * 0.1;
+      tributeEur = netRev * rate * 0.35;
+    }
+
+    const totalFacCost = ingredientsEur + rentEur + staffEur + logisticsEur + tributeEur;
+    const profit = netRev - totalFacCost;
+
+    agg.gross += grossRev;
+    agg.spoilageLoss += spLoss;
+    agg.netRev += netRev;
+    agg.ingredients += ingredientsEur;
+    agg.rent += rentEur;
+    agg.staff += staffEur;
+    agg.logistics += logisticsEur;
+    agg.tribute += tributeEur;
+    agg.portions += portions;
+    agg.capacity += tier.capacity;
+    agg.spoilageWeight += spoilageRate * portions;
+    agg.cannibWeight += cannibalizationPct * tier.capacity;
+    agg.supplyWeight += supplyRatio * tier.capacity;
+    agg.deliveryWeight += deliveryDays * Math.max(1, tier.capacity);
+    agg.climatePenWeight += tempEffect.penalty * Math.max(1, tier.capacity);
+
+    updatedFacilities.push({
+      ...fac,
+      hubId: assignedHubId,
+      supplyRatio: round2(supplyRatio),
+      utilization: round2(effectiveUtil),
+      cannibalizationPct,
+      dailyProfitEur: round2(profit),
+      dailyPortions: portions,
+      dailySpoilageRate: round2(spoilageRate),
+      deliveryDays: round2(deliveryDays),
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pass 3: Aggregate regional metrics & global market share with Glass Ceiling
+  // ---------------------------------------------------------------------------
   let grossRevenueEur = 0;
   let spoilageLossEur = 0;
   let netRevenueEur = 0;
+  let ingredientsEur = 0;
   let rentEur = 0;
   let staffEur = 0;
   let logisticsEur = 0;
+  let tributeEur = 0;
   let totalPortions = 0;
-  let activeRegions = 0;
-  let totalFacilities = 0;
+  let totalCapWeight = 0;
   let spoilageWeightSum = 0;
+  let cannibWeightSum = 0;
+  let activeRegions = 0;
+  let totalFacilities = updatedFacilities.length;
   let weightedShareSum = 0;
-
-  const activeClimates = new Set<RegionData['climate']>();
 
   for (const region of REGIONS) {
     const prev = state.regions[region.id];
-    const { totalCount, totalCapacity, totalUpkeep } = getRegionFacilityStats(prev);
-    const deliveryDays =
-      prev.connectedFromId === null && region.id === state.hqRegionId
-        ? 0.5
-        : prev.effectiveDeliveryDays || 0.5;
+    const agg = regAgg[region.id];
+    const localInflationMult = computeLocalInflationMult(
+      prev.marketShare,
+      state.mods.activeTags
+    );
 
-    const calc = computeRegionMetrics({
-      region,
-      totalCount,
-      totalCapacity,
-      totalUpkeep,
-      deliveryDays,
-      isBlocked: prev.isBlocked,
-      marketShare: prev.marketShare,
-      physics: state.physics,
-      mods: state.mods,
-      difficulty: state.difficulty,
-    });
+    let dynamicCompetitionBonus = 0;
+    if (activeSpecialCount === 0 && prev.marketShare >= 28) {
+      dynamicCompetitionBonus = clamp((prev.marketShare - 24) * 2.2, 0, 45);
+    } else if (activeSpecialCount === 1 && prev.marketShare >= 48) {
+      dynamicCompetitionBonus = clamp((prev.marketShare - 44) * 1.4, 0, 28);
+    }
+    if (activeSpecialCount === 0 && state.globalMarketShare >= 32) {
+      dynamicCompetitionBonus = Math.max(
+        dynamicCompetitionBonus,
+        clamp((state.globalMarketShare - 28) * 2.4, 0, 45)
+      );
+    }
+
+    const avgSpoilage = agg.portions > 0 ? agg.spoilageWeight / agg.portions : 0;
+    const avgCannib = agg.capacity > 0 ? agg.cannibWeight / agg.capacity : 0;
+    const avgSupply = agg.capacity > 0 ? agg.supplyWeight / agg.capacity : 1;
+    const avgDelivery =
+      agg.capacity > 0
+        ? agg.deliveryWeight / agg.capacity
+        : prev.effectiveDeliveryDays || 0.5;
+    const avgClimatePen =
+      agg.capacity > 0
+        ? agg.climatePenWeight / agg.capacity
+        : getClimatePenalty(region.climate, state.physics, state.mods.activeTags).penalty;
+
+    const totalRegCost =
+      agg.ingredients + agg.rent + agg.staff + agg.logistics + agg.tribute;
+    const regProfit = agg.netRev - totalRegCost;
+
+    // Market share growth with Kartell-/Preiskrieg-Mauer
+    let shareGain = 0;
+    if (agg.portions > 0) {
+      const effRes = clamp(
+        region.fastFoodResistance * diff.resistanceMult +
+          dynamicCompetitionBonus -
+          state.mods.fastFoodBreak * 1.05 -
+          state.physics.addiction * 0.32 -
+          state.physics.nutrition * 0.16,
+        0,
+        98
+      );
+      const resFactor = Math.max(0.12, 1 - effRes / 118);
+      const popScale = Math.max(0.55, Math.sqrt(region.populationM / 60));
+      const capacityFactor = Math.max(0.45, Math.log10(agg.capacity + 10) - 0.82);
+      const techBoost =
+        1 +
+        Math.min(state.mods.demand, 800) * 0.0024 +
+        Math.min(state.mods.expansionSpeed, 600) * 0.0026 +
+        Math.min(state.mods.fastFoodBreak, 500) * 0.0032 +
+        state.physics.addiction * 0.007 +
+        state.physics.nutrition * 0.0035 +
+        activeSpecialCount * 0.18 +
+        Math.min(0.45, activeSynergyCount * 0.06);
+
+      const climateFactor = Math.max(0.28, 1 - avgClimatePen);
+      const blockFactor = prev.isBlocked ? (bypass ? 0.65 : 0) : 1.0;
+
+      // Apply glass ceiling smoothly per region
+      let ceilingFactor = 1.0;
+      if (prev.marketShare >= ceilingCap) {
+        ceilingFactor = 0;
+      } else if (prev.marketShare > wallStart) {
+        const t = clamp(
+          (prev.marketShare - wallStart) / Math.max(1, ceilingCap - wallStart),
+          0,
+          1
+        );
+        ceilingFactor = Math.max(0.02, 1 - Math.pow(t, 1.35));
+      }
+      // Also enforce global gastro cap when activeSpecialCount === 0
+      if (activeSpecialCount === 0 && state.globalMarketShare >= 38) {
+        ceilingFactor *= clamp((44 - state.globalMarketShare) / 6, 0, 1);
+      }
+
+      shareGain =
+        ((0.21 * capacityFactor * techBoost * resFactor * climateFactor * ceilingFactor) /
+          Math.pow(popScale, 0.56)) *
+        blockFactor;
+    }
 
     const prevShare = prev.marketShare;
     const nextShare = advanceShare
-      ? clamp(prevShare + calc.shareGainPerDay, 0, 100)
+      ? clamp(prevShare + shareGain, 0, ceilingCap)
       : prevShare;
 
     const crossed50 = prevShare < 50 && nextShare >= 50;
@@ -296,23 +1030,29 @@ export function computeRegionAndGlobalEconomy(
     const milestoneClaimable = prev.milestoneClaimable || crossed50 || crossed100;
 
     let warningLevel: RegionState['warningLevel'] = 'none';
-    if (totalCount > 0) {
+    if (agg.count > 0) {
       activeRegions += 1;
-      totalFacilities += totalCount;
-      activeClimates.add(region.climate);
+      grossRevenueEur += agg.gross;
+      spoilageLossEur += agg.spoilageLoss;
+      netRevenueEur += agg.netRev;
+      ingredientsEur += agg.ingredients;
+      rentEur += agg.rent;
+      staffEur += agg.staff;
+      logisticsEur += agg.logistics;
+      tributeEur += agg.tribute;
+      totalPortions += agg.portions;
+      totalCapWeight += agg.capacity;
+      spoilageWeightSum += agg.spoilageWeight;
+      cannibWeightSum += agg.cannibWeight;
 
-      grossRevenueEur += calc.grossRevenueEur;
-      spoilageLossEur += calc.spoilageLossEur;
-      netRevenueEur += calc.netRevenueEur;
-      rentEur += calc.rentEur;
-      staffEur += calc.staffEur;
-      logisticsEur += calc.logisticsEur;
-      totalPortions += calc.dailyPortions;
-      spoilageWeightSum += calc.spoilageRate * calc.dailyPortions;
-
-      if (prev.isBlocked || calc.spoilageRate >= 0.45 || calc.dailyProfitEur < -25) {
+      if (prev.isBlocked || avgSpoilage >= 0.45 || regProfit < -40 || avgSupply < 0.72) {
         warningLevel = 'crisis';
-      } else if (calc.climatePenalty >= 0.4 || calc.spoilageRate >= 0.2 || calc.dailyProfitEur < 0) {
+      } else if (
+        avgClimatePen >= 0.35 ||
+        avgSpoilage >= 0.2 ||
+        regProfit < 0 ||
+        avgCannib >= 30
+      ) {
         warningLevel = 'warn';
       }
     }
@@ -322,68 +1062,88 @@ export function computeRegionAndGlobalEconomy(
     nextRegions[region.id] = {
       ...prev,
       marketShare: nextShare,
-      spoilageRate: calc.spoilageRate,
-      effectiveDeliveryDays: calc.effectiveDeliveryDays,
-      climatePenalty: calc.climatePenalty,
-      dailyRevenueEur: Math.round(calc.netRevenueEur * 100) / 100,
-      dailyUpkeepEur: Math.round(calc.totalCostsEur * 100) / 100,
-      dailyProfitEur: Math.round(calc.dailyProfitEur * 100) / 100,
-      dailyPortions: calc.dailyPortions,
+      spoilageRate: round2(avgSpoilage),
+      effectiveDeliveryDays: round2(avgDelivery),
+      climatePenalty: round2(avgClimatePen),
+      dailyRevenueEur: round2(agg.netRev),
+      dailyUpkeepEur: round2(totalRegCost),
+      dailyProfitEur: round2(regProfit),
+      dailyPortions: agg.portions,
       warningLevel,
       milestoneClaimable,
+      dynamicCompetitionBonus: round2(dynamicCompetitionBonus),
+      localInflationMult,
+      cannibalizationPct: round2(avgCannib),
+      hubSupplyRatio: round2(avgSupply),
     };
   }
 
-  const totalCostsEur = rentEur + staffEur + logisticsEur;
+  const totalCostsEur =
+    ingredientsEur + rentEur + staffEur + logisticsEur + tributeEur;
   const netProfitEur = netRevenueEur - totalCostsEur;
   const avgSpoilageRate = totalPortions > 0 ? spoilageWeightSum / totalPortions : 0;
-  const globalMarketShare =
+  const globalCannibalizationPct =
+    totalCapWeight > 0 ? round2(cannibWeightSum / totalCapWeight) : 0;
+  const profitMarginPct =
+    netRevenueEur > 0 ? round2((netProfitEur / netRevenueEur) * 100) : 0;
+
+  const rawGlobalShare =
     TOTAL_POPULATION_M > 0 ? clamp(weightedShareSum / TOTAL_POPULATION_M, 0, 100) : 0;
+  const globalMarketShare = clamp(rawGlobalShare, 0, ceilingCap);
 
   const rndGain =
     activeRegions > 0
-      ? Math.round(
-          (0.9 +
-            activeRegions * 0.45 +
-            activeClimates.size * 0.65 +
-            totalPortions / 1800 +
-            state.mods.rndRate * 0.35) *
-            100
-        ) / 100
+      ? round2(
+          0.95 +
+            activeRegions * 0.42 +
+            activeClimates.size * 0.6 +
+            totalPortions / 2000 +
+            state.mods.rndRate * 0.36
+        )
       : 0;
 
   const infGain =
     activeRegions > 0
-      ? Math.round(
-          (0.7 +
+      ? round2(
+          0.75 +
             activeRegions * 0.3 +
             globalMarketShare * 0.22 +
             state.mods.prestige * 0.05 +
             state.physics.addiction * 0.04 +
-            state.mods.infRate * 0.35) *
-            100
-        ) / 100
+            state.mods.infRate * 0.36
+        )
       : 0;
 
   const finance: DailyFinanceReport = {
-    grossRevenueEur: Math.round(grossRevenueEur * 100) / 100,
-    spoilageLossEur: Math.round(spoilageLossEur * 100) / 100,
-    netRevenueEur: Math.round(netRevenueEur * 100) / 100,
-    rentEur: Math.round(rentEur * 100) / 100,
-    staffEur: Math.round(staffEur * 100) / 100,
-    logisticsEur: Math.round(logisticsEur * 100) / 100,
-    totalCostsEur: Math.round(totalCostsEur * 100) / 100,
-    netProfitEur: Math.round(netProfitEur * 100) / 100,
+    grossRevenueEur: round2(grossRevenueEur),
+    spoilageLossEur: round2(spoilageLossEur),
+    netRevenueEur: round2(netRevenueEur),
+    rentEur: round2(rentEur),
+    staffEur: round2(staffEur),
+    logisticsEur: round2(logisticsEur),
+    totalCostsEur: round2(totalCostsEur),
+    netProfitEur: round2(netProfitEur),
     totalPortions,
-    avgSpoilageRate,
+    avgSpoilageRate: round2(avgSpoilageRate),
     rndGain,
     infGain,
     activeRegions,
     totalFacilities,
+    ingredientsEur: round2(ingredientsEur),
+    tributeEur: round2(tributeEur),
+    cannibalizationPct: globalCannibalizationPct,
+    profitMarginPct,
+    avgHubUtilizationPct,
+    undersuppliedCount,
+    dirtyIncomeEur: round2(state.domainSystems?.mafia?.dailyDirtyIncomeEur ?? 0),
+    launderedEur: round2(state.domainSystems?.mafia?.dailyLaunderedEur ?? 0),
+    seasonLabel: `${season.monthName} · ${season.seasonLabel}`,
+    monthIndex: season.monthIndex,
   };
 
   return {
     regions: nextRegions,
+    placedFacilities: updatedFacilities,
     finance,
     globalMarketShare,
   };

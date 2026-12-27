@@ -2,18 +2,20 @@ import rezeptRaw from './rezept_tree.json';
 import infrastrukturRaw from './infrastruktur_tree.json';
 import specialsRaw from './specials_tree.json';
 import metaRaw from './synergies_and_tags.json';
-import type {
-  BasePhysics,
-  FacilityTier,
-  IndexedSkillNode,
-  PressureDef,
-  PressureId,
-  RegionData,
-  SynergiesAndTagsData,
-  SynergyDef,
-  SystemTagDef,
-  TabId,
-  TreeData,
+import {
+  SPECIAL_MAP_TIERS,
+  type BasePhysics,
+  type FacilityRole,
+  type FacilityTier,
+  type IndexedSkillNode,
+  type PressureDef,
+  type PressureId,
+  type RegionData,
+  type SynergiesAndTagsData,
+  type SynergyDef,
+  type SystemTagDef,
+  type TabId,
+  type TreeData,
 } from '../types/game';
 
 export const REZEPT_TREE = rezeptRaw as unknown as TreeData;
@@ -66,9 +68,44 @@ export const SYNERGY_MAP: Record<string, SynergyDef> = Object.fromEntries(
   SYNERGIES.map((s) => [s.id, s])
 );
 
-export const ALL_FACILITY_TIERS: FacilityTier[] = INFRASTRUKTUR_TREE.nodes
+export function getFacilityRoleForTierKey(tierKey: string): FacilityRole {
+  const special = SPECIAL_MAP_TIERS.find((t) => t.key === tierKey);
+  if (special?.role) return special.role;
+  switch (tierKey) {
+    case 'zentralkueche':
+    case 'grosskueche':
+    case 'bunker':
+      return 'hub';
+    case 'waschsalon':
+      return 'launder';
+    case 'tempel':
+      return 'temple';
+    case 'feldkueche':
+    case 'kaserne':
+      return 'military';
+    case 'startplatz':
+      return 'spaceport';
+    case 'satellit':
+      return 'satellite';
+    case 'traeger':
+      return 'carrier';
+    default:
+      return 'retail';
+  }
+}
+
+const TREE_FACILITY_TIERS: FacilityTier[] = INFRASTRUKTUR_TREE.nodes
   .filter((n): n is typeof n & { facilityTier: FacilityTier } => Boolean(n.facilityTier))
-  .map((n) => n.facilityTier);
+  .map((n) => ({
+    ...n.facilityTier,
+    role: getFacilityRoleForTierKey(n.facilityTier.key),
+    unlockNodeId: n.id,
+  }));
+
+export const ALL_FACILITY_TIERS: FacilityTier[] = [
+  ...TREE_FACILITY_TIERS,
+  ...SPECIAL_MAP_TIERS,
+];
 
 export const FACILITY_TIER_MAP: Record<string, FacilityTier> = Object.fromEntries(
   ALL_FACILITY_TIERS.map((ft) => [ft.key, ft])
@@ -83,10 +120,16 @@ export const FACILITY_TIER_LABELS: Record<string, string> = {
   flagship: 'Flagship',
   drivethru: 'Drive-Thru',
   megakuppel: 'Mega-Kuppel',
+  zentralkueche: 'Zentralküche (Hub)',
+  grosskueche: 'Großküche (Hub)',
+  waschsalon: 'Tarn-Waschsalon',
   feldkueche: 'Feldküche',
   kaserne: 'Kasernen-Kantine',
-  bunker: 'Bunker-Küche',
+  bunker: 'Bunker-Hub',
   tempel: 'Tempel-Filiale',
+  startplatz: 'Weltraumbahnhof',
+  satellit: 'Orbital-Satellit',
+  traeger: 'Suppen-Träger (See)',
   mondkantine: 'Mond-Kantine',
 };
 

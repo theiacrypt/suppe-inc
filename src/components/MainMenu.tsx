@@ -65,7 +65,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   };
 
   return (
-    <div className="relative flex min-h-full w-full items-center justify-center overflow-y-auto bg-slate-950 p-4 text-slate-100">
+    <div className="relative flex h-full w-full items-center justify-center overflow-y-auto bg-slate-950 p-4 text-slate-100">
       {/* Subtle architectural background */}
       <div
         className="pointer-events-none fixed inset-0 opacity-30"
@@ -307,64 +307,87 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 </button>
               </div>
 
-              {saveSlots.map((slot) => (
-                <div
-                  key={slot.slot}
-                  className="flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950/70 p-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                        {SLOT_LABELS[slot.slot] ?? slot.slot}
-                      </span>
-                      {slot.exists && slot.difficulty && (
-                        <span className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
-                          {DIFFICULTY_CONFIG[slot.difficulty]?.label ?? slot.difficulty}
+              {saveSlots.map((slot) => {
+                const isIncompatible = slot.exists && slot.version !== 2;
+                return (
+                  <div
+                    key={slot.slot}
+                    className={`flex items-center gap-2 rounded-xl border p-3 ${
+                      isIncompatible
+                        ? 'border-red-500/35 bg-red-950/15'
+                        : 'border-slate-700/80 bg-slate-950/70'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                          {SLOT_LABELS[slot.slot] ?? slot.slot}
                         </span>
+                        {isIncompatible && (
+                          <span className="rounded border border-red-500/50 bg-red-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-200">
+                            v1 (inkompatibel)
+                          </span>
+                        )}
+                        {slot.exists && !isIncompatible && slot.difficulty && (
+                          <span className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+                            {DIFFICULTY_CONFIG[slot.difficulty]?.label ?? slot.difficulty}
+                          </span>
+                        )}
+                      </div>
+                      {slot.exists ? (
+                        <div className="mt-1 space-y-0.5 text-xs text-slate-300">
+                          <div className="truncate font-semibold text-slate-100">
+                            {slot.companyName ?? 'Unbenannt'} · Tag {slot.day ?? 1}
+                          </div>
+                          <div className="font-mono text-[11px] text-slate-400">
+                            Markt {(slot.globalMarketShare ?? 0).toFixed(1)}% · Behörden{' '}
+                            {(slot.authoritiesLevel ?? 0).toFixed(1)}%
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-1 text-xs italic text-slate-500">Leer</div>
                       )}
                     </div>
-                    {slot.exists ? (
-                      <div className="mt-1 space-y-0.5 text-xs text-slate-300">
-                        <div className="truncate font-semibold text-slate-100">
-                          {slot.companyName ?? 'Unbenannt'} · Tag {slot.day ?? 1}
-                        </div>
-                        <div className="font-mono text-[11px] text-slate-400">
-                          Markt {(slot.globalMarketShare ?? 0).toFixed(1)}% · Behörden{' '}
-                          {(slot.authoritiesLevel ?? 0).toFixed(1)}%
-                        </div>
+
+                    {slot.exists && (
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={isIncompatible}
+                          onClick={() => {
+                            if (isIncompatible) return;
+                            soundEngine.playBubble();
+                            onLoadSlot(slot.slot);
+                          }}
+                          title={
+                            isIncompatible
+                              ? 'Alter v1-Spielstand ist mit v2.0 nicht kompatibel'
+                              : 'Spielstand laden'
+                          }
+                          className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                            isIncompatible
+                              ? 'cursor-not-allowed border-slate-700 bg-slate-800/60 text-slate-500'
+                              : 'border-amber-500/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500 hover:text-slate-950'
+                          }`}
+                        >
+                          Laden
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playWarning();
+                            onDeleteSlot(slot.slot);
+                          }}
+                          title="Spielstand löschen"
+                          className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-400 transition hover:border-red-500/50 hover:text-red-300"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
-                    ) : (
-                      <div className="mt-1 text-xs italic text-slate-500">Leer</div>
                     )}
                   </div>
-
-                  {slot.exists && (
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundEngine.playBubble();
-                          onLoadSlot(slot.slot);
-                        }}
-                        className="rounded-lg border border-amber-500/60 bg-amber-500/20 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950"
-                      >
-                        Laden
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundEngine.playWarning();
-                          onDeleteSlot(slot.slot);
-                        }}
-                        title="Spielstand löschen"
-                        className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-400 transition hover:border-red-500/50 hover:text-red-300"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 

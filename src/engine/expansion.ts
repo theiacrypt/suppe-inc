@@ -1,23 +1,104 @@
-import { FACILITY_TIER_MAP, REGION_MAP, REGIONS } from '../data';
 import {
+  FACILITY_TIER_LABELS,
+  FACILITY_TIER_MAP,
+  getFacilityRoleForTierKey,
+  NODE_MAP,
+  REGION_MAP,
+  REGIONS,
+} from '../data';
+import {
+  computeCellCannibalization,
+  computeLocalInflationMult,
+  computeOpCostFactor,
+  computePriceElasticityFactor,
   computeRegionAndGlobalEconomy,
-  computeRegionMetrics,
+  computeSeasonalTempEffect,
   getRegionFacilityStats,
   hasBlockadeBypass,
+  isHubRole,
+  requiresHubSupply,
 } from './economy';
-import type {
-  AggregatedModifiers,
-  BuildPreview,
-  FacilityInstance,
-  GameState,
-  RouteType,
-  SoupPhysics,
+import { recordTelemetryAction } from './telemetryLogger';
+import {
+  canBuildOnCell,
+  findBestBuildCellInRegion,
+  getCellIndex,
+  getCellSeasonalTempC,
+  getCellTerrainInfo,
+  getNearestRegionId,
+  getWorldGrid,
+  gridDistance,
+  svgToGrid,
+} from './worldGrid';
+import {
+  DIFFICULTY_CONFIG,
+  type AggregatedModifiers,
+  type BuildPreview,
+  type FacilityInstance,
+  type GameState,
+  type PlacedFacility,
+  type RegionState,
+  type RouteType,
+  type SoupPhysics,
+  type TerrainType,
 } from '../types/game';
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
+function round2(v: number): number {
+  return Math.round(v * 100) / 100;
+}
 
 function coordDistance(a: { x: number; y: number }, b: { x: number; y: number }): number {
   const dx = a.x - b.x;
   const dy = a.y - b.y;
   return Math.sqrt(dx * dx + dy * dy);
+}
+
+function isMafiaFacilityTier(tierKey: string, unlockNodeId?: string): boolean {
+  if (tierKey === 'waschsalon') return true;
+  if (unlockNodeId && NODE_MAP[unlockNodeId]?.domain === 'mafia') return true;
+  return false;
+}
+
+function addFacilityToList(list: FacilityInstance[], tierKey: string, delta = 1): FacilityInstance[] {
+  const existing = list.find((f) => f.tierKey === tierKey);
+  if (existing) {
+    return list.map((f) =>
+      f.tierKey === tierKey ? { ...f, count: f.count + delta } : f
+    );
+  }
+  return [...list, { tierKey, count: delta }];
+}
+
+export function syncRegionFacilitiesFromPlaced(
+  regions: Record<string, RegionState>,
+  placedFacilities: PlacedFacility[]
+): Record<string, RegionState> {
+  const countsByRegion: Record<string, Record<string, number>> = {};
+  for (const fac of placedFacilities) {
+    if (!countsByRegion[fac.regionId]) countsByRegion[fac.regionId] = {};
+    countsByRegion[fac.regionId][fac.tierKey] =
+      (countsByRegion[fac.regionId][fac.tierKey] ?? 0) + 1;
+  }
+
+  const next: Record<string, RegionState> = {};
+  for (const r of REGIONS) {
+    const rs = regions[r.id];
+    if (!rs) continue;
+    const map = countsByRegion[r.id] ?? {};
+    const list: FacilityInstance[] = Object.entries(map).map(([tierKey, count]) => ({
+      tierKey,
+      count,
+    }));
+    next[r.id] = {
+      ...rs,
+      facilities: list,
+    };
+  }
+  return next;
 }
 
 export function findNearestActiveRegion(
@@ -37,7 +118,6 @@ export function findNearestActiveRegion(
     const { totalCount } = getRegionFacilityStats(rs);
     if (totalCount <= 0) continue;
 
-    // Direct land neighbor gets priority
     let dist = coordDistance(r.mapCoords, target.mapCoords);
     if (r.neighbors.includes(targetRegionId)) {
       dist *= 0.45;
@@ -109,7 +189,10 @@ export function chooseBestRoute(
   } else if (from.neighbors.includes(toRegionId)) {
     routeType = 'land';
     baseDays = 0.8 + dist / 110;
-  } else if (hasAir && (from.airRoutes.includes(toRegionId) || owned.has('inf_ind_flugzeug') || dist > 180)) {
+  } else if (
+    hasAir &&
+    (from.airRoutes.includes(toRegionId) || owned.has('inf_ind_flugzeug') || dist > 180)
+  ) {
     routeType = 'air';
     baseDays = 1.0 + dist / 240;
     if (owned.has('inf_ind_flugzeug') && physics.stability < 40) {
@@ -123,21 +206,322 @@ export function chooseBestRoute(
     baseDays = 1.6 + dist / 75;
   }
 
-  // Expansion speed slightly trims transit times
   const speedTrim = Math.max(0.5, 1 - Math.min(mods.expansionSpeed, 200) * 0.0022);
   const deliveryDays = Math.max(0.5, Math.round(baseDays * speedTrim * 10) / 10);
 
   return { routeType, deliveryDays };
 }
 
-function addFacilityToList(list: FacilityInstance[], tierKey: string, delta = 1): FacilityInstance[] {
-  const existing = list.find((f) => f.tierKey === tierKey);
-  if (existing) {
-    return list.map((f) =>
-      f.tierKey === tierKey ? { ...f, count: f.count + delta } : f
+function estimateNearestHubForCell(
+  state: GameState,
+  gx: number,
+  gy: number,
+  tierKey: string,
+  role: ReturnType<typeof getFacilityRoleForTierKey>,
+  terrainSpeedMult: number
+): { deliveryDays: number; hubSupplyRatio: number } {
+  if (role === 'satellite') {
+    return { deliveryDays: 0.2, hubSupplyRatio: 1 };
+  }
+  if (isHubRole(role)) {
+    return { deliveryDays: 0.4, hubSupplyRatio: 1 };
+  }
+
+  const hubs = state.placedFacilities.filter((f) => isHubRole(f.role));
+  const needsHub = requiresHubSupply(tierKey, role);
+  const owned = new Set(state.unlockedNodes);
+  const hasRocket = owned.has('inf_raum_raketen');
+  const hasAnt =
+    owned.has('inf_bio_ameisenstrassen') || owned.has('inf_bio_schwarm_drohnen');
+  const antFactor = state.domainSystems?.biology?.antThroughputFactor ?? 1.0;
+  const speedBonus = Math.max(
+    0.45,
+    1 - Math.min(state.mods.expansionSpeed, 200) * 0.0022
+  );
+
+  if (hubs.length === 0) {
+    return {
+      deliveryDays: 0.65,
+      hubSupplyRatio: needsHub ? 0.62 : 1,
+    };
+  }
+
+  let bestHub: PlacedFacility | null = null;
+  let bestDist = Infinity;
+  for (const h of hubs) {
+    const d = gridDistance(gx, gy, h.gx, h.gy);
+    if (d < bestDist) {
+      bestDist = d;
+      bestHub = h;
+    }
+  }
+
+  if (!bestHub) {
+    return { deliveryDays: 0.8, hubSupplyRatio: needsHub ? 0.62 : 1 };
+  }
+
+  const speedDiv = hasRocket
+    ? 28
+    : hasAnt
+    ? 14 * antFactor
+    : 9.5 * Math.max(0.35, terrainSpeedMult);
+  const deliveryDays = clamp(
+    (0.35 + bestDist / Math.max(2, speedDiv)) * speedBonus,
+    0.3,
+    10
+  );
+  const hubSupplyRatio = needsHub ? clamp(bestHub.supplyRatio || 1, 0.25, 1) : 1;
+  return { deliveryDays: round2(deliveryDays), hubSupplyRatio: round2(hubSupplyRatio) };
+}
+
+export function computeBuildPreviewAtCell(
+  state: GameState,
+  gx: number,
+  gy: number,
+  tierKey: string
+): BuildPreview {
+  const grid = getWorldGrid();
+  const tier = FACILITY_TIER_MAP[tierKey] ?? FACILITY_TIER_MAP['stand'];
+  const role = tier.role ?? getFacilityRoleForTierKey(tier.key);
+  const idx = getCellIndex(gx, gy);
+  const terrain = grid.terrain[idx] as TerrainType;
+  const terrainInfo = getCellTerrainInfo(terrain);
+  const cellCheck = canBuildOnCell(gx, gy, role, state.unlockedNodes);
+  const regionId = getNearestRegionId(gx, gy);
+  const region = REGION_MAP[regionId] ?? REGIONS[0];
+  const rs = state.regions[region.id];
+  const diff = DIFFICULTY_CONFIG[state.difficulty];
+
+  const isMountainMonastery =
+    terrain === 3 && role === 'temple' && state.unlockedNodes.includes('inf_guru_kloster_kueche');
+  const costMult =
+    role === 'satellite' || role === 'carrier'
+      ? 1.0
+      : isMountainMonastery
+      ? 1.0
+      : terrainInfo.buildCostMult;
+  const buildCostEur = Math.round(tier.buildCostEur * costMult);
+
+  const payWithDirtyCash = isMafiaFacilityTier(tier.key, tier.unlockNodeId);
+  const dirtyAvail = payWithDirtyCash ? Math.max(0, state.domainSystems?.mafia?.dirtyEur ?? 0) : 0;
+  const canAfford = state.eur + dirtyAvail >= buildCostEur;
+
+  const localTempC = Math.round(getCellSeasonalTempC(idx, state.day) * 10) / 10;
+  const tempEffect = computeSeasonalTempEffect(
+    localTempC,
+    state.physics,
+    state.mods.activeTags
+  );
+  const popDensity = grid.population[idx];
+  const wealthIdx = grid.wealthPrice[idx];
+  const localComp = grid.baseCompetition[idx];
+  const localControlPct = Math.round(grid.authorityControl[idx]);
+  const localRentMult = round2(clamp(0.75 + wealthIdx * 0.32, 0.55, 1.65));
+
+  const fromId =
+    region.id === state.hqRegionId
+      ? null
+      : rs?.connectedFromId ?? findNearestActiveRegion(region.id, state);
+  const route =
+    region.id === state.hqRegionId
+      ? { routeType: 'land' as RouteType, deliveryDays: 0.5 }
+      : chooseBestRoute(fromId, region.id, state.unlockedNodes, state.mods, state.physics);
+
+  const hubEst = estimateNearestHubForCell(
+    state,
+    gx,
+    gy,
+    tier.key,
+    role,
+    terrainInfo.landSpeedMult
+  );
+  const deliveryDays =
+    rs?.isBlocked && !hasBlockadeBypass(state.mods.activeTags)
+      ? hubEst.deliveryDays + 4
+      : hubEst.deliveryDays;
+
+  const { cannibalizationPct, demandShareFactor } =
+    role === 'satellite' || isHubRole(role)
+      ? { cannibalizationPct: 0, demandShareFactor: 1 }
+      : computeCellCannibalization(
+          gx,
+          gy,
+          tier.reachRadius,
+          tier.capacity,
+          state.placedFacilities
+        );
+
+  const dynComp = rs?.dynamicCompetitionBonus ?? 0;
+  const effRes = clamp(
+    (region.fastFoodResistance * 0.6 + localComp * 0.4) * diff.resistanceMult +
+      dynComp -
+      state.mods.fastFoodBreak * 1.05 -
+      state.physics.addiction * 0.32 -
+      state.physics.nutrition * 0.16,
+    0,
+    98
+  );
+
+  // Estimate daily portions & profit
+  let estimatedDailyPortions = 0;
+  let estimatedDailyProfitEur = 0;
+  let spoilagePct = 0;
+
+  const opCostFactor = computeOpCostFactor(state.mods.opCostMult);
+  const localInflationMult = computeLocalInflationMult(
+    rs?.marketShare ?? 0,
+    state.mods.activeTags
+  );
+
+  if (role === 'satellite' || isHubRole(role) || role === 'launder') {
+    const upkeep = tier.upkeepEur * opCostFactor * diff.costMult * localInflationMult;
+    const directRev =
+      role === 'launder'
+        ? 95 * diff.revenueMult
+        : role === 'spaceport'
+        ? 120 * diff.revenueMult
+        : 0;
+    estimatedDailyProfitEur = round2(directRev - upkeep);
+  } else {
+    const pm = clamp(rs?.priceMultiplier ?? 1.0, 0.7, 1.6);
+    const elasticity = computePriceElasticityFactor(pm, state.physics.addiction);
+    const resistanceFactor = Math.max(0.14, 1 - effRes / 118);
+    const popFactor = 0.62 + popDensity * 0.62;
+    const demandBoost =
+      1 +
+      Math.min(state.mods.demand, 600) * 0.0038 +
+      state.physics.addiction * 0.0052 +
+      state.physics.nutrition * 0.0025;
+    const rawUtil = clamp(
+      0.72 *
+        popFactor *
+        demandBoost *
+        resistanceFactor *
+        tempEffect.demandMult *
+        demandShareFactor *
+        elasticity,
+      0.08,
+      1.32
+    );
+    estimatedDailyPortions = Math.max(
+      1,
+      Math.round(tier.capacity * rawUtil * hubEst.hubSupplyRatio)
+    );
+
+    let rawSp = 0.02;
+    if (deliveryDays <= state.physics.shelfLifeDays) {
+      rawSp = clamp(0.015 + Math.max(0, deliveryDays - 0.5) * 0.014, 0.01, 0.08);
+    } else {
+      rawSp = Math.min(
+        0.85,
+        0.06 + ((deliveryDays - state.physics.shelfLifeDays) / Math.max(1, state.physics.shelfLifeDays)) * 0.45
+      );
+    }
+    const spRed = Math.max(0.08, 1 - Math.max(0, state.mods.spoilageReduction) / 100);
+    const spRate = clamp(rawSp * tempEffect.spoilageMult * spRed, 0.005, 0.92);
+    spoilagePct = Math.round(spRate * 100);
+
+    const basePrice =
+      region.wealth === 'high' ? 2.75 : region.wealth === 'medium' ? 2.15 : 1.55;
+    const wealthPriceAdj = clamp(0.84 + (wealthIdx - 0.6) * 0.24, 0.72, 1.32);
+    const revFactor = Math.max(0.55, 1 + Math.min(state.mods.revenueMult, 320) / 160);
+    const price =
+      basePrice *
+      wealthPriceAdj *
+      pm *
+      revFactor *
+      (1 + Math.min(state.mods.prestige, 400) * 0.0014) *
+      (1 + state.physics.addiction * 0.0024) *
+      diff.revenueMult;
+
+    const netRev = estimatedDailyPortions * price * (1 - spRate);
+    const isSelfCook = tier.key === 'stand' || tier.key === 'dreirad' || tier.key === 'foodtruck';
+    const ingCost = estimatedDailyPortions * (isSelfCook ? 0.68 * 1.28 : 0.68) * opCostFactor * diff.costMult;
+    const rentCost = Math.max(46, tier.upkeepEur * 2.55) * localRentMult * localInflationMult * opCostFactor * diff.costMult;
+    const staffCost =
+      Math.max(32, tier.upkeepEur * 1.9) *
+      localInflationMult *
+      ((state.mods.activeTags['ratten_kueche'] ?? 0) > 0 ? 0.68 : 1.0) *
+      opCostFactor *
+      diff.costMult;
+    const logCost = (tier.upkeepEur * 0.35 + deliveryDays * (2.5 + tier.capacity * 0.012)) * opCostFactor * diff.costMult;
+
+    estimatedDailyProfitEur = round2(netRev - (ingCost + rentCost + staffCost + logCost));
+  }
+
+  const warnings: string[] = [];
+  if (!cellCheck.valid && cellCheck.reason) {
+    warnings.push(cellCheck.reason);
+  }
+  if (role === 'satellite') {
+    const { orbitalSlotsUsed, orbitalSlotsMax } = state.domainSystems.space;
+    if (orbitalSlotsUsed >= orbitalSlotsMax) {
+      warnings.push(
+        `Alle Orbital-Slots belegt (${orbitalSlotsUsed}/${orbitalSlotsMax}) – Weltraumbahnhof bauen!`
+      );
+    }
+  }
+  if (tempEffect.penalty >= 0.25) {
+    warnings.push(
+      `Saison-Klima: ${tempEffect.label} (-${Math.round(tempEffect.penalty * 100)} % Nachfrage)`
     );
   }
-  return [...list, { tierKey, count: delta }];
+  if (cannibalizationPct >= 25) {
+    warnings.push(
+      `Kannibalisierung: ${Math.round(cannibalizationPct)} % Überlappung mit eigenen Filialen!`
+    );
+  }
+  if (requiresHubSupply(tier.key, role) && hubEst.hubSupplyRatio < 0.95) {
+    warnings.push(
+      state.placedFacilities.some((f) => isHubRole(f.role))
+        ? `Nächster Hub überlastet (${Math.round(hubEst.hubSupplyRatio * 100)} % Versorgung)!`
+        : 'Kein Liefer-Hub vorhanden (Großfiliale läuft nur auf 62 % Notversorgung)!'
+    );
+  }
+  if (deliveryDays > state.physics.shelfLifeDays) {
+    warnings.push(
+      `Lieferweg (${deliveryDays.toFixed(1)} T.) > Haltbarkeit (${state.physics.shelfLifeDays} T.)!`
+    );
+  }
+  if (costMult > 1.01) {
+    warnings.push(
+      `Terrain-Aufschlag ${terrainInfo.label}: ×${costMult.toFixed(2)} Baukosten.`
+    );
+  }
+  if (payWithDirtyCash && dirtyAvail > 0) {
+    warnings.push('Mafia-Bau: nutzt zuerst Schwarzgeld (Dirty €).');
+  }
+  if (estimatedDailyProfitEur < 0 && role === 'retail') {
+    warnings.push('Dieser Standort würde aktuell Verlust verursachen.');
+  }
+
+  return {
+    regionId: region.id,
+    tier,
+    buildCostEur,
+    canAfford,
+    climateFitLabel: tempEffect.label,
+    climatePenaltyPct: Math.round(tempEffect.penalty * 100),
+    effectiveResistance: Math.round(effRes),
+    deliveryDays,
+    spoilagePct,
+    estimatedDailyProfitEur,
+    estimatedDailyPortions,
+    routeType: route.routeType,
+    warnings,
+    gx,
+    gy,
+    terrain,
+    terrainLabel: terrainInfo.label,
+    terrainValid: cellCheck.valid,
+    cannibalizationPct: Math.round(cannibalizationPct),
+    localTempC,
+    localRentMult,
+    localControlPct,
+    hubSupplyRatio: hubEst.hubSupplyRatio,
+    role,
+    payWithDirtyCash,
+  };
 }
 
 export function computeBuildPreview(
@@ -145,119 +529,94 @@ export function computeBuildPreview(
   regionId: string,
   tierKey: string
 ): BuildPreview {
-  const region = REGION_MAP[regionId];
   const tier = FACILITY_TIER_MAP[tierKey] ?? FACILITY_TIER_MAP['stand'];
-  const rs = state.regions[regionId];
-
-  if (!region || !tier || !rs) {
-    return {
-      regionId,
-      tier: tier ?? { key: 'stand', buildCostEur: 180, capacity: 120, upkeepEur: 15, reachRadius: 1 },
-      buildCostEur: tier?.buildCostEur ?? 180,
-      canAfford: false,
-      climateFitLabel: 'Unbekannt',
-      climatePenaltyPct: 0,
-      effectiveResistance: 0,
-      deliveryDays: 1,
-      spoilagePct: 0,
-      estimatedDailyProfitEur: 0,
-      estimatedDailyPortions: 0,
-      routeType: 'land',
-      warnings: ['Unbekannte Region oder Filial-Typ.'],
-    };
-  }
-
-  const fromId = rs.connectedFromId ?? findNearestActiveRegion(regionId, state);
-  const route =
-    regionId === state.hqRegionId
-      ? { routeType: 'land' as RouteType, deliveryDays: 0.5 }
-      : chooseBestRoute(fromId, regionId, state.unlockedNodes, state.mods, state.physics);
-
-  const cur = getRegionFacilityStats(rs);
-  const before = computeRegionMetrics({
-    region,
-    totalCount: cur.totalCount,
-    totalCapacity: cur.totalCapacity,
-    totalUpkeep: cur.totalUpkeep,
-    deliveryDays: route.deliveryDays,
-    isBlocked: rs.isBlocked,
-    marketShare: rs.marketShare,
-    physics: state.physics,
-    mods: state.mods,
-    difficulty: state.difficulty,
-  });
-
-  const after = computeRegionMetrics({
-    region,
-    totalCount: cur.totalCount + 1,
-    totalCapacity: cur.totalCapacity + tier.capacity,
-    totalUpkeep: cur.totalUpkeep + tier.upkeepEur,
-    deliveryDays: route.deliveryDays,
-    isBlocked: rs.isBlocked,
-    marketShare: rs.marketShare,
-    physics: state.physics,
-    mods: state.mods,
-    difficulty: state.difficulty,
-  });
-
-  const warnings: string[] = [];
-  if (after.climatePenalty >= 0.4) {
-    warnings.push(`Klima-Malus: ${after.climateLabel} (-${Math.round(after.climatePenalty * 100)}% Nachfrage)`);
-  }
-  if (after.effectiveDeliveryDays > state.physics.shelfLifeDays) {
-    warnings.push(
-      `Lieferweg (${after.effectiveDeliveryDays.toFixed(1)} T.) übersteigt Haltbarkeit (${state.physics.shelfLifeDays} T.)!`
-    );
-  }
-  if (rs.isBlocked && !hasBlockadeBypass(state.mods.activeTags)) {
-    warnings.push('Region ist blockiert – kaum Verkauf ohne Umgehungs-Tech!');
-  }
-  if (after.effectiveResistance >= 55) {
-    warnings.push(`Hoher Fast-Food-Widerstand (${Math.round(after.effectiveResistance)}%)`);
-  }
-  const deltaProfit = after.dailyProfitEur - before.dailyProfitEur;
-  if (deltaProfit < 0) {
-    warnings.push('Dieser Standort würde aktuell Verlust verursachen.');
-  }
-
-  return {
-    regionId,
-    tier,
-    buildCostEur: tier.buildCostEur,
-    canAfford: state.eur >= tier.buildCostEur,
-    climateFitLabel: after.climateLabel,
-    climatePenaltyPct: Math.round(after.climatePenalty * 100),
-    effectiveResistance: Math.round(after.effectiveResistance),
-    deliveryDays: after.effectiveDeliveryDays,
-    spoilagePct: Math.round(after.spoilageRate * 100),
-    estimatedDailyProfitEur: Math.round(deltaProfit * 100) / 100,
-    estimatedDailyPortions: Math.max(0, after.dailyPortions - before.dailyPortions),
-    routeType: route.routeType,
-    warnings,
-  };
+  const role = tier.role ?? getFacilityRoleForTierKey(tier.key);
+  const reg = REGION_MAP[regionId];
+  const cell = reg
+    ? findBestBuildCellInRegion(regionId, state.placedFacilities, role, state.unlockedNodes)
+    : svgToGrid(512, 148);
+  return computeBuildPreviewAtCell(state, cell.gx, cell.gy, tierKey);
 }
 
-export function buildFacilityInRegion(
+export function buildFacilityAtCell(
   state: GameState,
-  regionId: string,
-  tierKey: string
+  gx: number,
+  gy: number,
+  tierKey: string,
+  isAuto = false
 ): { ok: boolean; error?: string; state: GameState } {
-  const region = REGION_MAP[regionId];
-  if (!region) {
-    return { ok: false, error: 'Region nicht gefunden.', state };
-  }
   const unlockedTier = state.mods.unlockedFacilityTiers.find((t) => t.key === tierKey);
   if (!unlockedTier) {
     return { ok: false, error: 'Dieser Filialtyp ist noch nicht freigeschaltet.', state };
   }
-  if (state.eur < unlockedTier.buildCostEur) {
-    return {
-      ok: false,
-      error: `Zu wenig Budget (${Math.floor(state.eur)} € / ${unlockedTier.buildCostEur} €).`,
-      state,
-    };
+
+  const role = unlockedTier.role ?? getFacilityRoleForTierKey(unlockedTier.key);
+  const cellCheck = canBuildOnCell(gx, gy, role, state.unlockedNodes);
+  if (!cellCheck.valid) {
+    return { ok: false, error: cellCheck.reason ?? 'Ungültiges Terrain.', state };
   }
 
+  // Enforce orbital slot cap for satellites
+  if (role === 'satellite') {
+    const { orbitalSlotsUsed, orbitalSlotsMax } = state.domainSystems.space;
+    if (orbitalSlotsUsed >= orbitalSlotsMax) {
+      return {
+        ok: false,
+        error: `Keine freien Orbital-Slots (${orbitalSlotsUsed}/${orbitalSlotsMax}). Baue einen Weltraumbahnhof!`,
+        state,
+      };
+    }
+  }
+
+  const grid = getWorldGrid();
+  const terrain = grid.terrain[getCellIndex(gx, gy)] as TerrainType;
+  const terrainInfo = getCellTerrainInfo(terrain);
+  const isMountainMonastery =
+    terrain === 3 && role === 'temple' && state.unlockedNodes.includes('inf_guru_kloster_kueche');
+  const costMult =
+    role === 'satellite' || role === 'carrier'
+      ? 1.0
+      : isMountainMonastery
+      ? 1.0
+      : terrainInfo.buildCostMult;
+  const buildCostEur = Math.round(unlockedTier.buildCostEur * costMult);
+
+  const isMafia = isMafiaFacilityTier(unlockedTier.key, unlockedTier.unlockNodeId);
+  const dirtyAvail = isMafia ? Math.max(0, state.domainSystems.mafia.dirtyEur) : 0;
+
+  let nextDirty = state.domainSystems.mafia.dirtyEur;
+  let nextEur = state.eur;
+
+  if (isAuto) {
+    // Auto-expansion charges clean EUR if available (callers guard budget when needed)
+    if (nextEur < buildCostEur) {
+      return { ok: false, error: 'Auto-Expansion: Budget erschöpft.', state };
+    }
+    nextEur = round2(nextEur - buildCostEur);
+  } else if (isMafia) {
+    if (nextEur + dirtyAvail < buildCostEur) {
+      return {
+        ok: false,
+        error: `Zu wenig Budget (${Math.floor(nextEur)} € sauber + ${Math.floor(dirtyAvail)} € dirty / ${buildCostEur} €).`,
+        state,
+      };
+    }
+    const fromDirty = Math.min(dirtyAvail, buildCostEur);
+    const fromClean = buildCostEur - fromDirty;
+    nextDirty = round2(dirtyAvail - fromDirty);
+    nextEur = round2(nextEur - fromClean);
+  } else {
+    if (nextEur < buildCostEur) {
+      return {
+        ok: false,
+        error: `Zu wenig sauberes Budget (${Math.floor(nextEur)} € / ${buildCostEur} €).`,
+        state,
+      };
+    }
+    nextEur = round2(nextEur - buildCostEur);
+  }
+
+  const regionId = getNearestRegionId(gx, gy);
   const rs = state.regions[regionId];
   if (!rs) {
     return { ok: false, error: 'Regionsstatus fehlt.', state };
@@ -272,21 +631,64 @@ export function buildFacilityInRegion(
       ? { routeType: 'land' as RouteType, deliveryDays: 0.5 }
       : chooseBestRoute(fromId, regionId, state.unlockedNodes, state.mods, state.physics);
 
-  const updatedRegion = {
-    ...rs,
-    facilities: addFacilityToList(rs.facilities, tierKey, 1),
-    connectedFromId: fromId,
-    activeRouteType: route.routeType,
-    effectiveDeliveryDays: route.deliveryDays,
+  const newFac: PlacedFacility = {
+    id: `fac_${state.nextFacilitySeq}`,
+    tierKey: unlockedTier.key,
+    role,
+    gx,
+    gy,
+    regionId,
+    builtDay: state.day,
+    isAuto,
+    hubId: null,
+    supplyRatio: 1,
+    utilization: 0.7,
+    cannibalizationPct: 0,
+    dailyProfitEur: 0,
+    dailyPortions: 0,
+    dailySpoilageRate: 0,
+    deliveryDays: route.deliveryDays,
+    sightingScore: 0,
+  };
+
+  const nextPlaced = [...state.placedFacilities, newFac];
+  const updatedRegions = {
+    ...state.regions,
+    [regionId]: {
+      ...rs,
+      facilities: addFacilityToList(rs.facilities, unlockedTier.key, 1),
+      connectedFromId: fromId,
+      activeRouteType: route.routeType,
+      effectiveDeliveryDays: route.deliveryDays,
+    },
   };
 
   const draft: GameState = {
     ...state,
-    eur: Math.round((state.eur - unlockedTier.buildCostEur) * 100) / 100,
-    regions: {
-      ...state.regions,
-      [regionId]: updatedRegion,
+    eur: nextEur,
+    domainSystems: {
+      ...state.domainSystems,
+      mafia: {
+        ...state.domainSystems.mafia,
+        dirtyEur: nextDirty,
+      },
+      space:
+        role === 'satellite'
+          ? {
+              ...state.domainSystems.space,
+              orbitalSlotsUsed: state.domainSystems.space.orbitalSlotsUsed + 1,
+            }
+          : role === 'spaceport'
+          ? {
+              ...state.domainSystems.space,
+              spaceportCount: state.domainSystems.space.spaceportCount + 1,
+              orbitalSlotsMax: state.domainSystems.space.orbitalSlotsMax + 2,
+            }
+          : state.domainSystems.space,
     },
+    regions: updatedRegions,
+    placedFacilities: nextPlaced,
+    nextFacilitySeq: state.nextFacilitySeq + 1,
     stats: {
       ...state.stats,
       totalFacilitiesBuilt: state.stats.totalFacilitiesBuilt + 1,
@@ -294,14 +696,81 @@ export function buildFacilityInRegion(
   };
 
   const econ = computeRegionAndGlobalEconomy(draft, false);
+  const label = FACILITY_TIER_LABELS[unlockedTier.key] ?? unlockedTier.key;
+  const regionName = REGION_MAP[regionId]?.name ?? regionId;
+  const withTelemetry = recordTelemetryAction(
+    draft,
+    'BUILD',
+    `${isAuto ? '[Auto] ' : ''}${label} in ${regionName} (${gx},${gy}) für ${buildCostEur} €`
+  );
+
   return {
     ok: true,
     state: {
       ...draft,
       regions: econ.regions,
+      placedFacilities: econ.placedFacilities,
       finance: econ.finance,
       globalMarketShare: econ.globalMarketShare,
+      telemetry: withTelemetry,
     },
+  };
+}
+
+export function buildFacilityInRegion(
+  state: GameState,
+  regionId: string,
+  tierKey: string
+): { ok: boolean; error?: string; state: GameState } {
+  const region = REGION_MAP[regionId];
+  if (!region) {
+    return { ok: false, error: 'Region nicht gefunden.', state };
+  }
+  const tier = FACILITY_TIER_MAP[tierKey] ?? FACILITY_TIER_MAP['stand'];
+  const role = tier.role ?? getFacilityRoleForTierKey(tier.key);
+  const cell = findBestBuildCellInRegion(
+    regionId,
+    state.placedFacilities,
+    role,
+    state.unlockedNodes
+  );
+  return buildFacilityAtCell(state, cell.gx, cell.gy, tierKey, false);
+}
+
+export function setRegionPriceMultiplier(
+  state: GameState,
+  regionId: string,
+  multiplier: number
+): GameState {
+  const rs = state.regions[regionId];
+  if (!rs) return state;
+
+  const clamped = round2(clamp(multiplier, 0.7, 1.6));
+  const draft: GameState = {
+    ...state,
+    regions: {
+      ...state.regions,
+      [regionId]: {
+        ...rs,
+        priceMultiplier: clamped,
+      },
+    },
+  };
+  const econ = computeRegionAndGlobalEconomy(draft, false);
+  const regionName = REGION_MAP[regionId]?.name ?? regionId;
+  const telemetry = recordTelemetryAction(
+    draft,
+    'PRICE',
+    `Preis-Multiplikator ${regionName}: ×${clamped.toFixed(2)}`
+  );
+
+  return {
+    ...draft,
+    regions: econ.regions,
+    placedFacilities: econ.placedFacilities,
+    finance: econ.finance,
+    globalMarketShare: econ.globalMarketShare,
+    telemetry,
   };
 }
 
@@ -315,6 +784,9 @@ export function runAutoExpansion(state: GameState): {
     return { state, newRegionIds: [], newSatelliteCount: 0 };
   }
 
+  let workingPlaced = [...state.placedFacilities];
+  let nextSeq = state.nextFacilitySeq;
+  let workingEur = state.eur;
   const nextRegions = { ...state.regions };
   const newRegionIds: string[] = [];
   let newSatelliteCount = 0;
@@ -329,9 +801,56 @@ export function runAutoExpansion(state: GameState): {
 
   const bypass = hasBlockadeBypass(state.mods.activeTags);
   const speedFactor = 1 + Math.max(0, state.mods.expansionSpeed) / 100;
-  const maxSatellitesPerRegion = mode === 'full_auto' ? 8 : 4;
+  const maxPerRegion = mode === 'full_auto' ? 7 : 4;
+  const owned = new Set(state.unlockedNodes);
 
-  // Determine candidate regions
+  // Automatic hub spawning if existing hubs exceed 92% utilization and cash allows
+  if (state.finance.avgHubUtilizationPct > 92) {
+    const hubTierKey = owned.has('inf_ind_grosskueche')
+      ? 'grosskueche'
+      : owned.has('inf_zentralkueche')
+      ? 'zentralkueche'
+      : null;
+    if (hubTierKey) {
+      const hubTier = FACILITY_TIER_MAP[hubTierKey];
+      if (hubTier && workingEur >= hubTier.buildCostEur * 1.15) {
+        const targetRegionId = activeRegionIds[0];
+        const cell = findBestBuildCellInRegion(
+          targetRegionId,
+          workingPlaced,
+          'hub',
+          state.unlockedNodes
+        );
+        workingEur = round2(workingEur - hubTier.buildCostEur);
+        workingPlaced.push({
+          id: `fac_${nextSeq}`,
+          tierKey: hubTierKey,
+          role: 'hub',
+          gx: cell.gx,
+          gy: cell.gy,
+          regionId: targetRegionId,
+          builtDay: state.day,
+          isAuto: true,
+          hubId: null,
+          supplyRatio: 1,
+          utilization: 0.5,
+          cannibalizationPct: 0,
+          dailyProfitEur: 0,
+          dailyPortions: 0,
+          dailySpoilageRate: 0,
+          deliveryDays: 0.4,
+          sightingScore: 0,
+        });
+        nextSeq += 1;
+        newSatelliteCount += 1;
+        nextRegions[targetRegionId] = {
+          ...nextRegions[targetRegionId],
+          facilities: addFacilityToList(nextRegions[targetRegionId].facilities, hubTierKey, 1),
+        };
+      }
+    }
+  }
+
   const neighborSet = new Set<string>();
   for (const rId of activeRegionIds) {
     const rd = REGION_MAP[rId];
@@ -343,8 +862,6 @@ export function runAutoExpansion(state: GameState): {
     }
   }
 
-  // In full_auto with global air/ant/military/rocket tech, allow expanding to any region
-  const owned = new Set(state.unlockedNodes);
   const hasGlobalReach =
     mode === 'full_auto' &&
     (owned.has('inf_raum_raketen') ||
@@ -353,13 +870,12 @@ export function runAutoExpansion(state: GameState): {
       owned.has('inf_bio_ameisenstrassen') ||
       owned.has('inf_ind_flugzeug'));
 
-  // Determine best auto satellite tier (keep affordable/lightweight: stand in semi, stand/dreirad/foodtruck in full)
   const autoTierKey =
     mode === 'full_auto' && owned.has('inf_foodtruck')
       ? 'foodtruck'
       : mode === 'full_auto' && owned.has('inf_dreirad')
-        ? 'dreirad'
-        : 'stand';
+      ? 'dreirad'
+      : 'stand';
 
   for (const region of REGIONS) {
     const rs = nextRegions[region.id];
@@ -369,25 +885,20 @@ export function runAutoExpansion(state: GameState): {
 
     const eligible = isActive || isNeighbor || hasGlobalReach;
     if (!eligible) continue;
-
-    // Respect blockades unless bypass tag is active
     if (rs.isBlocked && !bypass) continue;
+    if (totalCount >= maxPerRegion) continue;
 
-    // Cap satellites per region
-    if (totalCount >= maxSatellitesPerRegion) continue;
-
-    // Progress rate per day
     let gain = 0;
     if (mode === 'semi_auto') {
-      gain = isActive ? 2.4 * speedFactor : isNeighbor ? 3.2 * speedFactor : 0;
+      gain = isActive ? 2.1 * speedFactor : isNeighbor ? 3.0 * speedFactor : 0;
     } else {
       gain = isActive
-        ? 4.0 * speedFactor
+        ? 3.4 * speedFactor
         : isNeighbor
-          ? 8.5 * speedFactor
-          : hasGlobalReach
-            ? 5.2 * speedFactor
-            : 0;
+        ? 7.8 * speedFactor
+        : hasGlobalReach
+        ? 4.8 * speedFactor
+        : 0;
     }
 
     if (gain <= 0) continue;
@@ -403,6 +914,33 @@ export function runAutoExpansion(state: GameState): {
           : chooseBestRoute(fromId, region.id, state.unlockedNodes, state.mods, state.physics);
 
       const tierToSpawn = isActive ? autoTierKey : 'stand';
+      const cell = findBestBuildCellInRegion(
+        region.id,
+        workingPlaced,
+        'retail',
+        state.unlockedNodes
+      );
+
+      workingPlaced.push({
+        id: `fac_${nextSeq}`,
+        tierKey: tierToSpawn,
+        role: 'retail',
+        gx: cell.gx,
+        gy: cell.gy,
+        regionId: region.id,
+        builtDay: state.day,
+        isAuto: true,
+        hubId: null,
+        supplyRatio: 1,
+        utilization: 0.7,
+        cannibalizationPct: 0,
+        dailyProfitEur: 0,
+        dailyPortions: 0,
+        dailySpoilageRate: 0,
+        deliveryDays: route.deliveryDays,
+        sightingScore: 0,
+      });
+      nextSeq += 1;
 
       nextRegions[region.id] = {
         ...rs,
@@ -424,14 +962,21 @@ export function runAutoExpansion(state: GameState): {
     }
   }
 
-  if (newSatelliteCount === 0 && nextRegions === state.regions) {
-    return { state, newRegionIds, newSatelliteCount };
+  if (newSatelliteCount === 0 && workingEur === state.eur) {
+    return {
+      state: { ...state, regions: nextRegions },
+      newRegionIds,
+      newSatelliteCount,
+    };
   }
 
   return {
     state: {
       ...state,
+      eur: workingEur,
       regions: nextRegions,
+      placedFacilities: workingPlaced,
+      nextFacilitySeq: nextSeq,
       stats: {
         ...state.stats,
         totalFacilitiesBuilt: state.stats.totalFacilitiesBuilt + newSatelliteCount,

@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
 import {
+  AlertTriangle,
   Building2,
   Check,
   Copy,
+  Download,
   Home,
+  Info,
   RotateCcw,
   ShieldAlert,
   Sparkles,
   TrendingUp,
   Trophy,
 } from 'lucide-react';
+import { exportTelemetryJson, formatTelemetryMarkdown } from '../engine/telemetryLogger';
 import { DOMAIN_META } from '../types/game';
 import type { GameState } from '../types/game';
 import { soundEngine } from '../engine/sound';
@@ -20,35 +24,51 @@ interface EndScreenModalProps {
   onMainMenu: () => void;
 }
 
+function downloadRunJson(state: GameState): void {
+  const json = exportTelemetryJson(state);
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `suppe-inc-run-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 export const EndScreenModal: React.FC<EndScreenModalProps> = ({
   state,
   onNewGame,
   onMainMenu,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
   const isVictory = state.phase === 'victory';
   const domainMeta = DOMAIN_META[state.stats.dominantDomain];
+  const flags = state.telemetry?.diagnostics?.flags ?? [];
+  const gastroCap = state.telemetry?.diagnostics?.gastroOnlyMaxShare ?? 0;
 
-  const handleCopySummary = async () => {
+  const handleCopyBalancingLog = async () => {
     soundEngine.playClick();
-    const lines = [
-      `Suppe Inc. — ${isVictory ? 'WELTHERRSCHAFT' : 'KONZERN-NIEDERLAGE'}`,
-      `Firma: ${state.companyName}`,
-      `Grund: ${state.endReason ?? (isVictory ? '100% Weltmarktanteil erreicht' : 'Behördliche Schließung')}`,
-      `Dauer: ${state.day} Tage`,
-      `Marktanteil: ${state.globalMarketShare.toFixed(1)}% | Behörden: ${state.authoritiesLevel.toFixed(1)}%`,
-      `Anlagen gebaut: ${state.stats.totalFacilitiesBuilt}`,
-      `Max. Tagesgewinn: ${Math.round(state.stats.peakDailyProfit).toLocaleString('de-DE')} €`,
-      `Dominante Sparte: ${domainMeta.label}`,
-      `Synergien ausgelöst: ${state.stats.synergiesTriggered}`,
-      `Krisen abgewehrt: ${state.stats.crisesMitigated}`,
-    ];
     try {
-      await navigator.clipboard.writeText(lines.join('\n'));
+      await navigator.clipboard.writeText(formatTelemetryMarkdown(state));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2400);
     } catch {
       setCopied(false);
+    }
+  };
+
+  const handleDownloadJson = () => {
+    soundEngine.playClick();
+    try {
+      downloadRunJson(state);
+      setDownloaded(true);
+      window.setTimeout(() => setDownloaded(false), 2200);
+    } catch {
+      setDownloaded(false);
     }
   };
 
@@ -93,7 +113,7 @@ export const EndScreenModal: React.FC<EndScreenModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-md">
       <div
-        className={`w-full max-w-2xl overflow-hidden rounded-2xl border bg-slate-900 shadow-2xl ${
+        className={`max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border bg-slate-900 shadow-2xl ${
           isVictory ? 'border-amber-500/60' : 'border-red-500/60'
         }`}
       >
@@ -137,7 +157,7 @@ export const EndScreenModal: React.FC<EndScreenModalProps> = ({
           </p>
         </div>
 
-        <div className="space-y-5 px-6 pb-6">
+        <div className="space-y-4 px-6 pb-6">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {statCards.map((card) => (
               <div
@@ -153,34 +173,90 @@ export const EndScreenModal: React.FC<EndScreenModalProps> = ({
             ))}
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-xs text-slate-300">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-xs text-slate-300">
             <span>
-              Endstand Marktanteil:{' '}
+              Marktanteil:{' '}
               <strong className="text-amber-300">
                 {state.globalMarketShare.toFixed(1)}%
               </strong>
             </span>
             <span>
-              Behörden-Druck:{' '}
+              Behörden:{' '}
               <strong className="text-red-300">
                 {state.authoritiesLevel.toFixed(1)}%
               </strong>
             </span>
             <span>
-              Knoten erforscht:{' '}
+              Gastro-Glasdecke:{' '}
+              <strong className="text-amber-200">{gastroCap.toFixed(1)}%</strong>
+            </span>
+            <span>
+              Knoten:{' '}
               <strong className="text-cyan-300">{state.unlockedNodes.length}</strong>
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5">
+          {/* Active Balance Flags */}
+          {flags.length > 0 && (
+            <div className="space-y-1.5 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Aktive Balance-Flags ({flags.length})
+              </div>
+              {flags.map((flag, i) => {
+                const isCrit = flag.severity === 'critical';
+                const isWarn = flag.severity === 'warn';
+                return (
+                  <div
+                    key={`${flag.code}-${i}`}
+                    className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] ${
+                      isCrit
+                        ? 'border-red-500/45 bg-red-950/30 text-red-100'
+                        : isWarn
+                        ? 'border-amber-500/40 bg-amber-950/25 text-amber-100'
+                        : 'border-cyan-500/40 bg-cyan-950/20 text-cyan-100'
+                    }`}
+                  >
+                    {isCrit ? (
+                      <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
+                    ) : isWarn ? (
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                    ) : (
+                      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                    )}
+                    <span>
+                      <strong className="mr-1 font-mono">[FLAG: {flag.code}]</strong>
+                      {flag.message}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
-              onClick={handleCopySummary}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:border-amber-500/60 hover:text-amber-200"
+              onClick={handleCopyBalancingLog}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/50 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950"
             >
-              {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-              {copied ? 'Kopiert!' : 'Bericht kopieren'}
+              {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? 'Log kopiert!' : 'Balancing-Log kopieren (Chat-Format)'}
             </button>
+            <button
+              type="button"
+              onClick={handleDownloadJson}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:border-cyan-500/60 hover:text-cyan-200"
+            >
+              {downloaded ? (
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
+              {downloaded ? 'Gespeichert' : 'Rohdaten (.json)'}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-800 pt-3">
             <button
               type="button"
               onClick={() => {

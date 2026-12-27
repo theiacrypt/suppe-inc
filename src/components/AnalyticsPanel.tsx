@@ -2,15 +2,21 @@ import React from 'react';
 import {
   Activity,
   AlertTriangle,
+  Bug,
   CheckCircle2,
   Clock,
+  Crosshair,
   Euro,
   Flame,
   FlaskConical,
   Globe2,
+  Info,
   Megaphone,
+  Orbit,
   Shield,
+  ShieldAlert,
   ShieldCheck,
+  Skull,
   Snowflake,
   Sparkles,
   Tag,
@@ -19,7 +25,7 @@ import {
 } from 'lucide-react';
 import { PRESSURES, SYSTEM_TAGS, SYSTEM_TAG_MAP } from '../data';
 import { getPhysicsThresholds } from '../engine/physics';
-import type { GameState, PressureDef, TempProfile } from '../types/game';
+import type { BalanceFlag, GameState, PressureDef, TempProfile } from '../types/game';
 
 interface AnalyticsPanelProps {
   state: GameState;
@@ -59,9 +65,11 @@ const TEMP_BADGE: Record<
 };
 
 export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state }) => {
-  const { physics, finance, pressures, causalQueue, mods } = state;
+  const { physics, finance, pressures, causalQueue, mods, domainSystems } = state;
   const thresholds = getPhysicsThresholds(physics);
   const tempInfo = TEMP_BADGE[physics.temp];
+  const flags: BalanceFlag[] = state.telemetry?.diagnostics?.flags ?? [];
+  const antFrozen = domainSystems.biology.antThroughputFactor < 0.7;
 
   const crisisPressures = PRESSURES.filter((p) => p.type === 'crisis');
   const gatePressures = PRESSURES.filter((p) => p.type === 'domain_gate');
@@ -441,9 +449,25 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state }) => {
                   <span className="font-mono text-slate-300">-{fmtEur(finance.staffEur)}</span>
                 </div>
                 <div className="flex items-center justify-between text-slate-400">
+                  <span>Zutaten & Rohstoffe</span>
+                  <span className="font-mono text-slate-300">
+                    -{fmtEur(finance.ingredientsEur ?? 0)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-slate-400">
                   <span>Logistik & Lieferketten</span>
                   <span className="font-mono text-slate-300">
                     -{fmtEur(finance.logisticsEur)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-slate-400">
+                  <span>Mafia-Tribut</span>
+                  <span
+                    className={`font-mono ${
+                      (finance.tributeEur ?? 0) > 0 ? 'text-rose-300' : 'text-slate-500'
+                    }`}
+                  >
+                    -{fmtEur(finance.tributeEur ?? 0)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between border-t border-slate-800/80 pt-1.5 font-semibold text-slate-200">
@@ -506,9 +530,281 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state }) => {
                   {(finance.avgSpoilageRate * 100).toFixed(1)}%
                 </div>
               </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+                <div className="text-[11px] text-slate-400">Marge %</div>
+                <div
+                  className={`mt-1 font-mono text-base font-bold ${
+                    (finance.profitMarginPct ?? 0) >= 10
+                      ? 'text-emerald-300'
+                      : (finance.profitMarginPct ?? 0) >= 0
+                      ? 'text-amber-300'
+                      : 'text-red-300'
+                  }`}
+                >
+                  {(finance.profitMarginPct ?? 0).toFixed(1)}%
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+                <div className="text-[11px] text-slate-400">Kannibalisierung</div>
+                <div
+                  className={`mt-1 font-mono text-base font-bold ${
+                    (finance.cannibalizationPct ?? 0) > 20
+                      ? 'text-red-300'
+                      : (finance.cannibalizationPct ?? 0) > 8
+                      ? 'text-amber-300'
+                      : 'text-emerald-300'
+                  }`}
+                >
+                  {(finance.cannibalizationPct ?? 0).toFixed(1)}%
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+                <div className="text-[11px] text-slate-400">Hub-Ausl. / Unterv.</div>
+                <div className="mt-1 font-mono text-base font-bold text-slate-100">
+                  {(finance.avgHubUtilizationPct ?? 0).toFixed(0)}%{' '}
+                  <span
+                    className={`text-xs ${
+                      (finance.undersuppliedCount ?? 0) > 0
+                        ? 'text-red-300'
+                        : 'text-emerald-400'
+                    }`}
+                  >
+                    ({finance.undersuppliedCount ?? 0})
+                  </span>
+                </div>
+              </div>
             </div>
           </section>
         </div>
+
+        {/* Domänen-Subsysteme (v2.0) */}
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-100">
+                <Sparkles className="h-5 w-5 text-amber-400" />
+                Domänen-Subsysteme (v2.0)
+              </h2>
+              <p className="text-xs text-slate-400">
+                Live-Zustand aller Spezial-Sparten jenseits des klassischen Suppenstands
+              </p>
+            </div>
+            <span className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1 font-mono text-xs text-amber-200">
+              {finance.seasonLabel || 'Frühling'} · Monat {(finance.monthIndex ?? 0) + 1}
+            </span>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+            {/* Mafia */}
+            <div className="rounded-xl border border-rose-500/40 bg-rose-950/20 p-4">
+              <div className="flex items-center gap-2 text-sm font-bold text-rose-300">
+                <Skull className="h-4 w-4" />
+                Mafia
+              </div>
+              <div className="mt-3 space-y-1.5 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Sauber</span>
+                  <span className="font-mono font-semibold text-emerald-300">
+                    {fmtEur(state.eur)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Schmutzig</span>
+                  <span className="font-mono font-semibold text-rose-300">
+                    {fmtEur(domainSystems.mafia.dirtyEur)}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-rose-500/20 pt-1.5">
+                  <span className="text-slate-400">Geldwäsche/T</span>
+                  <span className="font-mono text-slate-100">
+                    {Math.round(domainSystems.mafia.dailyLaunderedEur).toLocaleString('de-DE')} /{' '}
+                    {Math.round(domainSystems.mafia.launderingCapacityPerDay).toLocaleString(
+                      'de-DE'
+                    )}{' '}
+                    €
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Tribut/T</span>
+                  <span className="font-mono text-rose-200">
+                    -{fmtEur(domainSystems.mafia.dailyTributeEur)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Biologie */}
+            <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-4">
+              <div className="flex items-center gap-2 text-sm font-bold text-emerald-300">
+                <Bug className="h-4 w-4" />
+                Biologie
+              </div>
+              <div className="mt-3 space-y-1.5 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Ratten-Filialen</span>
+                  <span className="font-mono font-semibold text-emerald-200">
+                    {domainSystems.biology.activeRatFacilities}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Max. Sichtungs-Spur</span>
+                  <span
+                    className={`font-mono font-semibold ${
+                      domainSystems.biology.maxLocalSighting >= 60
+                        ? 'text-red-300'
+                        : 'text-slate-100'
+                    }`}
+                  >
+                    {domainSystems.biology.maxLocalSighting.toFixed(1)}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-emerald-500/20 pt-1.5">
+                  <span className="text-slate-400">Ameisen-Durchsatz</span>
+                  <span
+                    className={`font-mono font-semibold ${
+                      antFrozen ? 'text-cyan-300' : 'text-emerald-300'
+                    }`}
+                  >
+                    {Math.round(domainSystems.biology.antThroughputFactor * 100)}%
+                  </span>
+                </div>
+                {antFrozen && (
+                  <div className="flex items-center gap-1 rounded border border-cyan-500/45 bg-cyan-950/40 px-2 py-1 text-[10px] font-bold text-cyan-200">
+                    <Snowflake className="h-3 w-3 shrink-0" />
+                    Kältestarre aktiv! ({domainSystems.biology.frozenAntDays} T.)
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Militär */}
+            <div className="rounded-xl border border-lime-500/40 bg-lime-950/20 p-4">
+              <div className="flex items-center gap-2 text-sm font-bold text-lime-300">
+                <Crosshair className="h-4 w-4" />
+                Militär
+              </div>
+              <div className="mt-3 space-y-1.5 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Vertrag</span>
+                  <span
+                    className={`font-mono font-semibold ${
+                      domainSystems.military.activeContract
+                        ? 'text-lime-300'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    {domainSystems.military.activeContract ? 'AKTIV' : 'Inaktiv'}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Quote (L/Tag)</span>
+                  <span className="font-mono text-slate-100">
+                    {Math.round(domainSystems.military.dailyQuotaLiters).toLocaleString('de-DE')} L
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Geliefert</span>
+                  <span
+                    className={`font-mono font-semibold ${
+                      domainSystems.military.dailyDeliveredLiters <
+                      domainSystems.military.dailyQuotaLiters
+                        ? 'text-amber-300'
+                        : 'text-emerald-300'
+                    }`}
+                  >
+                    {Math.round(domainSystems.military.dailyDeliveredLiters).toLocaleString(
+                      'de-DE'
+                    )}{' '}
+                    L
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-lime-500/20 pt-1.5">
+                  <span className="text-slate-400">Verfehlte Tage</span>
+                  <span
+                    className={`font-mono font-bold ${
+                      domainSystems.military.missedQuotaDays > 0
+                        ? 'text-red-300'
+                        : 'text-slate-300'
+                    }`}
+                  >
+                    {domainSystems.military.missedQuotaDays}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Guru */}
+            <div className="rounded-xl border border-purple-500/40 bg-purple-950/20 p-4">
+              <div className="flex items-center gap-2 text-sm font-bold text-purple-300">
+                <Sparkles className="h-4 w-4" />
+                Guru
+              </div>
+              <div className="mt-3 space-y-1.5 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Anhänger</span>
+                  <span className="font-mono font-semibold text-purple-200">
+                    {Math.round(domainSystems.guru.cultFollowers).toLocaleString('de-DE')}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Spenden/Tag</span>
+                  <span className="font-mono font-semibold text-emerald-300">
+                    +{fmtEur(domainSystems.guru.dailyDonationEur)}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-purple-500/20 pt-1.5">
+                  <span className="text-slate-400">Aussteiger-Druck</span>
+                  <span
+                    className={`font-mono font-semibold ${
+                      domainSystems.guru.dropoutPressure >= 60
+                        ? 'text-red-300'
+                        : domainSystems.guru.dropoutPressure >= 30
+                        ? 'text-amber-300'
+                        : 'text-slate-200'
+                    }`}
+                  >
+                    {domainSystems.guru.dropoutPressure.toFixed(1)}%
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Raumfahrt */}
+            <div className="rounded-xl border border-cyan-500/40 bg-cyan-950/20 p-4">
+              <div className="flex items-center gap-2 text-sm font-bold text-cyan-300">
+                <Orbit className="h-4 w-4" />
+                Raumfahrt
+              </div>
+              <div className="mt-3 space-y-1.5 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Orbital-Slots</span>
+                  <span className="font-mono font-semibold text-cyan-200">
+                    {domainSystems.space.orbitalSlotsUsed} /{' '}
+                    {domainSystems.space.orbitalSlotsMax}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Startplätze</span>
+                  <span className="font-mono text-slate-100">
+                    {domainSystems.space.spaceportCount}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-cyan-500/20 pt-1.5">
+                  <span className="text-slate-400">Start-Effizienz</span>
+                  <span className="font-mono font-semibold text-emerald-300">
+                    {Math.round(domainSystems.space.avgLaunchEfficiency * 100)}%
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Raketenstarts</span>
+                  <span className="font-mono text-slate-300">
+                    {domainSystems.space.rocketsLaunched}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* Deterministic Pressure Monitor */}
         <section className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
@@ -657,6 +953,67 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state }) => {
             </div>
           </section>
         </div>
+
+        {/* Balance Warning Flags */}
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-100">
+                <ShieldAlert className="h-5 w-5 text-amber-400" />
+                Balance-Diagnose & Warnflags ({flags.length})
+              </h2>
+              <p className="text-xs text-slate-400">
+                Automatische Telemetrie-Hinweise zur Ökonomie, Gastro-Glasdecke und Druckkurve
+              </p>
+            </div>
+            <span className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1 font-mono text-xs text-slate-300">
+              Gastro-Glasdecke:{' '}
+              <strong className="text-amber-300">
+                {(state.telemetry?.diagnostics?.gastroOnlyMaxShare ?? 0).toFixed(1)}%
+              </strong>
+            </span>
+          </div>
+
+          {flags.length === 0 ? (
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-950/15 px-4 py-3 text-xs text-emerald-300">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              Keine aktiven Balance-Warnflags — alle Systeme laufen im vorgesehenen Zielkorridor.
+            </div>
+          ) : (
+            <div className="grid gap-2.5 md:grid-cols-2">
+              {flags.map((flag, i) => {
+                const isCrit = flag.severity === 'critical';
+                const isWarn = flag.severity === 'warn';
+                return (
+                  <div
+                    key={`${flag.code}-${i}`}
+                    className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs ${
+                      isCrit
+                        ? 'border-red-500/50 bg-red-950/30 text-red-100'
+                        : isWarn
+                        ? 'border-amber-500/45 bg-amber-950/25 text-amber-100'
+                        : 'border-cyan-500/40 bg-cyan-950/20 text-cyan-100'
+                    }`}
+                  >
+                    {isCrit ? (
+                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                    ) : isWarn ? (
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                    ) : (
+                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-wider opacity-90">
+                        [FLAG: {flag.code}]
+                      </div>
+                      <p className="mt-0.5 leading-snug">{flag.message}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

@@ -26,6 +26,16 @@ import {
   resolveActiveEvent,
   selectHqRegion,
 } from '../src/engine/simulation';
+import { exportTelemetryJson, formatTelemetryMarkdown } from '../src/engine/telemetryLogger';
+import {
+  canBuildOnCell,
+  getCellIndex,
+  getCellSeasonalTempC,
+  getWorldGrid,
+  GRID_H,
+  GRID_SIZE,
+  GRID_W,
+} from '../src/engine/worldGrid';
 import type { DomainId, GameState, TabId } from '../src/types/game';
 
 interface CheckResult {
@@ -41,8 +51,13 @@ function assertCheck(name: string, ok: boolean, details: string) {
   console.log(`[${icon}] ${name}: ${details}`);
 }
 
+function stripComments(code: string): string {
+  return code
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*$/gm, '');
+}
+
 function validateStaticData() {
-  // 1. Node counts
   const tabCounts: Record<TabId, number> = {
     rezept: REZEPT_TREE.nodes.length,
     infrastruktur: INFRASTRUKTUR_TREE.nodes.length,
@@ -54,7 +69,6 @@ function validateStaticData() {
     `total=${ALL_NODES.length} (rezept=${tabCounts.rezept}, infra=${tabCounts.infrastruktur}, specials=${tabCounts.specials})`
   );
 
-  // 2. Duplicate IDs
   const uniqueIds = new Set(ALL_NODES.map((n) => n.id));
   assertCheck(
     'Eindeutige Node-IDs',
@@ -62,18 +76,14 @@ function validateStaticData() {
     `${uniqueIds.size}/${ALL_NODES.length} eindeutig`
   );
 
-  // 3. Coordinate collisions per tab
   const collisions: string[] = [];
   (['rezept', 'infrastruktur', 'specials'] as TabId[]).forEach((tab) => {
     const seen = new Map<string, string>();
     for (const node of TREES_BY_TAB[tab].nodes) {
       const key = `${node.q},${node.r}`;
       const existing = seen.get(key);
-      if (existing) {
-        collisions.push(`${tab}(${key}): ${existing} vs ${node.id}`);
-      } else {
-        seen.set(key, node.id);
-      }
+      if (existing) collisions.push(`${tab}(${key}): ${existing} vs ${node.id}`);
+      else seen.set(key, node.id);
     }
   });
   assertCheck(
@@ -82,7 +92,6 @@ function validateStaticData() {
     collisions.length === 0 ? '0 Kollisionen in allen 3 Tabs' : collisions.join('; ')
   );
 
-  // 4. Valid prerequisite IDs & crossTabPrereq IDs & tags
   const badPrereqs: string[] = [];
   const badTags: string[] = [];
   const badGates: string[] = [];
@@ -122,7 +131,6 @@ function validateStaticData() {
     badGates.length === 0 ? 'Alle eventGate-IDs vorhanden' : badGates.join('; ')
   );
 
-  // 5. Synergy checks
   const badSynergies: string[] = [];
   for (const syn of SYNERGIES) {
     for (const req of syn.requiredNodes) {
@@ -132,10 +140,9 @@ function validateStaticData() {
   assertCheck(
     'Synergien (45)',
     SYNERGIES.length === 45 && badSynergies.length === 0,
-    `count=${SYNERGIES.length}, ungültige Refs=${badSynergies.length}${badSynergies.length ? ' (' + badSynergies.join(', ') + ')' : ''}`
+    `count=${SYNERGIES.length}, ungültige Refs=${badSynergies.length}`
   );
 
-  // 6. Regions & pressures integrity
   const badRegionRefs: string[] = [];
   for (const r of REGIONS) {
     for (const ref of [...r.neighbors, ...r.seaRoutes, ...r.airRoutes]) {
@@ -148,7 +155,6 @@ function validateStaticData() {
     `regions=${REGIONS.length}, pressures=${PRESSURES.length}, badRefs=${badRegionRefs.length}`
   );
 
-  // 7. Narrative asset counts
   const eventCount = Object.keys(EVENT_TEMPLATES).length;
   assertCheck(
     'Events, Headlines & Erfolge',
@@ -156,7 +162,6 @@ function validateStaticData() {
     `events=${eventCount}, headlines=${NEWS_TEMPLATES.length}, achievements=${ACHIEVEMENTS.length}`
   );
 
-  // 8. Topological sort across all 309 nodes (combined prereq + crossTabPrereq)
   const inDegree = new Map<string, number>();
   const adjacency = new Map<string, string[]>();
   for (const node of ALL_NODES) {
@@ -190,23 +195,20 @@ function validateStaticData() {
     `${visited}/${ALL_NODES.length} Nodes sortiert (${ALL_NODES.length - visited} in Zyklen)`
   );
 
-  // 9. Zero Math.random in src/engine/
+  // Zero Math.random() calls in executable code inside src/engine/
   const engineDir = path.resolve(process.cwd(), 'src/engine');
   const randomHits: string[] = [];
   for (const file of fs.readdirSync(engineDir)) {
     if (!file.endsWith('.ts') && !file.endsWith('.tsx')) continue;
-    const content = fs.readFileSync(path.join(engineDir, file), 'utf8');
-    if (content.includes('Math.random')) {
-      randomHits.push(file);
-    }
+    const content = stripComments(fs.readFileSync(path.join(engineDir, file), 'utf8'));
+    if (content.includes('Math.random')) randomHits.push(file);
   }
   assertCheck(
     'Zero Math.random() in src/engine/',
     randomHits.length === 0,
-    randomHits.length === 0 ? '0 Vorkommen' : `Gefunden in: ${randomHits.join(', ')}`
+    randomHits.length === 0 ? '0 ausführbare Vorkommen' : `Gefunden in: ${randomHits.join(', ')}`
   );
 
-  // 10. Counts metadata sanity
   assertCheck(
     'Meta-Zähler konsistent',
     GAME_META.counts.systemTags === SYSTEM_TAGS.length &&
@@ -217,78 +219,99 @@ function validateStaticData() {
   );
 }
 
-function chooseBestEventOption(state: GameState, preferSafe: boolean): string {
-  const evt = state.activeEvent!;
-  if (preferSafe) {
-    // Prefer gear counters first, then options that reduce authorities/pressures or accept domain gates
-    const ranked = evt.options
-      .filter((opt) => {
-        if (opt.requiredTag && !(state.mods.activeTags[opt.requiredTag] > 0)) return false;
-        if (opt.costEur && state.eur < opt.costEur) return false;
-        if (opt.costRnd && state.rnd < opt.costRnd) return false;
-        if (opt.costInf && state.inf < opt.costInf) return false;
-        return true;
-      })
-      .map((opt) => {
-        let score = 0;
-        if (opt.effects.unlockEventGate) score += 200;
-        if (opt.isGearCounter) score += 100;
-        if (opt.effects.authoritiesDelta) score -= opt.effects.authoritiesDelta * 10;
-        for (const v of Object.values(opt.effects.pressureDeltas ?? {})) {
-          score -= (v ?? 0) * 1.2;
-        }
-        if (opt.effects.eurDelta) score += opt.effects.eurDelta * 0.01;
-        return { id: opt.id, score };
-      })
-      .sort((a, b) => b.score - a.score);
-    return ranked[0]?.id ?? evt.options[0].id;
-  } else {
-    // Reckless path to test defeat: pick highest authoritiesDelta / pressureDeltas
-    const ranked = evt.options
-      .filter((opt) => {
-        if (opt.requiredTag && !(state.mods.activeTags[opt.requiredTag] > 0)) return false;
-        if (opt.costEur && state.eur < opt.costEur) return false;
-        return true;
-      })
-      .map((opt) => {
-        let badScore = 0;
-        if (opt.effects.authoritiesDelta) badScore += opt.effects.authoritiesDelta * 15;
-        for (const v of Object.values(opt.effects.pressureDeltas ?? {})) {
-          badScore += v ?? 0;
-        }
-        if (opt.effects.blockRegionId) badScore += 25;
-        return { id: opt.id, badScore };
-      })
-      .sort((a, b) => b.badScore - a.badScore);
-    return ranked[0]?.id ?? evt.options[0].id;
+function validateWorldGrid() {
+  const grid = getWorldGrid();
+  let landCells = 0;
+  let waterCells = 0;
+  for (let i = 0; i < GRID_SIZE; i++) {
+    if (grid.terrain[i] === 0) waterCells++;
+    else landCells++;
   }
+  const euIdx = getCellIndex(122, 35); // Central Europe
+  const auIdx = getCellIndex(202, 92); // Southern Australia
+  const euJan = getCellSeasonalTempC(euIdx, 15);
+  const euJul = getCellSeasonalTempC(euIdx, 196);
+  const auJan = getCellSeasonalTempC(auIdx, 15);
+  const auJul = getCellSeasonalTempC(auIdx, 196);
+  const seasonFlipOk = euJul > euJan + 10 && auJan > auJul + 8;
+
+  const oceanIdx = getCellIndex(85, 55); // Atlantic Ocean
+  const waterBlockedForRetail = !canBuildOnCell(oceanIdx % GRID_W, Math.floor(oceanIdx / GRID_W), 'retail', []).valid;
+  const waterAllowedForCarrier = canBuildOnCell(oceanIdx % GRID_W, Math.floor(oceanIdx / GRID_W), 'carrier', ['inf_mil_flugzeugtraeger']).valid;
+
+  assertCheck(
+    'WorldGrid 240×120 (28.800 Zellen)',
+    grid.width === 240 && grid.height === 120 && landCells > 3500 && waterCells > 15000,
+    `land=${landCells}, water=${waterCells}, total=${landCells + waterCells}`
+  );
+  assertCheck(
+    'Saisonale Halbkugel-Inversion',
+    seasonFlipOk,
+    `Europa Jan=${euJan.toFixed(1)}°C / Jul=${euJul.toFixed(1)}°C | Australien Jan=${auJan.toFixed(1)}°C / Jul=${auJul.toFixed(1)}°C`
+  );
+  assertCheck(
+    'Terrain-Maske (Wasser gesperrt / Träger erlaubt)',
+    waterBlockedForRetail && waterAllowedForCarrier,
+    `retailAufWasser=${!waterBlockedForRetail}, traegerAufWasser=${waterAllowedForCarrier}`
+  );
 }
 
-function runVictoryStrategy(
+function chooseBestEventOption(state: GameState, preferSafe: boolean): string {
+  const evt = state.activeEvent!;
+  const affordable = evt.options.filter((opt) => {
+    if (opt.requiredTag && !(state.mods.activeTags[opt.requiredTag] > 0)) return false;
+    if (opt.costEur && state.eur < opt.costEur) return false;
+    if (opt.costRnd && state.rnd < opt.costRnd) return false;
+    if (opt.costInf && state.inf < opt.costInf) return false;
+    return true;
+  });
+  const pool = affordable.length > 0 ? affordable : evt.options;
+  const ranked = pool
+    .map((opt) => {
+      let score = 0;
+      if (preferSafe) {
+        if (opt.effects.unlockEventGate) score += 250;
+        if (opt.isGearCounter) score += 120;
+        if (opt.effects.authoritiesDelta) score -= opt.effects.authoritiesDelta * 12;
+        for (const v of Object.values(opt.effects.pressureDeltas ?? {})) score -= (v ?? 0) * 1.4;
+        if (opt.effects.eurDelta) score += opt.effects.eurDelta * 0.01;
+      } else {
+        if (opt.effects.authoritiesDelta) score += opt.effects.authoritiesDelta * 15;
+        for (const v of Object.values(opt.effects.pressureDeltas ?? {})) score += v ?? 0;
+        if (opt.effects.blockRegionId) score += 30;
+      }
+      return { id: opt.id, score };
+    })
+    .sort((a, b) => b.score - a.score);
+  return ranked[0]?.id ?? evt.options[0].id;
+}
+
+function runStrategy(
   label: string,
   hq: string,
   preferredDomains: DomainId[],
   priorityNodes: string[],
-  maxDays = 900
+  maxDays = 750,
+  opts?: { allowHubs?: boolean; reckless?: boolean }
 ): { state: GameState; days: number } {
-  let state = selectHqRegion(createNewGameState(`Test ${label}`, 'standard'), hq);
-  const domainSet = new Set<DomainId>(['gastro', ...preferredDomains]);
+  const difficulty = opts?.reckless ? 'crisis' : 'standard';
+  let state = selectHqRegion(createNewGameState(`Test ${label}`, difficulty), hq);
+  const domainSet = new Set<DomainId>(preferredDomains);
 
   for (let i = 0; i < maxDays && state.phase === 'playing'; i++) {
-    // Resolve events safely
     while (state.activeEvent) {
-      const optId = chooseBestEventOption(state, true);
+      const optId = chooseBestEventOption(state, !opts?.reckless);
       state = resolveActiveEvent(state, optId);
     }
 
-    // Claim milestones
-    for (const r of REGIONS) {
-      if (state.regions[r.id].milestoneClaimable) {
-        state = claimRegionMilestone(state, r.id);
+    if (!opts?.reckless) {
+      for (const r of REGIONS) {
+        if (state.regions[r.id].milestoneClaimable) {
+          state = claimRegionMilestone(state, r.id);
+        }
       }
     }
 
-    // Buy priority nodes first
     for (const pid of priorityNodes) {
       if (state.unlockedNodes.includes(pid)) continue;
       if (checkNodePurchase(state, pid).canBuy) {
@@ -297,22 +320,18 @@ function runVictoryStrategy(
       }
     }
 
-    // Buy affordable nodes matching preferred domains (up to 4 per day to mimic human play)
     let boughtToday = 0;
     const candidates = ALL_NODES.filter(
       (n) => domainSet.has(n.domain) && !state.unlockedNodes.includes(n.id)
     ).sort((a, b) => {
       const aAuto = a.expansionMode === 'full_auto' ? -1000 : a.expansionMode === 'semi_auto' ? -500 : 0;
       const bAuto = b.expansionMode === 'full_auto' ? -1000 : b.expansionMode === 'semi_auto' ? -500 : 0;
-      const aScore = aAuto + a.ring * 100 + a.cost.eur * 0.05;
-      const bScore = bAuto + b.ring * 100 + b.cost.eur * 0.05;
-      return aScore - bScore;
+      return (aAuto + a.ring * 100 + a.cost.eur * 0.04) - (bAuto + b.ring * 100 + b.cost.eur * 0.04);
     });
 
     for (const node of candidates) {
       if (boughtToday >= 4) break;
-      const check = checkNodePurchase(state, node.id);
-      if (check.canBuy) {
+      if (checkNodePurchase(state, node.id).canBuy) {
         const res = purchaseNode(state, node.id);
         if (res.ok) {
           state = res.state;
@@ -321,74 +340,51 @@ function runVictoryStrategy(
       }
     }
 
-    // Build facilities strategically while saving a small reserve
-    if (state.day % 4 === 0 && state.finance.netProfitEur >= 0) {
+    // Build hubs & facilities strategically
+    if (!opts?.reckless && state.day % 5 === 0 && state.finance.netProfitEur >= -20) {
       const tiers = state.mods.unlockedFacilityTiers;
-      const tier = tiers[Math.min(tiers.length - 1, state.day > 80 ? tiers.length - 1 : 2)] ?? tiers[0];
-      const reserve = state.day < 40 ? 220 : 600;
-      if (tier && state.eur > tier.buildCostEur + reserve) {
-        // Pick unentered region first, else lowest share active region
+      const hubTier =
+        opts?.allowHubs !== false
+          ? tiers.find((t) => t.key === 'grosskueche') ?? tiers.find((t) => t.key === 'zentralkueche')
+          : undefined;
+      const launderTier = tiers.find((t) => t.key === 'waschsalon');
+      const retailTiers = tiers.filter((t) => !t.role || t.role === 'retail' || t.role === 'military' || t.role === 'temple');
+      const chosenRetail = retailTiers[Math.min(retailTiers.length - 1, state.day > 80 ? retailTiers.length - 1 : 3)] ?? tiers[0];
+
+      // Build hub if undersupplied or hub utilization high
+      if (
+        hubTier &&
+        (state.finance.undersuppliedCount > 0 || state.finance.avgHubUtilizationPct > 78) &&
+        state.eur > hubTier.buildCostEur + 200
+      ) {
+        const target =
+          REGIONS.filter((r) => state.regions[r.id].facilities.length > 0)
+            .sort((a, b) => state.regions[a.id].hubSupplyRatio - state.regions[b.id].hubSupplyRatio)[0] ??
+          REGIONS[0];
+        const built = buildFacilityInRegion(state, target.id, hubTier.key);
+        if (built.ok) state = built.state;
+      } else if (
+        launderTier &&
+        state.domainSystems.mafia.dirtyEur > 1000 &&
+        state.eur + state.domainSystems.mafia.dirtyEur > launderTier.buildCostEur + 100
+      ) {
+        const built = buildFacilityInRegion(state, state.hqRegionId ?? 'reg_de', launderTier.key);
+        if (built.ok) state = built.state;
+      } else if (chosenRetail && state.eur > chosenRetail.buildCostEur + (state.day < 40 ? 180 : 450)) {
         const target =
           REGIONS.filter((r) => state.regions[r.id].facilities.length === 0)
             .sort((a, b) => b.populationM - a.populationM)[0] ??
           REGIONS.filter((r) => state.regions[r.id].marketShare < 95)
             .sort((a, b) => a.fastFoodResistance - b.fastFoodResistance)[0];
         if (target) {
-          const built = buildFacilityInRegion(state, target.id, tier.key);
+          const built = buildFacilityInRegion(state, target.id, chosenRetail.key);
           if (built.ok) state = built.state;
         }
       }
     }
 
-    state = advanceDay(state);
-  }
-
-  return { state, days: state.day };
-}
-
-function runDefeatStrategy(maxDays = 700): { state: GameState; days: number } {
-  // Start on crisis difficulty in Italy (hot + high resistance -> high spoilage/cost), pursue addictive/mafia nodes without mitigation, pick reckless event options
-  let state = selectHqRegion(createNewGameState('Risiko-Kette', 'crisis'), 'reg_it');
-  const recklessOrder = [
-    'rez_kartoffeln',
-    'rez_knoblauch',
-    'rez_mafia_espresso',
-    'rez_mafia_zucker_sirup',
-    'rez_mafia_taurin',
-    'rez_tomaten',
-    'rez_salz_pfeffer',
-    'rez_ind_hefeextrakt',
-    'rez_ind_msg',
-    'rez_ind_konservierung',
-    'rez_ind_roestaroma',
-    'rez_ind_appetit_trigger',
-    'inf_diner',
-    'inf_flagship',
-    'spc_lokal_pr',
-    'spc_nacht_kontakte',
-    'spc_mafia_importeur',
-    'spc_mafia_kontakt',
-    'spc_mafia_kassen',
-    'spc_mafia_geldwaesche',
-  ];
-
-  // Force reckless overspending into hot/expensive regions without cold recipe or hygiene mitigation
-  for (let i = 0; i < maxDays && state.phase === 'playing'; i++) {
-    while (state.activeEvent) {
-      const optId = chooseBestEventOption(state, false);
-      state = resolveActiveEvent(state, optId);
-    }
-
-    for (const pid of recklessOrder) {
-      if (state.unlockedNodes.includes(pid)) continue;
-      if (checkNodePurchase(state, pid).canBuy) {
-        const res = purchaseNode(state, pid);
-        if (res.ok) state = res.state;
-      }
-    }
-
-    // Overbuild in hot/high-rent regions to cause hygiene & cost crises
-    if (state.day % 5 === 0) {
+    // Reckless overspend in hot/high-rent regions
+    if (opts?.reckless && state.day % 4 === 0) {
       const hotExpensive = ['reg_us', 'reg_jp', 'reg_au', 'reg_me', 'reg_it', 'reg_in'];
       const rId = hotExpensive[state.day % hotExpensive.length];
       const tiers = state.mods.unlockedFacilityTiers;
@@ -405,87 +401,112 @@ function runDefeatStrategy(maxDays = 700): { state: GameState; days: number } {
 }
 
 function main() {
-  console.log('=== Suppe Inc. Validierung ===\n');
+  console.log('=== Suppe Inc. v2.0 Validierung ===\n');
   validateStaticData();
+  validateWorldGrid();
 
-  console.log('\n=== Headless-Simulations-Tests ===\n');
+  console.log('\n=== Headless-Balancing-Tests (v2.0) ===\n');
 
-  const indMilPriority = [
-    'rez_gazpacho',
-    'rez_tomaten',
-    'rez_salz_pfeffer',
-    'rez_ind_konservierung',
-    'rez_ind_ultrahoch',
-    'inf_dreirad',
-    'inf_zentralkueche',
-    'inf_foodtruck',
-    'inf_franchise_handbuch',
-    'inf_ind_grosskueche',
-    'inf_ind_container_modul',
-    'inf_ind_auto_franchise',
-    'spc_hygiene_kurs',
-    'spc_kantine_deal',
-    'spc_mil_ausschreibung',
-    'spc_ind_deklaration',
-  ];
-  const run1 = runVictoryStrategy('Industrie/Militär', 'reg_de', ['industrie', 'militaer'], indMilPriority, 900);
-  console.log(
-    `  Pfad 1 (Gastro → Industrie/Militär): phase=${run1.state.phase}, day=${run1.days}, share=${run1.state.globalMarketShare.toFixed(2)}%, auth=${run1.state.authoritiesLevel.toFixed(1)}%, nodes=${run1.state.unlockedNodes.length}, syn=${run1.state.activeSynergies.length}, profit=${run1.state.finance.netProfitEur.toFixed(0)}€/d`
-  );
-  assertCheck(
-    'Headless Siegespfad 1 (Industrie/Militär)',
-    run1.state.phase === 'victory',
-    `phase=${run1.state.phase} an Tag ${run1.days} (Marktanteil ${run1.state.globalMarketShare.toFixed(2)}%, Behörden ${run1.state.authoritiesLevel.toFixed(1)}%)`
-  );
-
-  const mafBioSpacePriority = [
-    'rez_gazpacho',
-    'rez_karotten',
-    'rez_zwiebeln',
-    'rez_kuerbis',
-    'rez_kokos_curry',
-    'inf_dreirad',
-    'inf_foodtruck',
-    'inf_bistro',
-    'inf_hinterhof_lager',
-    'inf_franchise_handbuch',
-    'inf_mafia_hinterzimmer',
-    'inf_mafia_keller_tunnel',
-    'inf_mafia_schatten_zellen',
-    'inf_vakuum_pack',
-    'spc_lokal_pr',
-    'spc_nacht_kontakte',
-    'spc_mafia_kontakt',
-    'spc_foodblogger',
-    'spc_uni_kooperation',
-    'spc_bio_laborratten',
-    'spc_tech_messe',
-    'spc_raum_agentur',
-  ];
-  const run2 = runVictoryStrategy(
-    'Mafia/Biologie/Raumfahrt',
+  // 1. Gastro-Only Glass Ceiling Test
+  const gastroOnly = runStrategy(
+    'Pure Gastro',
     'reg_de',
-    ['mafia', 'biologie', 'raumfahrt'],
-    mafBioSpacePriority,
-    900
+    ['gastro'],
+    ['rez_gazpacho', 'inf_zentralkueche', 'inf_franchise_handbuch', 'spc_hygiene_kurs'],
+    450,
+    { allowHubs: true }
   );
   console.log(
-    `  Pfad 2 (Gastro → Mafia/Biologie/Raumfahrt): phase=${run2.state.phase}, day=${run2.days}, share=${run2.state.globalMarketShare.toFixed(2)}%, auth=${run2.state.authoritiesLevel.toFixed(1)}%, nodes=${run2.state.unlockedNodes.length}, syn=${run2.state.activeSynergies.length}, profit=${run2.state.finance.netProfitEur.toFixed(0)}€/d`
+    `  Pure Gastro: phase=${gastroOnly.state.phase}, day=${gastroOnly.days}, share=${gastroOnly.state.globalMarketShare.toFixed(2)}%, gastroMax=${gastroOnly.state.telemetry.diagnostics.gastroOnlyMaxShare.toFixed(2)}%, auth=${gastroOnly.state.authoritiesLevel.toFixed(1)}%, peakAuth=${gastroOnly.state.telemetry.diagnostics.peakAuthoritiesLevel.toFixed(1)}%, flags=${gastroOnly.state.telemetry.diagnostics.flags.map((f) => f.code).join(',')}`
   );
   assertCheck(
-    'Headless Siegespfad 2 (Mafia/Biologie/Raumfahrt)',
-    run2.state.phase === 'victory',
-    `phase=${run2.state.phase} an Tag ${run2.days} (Marktanteil ${run2.state.globalMarketShare.toFixed(2)}%, Behörden ${run2.state.authoritiesLevel.toFixed(1)}%)`
+    'Gastro-Glasdecke (< 50% ohne Spezial-Domänen)',
+    gastroOnly.state.telemetry.diagnostics.gastroOnlyMaxShare < 50 && gastroOnly.state.phase !== 'victory',
+    `gastroOnlyMaxShare=${gastroOnly.state.telemetry.diagnostics.gastroOnlyMaxShare.toFixed(2)}%, phase=${gastroOnly.state.phase}`
   );
 
-  const defeatRun = runDefeatStrategy(700);
+  // 2. Multi-Domain Victory Path 1: Gastro -> Industrie + Militär + Raumfahrt
+  const run1 = runStrategy(
+    'Industrie/Militär/Raumfahrt',
+    'reg_de',
+    ['gastro', 'industrie', 'militaer', 'raumfahrt'],
+    [
+      'rez_gazpacho', 'rez_tomaten', 'rez_salz_pfeffer', 'rez_ind_konservierung', 'rez_ind_ultrahoch',
+      'inf_dreirad', 'inf_zentralkueche', 'inf_foodtruck', 'inf_franchise_handbuch',
+      'inf_ind_grosskueche', 'inf_ind_container_modul', 'inf_ind_auto_franchise',
+      'spc_hygiene_kurs', 'spc_kantine_deal', 'spc_mil_ausschreibung', 'spc_ind_deklaration',
+      'spc_tech_messe', 'spc_raum_agentur',
+    ],
+    750
+  );
   console.log(
-    `  Niederlage-Test (Risiko ohne Gegenmaßnahmen): phase=${defeatRun.state.phase}, day=${defeatRun.days}, share=${defeatRun.state.globalMarketShare.toFixed(2)}%, auth=${defeatRun.state.authoritiesLevel.toFixed(1)}%, hyg=${defeatRun.state.pressures.hygieneDruck.value.toFixed(1)}, fah=${defeatRun.state.pressures.fahndungsDruck.value.toFixed(1)}, kos=${defeatRun.state.pressures.kostenDruck.value.toFixed(1)}`
+    `  Pfad 1 (Ind/Mil/Raum): phase=${run1.state.phase}, day=${run1.days}, share=${run1.state.globalMarketShare.toFixed(2)}%, auth=${run1.state.authoritiesLevel.toFixed(1)}%, peakAuth=${run1.state.telemetry.diagnostics.peakAuthoritiesLevel.toFixed(1)}%, syn=${run1.state.activeSynergies.length}, profit=${run1.state.finance.netProfitEur.toFixed(0)}€/d, fac=${run1.state.placedFacilities.length}`
+  );
+  assertCheck(
+    'Siegespfad 1 (Industrie + Militär + Raumfahrt)',
+    run1.state.phase === 'victory',
+    `phase=${run1.state.phase} an Tag ${run1.days} (Share ${run1.state.globalMarketShare.toFixed(2)}%, Syn=${run1.state.activeSynergies.length}, PeakAuth=${run1.state.telemetry.diagnostics.peakAuthoritiesLevel.toFixed(1)}%)`
+  );
+
+  // 3. Multi-Domain Victory Path 2: Gastro -> Mafia + Biologie + Guru
+  const run2 = runStrategy(
+    'Mafia/Biologie/Guru',
+    'reg_de',
+    ['gastro', 'mafia', 'biologie', 'guru'],
+    [
+      'rez_gazpacho', 'rez_karotten', 'rez_zwiebeln', 'rez_kuerbis', 'rez_ingwer',
+      'inf_dreirad', 'inf_foodtruck', 'inf_bistro', 'inf_hinterhof_lager', 'inf_zentralkueche',
+      'inf_franchise_handbuch', 'inf_mafia_hinterzimmer', 'inf_mafia_keller_tunnel', 'inf_mafia_schatten_zellen',
+      'spc_lokal_pr', 'spc_nacht_kontakte', 'spc_mafia_kontakt', 'spc_mafia_pruefer_kauf',
+      'spc_mafia_geldwaesche', 'inf_mafia_waschsalon', 'spc_foodblogger',
+      'spc_uni_kooperation', 'spc_bio_laborratten', 'spc_bio_artenschutz', 'spc_lifestyle_mag', 'spc_guru_start',
+      'spc_guru_gemeinschaft', 'spc_guru_religion', 'inf_guru_tempel',
+    ],
+    750
+  );
+  console.log(
+    `  Pfad 2 (Mafia/Bio/Guru): phase=${run2.state.phase}, day=${run2.days}, share=${run2.state.globalMarketShare.toFixed(2)}%, auth=${run2.state.authoritiesLevel.toFixed(1)}%, peakAuth=${run2.state.telemetry.diagnostics.peakAuthoritiesLevel.toFixed(1)}%, syn=${run2.state.activeSynergies.length}, profit=${run2.state.finance.netProfitEur.toFixed(0)}€/d, fac=${run2.state.placedFacilities.length}`
+  );
+  assertCheck(
+    'Siegespfad 2 (Mafia + Biologie + Guru)',
+    run2.state.phase === 'victory',
+    `phase=${run2.state.phase} an Tag ${run2.days} (Share ${run2.state.globalMarketShare.toFixed(2)}%, Syn=${run2.state.activeSynergies.length}, PeakAuth=${run2.state.telemetry.diagnostics.peakAuthoritiesLevel.toFixed(1)}%)`
+  );
+
+  // 4. Defeat Test
+  const defeatRun = runStrategy(
+    'Risiko ohne Gegenmaßnahmen',
+    'reg_it',
+    ['gastro', 'mafia', 'industrie'],
+    [
+      'rez_kartoffeln', 'rez_knoblauch', 'rez_mafia_espresso', 'rez_mafia_zucker_sirup', 'rez_mafia_taurin',
+      'rez_ind_hefeextrakt', 'rez_ind_msg', 'rez_ind_roestaroma',
+      'spc_lokal_pr', 'spc_nacht_kontakte', 'spc_mafia_importeur', 'spc_mafia_kontakt',
+    ],
+    600,
+    { reckless: true }
+  );
+  console.log(
+    `  Niederlage-Test: phase=${defeatRun.state.phase}, day=${defeatRun.days}, share=${defeatRun.state.globalMarketShare.toFixed(2)}%, auth=${defeatRun.state.authoritiesLevel.toFixed(1)}%, dirty=${defeatRun.state.domainSystems.mafia.dirtyEur.toFixed(0)}€`
   );
   assertCheck(
     'Headless Niederlage-Test',
     defeatRun.state.phase === 'defeat',
     `phase=${defeatRun.state.phase} an Tag ${defeatRun.days} (Behörden ${defeatRun.state.authoritiesLevel.toFixed(1)}%)`
+  );
+
+  // 5. Telemetry Export Check
+  const md = formatTelemetryMarkdown(run1.state);
+  const jsonStr = exportTelemetryJson(run1.state);
+  const parsedJson = JSON.parse(jsonStr);
+  assertCheck(
+    'Telemetrie-Logger & Exporte',
+    run1.state.telemetry.snapshots.length >= 5 &&
+      run1.state.telemetry.actions.length >= 10 &&
+      md.includes('Telemetrie') &&
+      Array.isArray(parsedJson.snapshots) &&
+      Array.isArray(parsedJson.placedFacilities),
+    `snapshots=${run1.state.telemetry.snapshots.length}, actions=${run1.state.telemetry.actions.length}, md=${md.length}B, json=${jsonStr.length}B`
   );
 
   const failed = results.filter((r) => !r.ok);

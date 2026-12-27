@@ -12,13 +12,15 @@ import {
   Play,
   Save,
   ShieldAlert,
+  Skull,
   Sparkles,
   Soup,
+  Terminal,
   Truck,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { PRESSURES } from '../data';
+import { NODE_MAP, PRESSURES } from '../data';
 import type { GameState, TabId, ViewTab } from '../types/game';
 import { soundEngine } from '../engine/sound';
 
@@ -27,13 +29,30 @@ interface HudBarProps {
   activeTab: ViewTab;
   muted: boolean;
   buyableCounts: Record<TabId, number>;
+  telemetryOpen?: boolean;
   onChangeTab: (tab: ViewTab) => void;
   onChangeSpeed: (speed: 0 | 1 | 2 | 4) => void;
   onOpenSave: () => void;
   onOpenCodex: () => void;
+  onToggleTelemetry?: () => void;
   onToggleMute: () => void;
   onReturnMenu: () => void;
 }
+
+const MONTH_SHORT = [
+  'Jan',
+  'Feb',
+  'Mär',
+  'Apr',
+  'Mai',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Dez',
+];
 
 function fmtCompact(n: number): string {
   const abs = Math.abs(n);
@@ -52,10 +71,12 @@ export const HudBar: React.FC<HudBarProps> = ({
   activeTab,
   muted,
   buyableCounts,
+  telemetryOpen = false,
   onChangeTab,
   onChangeSpeed,
   onOpenSave,
   onOpenCodex,
+  onToggleTelemetry,
   onToggleMute,
   onReturnMenu,
 }) => {
@@ -65,6 +86,10 @@ export const HudBar: React.FC<HudBarProps> = ({
   const hasPressureCritical = PRESSURES.some(
     (p) => (state.pressures[p.id]?.value ?? 0) >= 95
   );
+  const showDirtyCash =
+    state.domainSystems.mafia.dirtyEur > 0 ||
+    state.unlockedNodes.some((id) => NODE_MAP[id]?.domain === 'mafia');
+  const monthLabel = MONTH_SHORT[state.finance.monthIndex ?? 0] ?? 'Jan';
 
   const navItems: Array<{
     id: ViewTab;
@@ -117,10 +142,16 @@ export const HudBar: React.FC<HudBarProps> = ({
             <div className="max-w-[140px] truncate text-sm font-bold tracking-tight text-slate-100">
               {state.companyName}
             </div>
-            <div className="flex items-center gap-1.5 font-mono text-[11px] text-amber-300/90">
+            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-amber-300/90">
               <span>Tag {state.day}</span>
-              <span className="text-slate-600">·</span>
-              <span className="text-slate-400">
+              <span
+                className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0 text-[10px] font-semibold text-amber-200/90"
+                title="Jahreszeit & Monat"
+              >
+                {state.finance.seasonLabel || 'Frühling'} · {monthLabel}
+              </span>
+              <span className="hidden text-slate-600 sm:inline">·</span>
+              <span className="hidden text-slate-400 sm:inline">
                 {state.mods.expansionMode === 'full_auto'
                   ? 'Voll-Auto'
                   : state.mods.expansionMode === 'semi_auto'
@@ -197,6 +228,26 @@ export const HudBar: React.FC<HudBarProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Schatten-€ (Mafia-Kasse) */}
+          {showDirtyCash && (
+            <div
+              className="flex items-center gap-1.5 rounded-lg border border-rose-500/55 bg-rose-950/55 px-2.5 py-1 shadow-inner"
+              title={`Schatten-€ (Mafia-Kasse) · Wäsche-Kapazität: ${fmtCompact(
+                state.domainSystems.mafia.launderingCapacityPerDay
+              )} €/Tag`}
+            >
+              <Skull className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+              <div className="leading-tight">
+                <div className="font-mono text-xs font-bold text-rose-200 sm:text-sm">
+                  {fmtCompact(state.domainSystems.mafia.dirtyEur)} €
+                </div>
+                <div className="font-mono text-[9px] font-semibold uppercase tracking-wide text-rose-300/90">
+                  Schatten-€
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* F&E */}
           <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1">
@@ -277,6 +328,25 @@ export const HudBar: React.FC<HudBarProps> = ({
 
         {/* Quick Actions */}
         <div className="flex shrink-0 items-center gap-1">
+          {onToggleTelemetry && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                onToggleTelemetry();
+              }}
+              title="Live-Telemetrie & Balancing Monitor (F9)"
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition ${
+                telemetryOpen
+                  ? 'border-amber-400 bg-amber-500/25 text-amber-200 shadow-sm shadow-amber-500/20'
+                  : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-amber-500/50 hover:text-amber-300'
+              }`}
+            >
+              <Terminal className="h-3.5 w-3.5" />
+              <span className="hidden font-mono xl:inline">F9 Monitor</span>
+              <span className="font-mono xl:hidden">F9</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

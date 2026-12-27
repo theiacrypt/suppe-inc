@@ -5,6 +5,7 @@ import {
   REGION_MAP,
   SYNERGY_MAP,
 } from '../data/index';
+import { getActiveSpecialDomains } from './domainSystems';
 import {
   DIFFICULTY_CONFIG,
   type AchievementDef,
@@ -2267,6 +2268,12 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
   const hasWellnessNode = GURU_WELLNESS_NODES.some((id) => hasNode(state, id));
   const hasSpaceTechNode = SPACE_TECH_NODES.some((id) => hasNode(state, id));
 
+  const activeSpecialDomainCount = getActiveSpecialDomains(state.unlockedNodes).length;
+  const dirtyEur = state.domainSystems?.mafia?.dirtyEur ?? 0;
+  const maxLocalSighting = state.domainSystems?.biology?.maxLocalSighting ?? 0;
+  const dropoutPressure = state.domainSystems?.guru?.dropoutPressure ?? 0;
+  const undersuppliedCount = state.finance.undersuppliedCount ?? 0;
+
   for (const id of ALL_PRESSURE_IDS) {
     const prev = state.pressures[id] ?? {
       id,
@@ -2284,7 +2291,7 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
     switch (id) {
       case 'hygieneDruck': {
         if (state.finance.avgSpoilageRate > 0.01 && state.finance.activeRegions > 0) {
-          const d = Math.min(2.6, state.finance.avgSpoilageRate * 8.5);
+          const d = Math.min(2.8, state.finance.avgSpoilageRate * 9.5);
           rawDelta += d;
           causes.push({
             label: `Verderb-Quote (${Math.round(state.finance.avgSpoilageRate * 100)} %)`,
@@ -2293,15 +2300,24 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
           });
         }
         if (hasTag(state, 'ratten_kueche') && !hasTag(state, 'tarnung') && !hasNode(state, 'spc_bio_artenschutz')) {
-          rawDelta += 1.4;
+          rawDelta += 1.5;
           causes.push({
             label: 'Ratten-Küche ohne Tarnung/Artenschutz',
-            deltaPerDay: 1.4,
+            deltaPerDay: 1.5,
+            kind: 'increase',
+          });
+        }
+        if (maxLocalSighting > 25) {
+          const d = Math.min(2.4, (maxLocalSighting - 25) * 0.036);
+          rawDelta += d;
+          causes.push({
+            label: `Lokale Ratten-Sichtungen (${Math.round(maxLocalSighting)}/100)`,
+            deltaPerDay: round2(d),
             kind: 'increase',
           });
         }
         if (state.physics.naturalness < 55) {
-          const d = (55 - state.physics.naturalness) * 0.032;
+          const d = (55 - state.physics.naturalness) * 0.035;
           rawDelta += d;
           causes.push({
             label: `Niedrige Natürlichkeit (${Math.round(state.physics.naturalness)})`,
@@ -2310,10 +2326,10 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
           });
         }
         if (hasTag(state, 'chemie_zusatz') && !hasTag(state, 'staatsgeheimnis') && !hasTag(state, 'medien_kontrolle')) {
-          rawDelta += 0.6;
+          rawDelta += 0.7;
           causes.push({
             label: 'Industrie-Chemie ohne Deklarationsschutz',
-            deltaPerDay: 0.6,
+            deltaPerDay: 0.7,
             kind: 'increase',
           });
         }
@@ -2321,8 +2337,8 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
       }
 
       case 'fahndungsDruck': {
-        if (state.physics.addiction > 45) {
-          const d = (state.physics.addiction - 45) * 0.055;
+        if (state.physics.addiction > 40) {
+          const d = (state.physics.addiction - 40) * 0.062;
           rawDelta += d;
           causes.push({
             label: `Suchtfaktor (${Math.round(state.physics.addiction)})`,
@@ -2330,8 +2346,26 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
             kind: 'increase',
           });
         }
+        if (dirtyEur > 1200) {
+          const d = Math.min(2.8, ((dirtyEur - 1200) / 1400) * 1.35);
+          rawDelta += d;
+          causes.push({
+            label: `Ungewaschenes Schwarzgeld (${Math.round(dirtyEur)} €)`,
+            deltaPerDay: round2(d),
+            kind: 'increase',
+          });
+        }
+        if (dropoutPressure > 20) {
+          const d = Math.min(2.0, (dropoutPressure - 20) * 0.03);
+          rawDelta += d;
+          causes.push({
+            label: `Kult-Aussteigerdruck (${Math.round(dropoutPressure)} %)`,
+            deltaPerDay: round2(d),
+            kind: 'increase',
+          });
+        }
         if (mafiaNodeCount > 0) {
-          const d = Math.min(2.2, mafiaNodeCount * 0.24);
+          const d = Math.min(2.4, mafiaNodeCount * 0.28);
           rawDelta += d;
           causes.push({
             label: `Unterwelt-Strukturen (${mafiaNodeCount} Nodes)`,
@@ -2340,18 +2374,18 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
           });
         }
         if (hasNode(state, 'inf_ind_trinkwasser')) {
-          rawDelta += 1.6;
+          rawDelta += 1.8;
           causes.push({
             label: 'Städtische Trinkwasser-Übernahme',
-            deltaPerDay: 1.6,
+            deltaPerDay: 1.8,
             kind: 'increase',
           });
         }
         if (hasNode(state, 'spc_mafia_geldwaesche')) {
-          rawDelta += 0.85;
+          rawDelta += 0.95;
           causes.push({
             label: 'Auffällige Finanzkreisläufe',
-            deltaPerDay: 0.85,
+            deltaPerDay: 0.95,
             kind: 'increase',
           });
         }
@@ -2359,8 +2393,17 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
       }
 
       case 'konkurrenzDruck': {
+        if (activeSpecialDomainCount === 0 && state.globalMarketShare > 25) {
+          const d = Math.min(3.2, 0.9 + (state.globalMarketShare - 25) * 0.14);
+          rawDelta += d;
+          causes.push({
+            label: `Pure-Gastro Kartell-Preiskrieg (${round2(state.globalMarketShare)} %)`,
+            deltaPerDay: round2(d),
+            kind: 'increase',
+          });
+        }
         if (highResRegionsAbove30 > 0) {
-          const d = Math.min(2.1, highResRegionsAbove30 * 0.42);
+          const d = Math.min(2.3, highResRegionsAbove30 * 0.48);
           rawDelta += d;
           causes.push({
             label: `Festkost-Hochburgen > 30 % (${highResRegionsAbove30})`,
@@ -2369,7 +2412,7 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
           });
         }
         if (state.mods.fastFoodBreak > 15) {
-          const d = Math.min(1.5, (state.mods.fastFoodBreak - 15) * 0.025);
+          const d = Math.min(1.6, (state.mods.fastFoodBreak - 15) * 0.028);
           rawDelta += d;
           causes.push({
             label: `Aggressive Verdrängung (${Math.round(state.mods.fastFoodBreak)})`,
@@ -2377,8 +2420,8 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
             kind: 'increase',
           });
         }
-        if (state.globalMarketShare > 45) {
-          const d = (state.globalMarketShare - 45) * 0.028;
+        if (state.globalMarketShare > 40) {
+          const d = (state.globalMarketShare - 40) * 0.036;
           rawDelta += d;
           causes.push({
             label: `Globale Marktdominanz (${round2(state.globalMarketShare)} %)`,
@@ -2390,8 +2433,8 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
       }
 
       case 'kostenDruck': {
-        if (state.finance.activeRegions > 0 && costRatio > 0.75) {
-          const d = Math.min(2.8, (costRatio - 0.75) * 3.8);
+        if (state.finance.activeRegions > 0 && costRatio > 0.72) {
+          const d = Math.min(3.0, (costRatio - 0.72) * 4.2);
           rawDelta += d;
           causes.push({
             label: `Hohe Kostenquote (${Math.round(costRatio * 100)} %)`,
@@ -2399,24 +2442,33 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
             kind: 'increase',
           });
         }
+        if (undersuppliedCount > 0) {
+          const d = Math.min(2.4, 0.55 + undersuppliedCount * 0.35);
+          rawDelta += d;
+          causes.push({
+            label: `Überlastete Liefer-Hubs (${undersuppliedCount} unterversorgt)`,
+            deltaPerDay: round2(d),
+            kind: 'increase',
+          });
+        }
         if (state.finance.netProfitEur < 0) {
-          rawDelta += 1.4;
+          rawDelta += 1.5;
           causes.push({
             label: 'Täglicher Betriebsverlust',
-            deltaPerDay: 1.4,
+            deltaPerDay: 1.5,
             kind: 'increase',
           });
         }
         if (state.finance.avgSpoilageRate > 0.12) {
-          rawDelta += 0.7;
+          rawDelta += 0.8;
           causes.push({
             label: 'Marge durch Verderb belastet',
-            deltaPerDay: 0.7,
+            deltaPerDay: 0.8,
             kind: 'increase',
           });
         }
         if (highTierFacilities > 0 && state.finance.netRevenueEur < highTierFacilities * 320) {
-          const d = Math.min(1.2, highTierFacilities * 0.25);
+          const d = Math.min(1.4, highTierFacilities * 0.3);
           rawDelta += d;
           causes.push({
             label: `Teure Großfilialen unterausgelastet (${highTierFacilities})`,
@@ -2591,8 +2643,9 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
         );
       }
 
-      if (nextValue > 70) {
-        authoritiesDelta += def.authoritiesImpact ?? 0.25;
+      if (nextValue > 58) {
+        const pressureScale = nextValue > 75 ? 1.8 : 1.0;
+        authoritiesDelta += (def.authoritiesImpact ?? 0.32) * pressureScale * diffMult;
       }
 
       if (nextValue >= def.triggerThreshold && cooldownDays === 0) {
@@ -2608,8 +2661,8 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
             )
           );
         }
-        authoritiesDelta += Math.round((def.authoritiesImpact ?? 0.25) * 18);
-        nextValue = 55;
+        authoritiesDelta += Math.round((def.authoritiesImpact ?? 0.35) * 17 * diffMult);
+        nextValue = 54;
         nextCooldown = 18;
         warnedAt65 = false;
         triggeredCount += 1;
@@ -2663,10 +2716,10 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
     };
   }
 
-  // Calm authorities decay when all crisis pressures are below 45
-  const allCrisisLow = CRISIS_PRESSURE_IDS.every((pid) => (nextPressures[pid]?.value ?? 0) < 45);
+  // Calm authorities decay only when all crisis pressures stay below 40
+  const allCrisisLow = CRISIS_PRESSURE_IDS.every((pid) => (nextPressures[pid]?.value ?? 0) < 40);
   if (allCrisisLow && state.authoritiesLevel > 0) {
-    authoritiesDelta -= 0.18;
+    authoritiesDelta -= 0.14;
   }
 
   // Process causal queue
@@ -2786,13 +2839,27 @@ export function applyEventOption(state: GameState, event: GameEvent, optionId: s
   const eff = option.effects;
 
   const eurDelta = eff.eurDelta !== undefined ? eff.eurDelta : -(option.costEur ?? 0);
+  const dirtyEurDelta = eff.dirtyEurDelta ?? 0;
   const rndDelta = eff.rndDelta !== undefined ? eff.rndDelta : -(option.costRnd ?? 0);
   const infDelta = eff.infDelta !== undefined ? eff.infDelta : -(option.costInf ?? 0);
 
   const nextEur = Math.max(0, round2(state.eur + eurDelta));
+  const nextDirtyEur = Math.max(0, round2((state.domainSystems?.mafia?.dirtyEur ?? 0) + dirtyEurDelta));
   const nextRnd = Math.max(0, round2(state.rnd + rndDelta));
   const nextInf = Math.max(0, round2(state.inf + infDelta));
   const nextAuthorities = clamp(round2(state.authoritiesLevel + (eff.authoritiesDelta ?? 0)), 0, 100);
+
+  const nextDomainSystems =
+    dirtyEurDelta !== 0 && state.domainSystems
+      ? {
+          ...state.domainSystems,
+          mafia: {
+            ...state.domainSystems.mafia,
+            dirtyEur: nextDirtyEur,
+            peakDirtyEur: Math.max(state.domainSystems.mafia.peakDirtyEur, nextDirtyEur),
+          },
+        }
+      : state.domainSystems;
 
   const nextPressures: Record<PressureId, PressureState> = { ...state.pressures };
   if (eff.pressureDeltas) {
@@ -2889,6 +2956,26 @@ export function applyEventOption(state: GameState, event: GameEvent, optionId: s
       : state.resolvedOneTimeEvents;
 
   const mitigated = Boolean(option.isGearCounter) || (eff.authoritiesDelta ?? 0) < 0;
+  const nextTelemetry = state.telemetry
+    ? {
+        ...state.telemetry,
+        diagnostics: {
+          ...state.telemetry.diagnostics,
+          gearCountersUsed:
+            state.telemetry.diagnostics.gearCountersUsed + (option.isGearCounter ? 1 : 0),
+          standardResponsesUsed:
+            state.telemetry.diagnostics.standardResponsesUsed + (option.isGearCounter ? 0 : 1),
+        },
+        actions: [
+          ...state.telemetry.actions,
+          {
+            day: state.day,
+            kind: 'EVENT' as const,
+            summary: `${event.title} → ${option.label}${option.isGearCounter ? ' (Gear-Konter)' : ''}`,
+          },
+        ].slice(-250),
+      }
+    : state.telemetry;
 
   return {
     ...state,
@@ -2896,6 +2983,7 @@ export function applyEventOption(state: GameState, event: GameEvent, optionId: s
     rnd: nextRnd,
     inf: nextInf,
     authoritiesLevel: nextAuthorities,
+    domainSystems: nextDomainSystems,
     pressures: nextPressures,
     regions: nextRegions,
     unlockedEventGates: nextUnlockedGates,
@@ -2903,6 +2991,7 @@ export function applyEventOption(state: GameState, event: GameEvent, optionId: s
     news: nextNews.slice(0, 80),
     eventHistory: nextHistory,
     resolvedOneTimeEvents: nextResolvedOneTime,
+    telemetry: nextTelemetry,
     activeEvent: null,
     stats: {
       ...state.stats,

@@ -29,6 +29,35 @@ export type PressureId =
 
 export type RouteType = 'land' | 'sea' | 'air' | 'ant' | 'military' | 'rocket';
 
+/** Terrain types in the 240x120 deterministic world grid */
+export type TerrainType = 0 | 1 | 2 | 3 | 4 | 5;
+// 0=water, 1=coast, 2=plains, 3=mountain, 4=desert, 5=arctic
+
+export type HeatmapId =
+  | 'terrain'
+  | 'population'
+  | 'climate'
+  | 'wealth'
+  | 'competition'
+  | 'authority'
+  | 'coverage'
+  | 'logistics'
+  | 'underworld'
+  | 'ecosystem'
+  | 'military'
+  | 'burnout'
+  | 'orbital';
+
+export type FacilityRole =
+  | 'retail'
+  | 'hub'
+  | 'launder'
+  | 'temple'
+  | 'military'
+  | 'spaceport'
+  | 'satellite'
+  | 'carrier';
+
 export interface NodeCost {
   eur: number;
   rnd: number;
@@ -62,6 +91,8 @@ export interface FacilityTier {
   capacity: number;
   upkeepEur: number;
   reachRadius: number;
+  role?: FacilityRole;
+  unlockNodeId?: string;
 }
 
 export interface TagBonus {
@@ -221,6 +252,64 @@ export interface FacilityInstance {
   count: number;
 }
 
+export interface PlacedFacility {
+  id: string;
+  tierKey: string;
+  role: FacilityRole;
+  gx: number;
+  gy: number;
+  regionId: string;
+  builtDay: number;
+  isAuto: boolean;
+  hubId: string | null;
+  supplyRatio: number; // 0..1
+  utilization: number; // 0..1.5
+  cannibalizationPct: number; // 0..100
+  dailyProfitEur: number;
+  dailyPortions: number;
+  dailySpoilageRate: number; // 0..1
+  deliveryDays: number;
+  sightingScore: number; // local rat sighting / visibility
+}
+
+export interface DomainSubsystemsState {
+  mafia: {
+    dirtyEur: number;
+    launderingCapacityPerDay: number;
+    dailyLaunderedEur: number;
+    dailyDirtyIncomeEur: number;
+    dailyTributeEur: number;
+    totalLaunderedEur: number;
+    peakDirtyEur: number;
+  };
+  biology: {
+    activeRatFacilities: number;
+    ratScandalsTriggered: number;
+    antThroughputFactor: number; // 0.2..1.0
+    frozenAntDays: number;
+    maxLocalSighting: number;
+  };
+  military: {
+    activeContract: boolean;
+    dailyQuotaLiters: number;
+    dailyDeliveredLiters: number;
+    missedQuotaDays: number;
+    contractIncomeEur: number;
+  };
+  guru: {
+    cultFollowers: number;
+    dailyDonationEur: number;
+    dropoutPressure: number; // 0..100
+  };
+  space: {
+    orbitalSlotsUsed: number;
+    orbitalSlotsMax: number;
+    spaceportCount: number;
+    avgLaunchEfficiency: number; // 0.5..1.0 (equator best)
+    rocketsLaunched: number;
+  };
+}
+
 export interface RegionState {
   id: string;
   marketShare: number; // 0..100
@@ -239,6 +328,13 @@ export interface RegionState {
   autoProgress: number; // 0..100 deterministic spawn progress
   warningLevel: 'none' | 'warn' | 'crisis';
   milestoneClaimable: boolean;
+  // v2.0 spatial economy extensions
+  priceMultiplier: number; // 0.70..1.60
+  dynamicCompetitionBonus: number; // 0..45 (fast-food counter-offensive)
+  localInflationMult: number; // 1.0..1.8
+  cannibalizationPct: number; // 0..100
+  hubSupplyRatio: number; // 0..1
+  cultFollowers: number;
 }
 
 export interface PressureCause {
@@ -269,6 +365,7 @@ export interface CausalQueueItem {
 
 export interface EventOptionEffect {
   eurDelta?: number;
+  dirtyEurDelta?: number;
   rndDelta?: number;
   infDelta?: number;
   authoritiesDelta?: number;
@@ -340,6 +437,17 @@ export interface DailyFinanceReport {
   infGain: number;
   activeRegions: number;
   totalFacilities: number;
+  // v2.0 P&L breakdown
+  ingredientsEur: number;
+  tributeEur: number;
+  cannibalizationPct: number;
+  profitMarginPct: number;
+  avgHubUtilizationPct: number;
+  undersuppliedCount: number;
+  dirtyIncomeEur: number;
+  launderedEur: number;
+  seasonLabel: string;
+  monthIndex: number; // 0..11
 }
 
 export interface BuildPreview {
@@ -356,6 +464,101 @@ export interface BuildPreview {
   estimatedDailyPortions: number;
   routeType: RouteType;
   warnings: string[];
+  // v2.0 cell-level preview
+  gx: number;
+  gy: number;
+  terrain: TerrainType;
+  terrainLabel: string;
+  terrainValid: boolean;
+  cannibalizationPct: number;
+  localTempC: number;
+  localRentMult: number;
+  localControlPct: number;
+  hubSupplyRatio: number;
+  role: FacilityRole;
+  payWithDirtyCash?: boolean;
+}
+
+export interface BalanceFlag {
+  code:
+    | 'TOO_MUCH_CASH'
+    | 'GASTRO_BYPASS'
+    | 'LOW_AUTHORITY_PRESSURE'
+    | 'NO_CANNIBALIZATION'
+    | 'DEAD_DOMAINS'
+    | 'HUB_OVERLOAD'
+    | 'DIRTY_CASH_STALL';
+  severity: 'info' | 'warn' | 'critical';
+  message: string;
+}
+
+export interface TelemetrySnapshot {
+  day: number;
+  monthIndex: number;
+  seasonLabel: string;
+  globalMarketShare: number;
+  authoritiesLevel: number;
+  expansionMode: ExpansionMode;
+  eur: number;
+  dirtyEur: number;
+  launderingCap: number;
+  rnd: number;
+  rndGain: number;
+  inf: number;
+  infGain: number;
+  grossRevenue: number;
+  rent: number;
+  staff: number;
+  ingredients: number;
+  logistics: number;
+  spoilageLoss: number;
+  spoilagePct: number;
+  cannibalizationPct: number;
+  tribute: number;
+  netProfit: number;
+  profitMarginPct: number;
+  totalFacilities: number;
+  hubCount: number;
+  avgHubUtilizationPct: number;
+  undersuppliedCount: number;
+  activeDomains: DomainId[];
+  physics: SoupPhysics;
+  pressures: Record<PressureId, number>;
+  topPressureCauses: Record<PressureId, string[]>;
+  tagCount: number;
+  synergyCount: number;
+}
+
+export interface TelemetryActionEntry {
+  day: number;
+  kind: 'BUILD' | 'UNLOCK' | 'PRICE' | 'EVENT' | 'SYNERGY' | 'GATE' | 'SYSTEM';
+  summary: string;
+}
+
+export interface TelemetryDiagnostics {
+  firstPositiveCashflowDay: number | null;
+  snowballDay: number | null;
+  longestLossStreakDays: number;
+  maxIdleCashEur: number;
+  daysTooMuchCash: number;
+  gastroOnlyMaxShare: number;
+  spendByDomain: Record<DomainId, number>;
+  peakSpoilagePct: number;
+  peakCannibalizationPct: number;
+  overloadedHubDays: number;
+  worstRouteLabel: string;
+  peakAuthoritiesLevel: number;
+  daysAbove70Authorities: number;
+  gearCountersUsed: number;
+  standardResponsesUsed: number;
+  flags: BalanceFlag[];
+}
+
+export interface TelemetryState {
+  snapshots: TelemetrySnapshot[];
+  actions: TelemetryActionEntry[];
+  currentLossStreakDays: number;
+  diagnostics: TelemetryDiagnostics;
 }
 
 export interface GameSettings {
@@ -377,7 +580,7 @@ export interface GameStats {
 }
 
 export interface GameState {
-  version: number;
+  version: number; // 2 in v2.0
   phase: 'menu' | 'select_hq' | 'playing' | 'victory' | 'defeat';
   companyName: string;
   difficulty: DifficultyId;
@@ -385,7 +588,7 @@ export interface GameState {
   speed: 0 | 1 | 2 | 4;
   hqRegionId: string | null;
 
-  eur: number;
+  eur: number; // clean cash
   rnd: number;
   inf: number;
 
@@ -398,10 +601,14 @@ export interface GameState {
   unlockedAchievements: string[];
 
   regions: Record<string, RegionState>;
+  placedFacilities: PlacedFacility[];
+  nextFacilitySeq: number;
+  domainSystems: DomainSubsystemsState;
   pressures: Record<PressureId, PressureState>;
   physics: SoupPhysics;
   mods: AggregatedModifiers;
   finance: DailyFinanceReport;
+  telemetry: TelemetryState;
 
   causalQueue: CausalQueueItem[];
   activeEvent: GameEvent | null;
@@ -419,6 +626,7 @@ export interface GameState {
 export interface SaveSlotMeta {
   slot: string; // 'autosave' | 'slot_1' | 'slot_2' | 'slot_3'
   exists: boolean;
+  version?: number;
   companyName?: string;
   day?: number;
   globalMarketShare?: number;
@@ -443,7 +651,202 @@ export interface NodePurchaseCheck {
   missingEventGate: string | null;
   missingResources: { eur: number; rnd: number; inf: number };
   physicsWarnings: string[];
+  usesDirtyCash?: boolean;
 }
+
+export interface HeatmapMeta {
+  id: HeatmapId;
+  name: string;
+  short: string;
+  category: 'base' | 'ops' | 'domain';
+  requiredDomain?: DomainId;
+  desc: string;
+  legendLow: string;
+  legendHigh: string;
+}
+
+export const HEATMAP_META: HeatmapMeta[] = [
+  {
+    id: 'terrain',
+    name: 'Terrain & Baubarkeit',
+    short: 'Terrain',
+    category: 'base',
+    desc: 'Wasser, Küste, Flachland, Gebirge, Wüste & Arktis. Wasser gesperrt (außer Suppen-Träger).',
+    legendLow: 'Ozean / Küste',
+    legendHigh: 'Gebirge / Arktis',
+  },
+  {
+    id: 'population',
+    name: 'Bevölkerungsdichte',
+    short: 'Bevölkerung',
+    category: 'base',
+    desc: 'Ballungsräume (Rhein-Ruhr, Tokio, Ganges, US-Ostküste) vs. ländliche Gebiete.',
+    legendLow: 'Dünn',
+    legendHigh: 'Metropole',
+  },
+  {
+    id: 'climate',
+    name: 'Klima & Jahreszeiten',
+    short: 'Klima',
+    category: 'base',
+    desc: 'Dynamische Zelltemperatur (°C) über Tag 1–365. Nord-/Südhalbkugel kippen saisonal.',
+    legendLow: '-25 °C',
+    legendHigh: '+40 °C',
+  },
+  {
+    id: 'wealth',
+    name: 'Preisniveau & Miete',
+    short: 'Kaufkraft',
+    category: 'base',
+    desc: 'Immobilien-, Lohn- und Zahlungsbereitschaft je Zelle.',
+    legendLow: 'Günstig',
+    legendHigh: 'Teuer / VIP',
+  },
+  {
+    id: 'competition',
+    name: 'Konkurrenz & Festkost',
+    short: 'Konkurrenz',
+    category: 'base',
+    desc: 'Dichte etablierter Burger-, Pizza- & Ramen-Ketten inkl. dynamischer Preiskriege.',
+    legendLow: 'Offen',
+    legendHigh: 'Festkost-Wall',
+  },
+  {
+    id: 'authority',
+    name: 'Behörden & Kontrolle',
+    short: 'Kontrolle',
+    category: 'base',
+    desc: 'Strenge von Gesundheitsamt, Zoll, Finanzamt & Polizei vor Ort.',
+    legendLow: 'Locker',
+    legendHigh: 'Hoch-Risiko',
+  },
+  {
+    id: 'coverage',
+    name: 'Abdeckung & Kannibalisierung',
+    short: 'Abdeckung',
+    category: 'ops',
+    desc: 'Grün = unerschlossene Kunden; Gelb/Rot = eigene Filialen klauen sich gegenseitig Gäste!',
+    legendLow: 'Frei / Neu',
+    legendHigh: 'Überlappt',
+  },
+  {
+    id: 'logistics',
+    name: 'Logistik & Verderb',
+    short: 'Logistik',
+    category: 'ops',
+    desc: 'Reale Lieferzeit ab Hubs/Küchen vs. Haltbarkeit. Rot = Verderb unterwegs.',
+    legendLow: 'Frisch',
+    legendHigh: 'Verderb!',
+  },
+  {
+    id: 'underworld',
+    name: 'Unterwelt & Schattenmärkte',
+    short: 'Unterwelt',
+    category: 'domain',
+    requiredDomain: 'mafia',
+    desc: 'Schmuggel-Häfen, Kartell-Reviere und optimale Standorte für Tarn-Waschsalons.',
+    legendLow: 'Clean',
+    legendHigh: 'Schatten-Hotspot',
+  },
+  {
+    id: 'ecosystem',
+    name: 'Ökosystem & Schwarm',
+    short: 'Ökosystem',
+    category: 'domain',
+    requiredDomain: 'biologie',
+    desc: 'Städtische Kanalisation (Ratten), Bodenwärme (Ameisen) & Zugvogel-Routen.',
+    legendLow: 'Frost / Leer',
+    legendHigh: 'Habitat',
+  },
+  {
+    id: 'military',
+    name: 'Militär & Engpässe',
+    short: 'Militär',
+    category: 'domain',
+    requiredDomain: 'militaer',
+    desc: 'Basen, Sperrgebiete & strategische See-Engpässe (Suez, Panama, Nordostpassage).',
+    legendLow: 'Zivil',
+    legendHigh: 'Sperrzone',
+  },
+  {
+    id: 'burnout',
+    name: 'Burnout & Resonanz',
+    short: 'Resonanz',
+    category: 'domain',
+    requiredDomain: 'guru',
+    desc: 'Urbaner Stress & Wellness-Affinität für Retreats, Kommunen und Tempel.',
+    legendLow: 'Bodenständig',
+    legendHigh: 'Kult-Reif',
+  },
+  {
+    id: 'orbital',
+    name: 'Orbital-Fenster & Kegel',
+    short: 'Orbital',
+    category: 'domain',
+    requiredDomain: 'raumfahrt',
+    desc: 'Äquatornähe (günstigste Raketenstarts) & Satelliten-Ausleuchtungszonen.',
+    legendLow: 'Polar (teuer)',
+    legendHigh: 'Äquator / Spot',
+  },
+];
+
+/** Additional specialized map-placeable infrastructure roles unlocked by skill nodes */
+export const SPECIAL_MAP_TIERS: FacilityTier[] = [
+  {
+    key: 'zentralkueche',
+    buildCostEur: 950,
+    capacity: 4200,
+    upkeepEur: 140,
+    reachRadius: 5,
+    role: 'hub',
+    unlockNodeId: 'inf_zentralkueche',
+  },
+  {
+    key: 'grosskueche',
+    buildCostEur: 2200,
+    capacity: 14000,
+    upkeepEur: 290,
+    reachRadius: 7,
+    role: 'hub',
+    unlockNodeId: 'inf_ind_grosskueche',
+  },
+  {
+    key: 'waschsalon',
+    buildCostEur: 1100,
+    capacity: 600,
+    upkeepEur: 75,
+    reachRadius: 3,
+    role: 'launder',
+    unlockNodeId: 'inf_mafia_waschsalon',
+  },
+  {
+    key: 'startplatz',
+    buildCostEur: 3200,
+    capacity: 8000,
+    upkeepEur: 240,
+    reachRadius: 6,
+    role: 'spaceport',
+    unlockNodeId: 'inf_raum_startplatz',
+  },
+  {
+    key: 'satellit',
+    buildCostEur: 2800,
+    capacity: 0,
+    upkeepEur: 120,
+    reachRadius: 12,
+    role: 'satellite',
+    unlockNodeId: 'inf_raum_sat_radar',
+  },
+  {
+    key: 'traeger',
+    buildCostEur: 4800,
+    capacity: 5500,
+    upkeepEur: 260,
+    reachRadius: 8,
+    role: 'carrier',
+    unlockNodeId: 'inf_mil_flugzeugtraeger',
+  },
+];
 
 export const DOMAIN_META: Record<
   DomainId,
@@ -524,20 +927,20 @@ export const DIFFICULTY_CONFIG: Record<
   relaxed: {
     label: 'Entspannt',
     desc: 'Großzügiges Startbudget, mildere Kontrollen und geduldige Gesundheitsämter.',
-    startEur: 1200,
+    startEur: 1400,
     startRnd: 25,
     startInf: 15,
-    pressureMult: 0.65,
-    resistanceMult: 0.85,
-    revenueMult: 1.25,
-    costMult: 0.85,
+    pressureMult: 0.72,
+    resistanceMult: 0.88,
+    revenueMult: 1.2,
+    costMult: 0.88,
   },
   standard: {
     label: 'Standard',
-    desc: 'Das vorgesehene Konzern-Erlebnis mit fairem Risiko-Nutzen-Gleichgewicht.',
-    startEur: 850,
+    desc: 'Das vorgesehene Konzern-Erlebnis mit harter Gastro-Glasdecke und echtem Sparten-Zwang.',
+    startEur: 950,
     startRnd: 18,
-    startInf: 10,
+    startInf: 12,
     pressureMult: 1.0,
     resistanceMult: 1.0,
     revenueMult: 1.0,
@@ -546,12 +949,12 @@ export const DIFFICULTY_CONFIG: Record<
   crisis: {
     label: 'Konzern-Krise',
     desc: 'Knappe Liquidität, aggressive Fast-Food-Verbände und wachsame Ermittler.',
-    startEur: 620,
+    startEur: 700,
     startRnd: 12,
-    startInf: 6,
-    pressureMult: 1.35,
-    resistanceMult: 1.2,
+    startInf: 8,
+    pressureMult: 1.32,
+    resistanceMult: 1.18,
     revenueMult: 0.9,
-    costMult: 1.12,
+    costMult: 1.14,
   },
 };
