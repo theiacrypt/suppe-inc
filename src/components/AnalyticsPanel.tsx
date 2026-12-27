@@ -577,13 +577,13 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state }) => {
           </section>
         </div>
 
-        {/* Domänen-Subsysteme (v2.0) */}
+        {/* Domänen-Subsysteme */}
         <section className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 text-lg font-bold text-slate-100">
                 <Sparkles className="h-5 w-5 text-amber-400" />
-                Domänen-Subsysteme (v2.0)
+                Domänen-Subsysteme
               </h2>
               <p className="text-xs text-slate-400">
                 Live-Zustand aller Spezial-Sparten jenseits des klassischen Suppenstands

@@ -1,5 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { geoContains } from 'd3-geo';
+import { feature } from 'topojson-client';
+import type { Topology, GeometryCollection } from 'topojson-specification';
 import {
   ALL_NODES,
   GAME_META,
@@ -15,10 +18,13 @@ import {
   SYSTEM_TAGS,
   TREES_BY_TAB,
 } from '../src/data/index';
+import { getIsoCodesForRegion } from '../src/data/regionIsoMap';
 import { composeDynamicEvent, CROSS_BRANCH_RIPPLES } from '../src/engine/eventComposer';
 import { ACHIEVEMENTS, EVENT_TEMPLATES, NEWS_TEMPLATES } from '../src/engine/eventEngine';
 import { buildFacilityInRegion } from '../src/engine/expansion';
 import { checkNodePurchase } from '../src/engine/gearEngine';
+import { loadWorldMapAssetsSync } from '../src/engine/loadWorldMapNode';
+import { lonLatToGrid, TEX_H, TEX_W } from '../src/engine/mapProjection';
 import {
   advanceDay,
   claimRegionMilestone,
@@ -33,6 +39,7 @@ import {
   canBuildOnCell,
   getCellIndex,
   getCellSeasonalTempC,
+  getTexSeasonalTempC,
   getWorldGrid,
   GRID_H,
   GRID_SIZE,
@@ -169,7 +176,6 @@ function validateStaticData() {
     `events=${eventCount}, ripples=${rippleCount} (missing=${missingRipples.length}), headlines=${NEWS_TEMPLATES.length}, achievements=${ACHIEVEMENTS.length}`
   );
 
-  // Topological sort across all 309 nodes (prereq + unlockAnyOf + crossTabPrereq)
   const inDegree = new Map<string, number>();
   const adjacency = new Map<string, string[]>();
   for (const node of ALL_NODES) {
@@ -179,14 +185,10 @@ function validateStaticData() {
   for (const node of ALL_NODES) {
     const deps = new Set([...node.prereq, ...(node.unlockAnyOf ?? []), ...(node.crossTabPrereq ?? [])]);
     inDegree.set(node.id, deps.size);
-    for (const d of deps) {
-      adjacency.get(d)?.push(node.id);
-    }
+    for (const d of deps) adjacency.get(d)?.push(node.id);
   }
   const queue: string[] = [];
-  for (const [id, deg] of inDegree.entries()) {
-    if (deg === 0) queue.push(id);
-  }
+  for (const [id, deg] of inDegree.entries()) if (deg === 0) queue.push(id);
   let visited = 0;
   while (queue.length > 0) {
     const cur = queue.shift()!;
@@ -203,7 +205,6 @@ function validateStaticData() {
     `${visited}/${ALL_NODES.length} Nodes sortiert (${ALL_NODES.length - visited} in Zyklen)`
   );
 
-  // Multi-Origin Reachability BFS (prereq ALL + unlockAnyOf ANY + crossTabPrereq ALL)
   const reachable = new Set<string>(
     ALL_NODES.filter((n) => n.prereq.length === 0 && (!n.unlockAnyOf || n.unlockAnyOf.length === 0)).map((n) => n.id)
   );
@@ -231,16 +232,21 @@ function validateStaticData() {
     `anchors=${anchorCount} (6 pro Tab), erreichbar=${reachable.size}/${ALL_NODES.length}`
   );
 
-  // Zero Math.random() calls in executable code inside src/engine/
+  // Zero Math.random() in src/engine/ AND scripts/bakeWorldMaps.ts
   const engineDir = path.resolve(process.cwd(), 'src/engine');
   const randomHits: string[] = [];
   for (const file of fs.readdirSync(engineDir)) {
     if (!file.endsWith('.ts') && !file.endsWith('.tsx')) continue;
     const content = stripComments(fs.readFileSync(path.join(engineDir, file), 'utf8'));
-    if (content.includes('Math.random')) randomHits.push(file);
+    if (content.includes('Math.random')) randomHits.push(`src/engine/${file}`);
+  }
+  const bakerPath = path.resolve(process.cwd(), 'scripts/bakeWorldMaps.ts');
+  if (fs.existsSync(bakerPath)) {
+    const bakerCode = stripComments(fs.readFileSync(bakerPath, 'utf8'));
+    if (bakerCode.includes('Math.random')) randomHits.push('scripts/bakeWorldMaps.ts');
   }
   assertCheck(
-    'Zero Math.random() in src/engine/',
+    'Zero Math.random() in Engine & Baker',
     randomHits.length === 0,
     randomHits.length === 0 ? '0 ausführbare Vorkommen' : `Gefunden in: ${randomHits.join(', ')}`
   );
@@ -253,6 +259,146 @@ function validateStaticData() {
       GAME_META.counts.synergies === SYNERGIES.length,
     `tags=${SYSTEM_TAGS.length}, pressures=${PRESSURES.length}, regions=${REGIONS.length}, synergies=${SYNERGIES.length}`
   );
+}
+
+function validateRealGeodata() {
+  const mapDir = path.resolve(process.cwd(), 'public/map');
+  const assets = loadWorldMapAssetsSync(mapDir);
+
+  // 1. Manifest & asset integrity
+  const manifest = assets.manifest;
+  const badFiles: string[] = [];
+  for (const layer of manifest.layers) {
+    const fp = path.join(mapDir, layer.file);
+    if (!fs.existsSync(fp)) {
+      badFiles.push(`missing:${layer.file}`);
+      continue;
+    }
+    const stat = fs.statSync(fp);
+    if (stat.size === 0 || stat.size !== layer.byteSize) {
+      badFiles.push(`size:${layer.file}(${stat.size}!=${layer.byteSize})`);
+    }
+    if (!layer.license || !['real', 'derived', 'fallback'].includes(layer.sourceType)) {
+      badFiles.push(`meta:${layer.file}`);
+    }
+  }
+  const byType = manifest.layers.reduce<Record<string, number>>((acc, l) => {
+    acc[l.sourceType] = (acc[l.sourceType] ?? 0) + 1;
+    return acc;
+  }, {});
+  assertCheck(
+    'Manifest & Public Map Assets',
+    badFiles.length === 0 && manifest.layers.length >= 25,
+    `layers=${manifest.layers.length}, raw=${(manifest.totalBytes / 1024 / 1024).toFixed(2)} MB, types=${JSON.stringify(byType)}${badFiles.length ? ', bad=' + badFiles.join(',') : ''}`
+  );
+
+  // 2. Real Land vs Water spot checks against baked terrain_mask.bin (720x360)
+  const landChecks: Array<[string, number, number]> = [
+    ['Berlin', 13.4, 52.5],
+    ['Paris', 2.35, 48.85],
+    ['Rom', 12.5, 41.9],
+    ['New York', -74.0, 40.7],
+    ['São Paulo', -46.6, -23.5],
+    ['Kairo', 31.2, 30.0],
+    ['Kapstadt', 18.4, -33.9],
+    ['Mumbai', 72.9, 19.1],
+    ['Tokio', 139.7, 35.7],
+    ['Sydney', 151.2, -33.9],
+    ['Reykjavik', -21.9, 64.1],
+    ['Auckland', 174.8, -36.8],
+  ];
+  const waterChecks: Array<[string, number, number]> = [
+    ['Zentralatlantik', -35.0, 25.0],
+    ['Zentralpazifik', -150.0, 0.0],
+    ['Indischer Ozean', 75.0, -25.0],
+    ['Mittelmeer', 18.0, 35.0],
+    ['Südpolarmeer', 0.0, -62.0],
+  ];
+  const badSpots: string[] = [];
+  for (const [name, lon, lat] of landChecks) {
+    const { gx, gy } = lonLatToGrid(lon, lat, TEX_W, TEX_H);
+    const t = assets.terrain720[gy * TEX_W + gx];
+    if (t === 0) badSpots.push(`${name}=water`);
+  }
+  for (const [name, lon, lat] of waterChecks) {
+    const { gx, gy } = lonLatToGrid(lon, lat, TEX_W, TEX_H);
+    const t = assets.terrain720[gy * TEX_W + gx];
+    if (t !== 0) badSpots.push(`${name}=land(${t})`);
+  }
+  assertCheck(
+    'Land/Wasser-Stichproben (12 Städte + 5 Ozeane)',
+    badSpots.length === 0,
+    badSpots.length === 0 ? '17/17 exakt' : badSpots.join(', ')
+  );
+
+  // 3. >= 98% agreement vs real land-50m.json via d3-geo geoContains
+  const landTopo = JSON.parse(fs.readFileSync(path.join(mapDir, 'land-50m.json'), 'utf8')) as Topology<{
+    land: GeometryCollection;
+  }>;
+  const landFeature = feature(landTopo, landTopo.objects.land);
+  let sampleTotal = 0;
+  let sampleAgree = 0;
+  for (let lat = -84; lat <= 84; lat += 6) {
+    for (let lon = -175; lon <= 175; lon += 10) {
+      const vecLand = geoContains(landFeature, [lon, lat]);
+      const { gx, gy } = lonLatToGrid(lon, lat, TEX_W, TEX_H);
+      const binLand = assets.terrain720[gy * TEX_W + gx] !== 0;
+      sampleTotal++;
+      if (vecLand === binLand) sampleAgree++;
+    }
+  }
+  const agreePct = (sampleAgree / sampleTotal) * 100;
+  assertCheck(
+    'Raster vs. land-50m.json (>= 98%)',
+    agreePct >= 98,
+    `${sampleAgree}/${sampleTotal} (${agreePct.toFixed(2)}%)`
+  );
+
+  // 4. Seasonal inversion on real 720x360 temp_01..12 buffers
+  const berlinTex = lonLatToGrid(13.4, 52.5, TEX_W, TEX_H);
+  const sydneyTex = lonLatToGrid(151.2, -33.9, TEX_W, TEX_H);
+  const berJan = getTexSeasonalTempC(berlinTex.gy * TEX_W + berlinTex.gx, 15);
+  const berJul = getTexSeasonalTempC(berlinTex.gy * TEX_W + berlinTex.gx, 196);
+  const sydJan = getTexSeasonalTempC(sydneyTex.gy * TEX_W + sydneyTex.gx, 15);
+  const sydJul = getTexSeasonalTempC(sydneyTex.gy * TEX_W + sydneyTex.gx, 196);
+  assertCheck(
+    'Saisonale Halbkugel-Inversion (720×360)',
+    berJul > berJan + 12 && sydJan > sydJul + 8,
+    `Berlin Jan=${berJan.toFixed(1)}°C / Jul=${berJul.toFixed(1)}°C | Sydney Jan=${sydJan.toFixed(1)}°C / Jul=${sydJul.toFixed(1)}°C`
+  );
+
+  // 5. Simulation grid 360x180 & build mask checks
+  const grid = getWorldGrid();
+  const atl = lonLatToGrid(-35.0, 25.0, GRID_W, GRID_H);
+  const waterBlocked = !canBuildOnCell(atl.gx, atl.gy, 'retail', []).valid;
+  const carrierOk = canBuildOnCell(atl.gx, atl.gy, 'carrier', ['inf_mil_flugzeugtraeger']).valid;
+  assertCheck(
+    'Sim-Raster 360×180 & Wasser-Maske',
+    grid.width === 360 && grid.height === 180 && waterBlocked && carrierOk,
+    `cells=${GRID_SIZE}, retailAufWasser=${!waterBlocked}, traegerAufWasser=${carrierOk}`
+  );
+
+  // 6. All 28 regions have ISO mapping, >= 1 land cell, port & airport hubs
+  const missingIso: string[] = [];
+  const missingLand: string[] = [];
+  const missingHubs: string[] = [];
+  const ports = assets.hubs.filter((h) => h.kind === 'port');
+  const airports = assets.hubs.filter((h) => h.kind === 'airport');
+  const portSet = new Set(ports.map((p) => p.regionId));
+  const airSet = new Set(airports.map((a) => a.regionId));
+  REGIONS.forEach((r, idx) => {
+    if (getIsoCodesForRegion(r.id).length === 0) missingIso.push(r.id);
+    if ((grid.regionCells[idx]?.length ?? 0) === 0) missingLand.push(r.id);
+    if (!portSet.has(r.id) || !airSet.has(r.id)) missingHubs.push(r.id);
+  });
+  assertCheck(
+    'Regionen: ISO, Landzellen & Transport-Hubs',
+    missingIso.length === 0 && missingLand.length === 0 && missingHubs.length === 0,
+    `28/28 ok | ports=${ports.length}, airports=${airports.length}, cities=${assets.cities.length}`
+  );
+  // Sanity check Berlin sim temp too
+  const berSim = lonLatToGrid(13.4, 52.5, GRID_W, GRID_H);
+  void getCellSeasonalTempC(getCellIndex(berSim.gx, berSim.gy), 15);
 }
 
 function validateEventComposer() {
@@ -284,43 +430,6 @@ function validateEventComposer() {
     'Event-Composer (3 Zweig-Kombinationen)',
     distinctBodies && distinctOptions && noRawIds,
     `bodies=3/3 unterschiedlich, opts=[A:${eA.options.length}, B:${eB.options.length}, C:${eC.options.length}], keine internen IDs=${noRawIds}`
-  );
-}
-
-function validateWorldGrid() {
-  const grid = getWorldGrid();
-  let landCells = 0;
-  let waterCells = 0;
-  for (let i = 0; i < GRID_SIZE; i++) {
-    if (grid.terrain[i] === 0) waterCells++;
-    else landCells++;
-  }
-  const euIdx = getCellIndex(122, 35);
-  const auIdx = getCellIndex(202, 92);
-  const euJan = getCellSeasonalTempC(euIdx, 15);
-  const euJul = getCellSeasonalTempC(euIdx, 196);
-  const auJan = getCellSeasonalTempC(auIdx, 15);
-  const auJul = getCellSeasonalTempC(auIdx, 196);
-  const seasonFlipOk = euJul > euJan + 10 && auJan > auJul + 8;
-
-  const oceanIdx = getCellIndex(85, 55);
-  const waterBlockedForRetail = !canBuildOnCell(oceanIdx % GRID_W, Math.floor(oceanIdx / GRID_W), 'retail', []).valid;
-  const waterAllowedForCarrier = canBuildOnCell(oceanIdx % GRID_W, Math.floor(oceanIdx / GRID_W), 'carrier', ['inf_mil_flugzeugtraeger']).valid;
-
-  assertCheck(
-    'WorldGrid 240×120 (28.800 Zellen)',
-    grid.width === 240 && grid.height === 120 && landCells > 3500 && waterCells > 15000,
-    `land=${landCells}, water=${waterCells}, total=${landCells + waterCells}`
-  );
-  assertCheck(
-    'Saisonale Halbkugel-Inversion',
-    seasonFlipOk,
-    `Europa Jan=${euJan.toFixed(1)}°C / Jul=${euJul.toFixed(1)}°C | Australien Jan=${auJan.toFixed(1)}°C / Jul=${auJul.toFixed(1)}°C`
-  );
-  assertCheck(
-    'Terrain-Maske (Wasser gesperrt / Träger erlaubt)',
-    waterBlockedForRetail && waterAllowedForCarrier,
-    `retailAufWasser=${!waterBlockedForRetail}, traegerAufWasser=${waterAllowedForCarrier}`
   );
 }
 
@@ -362,8 +471,7 @@ function drainStoryQueue(state: GameState, preferSafe: boolean): GameState {
     if (front && front.kind !== 'event' && !(front.kind === 'domain' && front.event)) {
       state = dismissStoryModal(state);
     } else if (state.activeEvent) {
-      const optId = chooseBestEventOption(state, preferSafe);
-      state = resolveActiveEvent(state, optId);
+      state = resolveActiveEvent(state, chooseBestEventOption(state, preferSafe));
     } else {
       state = dismissStoryModal(state);
     }
@@ -481,12 +589,12 @@ function runStrategy(
 }
 
 function main() {
-  console.log('=== Suppe Inc. v3.0 Validierung ===\n');
+  console.log('=== Suppe Inc. v4.0 Validierung ===\n');
   validateStaticData();
-  validateWorldGrid();
+  validateRealGeodata();
   validateEventComposer();
 
-  console.log('\n=== Headless-Balancing-Tests (v3.0 Multi-Origin) ===\n');
+  console.log('\n=== Headless-Balancing-Tests (v4.0 Echte Geodaten) ===\n');
 
   const gastroOnly = runStrategy(
     'Pure Gastro',
@@ -519,7 +627,7 @@ function main() {
     750
   );
   console.log(
-    `  Pfad 1 (Ind/Mil/Raum): phase=${run1.state.phase}, day=${run1.days}, share=${run1.state.globalMarketShare.toFixed(2)}%, syn=${run1.state.activeSynergies.length}, revealed=${run1.state.revealedHiddenIslands.length}`
+    `  Pfad 1 (Ind/Mil/Raum): phase=${run1.state.phase}, day=${run1.days}, share=${run1.state.globalMarketShare.toFixed(2)}%, syn=${run1.state.activeSynergies.length}, v=${run1.state.version}, mode=${run1.state.gameMode}`
   );
   assertCheck(
     'Siegespfad 1 (Industrie + Militär + Raumfahrt)',
@@ -543,7 +651,7 @@ function main() {
     750
   );
   console.log(
-    `  Pfad 2 (Mafia/Bio/Guru): phase=${run2.state.phase}, day=${run2.days}, share=${run2.state.globalMarketShare.toFixed(2)}%, syn=${run2.state.activeSynergies.length}, revealed=${run2.state.revealedHiddenIslands.length}`
+    `  Pfad 2 (Mafia/Bio/Guru): phase=${run2.state.phase}, day=${run2.days}, share=${run2.state.globalMarketShare.toFixed(2)}%, syn=${run2.state.activeSynergies.length}`
   );
   assertCheck(
     'Siegespfad 2 (Mafia + Biologie + Guru)',

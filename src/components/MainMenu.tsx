@@ -16,11 +16,19 @@ import {
 import { DIFFICULTY_CONFIG } from '../types/game';
 import type {
   DifficultyId,
+  GameMode,
   GameSettings,
   PersistentMeta,
   SaveSlotMeta,
 } from '../types/game';
 import { soundEngine } from '../engine/sound';
+
+// Aligned with v4.0 save schema (mirror of storage.ts SUPPORTED_SAVE_VERSION)
+const SUPPORTED_SAVE_VERSION = 4;
+
+const GAME_MODE_LABELS: Record<GameMode, string> = {
+  standard: 'Standard',
+};
 
 interface MainMenuProps {
   saveSlots: SaveSlotMeta[];
@@ -308,7 +316,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               </div>
 
               {saveSlots.map((slot) => {
-                const isIncompatible = slot.exists && slot.version !== 3;
+                const isIncompatible = slot.exists && slot.version !== SUPPORTED_SAVE_VERSION;
                 const versionLabel = `v${slot.version ?? 1}`;
                 return (
                   <div
@@ -332,6 +340,11 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                         {slot.exists && !isIncompatible && slot.difficulty && (
                           <span className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
                             {DIFFICULTY_CONFIG[slot.difficulty]?.label ?? slot.difficulty}
+                          </span>
+                        )}
+                        {slot.exists && !isIncompatible && slot.gameMode && (
+                          <span className="rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-200/90">
+                            {GAME_MODE_LABELS[slot.gameMode] ?? slot.gameMode}
                           </span>
                         )}
                       </div>
@@ -362,7 +375,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                           }}
                           title={
                             isIncompatible
-                              ? `Alter Spielstand (${versionLabel}) ist mit v3.0 nicht kompatibel`
+                              ? `Alter Spielstand (${versionLabel}) ist mit v4.0 nicht kompatibel`
                               : 'Spielstand laden'
                           }
                           className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${

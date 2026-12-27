@@ -3,7 +3,7 @@ import type { GameState, PersistentMeta, SaveSlotMeta } from '../types/game';
 const SAVE_SLOTS = ['autosave', 'slot_1', 'slot_2', 'slot_3'] as const;
 const SAVE_PREFIX = 'suppe_inc_save_v1_';
 const META_KEY = 'suppe_inc_meta_v1';
-export const SUPPORTED_SAVE_VERSION = 3;
+export const SUPPORTED_SAVE_VERSION = 4;
 
 interface StoredSaveEnvelope {
   savedAt: string;
@@ -63,6 +63,7 @@ export function getSaveSlots(): SaveSlotMeta[] {
         globalMarketShare: parsed.state.globalMarketShare,
         authoritiesLevel: parsed.state.authoritiesLevel,
         difficulty: parsed.state.difficulty,
+        gameMode: parsed.state.gameMode ?? 'standard',
         savedAt: parsed.savedAt,
       };
     } catch {

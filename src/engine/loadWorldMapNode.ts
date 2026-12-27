@@ -1,0 +1,55 @@
+/**
+ * Node-only synchronous loader for Suppe Inc. v4.0 baked world map assets.
+ * NEVER import this file from browser/UI code — use `loadWorldMapAssets()` from `./worldGrid`.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  hydrateWorldGridFromBuffers,
+  type CityPoint,
+  type LoadedWorldAssets,
+  type MapManifest,
+  type TransportHubsData,
+} from './worldGrid';
+
+function readUint8(filePath: string): Uint8Array {
+  const buf = fs.readFileSync(filePath);
+  return new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+}
+
+function readInt8(filePath: string): Int8Array {
+  const buf = fs.readFileSync(filePath);
+  return new Int8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+}
+
+function readJson<T>(filePath: string): T {
+  return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
+}
+
+export function loadWorldMapAssetsSync(
+  mapDir: string = path.resolve(process.cwd(), 'public/map')
+): LoadedWorldAssets {
+  const temps720: Int8Array[] = [];
+  for (let m = 1; m <= 12; m++) {
+    const fileName = `temp_${String(m).padStart(2, '0')}.bin`;
+    temps720.push(readInt8(path.join(mapDir, fileName)));
+  }
+
+  const assets: LoadedWorldAssets = {
+    terrain720: readUint8(path.join(mapDir, 'terrain_mask.bin')),
+    region720: readUint8(path.join(mapDir, 'region_mask.bin')),
+    population720: readUint8(path.join(mapDir, 'population.bin')),
+    wealth720: readUint8(path.join(mapDir, 'wealth.bin')),
+    competition720: readUint8(path.join(mapDir, 'competition_base.bin')),
+    authority720: readUint8(path.join(mapDir, 'authorities_base.bin')),
+    underworld720: readUint8(path.join(mapDir, 'underworld_base.bin')),
+    guru720: readUint8(path.join(mapDir, 'guru_resonance.bin')),
+    temps720,
+    manifest: readJson<MapManifest>(path.join(mapDir, 'manifest.json')),
+    cities: readJson<CityPoint[]>(path.join(mapDir, 'cities_lod.json')),
+    hubs: readJson<TransportHubsData>(path.join(mapDir, 'transport_hubs.json')),
+  };
+
+  hydrateWorldGridFromBuffers(assets);
+  return assets;
+}

@@ -1,5 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  geoCentroid,
+  geoEquirectangular,
+  geoGraticule,
+  geoPath,
+  type GeoPermissibleObjects,
+  type GeoProjection,
+} from 'd3-geo';
+import type { Feature, FeatureCollection, Geometry, MultiLineString } from 'geojson';
+import { feature, mesh } from 'topojson-client';
+import type { GeometryCollection, Topology } from 'topojson-specification';
+import {
   Activity,
   AlertTriangle,
   Anchor,
@@ -12,11 +23,13 @@ import {
   Gauge,
   Globe2,
   Layers,
+  Loader2,
   MapPin,
   Minus,
   Navigation,
   Plus,
   Radio,
+  RefreshCw,
   Rocket,
   ShieldAlert,
   Sparkles,
@@ -30,34 +43,43 @@ import {
   X,
 } from 'lucide-react';
 import {
-  FACILITY_TIER_MAP,
   FACILITY_TIER_LABELS,
+  FACILITY_TIER_MAP,
   REGIONS,
   REGION_MAP,
   getFacilityRoleForTierKey,
 } from '../data';
+import { REGION_LON_LAT, getRegionIdForIso, padIsoCode } from '../data/regionIsoMap';
 import { computeBuildPreviewAtCell } from '../engine/expansion';
 import { getDiscoveredDomains } from '../engine/gearEngine';
 import {
-  GRID_H,
-  GRID_SIZE,
-  GRID_W,
-  WORLD_LAND_POLYGONS,
-  WORLD_SVG_H,
-  WORLD_SVG_W,
+  MAP_ZOOM_CONFIG,
+  TEX_H,
+  TEX_SIZE,
+  TEX_W,
+  WORLD_H,
+  WORLD_W,
+  greatCircleSegments,
+  gridToLonLat,
+  haversineKm,
+  lonLatToGrid,
+  lonLatToWorldPx,
+  worldPxToLonLat,
+} from '../engine/mapProjection';
+import {
   canBuildOnCell,
-  computeOperationalGridLayers,
   getCellIndex,
   getCellSeasonalTempC,
   getCellTerrainInfo,
   getNearestRegionId,
   getRegionIdAtCell,
   getSeasonInfo,
+  getTexSeasonalTempC,
   getWorldGrid,
-  gridToSvg,
-  polygonToSvgPath,
-  svgToGrid,
-  type OperationalGridLayers,
+  loadWorldMapAssets,
+  type CityPoint,
+  type LoadedWorldAssets,
+  type TransportHubPoint,
 } from '../engine/worldGrid';
 import {
   HEATMAP_META,
@@ -97,11 +119,45 @@ interface GridCoord {
   gy: number;
 }
 
-const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 8.0;
+interface CityLodEntry extends CityPoint {
+  tier: 1 | 2;
+  wx: number;
+  wy: number;
+}
+
+interface MapVectorBundle {
+  landPath2D: Path2D;
+  antarcticaPath2D: Path2D;
+  bordersPath2D: Path2D;
+  graticulePath2D: Path2D;
+  equatorPath2D: Path2D;
+  regionPathsMap: Map<string, Path2D>;
+  minimapLandPathD: string;
+  cities: CityLodEntry[];
+  portsByRegion: Map<string, TransportHubPoint[]>;
+  airportsByRegion: Map<string, TransportHubPoint[]>;
+  assets: LoadedWorldAssets;
+  militaryTex: Float32Array; // precomputed strategic choke points at 720x360
+  orbitalBaseTex: Float32Array; // precomputed equatorial launch efficiency at 720x360
+}
+
+type CountriesTopology = Topology<{
+  countries: GeometryCollection<{ name?: string }>;
+  land: GeometryCollection;
+}>;
+
+type LandTopology = Topology<{
+  land: GeometryCollection;
+}>;
+
+type MapLayerMode = HeatmapId | 'clean';
+
+const MIN_ZOOM = MAP_ZOOM_CONFIG.min;
+const MAX_ZOOM = MAP_ZOOM_CONFIG.max;
 const DRAG_THRESHOLD_PX = 5;
-const MINIMAP_W = 168;
-const MINIMAP_H = 84;
+const MINIMAP_W = 176;
+const MINIMAP_H = 88;
+const ANTARCTICA_ISO = '010';
 
 const NUM_INT = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
 const NUM_DEC1 = new Intl.NumberFormat('de-DE', {
@@ -120,18 +176,226 @@ function formatSignedEur(value: number): string {
   return `${prefix}${EUR_FMT.format(rounded)} €`;
 }
 
+function formatLonLat(lon: number, lat: number): string {
+  const latStr = `${NUM_DEC1.format(Math.abs(lat))}° ${lat >= 0 ? 'N' : 'S'}`;
+  const lonStr = `${NUM_DEC1.format(Math.abs(lon))}° ${lon >= 0 ? 'O' : 'W'}`;
+  return `${latStr} · ${lonStr}`;
+}
+
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
-// Precompute razor-sharp SVG land paths once from the single source of truth
-const WORLD_LAND_PATHS = WORLD_LAND_POLYGONS.map((poly) => ({
-  name: poly.name,
-  d: polygonToSvgPath(poly.pts),
-}));
+// Unified equirectangular projection mathematically identical to lonLatToWorldPx()
+const WORLD_PROJECTION: GeoProjection = geoEquirectangular()
+  .scale(WORLD_W / (2 * Math.PI))
+  .translate([WORLD_W / 2, WORLD_H / 2]);
+
+const MINIMAP_PROJECTION: GeoProjection = geoEquirectangular()
+  .scale(MINIMAP_W / (2 * Math.PI))
+  .translate([MINIMAP_W / 2, MINIMAP_H / 2]);
+
+function buildWorldPath2D(projection: GeoProjection, object: GeoPermissibleObjects): Path2D {
+  const p2d = new Path2D();
+  const pathGen = geoPath(projection, p2d as unknown as CanvasRenderingContext2D);
+  pathGen(object);
+  return p2d;
+}
+
+/** Real-world strategic military chokepoints in (lon, lat, sigmaDeg, weight) */
+const MILITARY_HOTSPOTS_GEO: Array<[number, number, number, number]> = [
+  [32.5, 30.5, 11.5, 0.94], // Suez
+  [-79.9, 9.1, 10.5, 0.92], // Panama
+  [105.0, 71.5, 22.0, 0.78], // Nordostpassage / Sibirien
+  [103.8, 2.5, 11.5, 0.88], // Malakka / Südchinesisches Meer
+  [56.3, 26.5, 13.5, 0.86], // Straße von Hormus / Nahost
+  [-96.0, 38.0, 15.0, 0.72], // US-Kommandozonen
+  [-36.0, 68.5, 16.5, 0.76], // Arktis / Grönland-Passage
+  [66.0, 44.0, 13.5, 0.70], // Zentralasien
+  [26.0, 49.0, 12.0, 0.80], // Osteuropa
+];
+
+function precomputeMilitaryTex(): Float32Array {
+  const out = new Float32Array(TEX_SIZE);
+  for (let ty = 0; ty < TEX_H; ty++) {
+    const lat = 90 - ((ty + 0.5) / TEX_H) * 180;
+    for (let tx = 0; tx < TEX_W; tx++) {
+      const lon = ((tx + 0.5) / TEX_W) * 360 - 180;
+      let val = 8;
+      for (const [hlon, hlat, sigma, weight] of MILITARY_HOTSPOTS_GEO) {
+        let dLon = Math.abs(lon - hlon);
+        if (dLon > 180) dLon = 360 - dLon;
+        const dLat = lat - hlat;
+        const d2 = (dLon * dLon) / (sigma * sigma * 1.45) + (dLat * dLat) / (sigma * sigma);
+        if (d2 < 9) {
+          val += Math.exp(-d2) * weight * 92;
+        }
+      }
+      out[ty * TEX_W + tx] = clamp(val, 0, 100);
+    }
+  }
+  return out;
+}
+
+function precomputeOrbitalBaseTex(): Float32Array {
+  const out = new Float32Array(TEX_SIZE);
+  for (let ty = 0; ty < TEX_H; ty++) {
+    const latRad = ((90 - ((ty + 0.5) / TEX_H) * 180) * Math.PI) / 180;
+    const eqBoost = Math.pow(Math.max(0, Math.cos(latRad)), 1.35);
+    const val = clamp(12 + eqBoost * 88, 12, 100);
+    const rowOff = ty * TEX_W;
+    for (let tx = 0; tx < TEX_W; tx++) {
+      out[rowOff + tx] = val;
+    }
+  }
+  return out;
+}
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} für ${url}`);
+  return (await res.json()) as T;
+}
+
+// Module-level cache: fetched strictly ONCE at runtime, ZERO static JSON bundle bloat!
+let cachedMapBundle: MapVectorBundle | null = null;
+let inflightMapBundlePromise: Promise<MapVectorBundle> | null = null;
+
+function loadMapBundle(): Promise<MapVectorBundle> {
+  if (cachedMapBundle) return Promise.resolve(cachedMapBundle);
+  if (inflightMapBundlePromise) return inflightMapBundlePromise;
+
+  inflightMapBundlePromise = (async () => {
+    // Load Natural Earth TopoJSON vectors and worldGrid binary layers in parallel ONCE
+    const [countriesTopo, landTopo, countries110Topo, assets] = await Promise.all([
+      fetchJson<CountriesTopology>('/map/countries-50m.json'),
+      fetchJson<LandTopology>('/map/land-50m.json'),
+      fetchJson<CountriesTopology>('/map/countries-110m.json'),
+      loadWorldMapAssets('/map'),
+    ]);
+
+    // 1. Build real land-50m clip & coastline Path2D
+    const landFeature = feature(
+      landTopo,
+      landTopo.objects.land
+    ) as unknown as FeatureCollection<Geometry>;
+    const landPath2D = buildWorldPath2D(WORLD_PROJECTION, landFeature);
+
+    // 2. Build countries-50m internal borders & per-region highlight Path2Ds
+    const countriesFeature = feature(
+      countriesTopo,
+      countriesTopo.objects.countries
+    ) as unknown as FeatureCollection<Geometry, { name?: string }>;
+
+    const antarcticaFeatures: Feature<Geometry>[] = [];
+    const featuresByRegion = new Map<string, Feature<Geometry>[]>();
+
+    for (const f of countriesFeature.features) {
+      const iso = padIsoCode(f.id);
+      if (iso === ANTARCTICA_ISO || f.properties?.name === 'Antarctica') {
+        antarcticaFeatures.push(f);
+        continue;
+      }
+      const [cLon, cLat] = geoCentroid(f);
+      const regId = getRegionIdForIso(
+        f.id,
+        Number.isFinite(cLon) ? cLon : undefined,
+        Number.isFinite(cLat) ? cLat : undefined,
+        f.properties?.name
+      );
+      const list = featuresByRegion.get(regId);
+      if (list) list.push(f);
+      else featuresByRegion.set(regId, [f]);
+    }
+
+    const antarcticaPath2D = buildWorldPath2D(WORLD_PROJECTION, {
+      type: 'FeatureCollection',
+      features: antarcticaFeatures,
+    });
+
+    const regionPathsMap = new Map<string, Path2D>();
+    for (const [regId, feats] of featuresByRegion.entries()) {
+      regionPathsMap.set(
+        regId,
+        buildWorldPath2D(WORLD_PROJECTION, {
+          type: 'FeatureCollection',
+          features: feats,
+        })
+      );
+    }
+
+    const internalBorders: MultiLineString = mesh(
+      countriesTopo,
+      countriesTopo.objects.countries,
+      (a, b) => a !== b
+    );
+    const bordersPath2D = buildWorldPath2D(WORLD_PROJECTION, internalBorders);
+
+    // 3. Graticule & Equator Path2Ds
+    const graticuleGeo = geoGraticule().step([30, 15])();
+    const graticulePath2D = buildWorldPath2D(WORLD_PROJECTION, graticuleGeo);
+
+    const equatorPath2D = new Path2D();
+    equatorPath2D.moveTo(0, WORLD_H / 2);
+    equatorPath2D.lineTo(WORLD_W, WORLD_H / 2);
+
+    // 4. Minimap silhouette from countries-110m.json
+    const mmLand = feature(countries110Topo, countries110Topo.objects.land);
+    const minimapLandPathD = geoPath(MINIMAP_PROJECTION)(mmLand) ?? '';
+
+    // 5. Sort cities so Tier 1 megacities & highest population win collision culling
+    const cities: CityLodEntry[] = assets.cities
+      .map((c) => {
+        const { wx, wy } = lonLatToWorldPx(c.lon, c.lat, WORLD_W, WORLD_H);
+        const tier: 1 | 2 = c.tier <= 1 ? 1 : 2;
+        return { ...c, tier, wx, wy };
+      })
+      .sort((a, b) => (a.tier !== b.tier ? a.tier - b.tier : b.pop - a.pop));
+
+    // 6. Group real ports & airports by regionId for great-circle route anchoring
+    const portsByRegion = new Map<string, TransportHubPoint[]>();
+    const airportsByRegion = new Map<string, TransportHubPoint[]>();
+    for (const hub of assets.hubs) {
+      const target = hub.kind === 'port' ? portsByRegion : airportsByRegion;
+      const list = target.get(hub.regionId);
+      if (list) list.push(hub);
+      else target.set(hub.regionId, [hub]);
+    }
+
+    const bundle: MapVectorBundle = {
+      landPath2D,
+      antarcticaPath2D,
+      bordersPath2D,
+      graticulePath2D,
+      equatorPath2D,
+      regionPathsMap,
+      minimapLandPathD,
+      cities,
+      portsByRegion,
+      airportsByRegion,
+      assets,
+      militaryTex: precomputeMilitaryTex(),
+      orbitalBaseTex: precomputeOrbitalBaseTex(),
+    };
+
+    cachedMapBundle = bundle;
+    return bundle;
+  })().catch((err) => {
+    inflightMapBundlePromise = null;
+    throw err;
+  });
+
+  return inflightMapBundlePromise;
+}
+
+function getTexIndexFromLonLat(lon: number, lat: number): { tx: number; ty: number; idx: number } {
+  const tx = clamp(Math.floor(((lon + 180) / 360) * TEX_W), 0, TEX_W - 1);
+  const ty = clamp(Math.floor(((90 - lat) / 180) * TEX_H), 0, TEX_H - 1);
+  return { tx, ty, idx: ty * TEX_W + tx };
+}
 
 const BASE_LAYER_ITEMS: Array<{ id: HeatmapId; label: string; hint: string }> = [
-  { id: 'climate', label: 'Klima', hint: 'Saisonale Temperaturen weltweit' },
+  { id: 'climate', label: 'Klima', hint: 'Monatlich gleitende Temperaturen' },
   { id: 'wealth', label: 'Städte & Mieten', hint: 'Kaufkraft & Standortkosten' },
   { id: 'logistics', label: 'Versorgung & Verderb', hint: 'Lieferwege & Frische' },
 ];
@@ -143,13 +407,11 @@ const DOMAIN_LAYER_ITEMS: Array<{
   hint: string;
 }> = [
   { id: 'underworld', domain: 'mafia', label: 'Unterwelt', hint: 'Schattenmärkte & Häfen' },
-  { id: 'ecosystem', domain: 'biologie', label: 'Ökosystem', hint: 'Lebensräume & Wege' },
+  { id: 'ecosystem', domain: 'biologie', label: 'Ökosystem', hint: 'Lebensräume & Wärme' },
   { id: 'military', domain: 'militaer', label: 'Militär', hint: 'Stützpunkte & Engpässe' },
   { id: 'burnout', domain: 'guru', label: 'Resonanz', hint: 'Offenheit für Gemeinschaften' },
   { id: 'orbital', domain: 'raumfahrt', label: 'Orbital', hint: 'Startzonen am Äquator' },
 ];
-
-type MapLayerMode = HeatmapId | 'clean';
 
 const HEATMAP_LEGEND_GRADIENTS: Record<HeatmapId, string> = {
   terrain:
@@ -250,43 +512,38 @@ const ROLE_META: Record<
 
 const ROUTE_STYLE: Record<
   RouteType,
-  { color: string; strokeWidth: number; dashArray?: string; animClass: string; arcLift: number }
+  { color: string; strokeWidth: number; dashArray?: string; animClass: string }
 > = {
-  land: { color: '#f59e0b', strokeWidth: 1.5, animClass: '', arcLift: 0.08 },
+  land: { color: '#f59e0b', strokeWidth: 1.45, animClass: '' },
   sea: {
     color: '#38bdf8',
-    strokeWidth: 1.4,
+    strokeWidth: 1.35,
     dashArray: '5 4',
     animClass: 'route-flow-slow',
-    arcLift: 0.16,
   },
   air: {
     color: '#e2e8f0',
     strokeWidth: 1.2,
-    dashArray: '2 4',
+    dashArray: '2.5 4',
     animClass: 'route-flow',
-    arcLift: 0.24,
   },
   ant: {
     color: '#10b981',
     strokeWidth: 1.4,
     dashArray: '1.5 3',
     animClass: 'route-flow-fast',
-    arcLift: 0.12,
   },
   military: {
     color: '#84cc16',
-    strokeWidth: 1.6,
+    strokeWidth: 1.55,
     dashArray: '7 3',
     animClass: 'route-flow',
-    arcLift: 0.18,
   },
   rocket: {
     color: '#22d3ee',
     strokeWidth: 1.9,
     dashArray: '9 4',
     animClass: 'route-flow-fast',
-    arcLift: 0.38,
   },
 };
 
@@ -372,39 +629,23 @@ const RAMP_ORBITAL: Array<[number, RGB]> = [
   [1.0, [207, 250, 254]],
 ];
 
-function writeRamp(data: Uint8ClampedArray, offset: number, ramp: Array<[number, RGB]>, tRaw: number, dim = 1) {
+function writeRamp(
+  data: Uint8ClampedArray,
+  offset: number,
+  ramp: Array<[number, RGB]>,
+  tRaw: number,
+  alpha = 255
+) {
   const t = tRaw <= 0 ? 0 : tRaw >= 1 ? 1 : tRaw;
   let i = 0;
   while (i < ramp.length - 2 && t > ramp[i + 1][0]) i++;
   const [t0, c0] = ramp[i];
   const [t1, c1] = ramp[i + 1];
   const f = (t - t0) / (t1 - t0 || 1);
-  data[offset] = Math.round((c0[0] + (c1[0] - c0[0]) * f) * dim);
-  data[offset + 1] = Math.round((c0[1] + (c1[1] - c0[1]) * f) * dim);
-  data[offset + 2] = Math.round((c0[2] + (c1[2] - c0[2]) * f) * dim);
-  data[offset + 3] = 255;
-}
-
-function buildCurvedArcPath(
-  from: { x: number; y: number },
-  to: { x: number; y: number },
-  liftFactor: number
-): string {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const dist = Math.hypot(dx, dy) || 1;
-  const curve = Math.min(95, dist * liftFactor + 10);
-  const mx = (from.x + to.x) / 2;
-  const my = (from.y + to.y) / 2;
-  let nx = -dy / dist;
-  let ny = dx / dist;
-  if (ny > 0.25) {
-    nx = -nx;
-    ny = -ny;
-  }
-  const cx = mx + nx * curve * 0.42;
-  const cy = Math.max(14, my + ny * curve - curve * 0.3);
-  return `M ${from.x.toFixed(1)} ${from.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
+  data[offset] = Math.round(c0[0] + (c1[0] - c0[0]) * f);
+  data[offset + 1] = Math.round(c0[1] + (c1[1] - c0[1]) * f);
+  data[offset + 2] = Math.round(c0[2] + (c1[2] - c0[2]) * f);
+  data[offset + 3] = alpha;
 }
 
 function getPriceSentiment(mult: number): { label: string; colorClass: string } {
@@ -435,11 +676,53 @@ function getTierIcon(role: FacilityRole) {
   }
 }
 
-function getRegionTotalFacilities(rs: RegionState | undefined, placed: PlacedFacility[], regionId: string): number {
+function getRegionTotalFacilities(
+  rs: RegionState | undefined,
+  placed: PlacedFacility[],
+  regionId: string
+): number {
   const fromPlaced = placed.filter((f) => f.regionId === regionId).length;
   if (fromPlaced > 0) return fromPlaced;
   if (!rs) return 0;
   return rs.facilities.reduce((sum, f) => sum + f.count, 0);
+}
+
+function getRegionWorldAnchor(regionId: string): { wx: number; wy: number; lon: number; lat: number } {
+  const ll = REGION_LON_LAT[regionId] ?? { lon: 10.5, lat: 50.8 };
+  const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+  return { ...p, ...ll };
+}
+
+function findClosestPair<T extends { lon: number; lat: number }>(
+  aList: T[],
+  bList: T[]
+): [T, T] | null {
+  if (aList.length === 0 || bList.length === 0) return null;
+  let bestA = aList[0];
+  let bestB = bList[0];
+  let bestD = Infinity;
+  for (const a of aList) {
+    for (const b of bList) {
+      const d = haversineKm(a.lon, a.lat, b.lon, b.lat);
+      if (d < bestD) {
+        bestD = d;
+        bestA = a;
+        bestB = b;
+      }
+    }
+  }
+  return [bestA, bestB];
+}
+
+function segmentsToSvgPath(segments: Array<Array<{ lon: number; lat: number }>>): string[] {
+  return segments.map((seg) =>
+    seg
+      .map((pt, idx) => {
+        const { wx, wy } = lonLatToWorldPx(pt.lon, pt.lat, WORLD_W, WORLD_H);
+        return `${idx === 0 ? 'M' : 'L'} ${wx.toFixed(1)} ${wy.toFixed(1)}`;
+      })
+      .join(' ')
+  );
 }
 
 /** Distinct crisp geometric pin markers per FacilityRole */
@@ -453,7 +736,7 @@ const FacilityPinSvg: React.FC<{
 }> = ({ x, y, role, size, selected = false, alert = false }) => {
   const meta = ROLE_META[role] ?? ROLE_META.retail;
   const stroke = alert ? '#ef4444' : selected ? '#fef3c7' : meta.stroke;
-  const strokeW = selected ? 1.8 : alert ? 1.6 : 1.0;
+  const strokeW = selected ? 1.9 : alert ? 1.65 : 1.05;
 
   switch (role) {
     case 'hub': {
@@ -490,7 +773,10 @@ const FacilityPinSvg: React.FC<{
     }
     case 'temple': {
       const r = size * 1.25;
-      const pts = `${x.toFixed(2)},${(y - r).toFixed(2)} ${(x + r * 0.95).toFixed(2)},${(y + r * 0.8).toFixed(2)} ${(x - r * 0.95).toFixed(2)},${(y + r * 0.8).toFixed(2)}`;
+      const pts = `${x.toFixed(2)},${(y - r).toFixed(2)} ${(x + r * 0.95).toFixed(2)},${(
+        y +
+        r * 0.8
+      ).toFixed(2)} ${(x - r * 0.95).toFixed(2)},${(y + r * 0.8).toFixed(2)}`;
       return (
         <polygon
           points={pts}
@@ -503,7 +789,9 @@ const FacilityPinSvg: React.FC<{
     }
     case 'military': {
       const r = size * 1.2;
-      const pts = `${x.toFixed(2)},${(y - r).toFixed(2)} ${(x + r).toFixed(2)},${y.toFixed(2)} ${x.toFixed(2)},${(y + r).toFixed(2)} ${(x - r).toFixed(2)},${y.toFixed(2)}`;
+      const pts = `${x.toFixed(2)},${(y - r).toFixed(2)} ${(x + r).toFixed(2)},${y.toFixed(
+        2
+      )} ${x.toFixed(2)},${(y + r).toFixed(2)} ${(x - r).toFixed(2)},${y.toFixed(2)}`;
       return (
         <polygon
           points={pts}
@@ -554,7 +842,15 @@ const FacilityPinSvg: React.FC<{
       const h = size * 0.85;
       return (
         <path
-          d={`M ${(x - w).toFixed(2)} ${(y - h * 0.4).toFixed(2)} L ${(x + w * 0.65).toFixed(2)} ${(y - h * 0.4).toFixed(2)} L ${(x + w).toFixed(2)} ${(y + h * 0.1).toFixed(2)} L ${(x + w * 0.6).toFixed(2)} ${(y + h * 0.7).toFixed(2)} L ${(x - w * 0.85).toFixed(2)} ${(y + h * 0.7).toFixed(2)} Z`}
+          d={`M ${(x - w).toFixed(2)} ${(y - h * 0.4).toFixed(2)} L ${(x + w * 0.65).toFixed(
+            2
+          )} ${(y - h * 0.4).toFixed(2)} L ${(x + w).toFixed(2)} ${(y + h * 0.1).toFixed(2)} L ${(
+            x +
+            w * 0.6
+          ).toFixed(2)} ${(y + h * 0.7).toFixed(2)} L ${(x - w * 0.85).toFixed(2)} ${(
+            y +
+            h * 0.7
+          ).toFixed(2)} Z`}
           fill={meta.color}
           stroke={stroke}
           strokeWidth={strokeW}
@@ -590,19 +886,32 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 }) => {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const heatmapCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const minimapRef = useRef<SVGSVGElement | null>(null);
+
+  const [mapBundle, setMapBundle] = useState<MapVectorBundle | null>(cachedMapBundle);
+  const [mapLoadError, setMapLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({ w: 1000, h: 500 });
   const [camera, setCamera] = useState<CameraState>({ tx: 0, ty: 0, scale: 1 });
   const [isDragging, setIsDragging] = useState(false);
 
-  // v3.0 Minimal Default View: clean living world map with opt-in Ebenen popover
+  // Clean v3.0/v4.0 default world map with single top-left "Ebenen" popover
   const [activeHeatmap, setActiveHeatmap] = useState<MapLayerMode>('clean');
   const [heatmapOpen, setHeatmapOpen] = useState(false);
   const [showRoutes, setShowRoutes] = useState(true);
 
   // Spatial cursor & selection
-  const [hoverCoord, setHoverCoord] = useState<{ gx: number; gy: number; clientX: number; clientY: number } | null>(null);
+  const [hoverCoord, setHoverCoord] = useState<{
+    gx: number;
+    gy: number;
+    lon: number;
+    lat: number;
+    clientX: number;
+    clientY: number;
+  } | null>(null);
+  const [hoveredRegionId, setHoveredRegionId] = useState<string | null>(null);
   const [selectedCell, setSelectedCell] = useState<GridCoord | null>(null);
 
   const dragRef = useRef<{
@@ -615,7 +924,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   }>({ active: false, moved: false, startX: 0, startY: 0, startTx: 0, startTy: 0 });
 
   const minimapDragRef = useRef(false);
-
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchRef = useRef<{
     active: boolean;
@@ -623,19 +931,47 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     initialScale: number;
     initialTx: number;
     initialTy: number;
-    anchorSvgX: number;
-    anchorSvgY: number;
+    anchorWorldX: number;
+    anchorWorldY: number;
   }>({
     active: false,
     initialDist: 1,
     initialScale: 1,
     initialTx: 0,
     initialTy: 0,
-    anchorSvgX: 500,
-    anchorSvgY: 250,
+    anchorWorldX: WORLD_W / 2,
+    anchorWorldY: WORLD_H / 2,
   });
 
-  const grid = useMemo(() => getWorldGrid(), []);
+  // Load Natural Earth TopoJSON + 720x360 binary layers asynchronously once
+  useEffect(() => {
+    if (cachedMapBundle) {
+      setMapBundle(cachedMapBundle);
+      setMapLoadError(null);
+      return;
+    }
+    let cancelled = false;
+    setMapLoadError(null);
+    loadMapBundle()
+      .then((bundle) => {
+        if (!cancelled) setMapBundle(bundle);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setMapLoadError(
+            err instanceof Error ? err.message : 'Kartendaten konnten nicht geladen werden.'
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadAttempt]);
+
+  const grid = useMemo(() => getWorldGrid(), [mapBundle]);
+  const gridW = grid.width;
+  const gridH = grid.height;
+
   const placedFacilities: PlacedFacility[] = state.placedFacilities ?? [];
   const facilityById = useMemo(() => {
     const map = new Map<string, PlacedFacility>();
@@ -644,6 +980,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   }, [placedFacilities]);
 
   const seasonInfo = useMemo(() => getSeasonInfo(state.day), [state.day]);
+  // Quantize climate updates to ~5 game days so 4x speed stays buttery smooth
+  const climateDayBucket = useMemo(() => Math.floor(((Math.max(1, state.day) - 1) % 365) / 5) * 5 + 1, [state.day]);
 
   const discoveredDomains = useMemo(() => getDiscoveredDomains(state), [state]);
   const visibleDomainLayers = useMemo(
@@ -651,7 +989,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     [discoveredDomains]
   );
 
-  // If a domain layer is somehow no longer discovered (e.g. new run), fall back to clean map
+  // If a domain layer is no longer discovered (e.g. new run), fall back to clean map
   useEffect(() => {
     const domItem = DOMAIN_LAYER_ITEMS.find((d) => d.id === activeHeatmap);
     if (domItem && !discoveredDomains.includes(domItem.domain)) {
@@ -703,20 +1041,18 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return () => ro.disconnect();
   }, []);
 
-  // Derived projection parameters (exact lockstep between <canvas> and <svg>)
+  // Derived projection metrics (exact lockstep between Canvas, SVG overlay & HTML city labels)
   const fitScale = Math.max(
     0.01,
-    Math.min(viewportSize.w / WORLD_SVG_W, viewportSize.h / WORLD_SVG_H)
+    Math.min(viewportSize.w / WORLD_W, viewportSize.h / WORLD_H)
   );
-  const ox = (viewportSize.w - WORLD_SVG_W * fitScale) / 2;
-  const oy = (viewportSize.h - WORLD_SVG_H * fitScale) / 2;
+  const ox = (viewportSize.w - WORLD_W * fitScale) / 2;
+  const oy = (viewportSize.h - WORLD_H * fitScale) / 2;
   const pxPerSvg = camera.scale * fitScale;
   const worldLeftPx = ox + camera.tx * fitScale;
   const worldTopPx = oy + camera.ty * fitScale;
-  const worldWPx = WORLD_SVG_W * pxPerSvg;
-  const worldHPx = WORLD_SVG_H * pxPerSvg;
 
-  // Dynamic viewBox covers the full container at native resolution (razor sharp at 8x!)
+  // Dynamic viewBox covers the full container at native resolution (razor sharp at 10.0x!)
   const viewBoxStr = useMemo(() => {
     const vx = -worldLeftPx / pxPerSvg;
     const vy = -worldTopPx / pxPerSvg;
@@ -725,17 +1061,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return `${vx.toFixed(2)} ${vy.toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}`;
   }, [worldLeftPx, worldTopPx, pxPerSvg, viewportSize.w, viewportSize.h]);
 
-  // Keep latest projection metrics in a ref for native wheel handler
   const projRef = useRef({ fitScale, ox, oy, camera });
   projRef.current = { fitScale, ox, oy, camera };
 
   const clampCamera = useCallback((scale: number, tx: number, ty: number): CameraState => {
     const clampedScale = clamp(scale, MIN_ZOOM, MAX_ZOOM);
-    // Keep world comfortably reachable in viewport
-    const minTx = 180 - WORLD_SVG_W * clampedScale;
-    const maxTx = WORLD_SVG_W - 180;
-    const minTy = 90 - WORLD_SVG_H * clampedScale;
-    const maxTy = WORLD_SVG_H - 90;
+    const minTx = 140 - WORLD_W * clampedScale;
+    const maxTx = WORLD_W - 140;
+    const minTy = 70 - WORLD_H * clampedScale;
+    const maxTy = WORLD_H - 70;
     return {
       scale: clampedScale,
       tx: clamp(tx, minTx, maxTx),
@@ -743,26 +1077,26 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     };
   }, []);
 
-  const clientToSvg = useCallback((clientX: number, clientY: number): { sx: number; sy: number } => {
+  const clientToWorld = useCallback((clientX: number, clientY: number): { wx: number; wy: number } => {
     const el = viewportRef.current;
-    if (!el) return { sx: WORLD_SVG_W / 2, sy: WORLD_SVG_H / 2 };
+    if (!el) return { wx: WORLD_W / 2, wy: WORLD_H / 2 };
     const rect = el.getBoundingClientRect();
     const { fitScale: fs, ox: curOx, oy: curOy, camera: cam } = projRef.current;
     const curPxPerSvg = cam.scale * fs;
     const left = curOx + cam.tx * fs;
     const top = curOy + cam.ty * fs;
     return {
-      sx: (clientX - rect.left - left) / curPxPerSvg,
-      sy: (clientY - rect.top - top) / curPxPerSvg,
+      wx: (clientX - rect.left - left) / curPxPerSvg,
+      wy: (clientY - rect.top - top) / curPxPerSvg,
     };
   }, []);
 
-  const zoomAtSvgPoint = useCallback(
-    (factor: number, svgX: number, svgY: number) => {
+  const zoomAtWorldPoint = useCallback(
+    (factor: number, worldX: number, worldY: number) => {
       setCamera((prev) => {
         const nextScale = clamp(prev.scale * factor, MIN_ZOOM, MAX_ZOOM);
-        const nextTx = prev.tx + svgX * (prev.scale - nextScale);
-        const nextTy = prev.ty + svgY * (prev.scale - nextScale);
+        const nextTx = prev.tx + worldX * (prev.scale - nextScale);
+        const nextTy = prev.ty + worldY * (prev.scale - nextScale);
         return clampCamera(nextScale, nextTx, nextTy);
       });
     },
@@ -773,255 +1107,592 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     setCamera({ tx: 0, ty: 0, scale: 1 });
   }, []);
 
-  const centerCameraOnSvg = useCallback(
-    (svgX: number, svgY: number) => {
+  const centerCameraOnWorld = useCallback(
+    (worldX: number, worldY: number) => {
       setCamera((prev) => {
-        const nextTx = WORLD_SVG_W / 2 - svgX * prev.scale;
-        const nextTy = WORLD_SVG_H / 2 - svgY * prev.scale;
+        const nextTx = WORLD_W / 2 - worldX * prev.scale;
+        const nextTy = WORLD_H / 2 - worldY * prev.scale;
         return clampCamera(prev.scale, nextTx, nextTy);
       });
     },
     [clampCamera]
   );
 
-  // Native non-passive wheel listener: ISOLATES scroll/pinch zoom so browser tab NEVER zooms
+  // Native non-passive wheel listener: strictly isolates zoom so browser tab NEVER zooms
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      const { sx, sy } = clientToSvg(e.clientX, e.clientY);
-      // Smooth exponential zoom sensitivity works well for both mouse wheel and trackpad pinch
+      const { wx, wy } = clientToWorld(e.clientX, e.clientY);
       const delta = clamp(e.deltaY, -120, 120);
       const factor = Math.exp(-delta * (e.ctrlKey ? 0.0085 : 0.0022));
-      zoomAtSvgPoint(factor, sx, sy);
+      zoomAtWorldPoint(factor, wx, wy);
     };
     el.addEventListener('wheel', handleWheel, { passive: false });
     return () => el.removeEventListener('wheel', handleWheel);
-  }, [clientToSvg, zoomAtSvgPoint]);
+  }, [clientToWorld, zoomAtWorldPoint]);
 
-  // Compute dynamic operational layers when relevant layer or clean coverage shading needs them
-  const needsOpsLayers =
-    activeHeatmap === 'clean' ||
-    activeHeatmap === 'competition' ||
-    activeHeatmap === 'coverage' ||
-    activeHeatmap === 'logistics';
+  // Compact signatures so offscreen 720x360 heatmap regenerates ONLY when real data changes
+  const regionShareSig = useMemo(() => {
+    if (activeHeatmap !== 'clean' && activeHeatmap !== 'coverage' && activeHeatmap !== 'competition') {
+      return '';
+    }
+    return REGIONS.map((r) => {
+      const rs = state.regions[r.id];
+      return `${Math.round((rs?.marketShare ?? 0) / 2)}:${Math.round((rs?.dynamicCompetitionBonus ?? 0) / 4)}`;
+    }).join('|');
+  }, [activeHeatmap, state.regions]);
 
-  const opsLayers: OperationalGridLayers | null = useMemo(() => {
-    if (!needsOpsLayers) return null;
-    return computeOperationalGridLayers(state);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const facilitySig = useMemo(() => {
+    if (
+      activeHeatmap !== 'clean' &&
+      activeHeatmap !== 'coverage' &&
+      activeHeatmap !== 'logistics' &&
+      activeHeatmap !== 'orbital'
+    ) {
+      return '';
+    }
+    return placedFacilities.map((f) => `${f.role[0]}${f.tierKey}:${f.gx},${f.gy}`).join(';');
+  }, [activeHeatmap, placedFacilities]);
+
+  const heatmapClimateDay =
+    activeHeatmap === 'climate' || activeHeatmap === 'logistics' || activeHeatmap === 'ecosystem'
+      ? climateDayBucket
+      : 0;
+
+  const hasHotTag = (state.mods.activeTags['kalt_geeignet'] ?? 0) > 0;
+  const hasRocketTech = state.unlockedNodes.includes('inf_raum_raketen');
+  const hasAntTech = state.unlockedNodes.includes('inf_bio_ameisenstrassen');
+
+  // Incremented each time the cached 720x360 offscreen heatmap canvas is repainted
+  const [heatmapRevision, setHeatmapRevision] = useState(0);
+
+  // Layer 2 builder: cache 720x360 smooth offscreen heatmap <canvas>
+  useEffect(() => {
+    if (!mapBundle) return;
+
+    let offCanvas = heatmapCanvasRef.current;
+    if (!offCanvas) {
+      offCanvas = document.createElement('canvas');
+      offCanvas.width = TEX_W;
+      offCanvas.height = TEX_H;
+      heatmapCanvasRef.current = offCanvas;
+    }
+    const ctx = offCanvas.getContext('2d');
+    if (!ctx) return;
+
+    const img = ctx.createImageData(TEX_W, TEX_H);
+    const data = img.data;
+
+    const {
+      terrain720: terrainMask,
+      region720: regionMask,
+      population720: population,
+      wealth720: wealth,
+      competition720: competitionBase,
+      authority720: authoritiesBase,
+      underworld720: underworldBase,
+      guru720: guruResonance,
+    } = mapBundle.assets;
+    const { militaryTex, orbitalBaseTex } = mapBundle;
+
+    // Precompute regional market share & dynamic competition lookup arrays (length 28)
+    const regShareArr = new Float32Array(REGIONS.length);
+    const regCompBonusArr = new Float32Array(REGIONS.length);
+    for (let ri = 0; ri < REGIONS.length; ri++) {
+      const rs = state.regions[REGIONS[ri].id];
+      regShareArr[ri] = rs ? rs.marketShare : 0;
+      regCompBonusArr[ri] = rs ? rs.dynamicCompetitionBonus ?? 0 : 0;
+    }
+
+    // Dynamic facility texel overlays (only computed when needed)
+    let coverageBoost: Float32Array | null = null;
+    let overlapTex: Float32Array | null = null;
+    let satBoost: Float32Array | null = null;
+
+    if (activeHeatmap === 'clean' || activeHeatmap === 'coverage') {
+      overlapTex = new Float32Array(TEX_SIZE);
+      coverageBoost = new Float32Array(TEX_SIZE);
+
+      for (const fac of placedFacilities) {
+        if (fac.role === 'satellite') continue;
+        const { lon, lat } = gridToLonLat(fac.gx, fac.gy, gridW, gridH);
+        const ftx = ((lon + 180) / 360) * TEX_W;
+        const fty = ((90 - lat) / 180) * TEX_H;
+        const tier = FACILITY_TIER_MAP[fac.tierKey];
+        // Scale reachRadius proportionally from sim grid to 720x360 texture
+        const radTex = Math.max(5.5, ((tier?.reachRadius ?? 2) / gridW) * TEX_W * 1.45);
+        const radCeil = Math.ceil(radTex);
+        const r2 = radTex * radTex;
+        const minY = Math.max(0, Math.floor(fty - radCeil));
+        const maxY = Math.min(TEX_H - 1, Math.ceil(fty + radCeil));
+        const minX = Math.floor(ftx - radCeil);
+        const maxX = Math.ceil(ftx + radCeil);
+
+        for (let y = minY; y <= maxY; y++) {
+          const dy = y - fty;
+          const dy2 = dy * dy;
+          const rowOff = y * TEX_W;
+          for (let x = minX; x <= maxX; x++) {
+            const dx = x - ftx;
+            const d2 = dx * dx + dy2;
+            if (d2 >= r2) continue;
+            const wx = ((x % TEX_W) + TEX_W) % TEX_W;
+            const falloff = 1 - Math.sqrt(d2) / radTex;
+            const smooth = falloff * falloff * (3 - 2 * falloff);
+            const idx = rowOff + wx;
+            overlapTex[idx] += smooth;
+            coverageBoost[idx] = Math.min(100, coverageBoost[idx] + smooth * 38);
+          }
+        }
+      }
+    }
+
+    if (activeHeatmap === 'orbital') {
+      const satellites = placedFacilities.filter((f) => f.role === 'satellite');
+      if (satellites.length > 0) {
+        satBoost = new Float32Array(TEX_SIZE);
+        const radTex = (14 / 240) * TEX_W;
+        const radCeil = Math.ceil(radTex);
+        const r2 = radTex * radTex;
+        for (const sat of satellites) {
+          const { lon, lat } = gridToLonLat(sat.gx, sat.gy, gridW, gridH);
+          const ftx = ((lon + 180) / 360) * TEX_W;
+          const fty = ((90 - lat) / 180) * TEX_H;
+          const minY = Math.max(0, Math.floor(fty - radCeil));
+          const maxY = Math.min(TEX_H - 1, Math.ceil(fty + radCeil));
+          const minX = Math.floor(ftx - radCeil);
+          const maxX = Math.ceil(ftx + radCeil);
+          for (let y = minY; y <= maxY; y++) {
+            const dy = y - fty;
+            const dy2 = dy * dy;
+            const rowOff = y * TEX_W;
+            for (let x = minX; x <= maxX; x++) {
+              const dx = x - ftx;
+              const d2 = dx * dx + dy2;
+              if (d2 >= r2) continue;
+              const wx = ((x % TEX_W) + TEX_W) % TEX_W;
+              const falloff = 1 - Math.sqrt(d2) / radTex;
+              const idx = rowOff + wx;
+              satBoost[idx] = Math.max(satBoost[idx], falloff * 0.48);
+            }
+          }
+        }
+      }
+    }
+
+    // Prepare logistics source coordinates in degrees (fast nearest-source scan at 720x360)
+    const hubs = placedFacilities.filter(
+      (f) => f.role === 'hub' || f.role === 'carrier' || f.role === 'spaceport'
+    );
+    const logSources = (hubs.length > 0 ? hubs : placedFacilities).map((f) =>
+      gridToLonLat(f.gx, f.gy, gridW, gridH)
+    );
+    const shelf = Math.max(1, state.physics.shelfLifeDays);
+    const speedBonus = Math.max(0.45, 1 - Math.min(state.mods.expansionSpeed, 200) * 0.0022);
+    const spoilageRed = Math.max(0.08, 1 - Math.max(0, state.mods.spoilageReduction) / 100);
+    const fastFoodBreakShift = state.mods.fastFoodBreak * 0.45;
+
+    // Precompute source x/y in texture space for fast Euclidean-with-wrap distance on logistics layer
+    const srcTex = logSources.map((s) => ({
+      tx: ((s.lon + 180) / 360) * TEX_W,
+      ty: ((90 - s.lat) / 180) * TEX_H,
+    }));
+
+    for (let i = 0; i < TEX_SIZE; i++) {
+      const off = i * 4;
+      const t = terrainMask[i] as TerrainType;
+      const ri = regionMask[i];
+
+      if (activeHeatmap === 'clean') {
+        // Calm Rebel Inc. dark cartographic landmass base with subtle biome relief
+        let r = 34;
+        let g = 47;
+        let b = 59;
+        if (t === 1) {
+          r = 40;
+          g = 56;
+          b = 67;
+        } else if (t === 2) {
+          r = 31;
+          g = 46;
+          b = 56;
+        } else if (t === 3) {
+          r = 56;
+          g = 60;
+          b = 69;
+        } else if (t === 4) {
+          r = 71;
+          g = 63;
+          b = 53;
+        } else if (t === 5) {
+          r = 76;
+          g = 94;
+          b = 112;
+        } else if (t === 0) {
+          // Inside land-50m clip where raster coast mask barely touches edge
+          r = 36;
+          g = 50;
+          b = 62;
+        }
+
+        // Subtle warm amber market-share shading over real land
+        const baseCov = ri < REGIONS.length ? regShareArr[ri] : 0;
+        const cov = Math.min(100, baseCov + (coverageBoost ? coverageBoost[i] : 0));
+        if (cov > 1) {
+          const blend = clamp((cov / 100) * 0.56 + 0.12, 0.12, 0.62);
+          r = Math.round(r * (1 - blend) + 245 * blend);
+          g = Math.round(g * (1 - blend) + 158 * blend);
+          b = Math.round(b * (1 - blend) + 11 * blend);
+        }
+        data[off] = r;
+        data[off + 1] = g;
+        data[off + 2] = b;
+        data[off + 3] = 255;
+        continue;
+      }
+
+      if (activeHeatmap === 'terrain') {
+        if (t === 1) {
+          data[off] = 61;
+          data[off + 1] = 86;
+          data[off + 2] = 73;
+        } else if (t === 2) {
+          data[off] = 43;
+          data[off + 1] = 69;
+          data[off + 2] = 54;
+        } else if (t === 3) {
+          data[off] = 96;
+          data[off + 1] = 88;
+          data[off + 2] = 82;
+        } else if (t === 4) {
+          data[off] = 138;
+          data[off + 1] = 101;
+          data[off + 2] = 57;
+        } else if (t === 5) {
+          data[off] = 134;
+          data[off + 1] = 163;
+          data[off + 2] = 184;
+        } else {
+          data[off] = 43;
+          data[off + 1] = 66;
+          data[off + 2] = 56;
+        }
+        data[off + 3] = 255;
+        continue;
+      }
+
+      if (activeHeatmap === 'climate') {
+        const tempC = getTexSeasonalTempC(i, heatmapClimateDay || state.day);
+        writeRamp(data, off, RAMP_CLIMATE, (tempC + 25) / 65);
+        continue;
+      }
+
+      if (activeHeatmap === 'orbital') {
+        let v = orbitalBaseTex[i] / 100;
+        if (satBoost && satBoost[i] > 0) v = Math.min(1, v + satBoost[i]);
+        writeRamp(data, off, RAMP_ORBITAL, v);
+        continue;
+      }
+
+      if (activeHeatmap === 'underworld') {
+        writeRamp(data, off, RAMP_UNDERWORLD, underworldBase[i] / 255);
+        continue;
+      }
+
+      if (activeHeatmap === 'military') {
+        writeRamp(data, off, RAMP_MIL, militaryTex[i] / 100);
+        continue;
+      }
+
+      if (activeHeatmap === 'population') {
+        writeRamp(data, off, RAMP_POP, population[i] / 255);
+        continue;
+      }
+
+      if (activeHeatmap === 'wealth') {
+        writeRamp(data, off, RAMP_WEALTH, wealth[i] / 255);
+        continue;
+      }
+
+      if (activeHeatmap === 'competition') {
+        const bonus = ri < REGIONS.length ? regCompBonusArr[ri] : 0;
+        const val = clamp((competitionBase[i] / 255) * 100 + bonus - fastFoodBreakShift, 0, 100);
+        writeRamp(data, off, RAMP_COMP, val / 100);
+        continue;
+      }
+
+      if (activeHeatmap === 'authority') {
+        writeRamp(data, off, RAMP_AUTH, authoritiesBase[i] / 255);
+        continue;
+      }
+
+      if (activeHeatmap === 'ecosystem') {
+        const popNorm = population[i] / 255;
+        const tempC = getTexSeasonalTempC(i, heatmapClimateDay || state.day);
+        const warmth = clamp((tempC + 5) / 30, 0.05, 1.0);
+        const coastBonus = t === 1 ? 0.08 : 0;
+        writeRamp(data, off, RAMP_ECO, clamp(popNorm * 0.72 + warmth * 0.28 + coastBonus, 0, 1));
+        continue;
+      }
+
+      if (activeHeatmap === 'burnout') {
+        writeRamp(data, off, RAMP_BURNOUT, guruResonance[i] / 255);
+        continue;
+      }
+
+      if (activeHeatmap === 'coverage') {
+        const baseCov = ri < REGIONS.length ? regShareArr[ri] : 0;
+        const cov = Math.min(100, baseCov + (coverageBoost ? coverageBoost[i] : 0));
+        const ov = overlapTex ? overlapTex[i] : 0;
+        if (ov > 1.05) {
+          const f = clamp((ov - 1.05) / 1.9, 0, 1);
+          data[off] = Math.round(234 + 5 * f);
+          data[off + 1] = Math.round(179 - 125 * f);
+          data[off + 2] = Math.round(8 + 60 * f);
+          data[off + 3] = 255;
+        } else if (cov > 1.5) {
+          const f = clamp(cov / 100, 0, 1);
+          data[off] = Math.round(20 - 8 * f);
+          data[off + 1] = Math.round(122 + 64 * f);
+          data[off + 2] = Math.round(84 + 86 * f);
+          data[off + 3] = 255;
+        } else {
+          // Unreached fertile land tinted brighter green where demand concentrates
+          const p = population[i] / 255;
+          data[off] = Math.round(18 + p * 22);
+          data[off + 1] = Math.round(52 + p * 112);
+          data[off + 2] = Math.round(34 + p * 32);
+          data[off + 3] = 255;
+        }
+        continue;
+      }
+
+      if (activeHeatmap === 'logistics') {
+        if (srcTex.length === 0) {
+          data[off] = 34;
+          data[off + 1] = 46;
+          data[off + 2] = 62;
+          data[off + 3] = 255;
+          continue;
+        }
+        if (t === 0 && !hasRocketTech) {
+          data[off] = 28;
+          data[off + 1] = 40;
+          data[off + 2] = 56;
+          data[off + 3] = 255;
+          continue;
+        }
+        const tx = i % TEX_W;
+        const ty = Math.floor(i / TEX_W);
+        let bestDist = Infinity;
+        for (let s = 0; s < srcTex.length; s++) {
+          let dx = Math.abs(tx - srcTex[s].tx);
+          if (dx > TEX_W / 2) dx = TEX_W - dx;
+          const dy = ty - srcTex[s].ty;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < bestDist) bestDist = d2;
+        }
+        const distSim240 = Math.sqrt(bestDist) / 3; // normalized to classic 240-unit speed scale
+        const landSpeedMult =
+          t === 1 ? 1.05 : t === 3 ? 0.6 : t === 4 ? 0.72 : t === 5 ? 0.52 : 1.0;
+        const speedDiv = hasRocketTech ? 26 : hasAntTech ? 14 : 9 * landSpeedMult;
+        const days = clamp((0.4 + distSim240 / speedDiv) * speedBonus, 0.3, 12);
+
+        const tempC = getTexSeasonalTempC(i, heatmapClimateDay || state.day);
+        const heatMult =
+          tempC > 26 && state.physics.temp === 'hot' && !hasHotTag
+            ? 1.85
+            : tempC > 28
+            ? 1.25
+            : 1.0;
+        let rawSp = 0.02;
+        if (days > shelf) {
+          rawSp = Math.min(0.95, 0.08 + ((days - shelf) / shelf) * 0.52);
+        } else {
+          rawSp = Math.min(0.08, days * 0.014);
+        }
+        const spPct = clamp(rawSp * heatMult * spoilageRed * 100, 0, 100);
+        writeRamp(data, off, RAMP_LOGISTICS, spPct / 70);
+      }
+    }
+
+    ctx.putImageData(img, 0, 0);
+    setHeatmapRevision((r) => r + 1);
   }, [
-    needsOpsLayers,
-    state.placedFacilities,
-    state.day,
+    mapBundle,
+    activeHeatmap,
+    regionShareSig,
+    facilitySig,
+    heatmapClimateDay,
     state.physics.shelfLifeDays,
     state.physics.temp,
-    state.unlockedNodes,
     state.mods.expansionSpeed,
     state.mods.spoilageReduction,
     state.mods.fastFoodBreak,
-    state.regions,
+    hasHotTag,
+    hasRocketTech,
+    hasAntTech,
+    gridW,
+    gridH,
   ]);
 
-  // Render active heatmap onto 240x120 <canvas> via fast ImageData (<3ms)
+  // Unified High-DPI 3-Layer Map Sandwich Render (runs at 60 FPS on pan/zoom!)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const img = ctx.createImageData(GRID_W, GRID_H);
-    const data = img.data;
-    const satellites = placedFacilities.filter((f) => f.role === 'satellite');
-    const hasFacilities = placedFacilities.length > 0;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.max(1, Math.round(viewportSize.w * dpr));
+    const targetH = Math.max(1, Math.round(viewportSize.h * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
 
-    for (let i = 0; i < GRID_SIZE; i++) {
-      const off = i * 4;
-      const t = grid.terrain[i] as TerrainType;
-      const isWater = t === 0;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      if (activeHeatmap === 'clean') {
-        if (isWater) {
-          const gy = Math.floor(i / GRID_W);
-          const lat = Math.abs(gy / GRID_H - 0.5) * 2;
-          data[off] = Math.round(8 - lat * 2);
-          data[off + 1] = Math.round(21 - lat * 6);
-          data[off + 2] = Math.round(37 - lat * 10);
-          data[off + 3] = 255;
-        } else {
-          // Calm, rich atmospheric landmass base (Rebel Inc. clarity)
-          let r = 46;
-          let g = 60;
-          let b = 64;
-          if (t === 1) { r = 56; g = 73; b = 74; }
-          else if (t === 2) { r = 44; g = 62; b = 60; }
-          else if (t === 3) { r = 74; g = 76; b = 80; }
-          else if (t === 4) { r = 88; g = 78; b = 62; }
-          else if (t === 5) { r = 92; g = 112; b = 128; }
+    // ─── LAYER 1: Deep Calm Strategy Ocean Gradient ───
+    const oceanGrad = ctx.createLinearGradient(0, 0, 0, viewportSize.h);
+    oceanGrad.addColorStop(0, '#060d1a');
+    oceanGrad.addColorStop(0.5, '#0c1729');
+    oceanGrad.addColorStop(1, '#060d1a');
+    ctx.fillStyle = oceanGrad;
+    ctx.fillRect(0, 0, viewportSize.w, viewportSize.h);
 
-          // Subtle warm amber soup-coverage shading where your reach > 0%
-          const cov = opsLayers ? opsLayers.coverage[i] : 0;
-          if (cov > 1) {
-            const blend = clamp((cov / 100) * 0.52 + 0.14, 0.14, 0.58);
-            r = Math.round(r * (1 - blend) + 245 * blend);
-            g = Math.round(g * (1 - blend) + 158 * blend);
-            b = Math.round(b * (1 - blend) + 11 * blend);
-          }
+    if (!mapBundle) return;
 
-          data[off] = r;
-          data[off + 1] = g;
-          data[off + 2] = b;
-          data[off + 3] = 255;
-        }
-        continue;
-      }
+    ctx.save();
+    ctx.translate(worldLeftPx, worldTopPx);
+    ctx.scale(pxPerSvg, pxPerSvg);
 
-      if (activeHeatmap === 'terrain') {
-        if (isWater) {
-          const gy = Math.floor(i / GRID_W);
-          const lat = Math.abs(gy / GRID_H - 0.5) * 2;
-          data[off] = Math.round(9 - lat * 3);
-          data[off + 1] = Math.round(23 - lat * 8);
-          data[off + 2] = Math.round(42 - lat * 12);
-          data[off + 3] = 255;
-        } else if (t === 1) {
-          data[off] = 61;
-          data[off + 1] = 86;
-          data[off + 2] = 73;
-          data[off + 3] = 255;
-        } else if (t === 2) {
-          data[off] = 43;
-          data[off + 1] = 69;
-          data[off + 2] = 54;
-          data[off + 3] = 255;
-        } else if (t === 3) {
-          data[off] = 96;
-          data[off + 1] = 88;
-          data[off + 2] = 82;
-          data[off + 3] = 255;
-        } else if (t === 4) {
-          data[off] = 138;
-          data[off + 1] = 101;
-          data[off + 2] = 57;
-          data[off + 3] = 255;
-        } else {
-          data[off] = 134;
-          data[off + 1] = 163;
-          data[off + 2] = 184;
-          data[off + 3] = 255;
-        }
-        continue;
-      }
+    const invPx = 1 / Math.max(0.01, pxPerSvg);
 
-      if (activeHeatmap === 'climate') {
-        const tempC = getCellSeasonalTempC(i, state.day);
-        const norm = (tempC + 25) / 65;
-        writeRamp(data, off, RAMP_CLIMATE, norm, isWater ? 0.42 : 1);
-        continue;
-      }
+    // Layer 1b: Subtle Graticule & Equator
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+    ctx.lineWidth = clamp(0.6 * invPx, 0.04, 1.2);
+    ctx.stroke(mapBundle.graticulePath2D);
 
+    ctx.save();
+    ctx.strokeStyle =
+      activeHeatmap === 'orbital' ? 'rgba(103, 232, 249, 0.55)' : 'rgba(251, 191, 36, 0.24)';
+    ctx.lineWidth = clamp((activeHeatmap === 'orbital' ? 1.1 : 0.8) * invPx, 0.06, 1.6);
+    ctx.setLineDash([4 * invPx, 4 * invPx]);
+    ctx.stroke(mapBundle.equatorPath2D);
+    ctx.restore();
+
+    // ─── LAYER 2: Smooth Bilinear 720x360 Heatmap (strictly clipped to land-50m.json!) ───
+    const heatmapCanvas = heatmapCanvasRef.current;
+    if (heatmapCanvas) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      // Ocean-visible exception layers (orbital cones & maritime chokepoints) draw softly outside land clip
       if (activeHeatmap === 'orbital') {
-        let val = grid.orbital[i] / 100;
-        if (satellites.length > 0) {
-          const gx = i % GRID_W;
-          const gy = Math.floor(i / GRID_W);
-          for (const sat of satellites) {
-            const dx = gx - sat.gx;
-            const dy = gy - sat.gy;
-            if (dx * dx + dy * dy <= 14 * 14) {
-              val = Math.min(1, val + 0.35);
-            }
-          }
-        }
-        writeRamp(data, off, RAMP_ORBITAL, val, isWater ? 0.62 : 1);
-        continue;
+        ctx.save();
+        ctx.globalAlpha = 0.52;
+        ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
+        ctx.restore();
+      } else if (activeHeatmap === 'underworld' || activeHeatmap === 'military') {
+        ctx.save();
+        ctx.globalAlpha = 0.34;
+        ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
+        ctx.restore();
       }
 
-      if (activeHeatmap === 'underworld') {
-        writeRamp(data, off, RAMP_UNDERWORLD, grid.underworld[i] / 100, isWater ? 0.55 : 1);
-        continue;
-      }
+      // STRICT LAND CLIP: ZERO heatmap pixels ever bleed into the ocean!
+      ctx.save();
+      ctx.clip(mapBundle.landPath2D);
+      ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
+      ctx.restore();
+    }
 
-      if (activeHeatmap === 'military') {
-        writeRamp(data, off, RAMP_MIL, grid.military[i] / 100, isWater ? 0.6 : 1);
-        continue;
-      }
+    // Muted Antarctica (non-playable polar landmass)
+    if (activeHeatmap !== 'climate' && activeHeatmap !== 'orbital') {
+      ctx.fillStyle = activeHeatmap === 'clean' ? '#131d2d' : 'rgba(15, 23, 42, 0.65)';
+      ctx.fill(mapBundle.antarcticaPath2D);
+    }
 
-      // Ocean background for land-focused layers
-      if (isWater) {
-        data[off] = 7;
-        data[off + 1] = 16;
-        data[off + 2] = 30;
-        data[off + 3] = 255;
-        continue;
-      }
-
-      switch (activeHeatmap) {
-        case 'population':
-          writeRamp(data, off, RAMP_POP, grid.population[i]);
-          break;
-        case 'wealth':
-          writeRamp(data, off, RAMP_WEALTH, (grid.wealthPrice[i] - 0.32) / 1.53);
-          break;
-        case 'competition': {
-          const val = opsLayers ? opsLayers.dynamicComp[i] : grid.baseCompetition[i];
-          writeRamp(data, off, RAMP_COMP, val / 100);
-          break;
-        }
-        case 'authority':
-          writeRamp(data, off, RAMP_AUTH, grid.authorityControl[i] / 100);
-          break;
-        case 'coverage': {
-          const cov = opsLayers ? opsLayers.coverage[i] : 0;
-          const cann = opsLayers ? opsLayers.cannibalization[i] : 0;
-          if (cann > 8) {
-            // Yellow -> Orange -> Red cannibalization overlap
-            const f = clamp((cann - 8) / 82, 0, 1);
-            data[off] = Math.round(234 + (239 - 234) * f);
-            data[off + 1] = Math.round(179 - 125 * f);
-            data[off + 2] = Math.round(8 + (68 - 8) * f);
-            data[off + 3] = 255;
-          } else if (cov > 1) {
-            // Covered cleanly: emerald -> teal
-            const f = clamp(cov / 100, 0, 1);
-            data[off] = Math.round(22 - 8 * f);
-            data[off + 1] = Math.round(120 + 64 * f);
-            data[off + 2] = Math.round(78 + 88 * f);
-            data[off + 3] = 255;
-          } else {
-            // Unreached fertile land tinted by population density (brighter green where demand lives)
-            const p = grid.population[i];
-            data[off] = Math.round(18 + p * 20);
-            data[off + 1] = Math.round(58 + p * 98);
-            data[off + 2] = Math.round(36 + p * 28);
-            data[off + 3] = 255;
-          }
-          break;
-        }
-        case 'logistics': {
-          if (!hasFacilities || !opsLayers) {
-            data[off] = 36;
-            data[off + 1] = 48;
-            data[off + 2] = 64;
-            data[off + 3] = 255;
-          } else {
-            writeRamp(data, off, RAMP_LOGISTICS, opsLayers.spoilage[i] / 70);
-          }
-          break;
-        }
-        case 'ecosystem':
-          writeRamp(data, off, RAMP_ECO, grid.ecosystem[i] / 100);
-          break;
-        case 'burnout':
-          writeRamp(data, off, RAMP_BURNOUT, grid.burnout[i] / 100);
-          break;
+    // ─── LAYER 3: Crisp d3-geo Vectors & Country-to-Region Highlight ───
+    // Subtle HQ tint
+    if (state.hqRegionId) {
+      const hqPath = mapBundle.regionPathsMap.get(state.hqRegionId);
+      if (hqPath) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
+        ctx.fill(hqPath);
+        ctx.restore();
       }
     }
 
-    ctx.putImageData(img, 0, 0);
-  }, [activeHeatmap, grid, opsLayers, placedFacilities, state.day]);
+    // Hover region highlight (all countries belonging to hovered reg_* region)
+    if (hoveredRegionId && hoveredRegionId !== selectedRegionId) {
+      const hPath = mapBundle.regionPathsMap.get(hoveredRegionId);
+      if (hPath) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.11)';
+        ctx.fill(hPath);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+        ctx.lineWidth = clamp(1.0 * invPx, 0.06, 1.5);
+        ctx.lineJoin = 'round';
+        ctx.stroke(hPath);
+        ctx.restore();
+      }
+    }
+
+    // Selected region highlight (all countries belonging to selected reg_* region)
+    if (selectedRegionId) {
+      const sPath = mapBundle.regionPathsMap.get(selectedRegionId);
+      if (sPath) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+        ctx.fill(sPath);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
+        ctx.lineWidth = clamp(1.25 * invPx, 0.08, 1.9);
+        ctx.lineJoin = 'round';
+        ctx.stroke(sPath);
+        ctx.restore();
+      }
+    }
+
+    // Razor-sharp internal country borders (scaled inversely with zoom: ~0.7px on screen!)
+    ctx.strokeStyle =
+      activeHeatmap === 'clean' ? 'rgba(100, 116, 139, 0.42)' : 'rgba(226, 232, 240, 0.25)';
+    ctx.lineWidth = clamp(0.7 / Math.max(0.5, camera.scale) / fitScale, 0.04, 0.85);
+    ctx.lineJoin = 'round';
+    ctx.stroke(mapBundle.bordersPath2D);
+
+    // Crisp outer coastlines (land-50m.json)
+    ctx.strokeStyle = activeHeatmap === 'clean' ? '#5e738c' : '#475569';
+    ctx.lineWidth = clamp(0.95 * invPx, 0.06, 1.25);
+    ctx.lineJoin = 'round';
+    ctx.stroke(mapBundle.landPath2D);
+
+    // Soft outline around Antarctica
+    ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+    ctx.lineWidth = clamp(0.6 * invPx, 0.04, 0.9);
+    ctx.stroke(mapBundle.antarcticaPath2D);
+
+    ctx.restore();
+  }, [
+    mapBundle,
+    heatmapRevision,
+    viewportSize.w,
+    viewportSize.h,
+    worldLeftPx,
+    worldTopPx,
+    pxPerSvg,
+    camera.scale,
+    fitScale,
+    activeHeatmap,
+    hoveredRegionId,
+    selectedRegionId,
+    state.hqRegionId,
+  ]);
 
   // Sync fallback selectedCell ONLY when selectedRegionId changes externally
   const lastClickedRegionRef = useRef<string | null>(null);
@@ -1032,11 +1703,30 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     }
     if (lastClickedRegionRef.current === selectedRegionId) return;
     lastClickedRegionRef.current = selectedRegionId;
-    const region = REGION_MAP[selectedRegionId];
-    if (region) {
-      setSelectedCell(svgToGrid(region.mapCoords.x, region.mapCoords.y));
+    const ll = REGION_LON_LAT[selectedRegionId];
+    if (ll) {
+      setSelectedCell(lonLatToGrid(ll.lon, ll.lat, gridW, gridH));
     }
-  }, [selectedRegionId]);
+  }, [selectedRegionId, gridW, gridH]);
+
+  // Resolve region ID accurately from real Natural Earth region_mask.bin, falling back to grid
+  const resolveRegionAtWorld = useCallback(
+    (wx: number, wy: number, allowNearestFallback: boolean): string | null => {
+      const { lon, lat } = worldPxToLonLat(wx, wy, WORLD_W, WORLD_H);
+      if (mapBundle) {
+        const { idx } = getTexIndexFromLonLat(lon, lat);
+        const ri = mapBundle.assets.region720[idx];
+        if (ri < REGIONS.length) return REGIONS[ri].id;
+        // On water or Antarctica
+        if (!allowNearestFallback) return null;
+      }
+      const { gx, gy } = lonLatToGrid(lon, lat, gridW, gridH);
+      const exact = getRegionIdAtCell(gx, gy);
+      if (exact) return exact;
+      return allowNearestFallback ? getNearestRegionId(gx, gy) : null;
+    },
+    [mapBundle, gridW, gridH]
+  );
 
   // Pointer handlers on main viewport
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1051,15 +1741,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       }
       const pts = Array.from(pointersRef.current.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
-      const midSvg = clientToSvg((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
+      const midWorld = clientToWorld((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
       pinchRef.current = {
         active: true,
         initialDist: dist,
         initialScale: camera.scale,
         initialTx: camera.tx,
         initialTy: camera.ty,
-        anchorSvgX: midSvg.sx,
-        anchorSvgY: midSvg.sy,
+        anchorWorldX: midWorld.wx,
+        anchorWorldY: midWorld.wy,
       };
       dragRef.current.active = false;
       setIsDragging(false);
@@ -1087,24 +1777,34 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
       const factor = dist / pinchRef.current.initialDist;
       const nextScale = clamp(pinchRef.current.initialScale * factor, MIN_ZOOM, MAX_ZOOM);
-      const { anchorSvgX, anchorSvgY, initialScale, initialTx, initialTy } = pinchRef.current;
-      const nextTx = initialTx + anchorSvgX * (initialScale - nextScale);
-      const nextTy = initialTy + anchorSvgY * (initialScale - nextScale);
+      const { anchorWorldX, anchorWorldY, initialScale, initialTx, initialTy } = pinchRef.current;
+      const nextTx = initialTx + anchorWorldX * (initialScale - nextScale);
+      const nextTy = initialTy + anchorWorldY * (initialScale - nextScale);
       setCamera(clampCamera(nextScale, nextTx, nextTy));
       return;
     }
 
-    // Update hover grid coordinate when not dragging
-    const { sx, sy } = clientToSvg(e.clientX, e.clientY);
-    if (sx >= 0 && sx <= WORLD_SVG_W && sy >= 0 && sy <= WORLD_SVG_H) {
-      const { gx, gy } = svgToGrid(sx, sy);
-      setHoverCoord((prev) =>
-        prev && prev.gx === gx && prev.gy === gy && Math.abs(prev.clientX - e.clientX) < 3 && Math.abs(prev.clientY - e.clientY) < 3
-          ? prev
-          : { gx, gy, clientX: e.clientX, clientY: e.clientY }
-      );
+    // Hover coordinate & country-to-region highlight
+    const { wx, wy } = clientToWorld(e.clientX, e.clientY);
+    if (wx >= 0 && wx <= WORLD_W && wy >= 0 && wy <= WORLD_H) {
+      const { lon, lat } = worldPxToLonLat(wx, wy, WORLD_W, WORLD_H);
+      const { gx, gy } = lonLatToGrid(lon, lat, gridW, gridH);
+      if (e.pointerType !== 'touch') {
+        setHoverCoord((prev) =>
+          prev &&
+          prev.gx === gx &&
+          prev.gy === gy &&
+          Math.abs(prev.clientX - e.clientX) < 3 &&
+          Math.abs(prev.clientY - e.clientY) < 3
+            ? prev
+            : { gx, gy, lon, lat, clientX: e.clientX, clientY: e.clientY }
+        );
+      }
+      const hovReg = resolveRegionAtWorld(wx, wy, false);
+      setHoveredRegionId((prev) => (prev === hovReg ? prev : hovReg));
     } else {
       setHoverCoord(null);
+      setHoveredRegionId((prev) => (prev === null ? prev : null));
     }
 
     if (!dragRef.current.active) return;
@@ -1150,19 +1850,22 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
     // Crisp click selection if below drag threshold
     if (wasActive && !wasMoved && e.type === 'pointerup') {
-      const { sx, sy } = clientToSvg(e.clientX, e.clientY);
-      if (sx < 0 || sx > WORLD_SVG_W || sy < 0 || sy > WORLD_SVG_H) {
-        return;
-      }
-      const { gx, gy } = svgToGrid(sx, sy);
+      const { wx, wy } = clientToWorld(e.clientX, e.clientY);
+      if (wx < 0 || wx > WORLD_W || wy < 0 || wy > WORLD_H) return;
+      const { lon, lat } = worldPxToLonLat(wx, wy, WORLD_W, WORLD_H);
+      const { gx, gy } = lonLatToGrid(lon, lat, gridW, gridH);
       setSelectedCell({ gx, gy });
       setHeatmapOpen(false);
-      const exactRegion = getRegionIdAtCell(gx, gy);
-      const resolvedRegion =
-        exactRegion ?? (isHqSelection ? null : getNearestRegionId(gx, gy));
+      const resolvedRegion = resolveRegionAtWorld(wx, wy, !isHqSelection);
       lastClickedRegionRef.current = resolvedRegion;
       onSelectRegion(resolvedRegion);
     }
+  };
+
+  const handleDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const { wx, wy } = clientToWorld(e.clientX, e.clientY);
+    if (wx < 0 || wx > WORLD_W || wy < 0 || wy > WORLD_H) return;
+    zoomAtWorldPoint(1.8, wx, wy);
   };
 
   // Interactive Minimap jump / drag
@@ -1173,38 +1876,78 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const rect = svg.getBoundingClientRect();
       const nx = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
       const ny = clamp((e.clientY - rect.top) / Math.max(1, rect.height), 0, 1);
-      centerCameraOnSvg(nx * WORLD_SVG_W, ny * WORLD_SVG_H);
+      centerCameraOnWorld(nx * WORLD_W, ny * WORLD_H);
     },
-    [centerCameraOnSvg]
+    [centerCameraOnWorld]
   );
 
-  // Derived info for hovered cell
+  // Sample rich geographic stats from 720x360 texture when ready, falling back to sim grid
+  const samplePointMetrics = useCallback(
+    (gx: number, gy: number) => {
+      const { lon, lat } = gridToLonLat(gx, gy, gridW, gridH);
+      const idx = getCellIndex(gx, gy);
+      let terrain = grid.terrain[idx] as TerrainType;
+      let tempC = getCellSeasonalTempC(idx, state.day);
+      let popPct = Math.round(grid.population[idx] * 100);
+      let rentMult = grid.wealthPrice[idx];
+      let controlPct = Math.round(grid.authorityControl[idx]);
+      let compPct = Math.round(grid.baseCompetition[idx]);
+
+      if (mapBundle) {
+        const { idx: tIdx } = getTexIndexFromLonLat(lon, lat);
+        const a = mapBundle.assets;
+        const maskT = a.terrain720[tIdx];
+        if (maskT <= 5) terrain = maskT as TerrainType;
+        tempC = getTexSeasonalTempC(tIdx, state.day);
+        popPct = Math.round((a.population720[tIdx] / 255) * 100);
+        rentMult = 0.35 + (a.wealth720[tIdx] / 255) * 1.45;
+        controlPct = Math.round((a.authority720[tIdx] / 255) * 100);
+        compPct = Math.round((a.competition720[tIdx] / 255) * 100);
+      }
+
+      const terrainInfo = getCellTerrainInfo(terrain);
+      return {
+        lon,
+        lat,
+        terrain,
+        terrainLabel: terrainInfo.label,
+        tempC,
+        popPct,
+        rentMult,
+        controlPct,
+        compPct,
+      };
+    },
+    [mapBundle, grid, gridW, gridH, state.day]
+  );
+
+  // Hover tooltip derived details
   const hoverDetails = useMemo(() => {
     if (!hoverCoord || isDragging) return null;
-    const idx = getCellIndex(hoverCoord.gx, hoverCoord.gy);
-    const terrain = grid.terrain[idx] as TerrainType;
-    const terrainInfo = getCellTerrainInfo(terrain);
-    const tempC = getCellSeasonalTempC(idx, state.day);
-    const popPct = Math.round(grid.population[idx] * 100);
-    const regId = getRegionIdAtCell(hoverCoord.gx, hoverCoord.gy);
+    const { wx, wy } = lonLatToWorldPx(hoverCoord.lon, hoverCoord.lat, WORLD_W, WORLD_H);
+    const metrics = samplePointMetrics(hoverCoord.gx, hoverCoord.gy);
+    const regId = resolveRegionAtWorld(wx, wy, false);
     const regName = regId ? REGION_MAP[regId]?.name ?? regId : 'Offener Ozean';
     const check = canBuildOnCell(hoverCoord.gx, hoverCoord.gy, activeRole, state.unlockedNodes);
-    const svgPt = gridToSvg(hoverCoord.gx, hoverCoord.gy);
+    // Allow building on coast/land even if low-res sim grid lags; block open ocean for non-carriers
+    const terrainValid =
+      activeRole === 'satellite'
+        ? true
+        : activeRole === 'carrier'
+        ? metrics.terrain === 0 || metrics.terrain === 1
+        : check.valid && metrics.terrain !== 0;
     return {
       ...hoverCoord,
-      ...svgPt,
-      terrain,
-      terrainLabel: terrainInfo.label,
-      tempC,
-      popPct,
+      wx,
+      wy,
+      ...metrics,
       regId,
       regName,
-      valid: check.valid,
-      reason: check.reason,
+      valid: terrainValid,
     };
-  }, [hoverCoord, isDragging, grid, state.day, activeRole, state.unlockedNodes]);
+  }, [hoverCoord, isDragging, samplePointMetrics, resolveRegionAtWorld, activeRole, state.unlockedNodes]);
 
-  // Derived selected cell & region details
+  // Selected cell & region details
   const selectedRegion: RegionData | null = selectedRegionId
     ? REGION_MAP[selectedRegionId] ?? null
     : null;
@@ -1214,35 +1957,26 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
   const activeCell: GridCoord | null = useMemo(() => {
     if (selectedCell) return selectedCell;
-    if (selectedRegion) return svgToGrid(selectedRegion.mapCoords.x, selectedRegion.mapCoords.y);
+    if (selectedRegion) {
+      const ll = REGION_LON_LAT[selectedRegion.id];
+      if (ll) return lonLatToGrid(ll.lon, ll.lat, gridW, gridH);
+    }
     return null;
-  }, [selectedCell, selectedRegion]);
+  }, [selectedCell, selectedRegion, gridW, gridH]);
 
   const activeCellInfo = useMemo(() => {
     if (!activeCell) return null;
-    const idx = getCellIndex(activeCell.gx, activeCell.gy);
-    const terrain = grid.terrain[idx] as TerrainType;
-    const terrainInfo = getCellTerrainInfo(terrain);
-    const tempC = getCellSeasonalTempC(idx, state.day);
-    const popPct = Math.round(grid.population[idx] * 100);
-    const rentMult = grid.wealthPrice[idx];
-    const controlPct = Math.round(grid.authorityControl[idx]);
-    const compPct = Math.round(grid.baseCompetition[idx]);
+    const metrics = samplePointMetrics(activeCell.gx, activeCell.gy);
     const hqCheck = canBuildOnCell(activeCell.gx, activeCell.gy, 'retail', state.unlockedNodes);
+    const hqValid = hqCheck.valid && metrics.terrain !== 0;
     return {
       gx: activeCell.gx,
       gy: activeCell.gy,
-      terrain,
-      terrainLabel: terrainInfo.label,
-      tempC,
-      popPct,
-      rentMult,
-      controlPct,
-      compPct,
-      hqValid: hqCheck.valid,
-      hqReason: hqCheck.reason,
+      ...metrics,
+      hqValid,
+      hqReason: !hqValid ? 'Auf offenem Wasser kann kein Hauptsitz gegründet werden.' : hqCheck.reason,
     };
-  }, [activeCell, grid, state.day, state.unlockedNodes]);
+  }, [activeCell, samplePointMetrics, state.unlockedNodes]);
 
   // Live cell-level build preview from expansion engine
   const buildPreview: BuildPreview | null = useMemo(() => {
@@ -1259,77 +1993,153 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return placedFacilities.filter((f) => f.regionId === selectedRegionId);
   }, [placedFacilities, selectedRegionId]);
 
-  // Legacy / macro regional supply arcs (subtle at low zoom)
+  // Real Great-Circle Trade Routes anchored to transport_hubs.json (ports/airports) & nearest facilities
   const regionRoutes = useMemo(() => {
-    const out: Array<{ id: string; d: string; routeType: RouteType; isBlocked: boolean }> = [];
+    const out: Array<{ id: string; paths: string[]; routeType: RouteType; isBlocked: boolean }> = [];
     for (const r of REGIONS) {
       const rs = state.regions[r.id];
       if (!rs || !rs.connectedFromId || !rs.activeRouteType) continue;
-      const from = REGION_MAP[rs.connectedFromId];
-      if (!from || from.id === r.id) continue;
-      const style = ROUTE_STYLE[rs.activeRouteType];
+      const fromId = rs.connectedFromId;
+      const toId = r.id;
+      if (fromId === toId) continue;
+
+      let fromLonLat = REGION_LON_LAT[fromId];
+      let toLonLat = REGION_LON_LAT[toId];
+      if (!fromLonLat || !toLonLat) continue;
+
+      if (mapBundle && rs.activeRouteType === 'sea') {
+        const pair = findClosestPair(
+          mapBundle.portsByRegion.get(fromId) ?? [],
+          mapBundle.portsByRegion.get(toId) ?? []
+        );
+        if (pair) {
+          fromLonLat = { lon: pair[0].lon, lat: pair[0].lat };
+          toLonLat = { lon: pair[1].lon, lat: pair[1].lat };
+        }
+      } else if (
+        mapBundle &&
+        (rs.activeRouteType === 'air' || rs.activeRouteType === 'rocket')
+      ) {
+        const pair = findClosestPair(
+          mapBundle.airportsByRegion.get(fromId) ?? [],
+          mapBundle.airportsByRegion.get(toId) ?? []
+        );
+        if (pair) {
+          fromLonLat = { lon: pair[0].lon, lat: pair[0].lat };
+          toLonLat = { lon: pair[1].lon, lat: pair[1].lat };
+        }
+      } else {
+        // land / ant / military: anchor to nearest placed facilities if available
+        const fromFacs = placedFacilities
+          .filter((f) => f.regionId === fromId && f.role !== 'satellite')
+          .map((f) => gridToLonLat(f.gx, f.gy, gridW, gridH));
+        const toFacs = placedFacilities
+          .filter((f) => f.regionId === toId && f.role !== 'satellite')
+          .map((f) => gridToLonLat(f.gx, f.gy, gridW, gridH));
+        const pair = findClosestPair(fromFacs, toFacs);
+        if (pair) {
+          fromLonLat = pair[0];
+          toLonLat = pair[1];
+        }
+      }
+
+      const segs = greatCircleSegments(fromLonLat.lon, fromLonLat.lat, toLonLat.lon, toLonLat.lat, 24);
       out.push({
-        id: `${from.id}->${r.id}`,
-        d: buildCurvedArcPath(from.mapCoords, r.mapCoords, style.arcLift),
+        id: `${fromId}->${toId}`,
+        paths: segmentsToSvgPath(segs),
         routeType: rs.activeRouteType,
         isBlocked: rs.isBlocked,
       });
     }
     return out;
-  }, [state.regions]);
+  }, [state.regions, mapBundle, placedFacilities, gridW, gridH]);
 
-  // Hub -> Retail supply lines (LOD >= 1.3 animated, >= 2.5 red dashed when supplyRatio < 0.9)
+  // Hub-to-Retail supply lines (great-circle split cleanly across ±180°)
   const facilitySupplyLines = useMemo(() => {
-    const lines: Array<{
-      id: string;
-      x1: number;
-      y1: number;
-      x2: number;
-      y2: number;
-      undersupplied: boolean;
-      supplyRatio: number;
-    }> = [];
+    const lines: Array<{ id: string; paths: string[]; undersupplied: boolean }> = [];
     for (const fac of placedFacilities) {
       if (!fac.hubId) continue;
       const hub = facilityById.get(fac.hubId);
       if (!hub) continue;
-      const p1 = gridToSvg(hub.gx, hub.gy);
-      const p2 = gridToSvg(fac.gx, fac.gy);
+      const p1 = gridToLonLat(hub.gx, hub.gy, gridW, gridH);
+      const p2 = gridToLonLat(fac.gx, fac.gy, gridW, gridH);
+      const segs = greatCircleSegments(p1.lon, p1.lat, p2.lon, p2.lat, 12);
       lines.push({
         id: `${hub.id}->${fac.id}`,
-        x1: p1.x,
-        y1: p1.y,
-        x2: p2.x,
-        y2: p2.y,
+        paths: segmentsToSvgPath(segs),
         undersupplied: fac.supplyRatio < 0.9,
-        supplyRatio: fac.supplyRatio,
       });
     }
     return lines;
-  }, [placedFacilities, facilityById]);
+  }, [placedFacilities, facilityById, gridW, gridH]);
 
-  // Aggregated clusters for low zoom (< 1.3x)
+  // Macro cluster badges positioned at real REGION_LON_LAT centers
   const regionClusters = useMemo(() => {
-    const counts = new Map<string, { count: number; hubs: number; x: number; y: number }>();
+    const counts = new Map<string, { count: number; hubs: number; wx: number; wy: number }>();
     for (const f of placedFacilities) {
-      const reg = REGION_MAP[f.regionId];
       const existing = counts.get(f.regionId);
       if (existing) {
         existing.count += 1;
         if (f.role === 'hub' || f.role === 'spaceport' || f.role === 'carrier') existing.hubs += 1;
-      } else if (reg) {
+      } else {
+        const anchor = getRegionWorldAnchor(f.regionId);
         counts.set(f.regionId, {
           count: 1,
           hubs: f.role === 'hub' || f.role === 'spaceport' || f.role === 'carrier' ? 1 : 0,
-          x: reg.mapCoords.x,
-          y: reg.mapCoords.y,
+          wx: anchor.wx,
+          wy: anchor.wy,
         });
       }
     }
     return Array.from(counts.entries()).map(([regionId, data]) => ({ regionId, ...data }));
   }, [placedFacilities]);
 
-  // Current active heatmap metadata (null when on clean default map)
+  // LOD tiers driven by MAP_ZOOM_CONFIG
+  const lod =
+    camera.scale < MAP_ZOOM_CONFIG.cityTier1
+      ? 'macro'
+      : camera.scale < MAP_ZOOM_CONFIG.cityTier2
+      ? 'cities'
+      : 'detail';
+
+  // Zoom-dependent Cities LOD with screen-space bounding-box collision culling
+  const visibleCities = useMemo(() => {
+    if (!mapBundle || camera.scale < MAP_ZOOM_CONFIG.cityTier1) return [];
+    const maxTier = camera.scale >= MAP_ZOOM_CONFIG.cityTier2 ? 2 : 1;
+    const boxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+    const placed: Array<{ name: string; sx: number; sy: number; tier: 1 | 2 }> = [];
+
+    for (const city of mapBundle.cities) {
+      if (city.tier > maxTier) continue;
+      const sx = worldLeftPx + city.wx * pxPerSvg;
+      const sy = worldTopPx + city.wy * pxPerSvg;
+      // Viewport frustum cull
+      if (sx < -60 || sx > viewportSize.w + 60 || sy < -24 || sy > viewportSize.h + 24) continue;
+
+      const labelW = Math.max(28, city.name.length * (city.tier === 1 ? 6.2 : 5.5) + 12);
+      const labelH = city.tier === 1 ? 16 : 14;
+      const x1 = sx - labelW / 2 - 4;
+      const x2 = sx + labelW / 2 + 4;
+      const y1 = sy - labelH - 4;
+      const y2 = sy + 6;
+
+      let collides = false;
+      for (let i = 0; i < boxes.length; i++) {
+        const b = boxes[i];
+        if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) {
+          collides = true;
+          break;
+        }
+      }
+      if (collides) continue;
+
+      boxes.push({ x1, y1, x2, y2 });
+      placed.push({ name: city.name, sx, sy, tier: city.tier });
+    }
+    return placed;
+  }, [mapBundle, camera.scale, worldLeftPx, worldTopPx, pxPerSvg, viewportSize.w, viewportSize.h]);
+
+  // Active heatmap metadata (null when on clean default map)
   const activeHeatmapMeta =
     activeHeatmap === 'clean'
       ? null
@@ -1342,12 +2152,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         activeHeatmapMeta?.short ??
         'Ebenen';
 
-  // Minimap viewport rect in minimap coords (0..MINIMAP_W x 0..MINIMAP_H)
+  // Minimap live viewport rect
   const minimapViewport = useMemo(() => {
-    const vx = (-worldLeftPx / pxPerSvg) / WORLD_SVG_W * MINIMAP_W;
-    const vy = (-worldTopPx / pxPerSvg) / WORLD_SVG_H * MINIMAP_H;
-    const vw = (viewportSize.w / pxPerSvg) / WORLD_SVG_W * MINIMAP_W;
-    const vh = (viewportSize.h / pxPerSvg) / WORLD_SVG_H * MINIMAP_H;
+    const vx = ((-worldLeftPx / pxPerSvg) / WORLD_W) * MINIMAP_W;
+    const vy = ((-worldTopPx / pxPerSvg) / WORLD_H) * MINIMAP_H;
+    const vw = ((viewportSize.w / pxPerSvg) / WORLD_W) * MINIMAP_W;
+    const vh = ((viewportSize.h / pxPerSvg) / WORLD_H) * MINIMAP_H;
     return {
       x: clamp(vx, 0, MINIMAP_W),
       y: clamp(vy, 0, MINIMAP_H),
@@ -1356,10 +2166,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     };
   }, [worldLeftPx, worldTopPx, pxPerSvg, viewportSize.w, viewportSize.h]);
 
-  // LOD tiers
-  const lod = camera.scale < 1.3 ? 'macro' : camera.scale < 2.5 ? 'mid' : 'detail';
-  const pinSizeSvg = clamp(4.2 / Math.pow(camera.scale, 0.72), 1.3, 4.4);
-  const catchmentRadiusSvg = ((activeTier.reachRadius ?? 2) / GRID_W) * WORLD_SVG_W;
+  const pinSizeSvg = clamp(4.2 / Math.pow(camera.scale, 0.72), 1.0, 4.4);
+  const catchmentRadiusSvg = ((activeTier.reachRadius ?? 2) / gridW) * WORLD_W;
 
   const canBuildAtSelected = Boolean(
     !isHqSelection &&
@@ -1384,8 +2192,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     const rect = viewportRef.current.getBoundingClientRect();
     const x = hoverDetails.clientX - rect.left + 14;
     const y = hoverDetails.clientY - rect.top + 14;
-    const clampedX = x + 195 > rect.width ? Math.max(8, x - 210) : x;
-    const clampedY = y + 92 > rect.height ? Math.max(8, y - 104) : y;
+    const clampedX = x + 206 > rect.width ? Math.max(8, x - 218) : x;
+    const clampedY = y + 96 > rect.height ? Math.max(8, y - 108) : y;
     return { left: clampedX, top: clampedY };
   }, [hoverDetails]);
 
@@ -1394,95 +2202,48 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       {/* Main Interactive Map Viewport (Isolated Wheel/Pinch Zoom Surface) */}
       <div
         ref={viewportRef}
-        className={`canvas-zoom-surface relative flex-1 min-w-0 h-full overflow-hidden bg-[#060d18] ${
+        className={`canvas-zoom-surface relative flex-1 min-w-0 h-full overflow-hidden bg-[#060d1a] ${
           isDragging ? 'cursor-grabbing' : 'cursor-crosshair'
         }`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUpOrCancel}
         onPointerCancel={handlePointerUpOrCancel}
+        onDoubleClick={handleDoubleClick}
         onPointerLeave={() => {
-          if (!isDragging) setHoverCoord(null);
+          if (!isDragging) {
+            setHoverCoord(null);
+            setHoveredRegionId(null);
+          }
         }}
       >
-        {/* Hybrid Layer 1: 240x120 Crisp Nearest-Neighbor Heatmap Canvas */}
+        {/* 3-Layer Map Sandwich Canvas: Layer 1 (Ocean + Graticule) + Layer 2 (Clipped 720x360 Heatmap) + Layer 3 (Crisp d3-geo Vectors) */}
         <canvas
           ref={canvasRef}
-          width={GRID_W}
-          height={GRID_H}
-          className="heatmap-canvas pointer-events-none absolute"
-          style={{
-            left: `${worldLeftPx}px`,
-            top: `${worldTopPx}px`,
-            width: `${worldWPx}px`,
-            height: `${worldHPx}px`,
-          }}
+          className="pointer-events-none absolute inset-0 h-full w-full"
         />
 
-        {/* Hybrid Layer 2: Razor-Sharp Native-Resolution SVG Vector Overlay */}
+        {/* Crisp SVG Interactive Overlay (Routes, Cones, Catchments, Facility Pins, Reticle) */}
         <svg
           viewBox={viewBoxStr}
           preserveAspectRatio="none"
           className="pointer-events-none absolute inset-0 h-full w-full"
         >
           <defs>
-            <radialGradient id="wm2-sat-cone" cx="50%" cy="50%" r="50%">
+            <radialGradient id="wm4-sat-cone" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.32" />
               <stop offset="70%" stopColor="#06b6d4" stopOpacity="0.12" />
               <stop offset="100%" stopColor="#06b6d4" stopOpacity="0" />
             </radialGradient>
-            <filter id="wm2-glow" x="-40%" y="-40%" width="180%" height="180%">
-              <feGaussianBlur stdDeviation="1.8" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
           </defs>
 
-          {/* Subtle Graticule & Equator */}
-          <g stroke="#94a3b8" strokeOpacity={0.14} vectorEffect="non-scaling-stroke">
-            {[100, 200, 300, 400, 500, 600, 700, 800, 900].map((x) => (
-              <line
-                key={`lon-${x}`}
-                x1={x}
-                y1={0}
-                x2={x}
-                y2={WORLD_SVG_H}
-                strokeWidth={0.6}
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-            {[62.5, 125, 187.5, 312.5, 375, 437.5].map((y) => (
-              <line
-                key={`lat-${y}`}
-                x1={0}
-                y1={y}
-                x2={WORLD_SVG_W}
-                y2={y}
-                strokeWidth={0.6}
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-            {/* Equator */}
-            <line
-              x1={0}
-              y1={250}
-              x2={WORLD_SVG_W}
-              y2={250}
-              stroke="#fbbf24"
-              strokeOpacity={0.32}
-              strokeWidth={0.85}
-              strokeDasharray="4 4"
-              vectorEffect="non-scaling-stroke"
-            />
-          </g>
+          {/* Subtle Equator Label */}
           <text
             x={10}
-            y={246}
-            fill="#fbbf24"
-            fillOpacity={0.5}
-            fontSize={clamp(7 / Math.pow(camera.scale, 0.35), 3.5, 7)}
+            y={WORLD_H / 2 - 4}
+            fill={activeHeatmap === 'orbital' ? '#67e8f9' : '#fbbf24'}
+            fillOpacity={activeHeatmap === 'orbital' ? 0.72 : 0.42}
+            fontSize={clamp(6.8 / Math.pow(camera.scale, 0.35), 2.5, 6.8)}
             letterSpacing="0.14em"
             fontWeight={600}
             className="uppercase"
@@ -1490,38 +2251,23 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             Äquator
           </text>
 
-          {/* Razor-sharp Vector Coastlines (shared WORLD_LAND_POLYGONS) */}
-          <g>
-            {WORLD_LAND_PATHS.map((land) => (
-              <path
-                key={land.name}
-                d={land.d}
-                fill="none"
-                stroke="#cbd5e1"
-                strokeOpacity={activeHeatmap === 'clean' || activeHeatmap === 'terrain' ? 0.56 : 0.4}
-                strokeWidth={camera.scale >= 2.5 ? 1.25 : 0.9}
-                strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-          </g>
-
-          {/* Satellite coverage cones (visible mid & detail, strongest at detail) */}
+          {/* Satellite Coverage Cones */}
           {placedFacilities
             .filter((f) => f.role === 'satellite')
             .map((sat) => {
-              const p = gridToSvg(sat.gx, sat.gy);
-              const rad = (12 / GRID_W) * WORLD_SVG_W;
+              const ll = gridToLonLat(sat.gx, sat.gy, gridW, gridH);
+              const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+              const rad = (12 / 240) * WORLD_W;
               return (
                 <g key={`cone-${sat.id}`}>
-                  <circle cx={p.x} cy={p.y} r={rad} fill="url(#wm2-sat-cone)" />
+                  <circle cx={p.wx} cy={p.wy} r={rad} fill="url(#wm4-sat-cone)" />
                   <circle
-                    cx={p.x}
-                    cy={p.y}
+                    cx={p.wx}
+                    cy={p.wy}
                     r={rad}
                     fill="none"
                     stroke="#22d3ee"
-                    strokeOpacity={lod === 'detail' ? 0.65 : 0.3}
+                    strokeOpacity={lod === 'detail' ? 0.65 : 0.32}
                     strokeWidth={0.9}
                     strokeDasharray="4 3"
                     vectorEffect="non-scaling-stroke"
@@ -1530,38 +2276,39 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               );
             })}
 
-          {/* Detail LOD: Catchment Footprint Rings & Rat Sighting Pulsing Rings */}
+          {/* Detail LOD: Catchment Footprint Rings & Rat Sighting Alerts */}
           {lod === 'detail' &&
             placedFacilities.map((fac) => {
               if (fac.role === 'satellite') return null;
-              const p = gridToSvg(fac.gx, fac.gy);
+              const ll = gridToLonLat(fac.gx, fac.gy, gridW, gridH);
+              const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
               const tier = FACILITY_TIER_MAP[fac.tierKey];
-              const rad = ((tier?.reachRadius ?? 2) / GRID_W) * WORLD_SVG_W;
+              const rad = ((tier?.reachRadius ?? 2) / gridW) * WORLD_W;
               const roleMeta = ROLE_META[fac.role] ?? ROLE_META.retail;
               const highOverlap = fac.cannibalizationPct > 25;
               return (
                 <g key={`fp-${fac.id}`}>
                   <circle
-                    cx={p.x}
-                    cy={p.y}
+                    cx={p.wx}
+                    cy={p.wy}
                     r={rad}
                     fill={highOverlap ? '#ef4444' : roleMeta.color}
                     fillOpacity={highOverlap ? 0.14 : 0.08}
                     stroke={highOverlap ? '#ef4444' : roleMeta.color}
-                    strokeOpacity={highOverlap ? 0.68 : 0.42}
-                    strokeWidth={highOverlap ? 1.1 : 0.75}
+                    strokeOpacity={highOverlap ? 0.72 : 0.44}
+                    strokeWidth={highOverlap ? 1.15 : 0.8}
                     strokeDasharray={highOverlap ? '3 2' : undefined}
                     vectorEffect="non-scaling-stroke"
                   />
                   {fac.sightingScore > 0 && (
                     <circle
-                      cx={p.x}
-                      cy={p.y}
+                      cx={p.wx}
+                      cy={p.wy}
                       r={rad * (0.55 + clamp(fac.sightingScore / 100, 0, 1) * 0.9)}
                       fill="none"
                       stroke={fac.sightingScore > 45 ? '#ef4444' : '#84cc16'}
                       strokeWidth={1.3}
-                      strokeOpacity={0.75}
+                      strokeOpacity={0.78}
                       vectorEffect="non-scaling-stroke"
                       className="animate-pulse"
                     />
@@ -1570,150 +2317,113 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               );
             })}
 
-          {/* Macro Regional Trade Routes */}
+          {/* Animated Great-Circle Trade Routes anchored to real ports/airports */}
           {showRoutes && lod === 'macro' && (
             <g>
               {regionRoutes.map((route) => {
                 const st = ROUTE_STYLE[route.routeType];
-                return (
+                return route.paths.map((d, segIdx) => (
                   <path
-                    key={route.id}
-                    d={route.d}
+                    key={`${route.id}-${segIdx}`}
+                    d={d}
                     fill="none"
                     stroke={route.isBlocked ? '#38bdf8' : st.color}
-                    strokeOpacity={0.58}
+                    strokeOpacity={0.62}
                     strokeWidth={st.strokeWidth}
                     strokeDasharray={st.dashArray}
                     className={st.animClass}
                     vectorEffect="non-scaling-stroke"
                   />
-                );
+                ));
               })}
             </g>
           )}
 
-          {/* Hub-to-Retail Supply Lines (Mid & Detail LOD) */}
+          {/* Hub-to-Retail Supply Lines (Cities & Detail LOD) */}
           {showRoutes && lod !== 'macro' && (
             <g>
-              {facilitySupplyLines.map((line) => (
-                <line
-                  key={line.id}
-                  x1={line.x1}
-                  y1={line.y1}
-                  x2={line.x2}
-                  y2={line.y2}
-                  stroke={line.undersupplied ? '#ef4444' : '#f59e0b'}
-                  strokeOpacity={lod === 'detail' ? (line.undersupplied ? 0.9 : 0.65) : 0.45}
-                  strokeWidth={line.undersupplied ? 1.55 : 1.05}
-                  strokeDasharray={line.undersupplied ? '5 3' : '3 3'}
-                  className={line.undersupplied ? 'route-flow-fast' : 'route-flow'}
-                  vectorEffect="non-scaling-stroke"
-                />
-              ))}
+              {facilitySupplyLines.map((line) =>
+                line.paths.map((d, segIdx) => (
+                  <path
+                    key={`${line.id}-${segIdx}`}
+                    d={d}
+                    fill="none"
+                    stroke={line.undersupplied ? '#ef4444' : '#f59e0b'}
+                    strokeOpacity={lod === 'detail' ? (line.undersupplied ? 0.9 : 0.65) : 0.48}
+                    strokeWidth={line.undersupplied ? 1.55 : 1.05}
+                    strokeDasharray={line.undersupplied ? '5 3' : '3 3'}
+                    className={line.undersupplied ? 'route-flow-fast' : 'route-flow'}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))
+              )}
             </g>
           )}
 
-          {/* Macro LOD: Subtle Region Labels & Major Cluster Counters */}
-          {lod === 'macro' && (
+          {/* Macro LOD: HQ Ring, Blockade Ring & Cluster Badges */}
+          {lod === 'macro' && mapBundle && (
             <g>
               {REGIONS.map((region) => {
                 const rs = state.regions[region.id];
-                const share = rs?.marketShare ?? 0;
                 const isHq = state.hqRegionId === region.id;
-                const isSel = selectedRegionId === region.id;
                 const isBlocked = Boolean(rs?.isBlocked);
-                const fontSize = clamp(8.2 / Math.pow(camera.scale, 0.35), 5, 9);
+                if (!isHq && !isBlocked) return null;
+                const anchor = getRegionWorldAnchor(region.id);
                 return (
-                  <g key={`lbl-${region.id}`}>
+                  <g key={`ring-${region.id}`}>
                     {isHq && (
                       <circle
-                        cx={region.mapCoords.x}
-                        cy={region.mapCoords.y}
-                        r={8}
+                        cx={anchor.wx}
+                        cy={anchor.wy}
+                        r={clamp(8.5 / Math.pow(camera.scale, 0.4), 5, 10)}
                         fill="rgba(245,158,11,0.18)"
                         stroke="#fbbf24"
-                        strokeWidth={1.3}
+                        strokeWidth={1.35}
                         vectorEffect="non-scaling-stroke"
                       />
                     )}
                     {isBlocked && (
                       <circle
-                        cx={region.mapCoords.x}
-                        cy={region.mapCoords.y}
-                        r={10}
+                        cx={anchor.wx}
+                        cy={anchor.wy}
+                        r={clamp(10.5 / Math.pow(camera.scale, 0.4), 6, 12)}
                         fill="rgba(56,189,248,0.14)"
                         stroke="#38bdf8"
-                        strokeWidth={1.2}
+                        strokeWidth={1.25}
                         strokeDasharray="2 2"
                         vectorEffect="non-scaling-stroke"
                       />
-                    )}
-                    <text
-                      x={region.mapCoords.x}
-                      y={region.mapCoords.y + (share > 0 ? -7 : 3)}
-                      textAnchor="middle"
-                      fontSize={fontSize}
-                      fontWeight={isSel || isHq ? 700 : 600}
-                      fill={isSel ? '#fef3c7' : share > 0 ? '#fde68a' : '#e2e8f0'}
-                      stroke="#020617"
-                      strokeWidth={2.2}
-                      paintOrder="stroke"
-                      opacity={isSel || share > 0 || isHq ? 0.96 : 0.65}
-                    >
-                      {region.name.length > 14 ? region.name.split(' ')[0] : region.name}
-                    </text>
-                    {share > 0 && (
-                      <text
-                        x={region.mapCoords.x}
-                        y={region.mapCoords.y + 12}
-                        textAnchor="middle"
-                        fontSize={fontSize * 0.85}
-                        fontWeight={700}
-                        fill="#f59e0b"
-                        stroke="#020617"
-                        strokeWidth={2}
-                        paintOrder="stroke"
-                      >
-                        {Math.round(share)}%
-                      </text>
                     )}
                   </g>
                 );
               })}
 
-              {/* Cluster count badges */}
-              {regionClusters.map((c) => (
-                <g key={`cl-${c.regionId}`}>
-                  <circle
-                    cx={c.x}
-                    cy={c.y}
-                    r={clamp(4 + Math.sqrt(c.count) * 1.4, 4.5, 9)}
-                    fill={c.hubs > 0 ? '#ea580c' : '#f59e0b'}
-                    fillOpacity={0.92}
-                    stroke="#fef3c7"
-                    strokeWidth={1}
-                    vectorEffect="non-scaling-stroke"
-                  />
-                  <text
-                    x={c.x}
-                    y={c.y + 2.2}
-                    textAnchor="middle"
-                    fontSize={5.5}
-                    fontWeight={800}
-                    fill="#0f172a"
-                  >
-                    {c.count}
-                  </text>
-                </g>
-              ))}
+              {regionClusters.map((c) => {
+                const r = clamp(4.2 + Math.sqrt(c.count) * 1.4, 4.6, 8.8) / Math.pow(camera.scale, 0.45);
+                return (
+                  <g key={`cl-${c.regionId}`}>
+                    <circle
+                      cx={c.wx}
+                      cy={c.wy}
+                      r={r}
+                      fill={c.hubs > 0 ? '#ea580c' : '#f59e0b'}
+                      fillOpacity={0.94}
+                      stroke="#fef3c7"
+                      strokeWidth={1.05}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </g>
+                );
+              })}
             </g>
           )}
 
-          {/* Mid & Detail LOD: Individual PlacedFacility Pins */}
+          {/* Individual Facility Pins (Cities & Detail LOD) */}
           {lod !== 'macro' && (
             <g>
               {placedFacilities.map((fac) => {
-                const p = gridToSvg(fac.gx, fac.gy);
+                const ll = gridToLonLat(fac.gx, fac.gy, gridW, gridH);
+                const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
                 const isAlert = fac.supplyRatio < 0.9 || fac.dailySpoilageRate > 0.25;
                 const isSelectedFac =
                   selectedCell !== null &&
@@ -1722,8 +2432,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 return (
                   <FacilityPinSvg
                     key={fac.id}
-                    x={p.x}
-                    y={p.y}
+                    x={p.wx}
+                    y={p.wy}
                     role={fac.role}
                     size={pinSizeSvg}
                     selected={isSelectedFac}
@@ -1736,35 +2446,36 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
           {/* Selected Cell Crosshair Marker */}
           {activeCell && (() => {
-            const sp = gridToSvg(activeCell.gx, activeCell.gy);
-            const r = clamp(7 / Math.pow(camera.scale, 0.72), 2, 7.5);
+            const ll = gridToLonLat(activeCell.gx, activeCell.gy, gridW, gridH);
+            const sp = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+            const r = clamp(7 / Math.pow(camera.scale, 0.72), 1.6, 7.5);
             return (
               <g>
                 <circle
-                  cx={sp.x}
-                  cy={sp.y}
+                  cx={sp.wx}
+                  cy={sp.wy}
                   r={r}
                   fill="rgba(245, 158, 11, 0.14)"
                   stroke="#fbbf24"
-                  strokeWidth={1.6}
+                  strokeWidth={1.65}
                   vectorEffect="non-scaling-stroke"
                 />
                 <line
-                  x1={sp.x - r * 1.45}
-                  y1={sp.y}
-                  x2={sp.x + r * 1.45}
-                  y2={sp.y}
+                  x1={sp.wx - r * 1.45}
+                  y1={sp.wy}
+                  x2={sp.wx + r * 1.45}
+                  y2={sp.wy}
                   stroke="#fef3c7"
-                  strokeWidth={1}
+                  strokeWidth={1.05}
                   vectorEffect="non-scaling-stroke"
                 />
                 <line
-                  x1={sp.x}
-                  y1={sp.y - r * 1.45}
-                  x2={sp.x}
-                  y2={sp.y + r * 1.45}
+                  x1={sp.wx}
+                  y1={sp.wy - r * 1.45}
+                  x2={sp.wx}
+                  y2={sp.wy + r * 1.45}
                   stroke="#fef3c7"
-                  strokeWidth={1}
+                  strokeWidth={1.05}
                   vectorEffect="non-scaling-stroke"
                 />
               </g>
@@ -1775,8 +2486,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           {hoverDetails && (
             <g>
               <circle
-                cx={hoverDetails.x}
-                cy={hoverDetails.y}
+                cx={hoverDetails.wx}
+                cy={hoverDetails.wy}
                 r={catchmentRadiusSvg}
                 fill={hoverDetails.valid ? '#10b981' : '#ef4444'}
                 fillOpacity={0.12}
@@ -1785,19 +2496,144 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 strokeDasharray="4 3"
                 vectorEffect="non-scaling-stroke"
               />
-              <rect
-                x={hoverDetails.x - WORLD_SVG_W / GRID_W / 2}
-                y={hoverDetails.y - WORLD_SVG_H / GRID_H / 2}
-                width={WORLD_SVG_W / GRID_W}
-                height={WORLD_SVG_H / GRID_H}
-                fill="none"
-                stroke={hoverDetails.valid ? '#fef08a' : '#fca5a5'}
-                strokeWidth={1.3}
-                vectorEffect="non-scaling-stroke"
+              <circle
+                cx={hoverDetails.wx}
+                cy={hoverDetails.wy}
+                r={clamp(2.4 / Math.pow(camera.scale, 0.65), 0.7, 2.8)}
+                fill={hoverDetails.valid ? '#fef08a' : '#fca5a5'}
+                fillOpacity={0.9}
               />
             </g>
           )}
         </svg>
+
+        {/* Crisp Screen-Space HTML Label Layer (Macro Regions / Cluster Counts / Collision-Culled Cities) */}
+        {mapBundle && (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            {/* Macro Region Labels & Cluster Counts */}
+            {lod === 'macro' &&
+              REGIONS.map((region) => {
+                const rs = state.regions[region.id];
+                const share = rs?.marketShare ?? 0;
+                const isHq = state.hqRegionId === region.id;
+                const isSel = selectedRegionId === region.id;
+                const isHov = hoveredRegionId === region.id;
+                const anchor = getRegionWorldAnchor(region.id);
+                const sx = worldLeftPx + anchor.wx * pxPerSvg;
+                const sy = worldTopPx + anchor.wy * pxPerSvg;
+                if (sx < -60 || sx > viewportSize.w + 60 || sy < -30 || sy > viewportSize.h + 30) {
+                  return null;
+                }
+                // Keep macro view super calm: show labels for active/hovered/selected regions + major names
+                const showShare = share > 0;
+                const shortName =
+                  region.name.length > 15 ? region.name.split(' ')[0] : region.name;
+                return (
+                  <div
+                    key={`mlbl-${region.id}`}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 text-center leading-none"
+                    style={{ left: `${sx}px`, top: `${sy - (showShare ? 11 : 2)}px` }}
+                  >
+                    <span
+                      className={`text-[10px] font-bold whitespace-nowrap drop-shadow-[0_1px_3px_rgba(2,6,23,0.98)] ${
+                        isSel
+                          ? 'text-amber-100'
+                          : isHq || showShare || isHov
+                          ? 'text-amber-200/95'
+                          : 'text-slate-200/65'
+                      }`}
+                    >
+                      {shortName}
+                    </span>
+                    {showShare && (
+                      <div className="mt-0.5 text-[9px] font-extrabold text-amber-400 drop-shadow-[0_1px_2px_rgba(2,6,23,1)]">
+                        {Math.round(share)}%
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+            {lod === 'macro' &&
+              regionClusters.map((c) => {
+                const sx = worldLeftPx + c.wx * pxPerSvg;
+                const sy = worldTopPx + c.wy * pxPerSvg;
+                if (sx < -20 || sx > viewportSize.w + 20 || sy < -20 || sy > viewportSize.h + 20) {
+                  return null;
+                }
+                return (
+                  <div
+                    key={`mcl-${c.regionId}`}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 text-[9px] font-black text-slate-950"
+                    style={{ left: `${sx}px`, top: `${sy + 0.5}px` }}
+                  >
+                    {c.count}
+                  </div>
+                );
+              })}
+
+            {/* Zoom-dependent Cities LOD (Tier 1 >= 1.8x, Tier 1+2 >= 3.0x, zero overlap) */}
+            {visibleCities.map((city) => (
+              <div
+                key={`city-${city.name}`}
+                className="absolute -translate-x-1/2 -translate-y-full flex flex-col items-center"
+                style={{ left: `${city.sx}px`, top: `${city.sy}px` }}
+              >
+                <span
+                  className={`whitespace-nowrap px-1 leading-tight drop-shadow-[0_1px_3px_rgba(2,6,23,0.98)] ${
+                    city.tier === 1
+                      ? 'text-[10.5px] font-bold text-slate-100'
+                      : 'text-[9.5px] font-medium text-slate-300/90'
+                  }`}
+                  style={{
+                    textShadow:
+                      '0 0 4px rgba(2,6,23,0.95), 0 1px 2px rgba(2,6,23,1)',
+                  }}
+                >
+                  {city.name}
+                </span>
+                <span
+                  className={`mt-0.5 block rounded-full border border-slate-950/90 ${
+                    city.tier === 1 ? 'h-1.5 w-1.5 bg-amber-300/90' : 'h-1 w-1 bg-slate-200/80'
+                  }`}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Loading Overlay (first runtime fetch only; cached globally thereafter) */}
+        {!mapBundle && !mapLoadError && (
+          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-[#060d1a]/55 backdrop-blur-[2px]">
+            <div className="flex items-center gap-3 rounded-2xl border border-slate-700/80 bg-[#0b1220]/95 px-5 py-3 shadow-2xl">
+              <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+              <span className="text-sm font-semibold text-slate-100">
+                Weltkarte wird geladen…
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Error Overlay with Retry */}
+        {!mapBundle && mapLoadError && (
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#060d1a]/80 px-4 backdrop-blur-sm">
+            <div className="w-full max-w-sm rounded-2xl border border-red-500/40 bg-[#0d121d]/95 p-5 text-center shadow-2xl">
+              <AlertTriangle className="mx-auto h-6 w-6 text-red-400" />
+              <p className="mt-2 text-sm font-bold text-slate-100">
+                Weltkarte konnte nicht geladen werden
+              </p>
+              <p className="mt-1 text-xs text-slate-400">{mapLoadError}</p>
+              <button
+                type="button"
+                onClick={() => setLoadAttempt((n) => n + 1)}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400 cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Erneut versuchen
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* HQ Selection Top Banner */}
         {isHqSelection && (
@@ -1842,7 +2678,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           </button>
 
           {heatmapOpen && (
-            <div className="mt-2 w-[252px] max-w-[calc(100vw-24px)] rounded-2xl border border-slate-700/85 bg-[#0c111b]/96 p-2.5 shadow-2xl backdrop-blur-md space-y-2">
+            <div className="mt-2 w-[256px] max-w-[calc(100vw-24px)] rounded-2xl border border-slate-700/85 bg-[#0c111b]/96 p-2.5 shadow-2xl backdrop-blur-md space-y-2">
               {/* Standard / Clean Map */}
               <button
                 type="button"
@@ -1857,10 +2693,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 }`}
               >
                 <span>Standardkarte</span>
-                <span className="text-[10px] font-medium text-slate-400">{seasonInfo.monthName}</span>
+                <span className="text-[10px] font-medium text-slate-400">
+                  {seasonInfo.monthName}
+                </span>
               </button>
 
-              {/* 3 Clear Base Layers + optional Abdeckung */}
+              {/* 3 Base Layers + Abdeckung */}
               <div className="space-y-1">
                 <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   Ansichten
@@ -1960,22 +2798,22 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           )}
         </div>
 
-        {/* Floating Hover Tooltip */}
+        {/* Floating Hover Tooltip (Desktop) */}
         {hoverDetails && tooltipPos && (
           <div
-            className="pointer-events-none absolute z-30 w-[192px] rounded-xl border border-slate-700/90 bg-[#0b1019]/94 px-3 py-2 shadow-2xl backdrop-blur-md"
+            className="pointer-events-none absolute z-30 w-[204px] rounded-xl border border-slate-700/90 bg-[#0b1019]/94 px-3 py-2 shadow-2xl backdrop-blur-md"
             style={{ left: `${tooltipPos.left}px`, top: `${tooltipPos.top}px` }}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="truncate text-[11px] font-bold text-slate-100">
                 {hoverDetails.regName}
               </span>
-              <span className="shrink-0 font-mono text-[9px] text-slate-400">
-                {hoverDetails.gx},{hoverDetails.gy}
-              </span>
+            </div>
+            <div className="mt-0.5 text-[9.5px] text-slate-400">
+              {formatLonLat(hoverDetails.lon, hoverDetails.lat)}
             </div>
             <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] text-slate-300">
-              <span className="text-slate-400">Terrain:</span>
+              <span className="text-slate-400">Landschaft:</span>
               <span className="text-right font-medium truncate">{hoverDetails.terrainLabel}</span>
               <span className="text-slate-400">Temp.:</span>
               <span className="text-right font-medium text-amber-200">
@@ -1985,7 +2823,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               <span className="text-right font-medium">{hoverDetails.popPct} %</span>
             </div>
             {!hoverDetails.valid && (
-              <div className="mt-1.5 rounded bg-red-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-red-300 border border-red-500/40">
+              <div className="mt-1.5 rounded border border-red-500/40 bg-red-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-red-300">
                 Gesperrt für {ROLE_META[activeRole].label}
               </div>
             )}
@@ -1999,7 +2837,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         >
           <button
             type="button"
-            onClick={() => zoomAtSvgPoint(1 / 1.35, WORLD_SVG_W / 2, WORLD_SVG_H / 2)}
+            onClick={() => zoomAtWorldPoint(1 / 1.35, WORLD_W / 2, WORLD_H / 2)}
             className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-200 transition hover:bg-slate-800 hover:text-amber-300 cursor-pointer"
             title="Herauszoomen"
           >
@@ -2010,7 +2848,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           </span>
           <button
             type="button"
-            onClick={() => zoomAtSvgPoint(1.35, WORLD_SVG_W / 2, WORLD_SVG_H / 2)}
+            onClick={() => zoomAtWorldPoint(1.35, WORLD_W / 2, WORLD_H / 2)}
             className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-200 transition hover:bg-slate-800 hover:text-amber-300 cursor-pointer"
             title="Hineinzoomen"
           >
@@ -2024,74 +2862,90 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           >
             Zentrieren
           </button>
-          <span className="hidden sm:inline-block rounded bg-slate-800/90 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
-            {lod === 'macro' ? 'Übersicht' : lod === 'mid' ? 'Pins' : 'Detail'}
+          <span className="hidden rounded bg-slate-800/90 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-slate-400 sm:inline-block">
+            {lod === 'macro' ? 'Übersicht' : lod === 'cities' ? 'Städte' : 'Detail'}
           </span>
         </div>
 
-        {/* Bottom-Right Interactive Minimap (hidden on portrait mobile so canvas breathes) */}
-        <div
-          className="absolute bottom-3 right-3 z-20 hidden md:block overflow-hidden rounded-xl border border-slate-700/80 bg-[#090e17]/92 p-1 shadow-2xl backdrop-blur-md"
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <svg
-            ref={minimapRef}
-            width={MINIMAP_W}
-            height={MINIMAP_H}
-            viewBox={`0 0 ${MINIMAP_W} ${MINIMAP_H}`}
-            className="block cursor-pointer rounded-lg bg-[#07111e]"
-            onPointerDown={(e) => {
-              minimapDragRef.current = true;
-              e.currentTarget.setPointerCapture?.(e.pointerId);
-              jumpMinimapFromEvent(e);
-            }}
-            onPointerMove={(e) => {
-              if (!minimapDragRef.current) return;
-              jumpMinimapFromEvent(e);
-            }}
-            onPointerUp={(e) => {
-              minimapDragRef.current = false;
-              e.currentTarget.releasePointerCapture?.(e.pointerId);
-            }}
+        {/* Bottom-Right Interactive Minimap (Real countries-110m.json silhouette, hidden on portrait mobile) */}
+        {mapBundle && (
+          <div
+            className="absolute bottom-3 right-3 z-20 hidden overflow-hidden rounded-xl border border-slate-700/80 bg-[#090e17]/92 p-1 shadow-2xl backdrop-blur-md md:block"
+            onPointerDown={(e) => e.stopPropagation()}
           >
-            <g transform={`scale(${MINIMAP_W / WORLD_SVG_W}, ${MINIMAP_H / WORLD_SVG_H})`}>
-              {WORLD_LAND_PATHS.map((p) => (
-                <path key={`mm-${p.name}`} d={p.d} fill="#263447" stroke="#475569" strokeWidth={1.6} />
-              ))}
+            <svg
+              ref={minimapRef}
+              width={MINIMAP_W}
+              height={MINIMAP_H}
+              viewBox={`0 0 ${MINIMAP_W} ${MINIMAP_H}`}
+              className="block cursor-pointer rounded-lg bg-[#07111e]"
+              onPointerDown={(e) => {
+                minimapDragRef.current = true;
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+                jumpMinimapFromEvent(e);
+              }}
+              onPointerMove={(e) => {
+                if (!minimapDragRef.current) return;
+                jumpMinimapFromEvent(e);
+              }}
+              onPointerUp={(e) => {
+                minimapDragRef.current = false;
+                e.currentTarget.releasePointerCapture?.(e.pointerId);
+              }}
+            >
+              <path
+                d={mapBundle.minimapLandPathD}
+                fill="#223045"
+                stroke="#475569"
+                strokeWidth={0.55}
+              />
               {placedFacilities.map((f) => {
-                const pt = gridToSvg(f.gx, f.gy);
+                const ll = gridToLonLat(f.gx, f.gy, gridW, gridH);
+                const pt = lonLatToWorldPx(ll.lon, ll.lat, MINIMAP_W, MINIMAP_H);
                 const roleMeta = ROLE_META[f.role] ?? ROLE_META.retail;
-                return <circle key={`mmf-${f.id}`} cx={pt.x} cy={pt.y} r={5.5} fill={roleMeta.color} />;
+                return (
+                  <circle
+                    key={`mmf-${f.id}`}
+                    cx={pt.wx}
+                    cy={pt.wy}
+                    r={1.6}
+                    fill={roleMeta.color}
+                  />
+                );
               })}
-              {state.hqRegionId && REGION_MAP[state.hqRegionId] && (
-                <circle
-                  cx={REGION_MAP[state.hqRegionId].mapCoords.x}
-                  cy={REGION_MAP[state.hqRegionId].mapCoords.y}
-                  r={10}
-                  fill="none"
-                  stroke="#fef08a"
-                  strokeWidth={4}
-                />
-              )}
-            </g>
-            {/* Live Viewport Rectangle */}
-            <rect
-              x={minimapViewport.x}
-              y={minimapViewport.y}
-              width={minimapViewport.w}
-              height={minimapViewport.h}
-              fill="rgba(245,158,11,0.12)"
-              stroke="#fbbf24"
-              strokeWidth={1.5}
-              rx={1.5}
-            />
-          </svg>
-        </div>
+              {state.hqRegionId && REGION_LON_LAT[state.hqRegionId] && (() => {
+                const ll = REGION_LON_LAT[state.hqRegionId];
+                const pt = lonLatToWorldPx(ll.lon, ll.lat, MINIMAP_W, MINIMAP_H);
+                return (
+                  <circle
+                    cx={pt.wx}
+                    cy={pt.wy}
+                    r={3}
+                    fill="none"
+                    stroke="#fef08a"
+                    strokeWidth={1.1}
+                  />
+                );
+              })()}
+              {/* Live Draggable Viewport Rectangle */}
+              <rect
+                x={minimapViewport.x}
+                y={minimapViewport.y}
+                width={minimapViewport.w}
+                height={minimapViewport.h}
+                fill="rgba(245,158,11,0.12)"
+                stroke="#fbbf24"
+                strokeWidth={1.3}
+                rx={1.5}
+              />
+            </svg>
+          </div>
+        )}
 
         {/* Bottom-Left Horizontal Build Bar (Hidden in HQ Selection Mode) */}
         {!isHqSelection && unlockedTiers.length > 0 && (
           <div
-            className="absolute bottom-3 left-3 z-20 flex max-w-[calc(100%-24px)] md:max-w-[calc(100%-198px)] items-stretch gap-1.5 overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0c111b]/92 p-1.5 shadow-2xl backdrop-blur-md"
+            className="absolute bottom-3 left-3 z-20 flex max-w-[calc(100%-24px)] items-stretch gap-1.5 overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0c111b]/92 p-1.5 shadow-2xl backdrop-blur-md md:max-w-[calc(100%-206px)]"
             onPointerDown={(e) => e.stopPropagation()}
           >
             {unlockedTiers.map((tier) => {
@@ -2108,7 +2962,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   key={tier.key}
                   type="button"
                   onClick={() => onSelectTier(tier.key)}
-                  className={`flex shrink-0 flex-col justify-between rounded-lg border px-2.5 py-1.5 text-left transition cursor-pointer min-w-[122px] ${
+                  className={`flex min-w-[122px] shrink-0 flex-col justify-between rounded-lg border px-2.5 py-1.5 text-left transition cursor-pointer ${
                     selected
                       ? 'border-amber-400/80 bg-amber-500/20 shadow-[0_0_14px_rgba(245,158,11,0.22)]'
                       : 'border-slate-800 bg-slate-900/75 hover:border-slate-600'
@@ -2119,7 +2973,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       <span className={selected ? 'text-amber-300' : 'text-slate-400'}>
                         {getTierIcon(role)}
                       </span>
-                      <span className="truncate max-w-[92px]">
+                      <span className="max-w-[92px] truncate">
                         {FACILITY_TIER_LABELS[tier.key] ?? tier.key}
                       </span>
                     </span>
@@ -2146,9 +3000,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     >
                       {EUR_FMT.format(tier.buildCostEur)} {isDirty ? 'Schatten-€' : '€'}
                     </span>
-                    <span className="text-[9px] text-slate-500">
-                      -{tier.upkeepEur} €/T
-                    </span>
+                    <span className="text-[9px] text-slate-500">-{tier.upkeepEur} €/T</span>
                   </div>
                 </button>
               );
@@ -2157,7 +3009,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         )}
       </div>
 
-      {/* Responsive Inspector: Desktop Sidebar (md+) & Portrait Bottom-Sheet (<768px) — shown only when a cell/region is selected */}
+      {/* Responsive Inspector: Portrait Bottom-Sheet (<768px) & Right Sidebar (md+) */}
       {(activeCell || selectedRegion) && (
         <aside
           className="fixed inset-x-0 bottom-0 z-40 flex max-h-[58vh] flex-col rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/97 shadow-2xl backdrop-blur-lg md:static md:inset-auto md:z-auto md:h-full md:max-h-none md:w-[300px] md:shrink-0 md:rounded-none md:border-l md:border-t-0 md:border-slate-800/90 lg:w-[320px]"
@@ -2180,488 +3032,497 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   : 'Standort wählen'}
               </h2>
             </div>
-          {(selectedRegion || activeCell) && (
-            <button
-              type="button"
-              onClick={() => {
-                onSelectRegion(null);
-                setSelectedCell(null);
-              }}
-              className="rounded-lg border border-slate-700 bg-slate-800/80 p-1.5 text-slate-400 hover:text-white cursor-pointer"
-              title="Schließen"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
-          {/* Empty state */}
-          {!activeCell && !selectedRegion && (
-            <div className="rounded-xl border border-dashed border-slate-700/80 bg-slate-900/40 p-5 text-center">
-              <MapPin className="mx-auto h-7 w-7 text-amber-400/70" />
-              <p className="mt-2 text-xs font-semibold text-slate-200">
-                Keine Koordinate ausgewählt
-              </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-                Klicke auf einen beliebigen Punkt der Weltkarte, um Terrain, Klima,
-                Hub-Versorgung, Kannibalisierung und Bau-Vorschau exakt zu prüfen.
-              </p>
-            </div>
-          )}
-
-          {/* Active Cell Coordinate Summary */}
-          {activeCellInfo && (
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-200">
-                  <Crosshair className="h-3.5 w-3.5 text-amber-400" />
-                  <span>{activeCellInfo.terrainLabel}</span>
-                </div>
-                <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
-                  {activeCellInfo.gx}, {activeCellInfo.gy}
-                </span>
-              </div>
-              <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
-                <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
-                  <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
-                    <Thermometer className="h-2.5 w-2.5 text-amber-400" />
-                    Temp.
-                  </div>
-                  <div className="mt-0.5 text-[11px] font-bold text-slate-100">
-                    {NUM_DEC1.format(activeCellInfo.tempC)} °C
-                  </div>
-                </div>
-                <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
-                  <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
-                    <Users className="h-2.5 w-2.5 text-teal-400" />
-                    Dichte
-                  </div>
-                  <div className="mt-0.5 text-[11px] font-bold text-slate-100">
-                    {activeCellInfo.popPct} %
-                  </div>
-                </div>
-                <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
-                  <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
-                    <Wallet className="h-2.5 w-2.5 text-emerald-400" />
-                    Miete
-                  </div>
-                  <div className="mt-0.5 text-[11px] font-bold text-slate-100">
-                    {activeCellInfo.rentMult.toFixed(2)}×
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* HQ SELECTION MODE */}
-          {isHqSelection && activeCellInfo && (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-950/20 p-3.5 space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-300">Behörden-Kontrolle</span>
-                <span className="font-bold text-amber-200">{activeCellInfo.controlPct} %</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-300">Konkurrenz vor Ort</span>
-                <span className="font-bold text-orange-300">{activeCellInfo.compPct} %</span>
-              </div>
-              {selectedRegion && (
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-300">Region-Bevölkerung</span>
-                  <span className="font-bold text-slate-100">
-                    {NUM_INT.format(selectedRegion.populationM)} Mio.
-                  </span>
-                </div>
-              )}
-
-              {!activeCellInfo.hqValid && (
-                <div className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-200">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
-                  <span>{activeCellInfo.hqReason ?? 'Auf Wasser kann kein Hauptsitz gegründet werden.'}</span>
-                </div>
-              )}
-
+            {(selectedRegion || activeCell) && (
               <button
                 type="button"
-                disabled={!canConfirmHqHere}
                 onClick={() => {
-                  if (selectedRegionId && activeCell && onConfirmHq) {
-                    onConfirmHq(selectedRegionId, activeCell.gx, activeCell.gy);
-                  }
+                  onSelectRegion(null);
+                  setSelectedCell(null);
                 }}
-                className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
-                  canConfirmHqHere
-                    ? 'cursor-pointer bg-amber-500 text-slate-950 shadow-lg hover:bg-amber-400'
-                    : 'cursor-not-allowed border border-slate-700 bg-slate-800 text-slate-500'
-                }`}
+                className="rounded-lg border border-slate-700 bg-slate-800/80 p-1.5 text-slate-400 hover:text-white cursor-pointer"
+                title="Schließen"
               >
-                <Crown className="h-4 w-4" />
-                Hauptsitz gründen
+                <X className="h-3.5 w-3.5" />
               </button>
-            </div>
-          )}
+            )}
+          </div>
 
-          {/* GAMEPLAY MODE: Region Metrics + Price Slider + Build Preview */}
-          {!isHqSelection && selectedRegion && selectedRegionState && (
-            <>
-              {/* Region Overview Card */}
-              <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-2.5">
+          <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
+            {/* Empty state guard */}
+            {!activeCell && !selectedRegion && (
+              <div className="rounded-xl border border-dashed border-slate-700/80 bg-slate-900/40 p-5 text-center">
+                <MapPin className="mx-auto h-7 w-7 text-amber-400/70" />
+                <p className="mt-2 text-xs font-semibold text-slate-200">
+                  Kein Standort ausgewählt
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                  Tippe auf einen beliebigen Ort auf der Weltkarte, um Klima, Kaufkraft,
+                  Versorgung und Baukosten zu prüfen.
+                </p>
+              </div>
+            )}
+
+            {/* Active Coordinate Summary */}
+            {activeCellInfo && (
+              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-slate-200">Region-Status</span>
-                  <div className="flex items-center gap-1">
-                    {state.hqRegionId === selectedRegion.id && (
-                      <span className="inline-flex items-center gap-0.5 rounded border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-200">
-                        <Crown className="h-2.5 w-2.5" /> HQ
-                      </span>
-                    )}
-                    {selectedRegionState.isBlocked && (
-                      <span className="rounded border border-sky-400/50 bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-bold text-sky-200">
-                        Blockiert ({selectedRegionState.blockadeDaysLeft} T.)
-                      </span>
-                    )}
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-200">
+                    <Crosshair className="h-3.5 w-3.5 text-amber-400" />
+                    <span>{activeCellInfo.terrainLabel}</span>
+                  </div>
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9.5px] font-medium text-amber-300">
+                    {formatLonLat(activeCellInfo.lon, activeCellInfo.lat)}
+                  </span>
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
+                  <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
+                    <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
+                      <Thermometer className="h-2.5 w-2.5 text-amber-400" />
+                      Temp.
+                    </div>
+                    <div className="mt-0.5 text-[11px] font-bold text-slate-100">
+                      {NUM_DEC1.format(activeCellInfo.tempC)} °C
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
+                    <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
+                      <Users className="h-2.5 w-2.5 text-teal-400" />
+                      Dichte
+                    </div>
+                    <div className="mt-0.5 text-[11px] font-bold text-slate-100">
+                      {activeCellInfo.popPct} %
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
+                    <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
+                      <Wallet className="h-2.5 w-2.5 text-emerald-400" />
+                      Miete
+                    </div>
+                    <div className="mt-0.5 text-[11px] font-bold text-slate-100">
+                      {activeCellInfo.rentMult.toFixed(2)}×
+                    </div>
                   </div>
                 </div>
+              </div>
+            )}
 
-                {/* Market Share Progress */}
-                <div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">Marktanteil</span>
-                    <span className="font-bold text-amber-300">
-                      {NUM_DEC1.format(selectedRegionState.marketShare)} %
+            {/* HQ SELECTION MODE */}
+            {isHqSelection && activeCellInfo && (
+              <div className="space-y-3 rounded-xl border border-amber-500/40 bg-amber-950/20 p-3.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-300">Behörden-Kontrolle</span>
+                  <span className="font-bold text-amber-200">{activeCellInfo.controlPct} %</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-300">Konkurrenz vor Ort</span>
+                  <span className="font-bold text-orange-300">{activeCellInfo.compPct} %</span>
+                </div>
+                {selectedRegion && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-300">Region-Bevölkerung</span>
+                    <span className="font-bold text-slate-100">
+                      {NUM_INT.format(selectedRegion.populationM)} Mio.
                     </span>
                   </div>
-                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all"
-                      style={{ width: `${clamp(selectedRegionState.marketShare, 0, 100)}%` }}
-                    />
-                  </div>
-                </div>
+                )}
 
-                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                  <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                    <div className="text-[9px] text-slate-400">Standorte</div>
-                    <div className="font-bold text-slate-100">
-                      {getRegionTotalFacilities(
-                        selectedRegionState,
-                        placedFacilities,
-                        selectedRegion.id
+                {!activeCellInfo.hqValid && (
+                  <div className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-200">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
+                    <span>
+                      {activeCellInfo.hqReason ??
+                        'Auf Wasser kann kein Hauptsitz gegründet werden.'}
+                    </span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  disabled={!canConfirmHqHere}
+                  onClick={() => {
+                    if (selectedRegionId && activeCell && onConfirmHq) {
+                      onConfirmHq(selectedRegionId, activeCell.gx, activeCell.gy);
+                    }
+                  }}
+                  className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
+                    canConfirmHqHere
+                      ? 'cursor-pointer bg-amber-500 text-slate-950 shadow-lg hover:bg-amber-400'
+                      : 'cursor-not-allowed border border-slate-700 bg-slate-800 text-slate-500'
+                  }`}
+                >
+                  <Crown className="h-4 w-4" />
+                  Hauptsitz gründen
+                </button>
+              </div>
+            )}
+
+            {/* GAMEPLAY MODE: Region Metrics + Price Slider + Build Preview */}
+            {!isHqSelection && selectedRegion && selectedRegionState && (
+              <>
+                <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-slate-200">Region-Status</span>
+                    <div className="flex items-center gap-1">
+                      {state.hqRegionId === selectedRegion.id && (
+                        <span className="inline-flex items-center gap-0.5 rounded border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-200">
+                          <Crown className="h-2.5 w-2.5" /> HQ
+                        </span>
+                      )}
+                      {selectedRegionState.isBlocked && (
+                        <span className="rounded border border-sky-400/50 bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-bold text-sky-200">
+                          Blockiert ({selectedRegionState.blockadeDaysLeft} T.)
+                        </span>
                       )}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                    <div className="text-[9px] text-slate-400">Tagesprofit</div>
-                    <div
-                      className={`font-bold ${
-                        selectedRegionState.dailyProfitEur >= 0
-                          ? 'text-emerald-300'
-                          : 'text-red-400'
-                      }`}
-                    >
-                      {formatSignedEur(selectedRegionState.dailyProfitEur)}
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                    <div className="text-[9px] text-slate-400">Versorgung</div>
-                    <div
-                      className={`font-bold ${
-                        (selectedRegionState.hubSupplyRatio ?? 1) < 0.9
-                          ? 'text-red-400'
-                          : 'text-emerald-300'
-                      }`}
-                    >
-                      {Math.round((selectedRegionState.hubSupplyRatio ?? 1) * 100)} %
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                    <div className="text-[9px] text-slate-400">Überschneidung</div>
-                    <div
-                      className={`font-bold ${
-                        (selectedRegionState.cannibalizationPct ?? 0) > 25
-                          ? 'text-orange-400'
-                          : 'text-slate-200'
-                      }`}
-                    >
-                      {Math.round(selectedRegionState.cannibalizationPct ?? 0)} %
-                    </div>
-                  </div>
-                </div>
 
-                {/* Regional Price Multiplier Slider (0.70x - 1.60x) */}
-                {(() => {
-                  const mult = selectedRegionState.priceMultiplier ?? 1.0;
-                  const sentiment = getPriceSentiment(mult);
-                  return (
-                    <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="flex items-center gap-1 font-semibold text-slate-300">
-                          <Gauge className="h-3 w-3 text-amber-400" />
-                          Regions-Preis
-                        </span>
-                        <span className={`font-mono font-bold ${sentiment.colorClass}`}>
-                          {mult.toFixed(2)}× · {sentiment.label}
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min={0.7}
-                        max={1.6}
-                        step={0.05}
-                        value={mult}
-                        onChange={(e) => {
-                          const val = parseFloat(e.target.value);
-                          onSetRegionPrice?.(selectedRegion.id, val);
-                        }}
-                        className="mt-1.5 h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-amber-500"
-                      />
-                      <div className="mt-0.5 flex justify-between text-[9px] text-slate-500">
-                        <span>0,70×</span>
-                        <span>1,00×</span>
-                        <span>1,60×</span>
-                      </div>
+                  {/* Market Share Progress */}
+                  <div>
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-slate-400">Marktanteil</span>
+                      <span className="font-bold text-amber-300">
+                        {NUM_DEC1.format(selectedRegionState.marketShare)} %
+                      </span>
                     </div>
-                  );
-                })()}
-
-                {/* Milestone Claim Button */}
-                {selectedRegionState.milestoneClaimable && (
-                  <button
-                    type="button"
-                    onClick={() => onClaimMilestone(selectedRegion.id)}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/70 bg-amber-500/20 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950 cursor-pointer"
-                  >
-                    <Trophy className="h-3.5 w-3.5" />
-                    Regions-Meilenstein einfordern
-                  </button>
-                )}
-              </div>
-
-              {/* Live computeBuildPreviewAtCell Card */}
-              {buildPreview && (
-                <div className="rounded-xl border border-amber-500/35 bg-[#121622] p-3 space-y-2.5 shadow-inner">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-200">
-                        {getTierIcon(buildPreview.role ?? activeRole)}
-                        <span className="truncate">
-                          {FACILITY_TIER_LABELS[buildPreview.tier.key] ?? buildPreview.tier.key}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 flex items-center gap-1.5">
-                        <span
-                          className={`rounded border px-1 py-px text-[9px] font-semibold ${
-                            (ROLE_META[buildPreview.role ?? activeRole] ?? ROLE_META.retail)
-                              .badgeClass
-                          }`}
-                        >
-                          {(ROLE_META[buildPreview.role ?? activeRole] ?? ROLE_META.retail).label}
-                        </span>
-                        <span
-                          className={`rounded px-1.5 py-px text-[9px] font-bold ${
-                            buildPreview.terrainValid
-                              ? 'bg-emerald-500/15 text-emerald-300'
-                              : 'bg-red-500/20 text-red-300'
-                          }`}
-                        >
-                          {buildPreview.terrainValid ? 'Bebaubar' : 'Gesperrt'}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-[9px] text-slate-400">Baukosten</div>
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
                       <div
-                        className={`text-xs font-extrabold ${
-                          buildPreview.payWithDirtyCash
-                            ? 'text-rose-300'
-                            : buildPreview.canAfford
-                            ? 'text-amber-300'
+                        className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all"
+                        style={{ width: `${clamp(selectedRegionState.marketShare, 0, 100)}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
+                      <div className="text-[9px] text-slate-400">Standorte</div>
+                      <div className="font-bold text-slate-100">
+                        {getRegionTotalFacilities(
+                          selectedRegionState,
+                          placedFacilities,
+                          selectedRegion.id
+                        )}
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
+                      <div className="text-[9px] text-slate-400">Tagesprofit</div>
+                      <div
+                        className={`font-bold ${
+                          selectedRegionState.dailyProfitEur >= 0
+                            ? 'text-emerald-300'
                             : 'text-red-400'
                         }`}
                       >
-                        {formatEur(buildPreview.buildCostEur)}
-                        {buildPreview.payWithDirtyCash ? ' (Sch.)' : ''}
+                        {formatSignedEur(selectedRegionState.dailyProfitEur)}
                       </div>
                     </div>
-                  </div>
-
-                  {/* Detailed Cell-Level Metrics Grid */}
-                  <div className="grid grid-cols-2 gap-1.5 text-[10px]">
-                    <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                      <span className="text-slate-400">Terrain</span>
-                      <span className="font-semibold text-slate-200 truncate max-w-[74px]">
-                        {buildPreview.terrainLabel}
-                      </span>
-                    </div>
-                    <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                      <span className="text-slate-400">Temp.</span>
-                      <span className="font-semibold text-amber-200">
-                        {NUM_DEC1.format(buildPreview.localTempC)} °C
-                      </span>
-                    </div>
-                    <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                      <span className="text-slate-400">Preisniveau</span>
-                      <span className="font-semibold text-slate-200">
-                        {buildPreview.localRentMult.toFixed(2)}×
-                      </span>
-                    </div>
-                    <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                      <span className="text-slate-400">Kontrolle</span>
-                      <span className="font-semibold text-slate-200">
-                        {Math.round(buildPreview.localControlPct)} %
-                      </span>
-                    </div>
-                    <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                      <span className="text-slate-400">Versorgung</span>
-                      <span
+                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
+                      <div className="text-[9px] text-slate-400">Versorgung</div>
+                      <div
                         className={`font-bold ${
-                          buildPreview.hubSupplyRatio < 0.9 ? 'text-red-400' : 'text-emerald-300'
+                          (selectedRegionState.hubSupplyRatio ?? 1) < 0.9
+                            ? 'text-red-400'
+                            : 'text-emerald-300'
                         }`}
                       >
-                        {Math.round(buildPreview.hubSupplyRatio * 100)} %
-                      </span>
+                        {Math.round((selectedRegionState.hubSupplyRatio ?? 1) * 100)} %
+                      </div>
                     </div>
-                    <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                      <span className="text-slate-400">Überschneid.</span>
-                      <span
+                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
+                      <div className="text-[9px] text-slate-400">Überschneidung</div>
+                      <div
                         className={`font-bold ${
-                          buildPreview.cannibalizationPct > 25
+                          (selectedRegionState.cannibalizationPct ?? 0) > 25
                             ? 'text-orange-400'
                             : 'text-slate-200'
                         }`}
                       >
-                        {Math.round(buildPreview.cannibalizationPct)} %
-                      </span>
-                    </div>
-                    <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                      <span className="text-slate-400">Verderb</span>
-                      <span
-                        className={`font-bold ${
-                          buildPreview.spoilagePct > 20 ? 'text-red-400' : 'text-emerald-300'
-                        }`}
-                      >
-                        {Math.round(buildPreview.spoilagePct)} %
-                      </span>
-                    </div>
-                    <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                      <span className="text-slate-400">Lieferzeit</span>
-                      <span className="font-semibold text-slate-200">
-                        {NUM_DEC1.format(buildPreview.deliveryDays)} T.
-                      </span>
+                        {Math.round(selectedRegionState.cannibalizationPct ?? 0)} %
+                      </div>
                     </div>
                   </div>
 
-                  {/* Estimated Profit Banner */}
-                  <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/90 px-2.5 py-2">
-                    <span className="flex items-center gap-1 text-[11px] text-slate-400">
-                      {buildPreview.estimatedDailyProfitEur >= 0 ? (
-                        <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
-                      ) : (
-                        <TrendingDown className="h-3.5 w-3.5 text-red-400" />
-                      )}
-                      Erw. Gewinn/Tag
-                    </span>
-                    <span
-                      className={`text-xs font-extrabold ${
-                        buildPreview.estimatedDailyProfitEur >= 0
-                          ? 'text-emerald-300'
-                          : 'text-red-400'
-                      }`}
-                    >
-                      {formatSignedEur(buildPreview.estimatedDailyProfitEur)}
-                    </span>
-                  </div>
-
-                  {/* Warnings */}
-                  {buildPreview.warnings.length > 0 && (
-                    <div className="space-y-1">
-                      {buildPreview.warnings.map((w, idx) => (
-                        <div
-                          key={idx}
-                          className="flex items-start gap-1.5 rounded-lg border border-amber-500/35 bg-amber-950/30 px-2 py-1 text-[10px] leading-snug text-amber-200"
-                        >
-                          <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-400" />
-                          <span>{w}</span>
+                  {/* Regional Price Multiplier Slider (0.70x - 1.60x) */}
+                  {(() => {
+                    const mult = selectedRegionState.priceMultiplier ?? 1.0;
+                    const sentiment = getPriceSentiment(mult);
+                    return (
+                      <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="flex items-center gap-1 font-semibold text-slate-300">
+                            <Gauge className="h-3 w-3 text-amber-400" />
+                            Regions-Preis
+                          </span>
+                          <span className={`font-mono font-bold ${sentiment.colorClass}`}>
+                            {mult.toFixed(2)}× · {sentiment.label}
+                          </span>
                         </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Build Action */}
-                  <button
-                    type="button"
-                    disabled={!canBuildAtSelected}
-                    onClick={() => {
-                      if (selectedRegionId && activeCell) {
-                        onBuildFacility(selectedRegionId, activeTierKey, activeCell.gx, activeCell.gy);
-                      }
-                    }}
-                    className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
-                      canBuildAtSelected
-                        ? 'cursor-pointer bg-amber-500 text-slate-950 shadow-lg hover:bg-amber-400'
-                        : 'cursor-not-allowed border border-slate-700 bg-slate-800 text-slate-500'
-                    }`}
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    Hier bauen ({activeCell?.gx}, {activeCell?.gy})
-                  </button>
-                </div>
-              )}
-
-              {/* Regional Placed Facilities List */}
-              {activeRegionFacilities.length > 0 && (
-                <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-3">
-                  <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-slate-300">
-                    <span className="flex items-center gap-1">
-                      <Activity className="h-3.5 w-3.5 text-amber-400" />
-                      Anlagen ({activeRegionFacilities.length})
-                    </span>
-                  </div>
-                  <div className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
-                    {activeRegionFacilities.slice(0, 20).map((f) => {
-                      const rm = ROLE_META[f.role] ?? ROLE_META.retail;
-                      return (
-                        <button
-                          key={f.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedCell({ gx: f.gx, gy: f.gy });
-                            const p = gridToSvg(f.gx, f.gy);
-                            centerCameraOnSvg(p.x, p.y);
+                        <input
+                          type="range"
+                          min={0.7}
+                          max={1.6}
+                          step={0.05}
+                          value={mult}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            onSetRegionPrice?.(selectedRegion.id, val);
                           }}
-                          className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2 py-1.5 text-left transition hover:border-amber-500/40 cursor-pointer"
-                        >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1 text-[10px] font-bold text-slate-200">
-                              <span
-                                className="h-2 w-2 rounded-full shrink-0"
-                                style={{ backgroundColor: rm.color }}
-                              />
-                              <span className="truncate">
-                                {FACILITY_TIER_LABELS[f.tierKey] ?? f.tierKey}
-                              </span>
-                            </div>
-                            <div className="font-mono text-[9px] text-slate-500">
-                              ({f.gx},{f.gy}) · Vers. {Math.round(f.supplyRatio * 100)}%
-                              {f.sightingScore > 0 ? ` · Ratten ${Math.round(f.sightingScore)}` : ''}
-                            </div>
-                          </div>
+                          className="mt-1.5 h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-amber-500"
+                        />
+                        <div className="mt-0.5 flex justify-between text-[9px] text-slate-500">
+                          <span>0,70×</span>
+                          <span>1,00×</span>
+                          <span>1,60×</span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Milestone Claim Button */}
+                  {selectedRegionState.milestoneClaimable && (
+                    <button
+                      type="button"
+                      onClick={() => onClaimMilestone(selectedRegion.id)}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/70 bg-amber-500/20 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950 cursor-pointer"
+                    >
+                      <Trophy className="h-3.5 w-3.5" />
+                      Regions-Meilenstein einfordern
+                    </button>
+                  )}
+                </div>
+
+                {/* Live Build Preview Card */}
+                {buildPreview && (
+                  <div className="space-y-2.5 rounded-xl border border-amber-500/35 bg-[#121622] p-3 shadow-inner">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-200">
+                          {getTierIcon(buildPreview.role ?? activeRole)}
+                          <span className="truncate">
+                            {FACILITY_TIER_LABELS[buildPreview.tier.key] ?? buildPreview.tier.key}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 flex items-center gap-1.5">
                           <span
-                            className={`shrink-0 text-[10px] font-bold ${
-                              f.dailyProfitEur >= 0 ? 'text-emerald-300' : 'text-red-400'
+                            className={`rounded border px-1 py-px text-[9px] font-semibold ${
+                              (ROLE_META[buildPreview.role ?? activeRole] ?? ROLE_META.retail)
+                                .badgeClass
                             }`}
                           >
-                            {formatSignedEur(f.dailyProfitEur)}
+                            {(ROLE_META[buildPreview.role ?? activeRole] ?? ROLE_META.retail).label}
                           </span>
-                        </button>
-                      );
-                    })}
+                          <span
+                            className={`rounded px-1.5 py-px text-[9px] font-bold ${
+                              buildPreview.terrainValid
+                                ? 'bg-emerald-500/15 text-emerald-300'
+                                : 'bg-red-500/20 text-red-300'
+                            }`}
+                          >
+                            {buildPreview.terrainValid ? 'Bebaubar' : 'Gesperrt'}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className="text-[9px] text-slate-400">Baukosten</div>
+                        <div
+                          className={`text-xs font-extrabold ${
+                            buildPreview.payWithDirtyCash
+                              ? 'text-rose-300'
+                              : buildPreview.canAfford
+                              ? 'text-amber-300'
+                              : 'text-red-400'
+                          }`}
+                        >
+                          {formatEur(buildPreview.buildCostEur)}
+                          {buildPreview.payWithDirtyCash ? ' (Sch.)' : ''}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                        <span className="text-slate-400">Landschaft</span>
+                        <span className="max-w-[74px] truncate font-semibold text-slate-200">
+                          {buildPreview.terrainLabel}
+                        </span>
+                      </div>
+                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                        <span className="text-slate-400">Temp.</span>
+                        <span className="font-semibold text-amber-200">
+                          {NUM_DEC1.format(buildPreview.localTempC)} °C
+                        </span>
+                      </div>
+                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                        <span className="text-slate-400">Preisniveau</span>
+                        <span className="font-semibold text-slate-200">
+                          {buildPreview.localRentMult.toFixed(2)}×
+                        </span>
+                      </div>
+                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                        <span className="text-slate-400">Kontrolle</span>
+                        <span className="font-semibold text-slate-200">
+                          {Math.round(buildPreview.localControlPct)} %
+                        </span>
+                      </div>
+                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                        <span className="text-slate-400">Versorgung</span>
+                        <span
+                          className={`font-bold ${
+                            buildPreview.hubSupplyRatio < 0.9 ? 'text-red-400' : 'text-emerald-300'
+                          }`}
+                        >
+                          {Math.round(buildPreview.hubSupplyRatio * 100)} %
+                        </span>
+                      </div>
+                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                        <span className="text-slate-400">Überschneid.</span>
+                        <span
+                          className={`font-bold ${
+                            buildPreview.cannibalizationPct > 25
+                              ? 'text-orange-400'
+                              : 'text-slate-200'
+                          }`}
+                        >
+                          {Math.round(buildPreview.cannibalizationPct)} %
+                        </span>
+                      </div>
+                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                        <span className="text-slate-400">Verderb</span>
+                        <span
+                          className={`font-bold ${
+                            buildPreview.spoilagePct > 20 ? 'text-red-400' : 'text-emerald-300'
+                          }`}
+                        >
+                          {Math.round(buildPreview.spoilagePct)} %
+                        </span>
+                      </div>
+                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                        <span className="text-slate-400">Lieferzeit</span>
+                        <span className="font-semibold text-slate-200">
+                          {NUM_DEC1.format(buildPreview.deliveryDays)} T.
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Estimated Profit Banner */}
+                    <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/90 px-2.5 py-2">
+                      <span className="flex items-center gap-1 text-[11px] text-slate-400">
+                        {buildPreview.estimatedDailyProfitEur >= 0 ? (
+                          <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+                        ) : (
+                          <TrendingDown className="h-3.5 w-3.5 text-red-400" />
+                        )}
+                        Erw. Gewinn/Tag
+                      </span>
+                      <span
+                        className={`text-xs font-extrabold ${
+                          buildPreview.estimatedDailyProfitEur >= 0
+                            ? 'text-emerald-300'
+                            : 'text-red-400'
+                        }`}
+                      >
+                        {formatSignedEur(buildPreview.estimatedDailyProfitEur)}
+                      </span>
+                    </div>
+
+                    {/* Warnings */}
+                    {buildPreview.warnings.length > 0 && (
+                      <div className="space-y-1">
+                        {buildPreview.warnings.map((w, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-start gap-1.5 rounded-lg border border-amber-500/35 bg-amber-950/30 px-2 py-1 text-[10px] leading-snug text-amber-200"
+                          >
+                            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-400" />
+                            <span>{w}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Build Action */}
+                    <button
+                      type="button"
+                      disabled={!canBuildAtSelected}
+                      onClick={() => {
+                        if (selectedRegionId && activeCell) {
+                          onBuildFacility(
+                            selectedRegionId,
+                            activeTierKey,
+                            activeCell.gx,
+                            activeCell.gy
+                          );
+                        }
+                      }}
+                      className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
+                        canBuildAtSelected
+                          ? 'cursor-pointer bg-amber-500 text-slate-950 shadow-lg hover:bg-amber-400'
+                          : 'cursor-not-allowed border border-slate-700 bg-slate-800 text-slate-500'
+                      }`}
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      Hier bauen
+                    </button>
                   </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </aside>
+                )}
+
+                {/* Regional Placed Facilities List */}
+                {activeRegionFacilities.length > 0 && (
+                  <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-3">
+                    <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-slate-300">
+                      <span className="flex items-center gap-1">
+                        <Activity className="h-3.5 w-3.5 text-amber-400" />
+                        Standorte ({activeRegionFacilities.length})
+                      </span>
+                    </div>
+                    <div className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
+                      {activeRegionFacilities.slice(0, 20).map((f) => {
+                        const rm = ROLE_META[f.role] ?? ROLE_META.retail;
+                        const ll = gridToLonLat(f.gx, f.gy, gridW, gridH);
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedCell({ gx: f.gx, gy: f.gy });
+                              const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+                              centerCameraOnWorld(p.wx, p.wy);
+                            }}
+                            className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2 py-1.5 text-left transition hover:border-amber-500/40 cursor-pointer"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1 text-[10px] font-bold text-slate-200">
+                                <span
+                                  className="h-2 w-2 shrink-0 rounded-full"
+                                  style={{ backgroundColor: rm.color }}
+                                />
+                                <span className="truncate">
+                                  {FACILITY_TIER_LABELS[f.tierKey] ?? f.tierKey}
+                                </span>
+                              </div>
+                              <div className="text-[9px] text-slate-500">
+                                Vers. {Math.round(f.supplyRatio * 100)} %
+                                {f.sightingScore > 0
+                                  ? ` · Ratten ${Math.round(f.sightingScore)}`
+                                  : ''}
+                              </div>
+                            </div>
+                            <span
+                              className={`shrink-0 text-[10px] font-bold ${
+                                f.dailyProfitEur >= 0 ? 'text-emerald-300' : 'text-red-400'
+                              }`}
+                            >
+                              {formatSignedEur(f.dailyProfitEur)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </aside>
       )}
     </div>
   );

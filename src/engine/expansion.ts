@@ -20,6 +20,8 @@ import {
 } from './economy';
 import { checkAndRevealHiddenIslands, enqueueStoryItems } from './eventComposer';
 import { recordTelemetryAction } from './telemetryLogger';
+import { REGION_LON_LAT } from '../data/regionIsoMap';
+import { haversineKm } from './mapProjection';
 import {
   canBuildOnCell,
   findBestBuildCellInRegion,
@@ -28,6 +30,7 @@ import {
   getCellTerrainInfo,
   getNearestRegionId,
   getWorldGrid,
+  GRID_SCALE,
   gridDistance,
   svgToGrid,
 } from './worldGrid';
@@ -56,6 +59,24 @@ function coordDistance(a: { x: number; y: number }, b: { x: number; y: number })
   const dx = a.x - b.x;
   const dy = a.y - b.y;
   return Math.sqrt(dx * dx + dy * dy);
+}
+
+/**
+ * Great-circle region distance normalized to legacy SVG units (~30 km/unit)
+ * so real spherical routing (incl. trans-Pacific) keeps v3.0 delivery-day balance.
+ */
+function regionRouteDistance(fromId: string, toId: string): number {
+  const a = REGION_LON_LAT[fromId];
+  const b = REGION_LON_LAT[toId];
+  if (a && b) {
+    return haversineKm(a.lon, a.lat, b.lon, b.lat) / 30;
+  }
+  const from = REGION_MAP[fromId];
+  const to = REGION_MAP[toId];
+  if (from && to) {
+    return coordDistance(from.mapCoords, to.mapCoords);
+  }
+  return 100;
 }
 
 function isMafiaFacilityTier(tierKey: string, unlockNodeId?: string): boolean {
@@ -119,7 +140,7 @@ export function findNearestActiveRegion(
     const { totalCount } = getRegionFacilityStats(rs);
     if (totalCount <= 0) continue;
 
-    let dist = coordDistance(r.mapCoords, target.mapCoords);
+    let dist = regionRouteDistance(r.id, targetRegionId);
     if (r.neighbors.includes(targetRegionId)) {
       dist *= 0.45;
     } else if (r.seaRoutes.includes(targetRegionId) || r.airRoutes.includes(targetRegionId)) {
@@ -151,7 +172,7 @@ export function chooseBestRoute(
   }
 
   const owned = new Set(unlockedNodes);
-  const dist = coordDistance(from.mapCoords, to.mapCoords);
+  const dist = regionRouteDistance(fromRegionId, toRegionId);
 
   const hasRocket = owned.has('inf_raum_raketen');
   const hasMilitary =
@@ -262,10 +283,10 @@ function estimateNearestHubForCell(
   }
 
   const speedDiv = hasRocket
-    ? 28
+    ? 28 * GRID_SCALE
     : hasAnt
-    ? 14 * antFactor
-    : 9.5 * Math.max(0.35, terrainSpeedMult);
+    ? 14 * GRID_SCALE * antFactor
+    : 9.5 * GRID_SCALE * Math.max(0.35, terrainSpeedMult);
   const deliveryDays = clamp(
     (0.35 + bestDist / Math.max(2, speedDiv)) * speedBonus,
     0.3,

@@ -17,6 +17,9 @@ export type ExpansionMode = 'manual' | 'semi_auto' | 'full_auto';
 
 export type DifficultyId = 'relaxed' | 'standard' | 'crisis';
 
+/** Extensible mode identifier (kept decoupled from map projection/geodata stack) */
+export type GameMode = 'standard';
+
 export type PressureId =
   | 'hygieneDruck'
   | 'fahndungsDruck'
@@ -29,7 +32,7 @@ export type PressureId =
 
 export type RouteType = 'land' | 'sea' | 'air' | 'ant' | 'military' | 'rocket';
 
-/** Terrain types in the 240x120 deterministic world grid */
+/** Terrain types in the 360x180 deterministic world grid */
 export type TerrainType = 0 | 1 | 2 | 3 | 4 | 5;
 // 0=water, 1=coast, 2=plains, 3=mountain, 4=desert, 5=arctic
 
@@ -610,7 +613,8 @@ export interface StoryModalItem {
 }
 
 export interface GameState {
-  version: number; // 3 in v3.0
+  version: number; // 4 in v4.0
+  gameMode?: GameMode;
   phase: 'menu' | 'select_hq' | 'playing' | 'victory' | 'defeat';
   companyName: string;
   difficulty: DifficultyId;
@@ -661,6 +665,7 @@ export interface SaveSlotMeta {
   slot: string; // 'autosave' | 'slot_1' | 'slot_2' | 'slot_3'
   exists: boolean;
   version?: number;
+  gameMode?: GameMode;
   companyName?: string;
   day?: number;
   globalMarketShare?: number;

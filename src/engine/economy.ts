@@ -14,6 +14,7 @@ import {
   getSeasonInfo,
   getWorldGrid,
   GRID_H,
+  GRID_SCALE,
   GRID_W,
   gridDistance,
 } from './worldGrid';
@@ -197,7 +198,7 @@ export function computeCellCannibalization(
     if (other.role === 'satellite' || isHubRole(other.role)) continue;
     const oTier = FACILITY_TIER_MAP[other.tierKey];
     const oRad = Math.max(1.5, oTier?.reachRadius ?? 1.5);
-    const d = gridDistance(gx, gy, other.gx, other.gy);
+    const d = gridDistance(gx, gy, other.gx, other.gy) / GRID_SCALE;
     const overlapDist = r + oRad;
     if (d < overlapDist) {
       const overlapFactor = clamp(1 - d / overlapDist, 0, 1);
@@ -565,10 +566,10 @@ export function computeRegionAndGlobalEconomy(
       if (bestHub) {
         assignedHubByFacId[fac.id] = bestHub.id;
         const speedDiv = hasRocket
-          ? 28
+          ? 28 * GRID_SCALE
           : hasAnt
-          ? 14 * antFactor
-          : 9.5 * terrainInfo.landSpeedMult;
+          ? 14 * GRID_SCALE * antFactor
+          : 9.5 * GRID_SCALE * terrainInfo.landSpeedMult;
         deliveryDaysByFacId[fac.id] = clamp(
           (0.35 + bestDist / Math.max(2, speedDiv)) * speedBonus,
           0.3,

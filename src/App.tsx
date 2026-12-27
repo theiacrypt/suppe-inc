@@ -6,6 +6,7 @@ import {
   Copy,
   Download,
   Home,
+  Map as MapIcon,
   Newspaper,
   Save,
   Terminal,
@@ -55,10 +56,14 @@ import { EndScreenModal } from './components/EndScreenModal';
 import { HexSkillTree } from './components/HexSkillTree';
 import { BottomStatusBar, HudBar } from './components/HudBar';
 import { MainMenu } from './components/MainMenu';
+import { MapCreditsModal } from './components/MapCreditsModal';
 import { NewsTicker } from './components/NewsTicker';
 import { StoryModal } from './components/StoryModal';
 import { TelemetryDrawer } from './components/TelemetryDrawer';
 import { WorldMap } from './components/WorldMap';
+
+// Aligned with v4.0 save schema (mirror of storage.ts SUPPORTED_SAVE_VERSION)
+const SUPPORTED_SAVE_VERSION = 4;
 
 const MANUAL_SAVE_SLOTS = [
   { slot: 'slot_1', label: 'Spielstand 1' },
@@ -90,6 +95,7 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [codexOpen, setCodexOpen] = useState(false);
+  const [creditsOpen, setCreditsOpen] = useState(false);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [telemetryOpen, setTelemetryOpen] = useState(false);
   const [logCopied, setLogCopied] = useState(false);
@@ -272,7 +278,7 @@ export function App() {
   const phase = gameState?.phase ?? 'menu';
   const hasStoryModal = effectiveStoryQueue.length > 0;
   const isOverlayPaused =
-    hasStoryModal || menuOpen || analyticsOpen || codexOpen || saveModalOpen;
+    hasStoryModal || menuOpen || analyticsOpen || codexOpen || creditsOpen || saveModalOpen;
 
   useEffect(() => {
     if (phase !== 'playing' || speed === 0 || isOverlayPaused) {
@@ -320,6 +326,11 @@ export function App() {
           setAnalyticsOpen(false);
           return;
         }
+        if (creditsOpen) {
+          e.preventDefault();
+          setCreditsOpen(false);
+          return;
+        }
         if (codexOpen) {
           e.preventDefault();
           setCodexOpen(false);
@@ -361,6 +372,7 @@ export function App() {
     gameState,
     telemetryOpen,
     analyticsOpen,
+    creditsOpen,
     codexOpen,
     saveModalOpen,
     menuOpen,
@@ -392,6 +404,7 @@ export function App() {
       setFocusNodeId(null);
       setMenuOpen(false);
       setAnalyticsOpen(false);
+      setCreditsOpen(false);
       lastSavedDayRef.current = -1;
       updateMeta((prev) => ({ ...prev, gamesPlayed: prev.gamesPlayed + 1 }));
     },
@@ -521,9 +534,12 @@ export function App() {
         showToast('Spielstand konnte nicht geladen werden.', 'warn');
         return;
       }
-      if (loaded.version !== 3) {
+      if (loaded.version !== SUPPORTED_SAVE_VERSION) {
         soundEngine.playWarning();
-        showToast(`Alter Spielstand (v${loaded.version ?? 1}) ist mit v3.0 nicht kompatibel.`, 'warn');
+        showToast(
+          'Dieser Spielstand stammt aus einer älteren Kartenversion und ist mit v4.0 nicht kompatibel.',
+          'warn'
+        );
         return;
       }
       setGameState({ ...loaded, speed: loaded.phase === 'playing' ? 0 : loaded.speed });
@@ -532,6 +548,7 @@ export function App() {
       setFocusNodeId(null);
       setMenuOpen(false);
       setAnalyticsOpen(false);
+      setCreditsOpen(false);
       setTelemetryOpen(false);
       lastSavedDayRef.current = loaded.day;
       showToast(`Spielstand geladen (Tag ${loaded.day}).`);
@@ -574,6 +591,7 @@ export function App() {
     setAnalyticsOpen(false);
     setSaveModalOpen(false);
     setCodexOpen(false);
+    setCreditsOpen(false);
     setTelemetryOpen(false);
   }, [gameState, refreshSlots]);
 
@@ -851,6 +869,19 @@ export function App() {
                 type="button"
                 onClick={() => {
                   soundEngine.playClick();
+                  setMenuOpen(false);
+                  setCreditsOpen(true);
+                }}
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+              >
+                <MapIcon className="h-4 w-4 shrink-0 text-sky-400" />
+                <span>Karten- & Datenquellen</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
                   refreshSlots();
                   setMenuOpen(false);
                   setSaveModalOpen(true);
@@ -1017,6 +1048,9 @@ export function App() {
           onClose={() => setCodexOpen(false)}
         />
       )}
+
+      {/* Map Credits & Data Sources Modal */}
+      <MapCreditsModal open={creditsOpen} onClose={() => setCreditsOpen(false)} />
 
       {/* Save Slot Modal */}
       {saveModalOpen && (

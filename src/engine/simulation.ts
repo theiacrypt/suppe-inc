@@ -223,7 +223,8 @@ export function createNewGameState(
   const cleanName = companyName.trim() || 'Suppe Inc.';
 
   return {
-    version: 3,
+    version: 4,
+    gameMode: 'standard',
     phase: 'select_hq',
     companyName: cleanName,
     difficulty,
