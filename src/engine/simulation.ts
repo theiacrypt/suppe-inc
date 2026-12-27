@@ -1,0 +1,628 @@
+import {
+  NODE_MAP,
+  REGION_MAP,
+  REGIONS,
+} from '../data';
+import { computeRegionAndGlobalEconomy, recomputeRegionConnections } from './economy';
+import {
+  applyEventOption,
+  createInitialPressures,
+  evaluateAchievements,
+  evaluatePressuresAndEvents,
+  getContextNewsForTick,
+} from './eventEngine';
+import { aggregateModifiers, checkNodePurchase, getDominantDomain } from './gearEngine';
+import { computeSoupPhysics } from './physics';
+import { chooseBestRoute, runAutoExpansion } from './expansion';
+import { evaluateSynergies } from './synergyEngine';
+import {
+  DIFFICULTY_CONFIG,
+  DOMAIN_META,
+  type DailyFinanceReport,
+  type DifficultyId,
+  type GameState,
+  type NewsItem,
+  type RegionState,
+  type SynergyDef,
+} from '../types/game';
+
+export { applyEventOption };
+
+const STARTER_NODES = ['rez_gemuesebruehe', 'inf_stand', 'spc_start_flyer'];
+const MAX_NEWS_ITEMS = 120;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function createInitialRegions(): Record<string, RegionState> {
+  const map: Record<string, RegionState> = {};
+  for (const r of REGIONS) {
+    map[r.id] = {
+      id: r.id,
+      marketShare: 0,
+      facilities: [],
+      isBlocked: false,
+      blockadeDaysLeft: 0,
+      connectedFromId: null,
+      activeRouteType: null,
+      spoilageRate: 0,
+      effectiveDeliveryDays: 0,
+      climatePenalty: 0,
+      dailyRevenueEur: 0,
+      dailyUpkeepEur: 0,
+      dailyProfitEur: 0,
+      dailyPortions: 0,
+      autoProgress: 0,
+      warningLevel: 'none',
+      milestoneClaimable: false,
+    };
+  }
+  return map;
+}
+
+function createEmptyFinance(): DailyFinanceReport {
+  return {
+    grossRevenueEur: 0,
+    spoilageLossEur: 0,
+    netRevenueEur: 0,
+    rentEur: 0,
+    staffEur: 0,
+    logisticsEur: 0,
+    totalCostsEur: 0,
+    netProfitEur: 0,
+    totalPortions: 0,
+    avgSpoilageRate: 0,
+    rndGain: 0,
+    infGain: 0,
+    activeRegions: 0,
+    totalFacilities: 0,
+  };
+}
+
+function mergeNews(existing: NewsItem[], incoming: NewsItem[]): NewsItem[] {
+  if (incoming.length === 0) return existing;
+  // Newest first, deduplicated by id
+  const seen = new Set<string>();
+  const combined: NewsItem[] = [];
+  for (const item of [...incoming, ...existing]) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    combined.push(item);
+    if (combined.length >= MAX_NEWS_ITEMS) break;
+  }
+  return combined;
+}
+
+function recomputeDerivedState(state: GameState, advanceShare = false): GameState {
+  const physics = computeSoupPhysics(state.unlockedNodes);
+  const synergies = evaluateSynergies(state.unlockedNodes);
+  const mods = aggregateModifiers(state.unlockedNodes, synergies);
+  const activeSynergies = synergies.map((s) => s.id);
+
+  const reconnectedRegions = recomputeRegionConnections(
+    state.regions,
+    state.hqRegionId,
+    (fromId, toId) => chooseBestRoute(fromId, toId, state.unlockedNodes, mods, physics)
+  );
+
+  const draft: GameState = {
+    ...state,
+    physics,
+    mods,
+    activeSynergies,
+    regions: reconnectedRegions,
+  };
+
+  const econ = computeRegionAndGlobalEconomy(draft, advanceShare);
+  return {
+    ...draft,
+    regions: econ.regions,
+    finance: econ.finance,
+    globalMarketShare: econ.globalMarketShare,
+  };
+}
+
+export function createNewGameState(
+  companyName = 'Suppe Inc.',
+  difficulty: DifficultyId = 'standard'
+): GameState {
+  const diff = DIFFICULTY_CONFIG[difficulty] ?? DIFFICULTY_CONFIG.standard;
+  const unlockedNodes = [...STARTER_NODES];
+  const physics = computeSoupPhysics(unlockedNodes);
+  const synergies = evaluateSynergies(unlockedNodes);
+  const mods = aggregateModifiers(unlockedNodes, synergies);
+  const dominantDomain = getDominantDomain(unlockedNodes);
+
+  const cleanName = companyName.trim() || 'Suppe Inc.';
+
+  return {
+    version: 1,
+    phase: 'select_hq',
+    companyName: cleanName,
+    difficulty,
+    day: 0,
+    speed: 0,
+    hqRegionId: null,
+
+    eur: diff.startEur,
+    rnd: diff.startRnd,
+    inf: diff.startInf,
+
+    globalMarketShare: 0,
+    authoritiesLevel: 0,
+
+    unlockedNodes,
+    unlockedEventGates: [],
+    activeSynergies: synergies.map((s) => s.id),
+    unlockedAchievements: [],
+
+    regions: createInitialRegions(),
+    pressures: createInitialPressures(),
+    physics,
+    mods,
+    finance: createEmptyFinance(),
+
+    causalQueue: [],
+    activeEvent: null,
+    pendingEvents: [],
+    recentSynergyBanner: null,
+    eventHistory: [],
+    resolvedOneTimeEvents: [],
+
+    news: [
+      {
+        id: 'news_init_0',
+        day: 0,
+        headline: `${cleanName} gegründet: Wähle eine Startregion für den ersten Suppenstand.`,
+        category: 'info',
+      },
+    ],
+    selectedFacilityTierKey: 'stand',
+    stats: {
+      peakDailyProfit: 0,
+      peakDailyRevenue: 0,
+      totalFacilitiesBuilt: 0,
+      crisesMitigated: 0,
+      eventsResolved: 0,
+      synergiesTriggered: synergies.length,
+      dominantDomain,
+      daysToHalfWorld: null,
+    },
+  };
+}
+
+export function selectHqRegion(state: GameState, regionId: string): GameState {
+  const region = REGION_MAP[regionId];
+  if (!region) {
+    return state;
+  }
+
+  const prevRegion = state.regions[regionId];
+  const updatedRegions: Record<string, RegionState> = {
+    ...state.regions,
+    [regionId]: {
+      ...prevRegion,
+      facilities: [{ tierKey: 'stand', count: 1 }],
+      connectedFromId: null,
+      activeRouteType: 'land',
+      effectiveDeliveryDays: 0.5,
+      marketShare: Math.max(prevRegion.marketShare, 0.5),
+    },
+  };
+
+  const draft: GameState = {
+    ...state,
+    phase: 'playing',
+    day: 1,
+    speed: 1,
+    hqRegionId: regionId,
+    regions: updatedRegions,
+    selectedFacilityTierKey: 'stand',
+    stats: {
+      ...state.stats,
+      totalFacilitiesBuilt: Math.max(1, state.stats.totalFacilitiesBuilt + 1),
+    },
+  };
+
+  const recomputed = recomputeDerivedState(draft, false);
+  const startNews: NewsItem = {
+    id: `news_hq_${regionId}`,
+    day: 1,
+    headline: `Erster Suppenstand in ${region.name} eröffnet! Der Kessel dampft.`,
+    category: 'milestone',
+    regionId,
+  };
+
+  const achResult = evaluateAchievements(recomputed);
+  return {
+    ...recomputed,
+    unlockedAchievements: Array.from(
+      new Set([...recomputed.unlockedAchievements, ...achResult.newlyUnlocked.map((a) => a.id)])
+    ),
+    news: mergeNews(recomputed.news, [startNews, ...achResult.news]),
+  };
+}
+
+export function purchaseNode(
+  state: GameState,
+  nodeId: string
+): { ok: boolean; error?: string; state: GameState; newSynergies: SynergyDef[] } {
+  const check = checkNodePurchase(state, nodeId);
+  if (check.alreadyOwned) {
+    return { ok: false, error: 'Bereits erforscht.', state, newSynergies: [] };
+  }
+  if (check.missingPrereqs.length > 0) {
+    return { ok: false, error: 'Voraussetzungen fehlen.', state, newSynergies: [] };
+  }
+  if (check.missingCrossTabPrereqs.length > 0) {
+    return { ok: false, error: 'Tab-übergreifende Voraussetzung fehlt.', state, newSynergies: [] };
+  }
+  if (check.missingEventGate) {
+    return {
+      ok: false,
+      error: `Ereignis-Freischaltung benötigt: ${check.missingEventGate}`,
+      state,
+      newSynergies: [],
+    };
+  }
+  if (
+    check.missingResources.eur > 0 ||
+    check.missingResources.rnd > 0 ||
+    check.missingResources.inf > 0
+  ) {
+    return { ok: false, error: 'Nicht genügend Ressourcen.', state, newSynergies: [] };
+  }
+
+  const node = NODE_MAP[nodeId];
+  if (!node) {
+    return { ok: false, error: 'Unbekannte Technologie.', state, newSynergies: [] };
+  }
+
+  const prevSynergyIds = new Set(state.activeSynergies);
+  const nextUnlocked = [...state.unlockedNodes, nodeId];
+  const nextSynergies = evaluateSynergies(nextUnlocked);
+  const newSynergies = nextSynergies.filter((s) => !prevSynergyIds.has(s.id));
+
+  const incomingNews: NewsItem[] = [];
+  for (const syn of newSynergies) {
+    incomingNews.push({
+      id: `news_syn_${syn.id}_${state.day}`,
+      day: state.day,
+      headline: `SYNERGIE: ${syn.name} — ${syn.newsHeadline}`,
+      category: 'synergy',
+    });
+  }
+
+  if (node.ring >= 3 && node.domain !== 'gastro') {
+    const domMeta = DOMAIN_META[node.domain];
+    incomingNews.push({
+      id: `news_node_${node.id}_${state.day}`,
+      day: state.day,
+      headline: `${domMeta.short}: ${node.name} in Betrieb genommen.`,
+      category: 'domain',
+    });
+  }
+
+  const latestSyn = newSynergies.length > 0 ? newSynergies[newSynergies.length - 1] : null;
+
+  const draft: GameState = {
+    ...state,
+    eur: Math.round((state.eur - node.cost.eur) * 100) / 100,
+    rnd: Math.round((state.rnd - node.cost.rnd) * 100) / 100,
+    inf: Math.round((state.inf - node.cost.inf) * 100) / 100,
+    unlockedNodes: nextUnlocked,
+    recentSynergyBanner: latestSyn
+      ? {
+          id: latestSyn.id,
+          name: latestSyn.name,
+          desc: latestSyn.desc,
+          day: state.day,
+        }
+      : state.recentSynergyBanner,
+    stats: {
+      ...state.stats,
+      synergiesTriggered: state.stats.synergiesTriggered + newSynergies.length,
+      dominantDomain: getDominantDomain(nextUnlocked),
+    },
+  };
+
+  const recomputed = recomputeDerivedState(draft, false);
+  const achResult = evaluateAchievements(recomputed);
+
+  return {
+    ok: true,
+    newSynergies,
+    state: {
+      ...recomputed,
+      unlockedAchievements: Array.from(
+        new Set([...recomputed.unlockedAchievements, ...achResult.newlyUnlocked.map((a) => a.id)])
+      ),
+      news: mergeNews(recomputed.news, [...incomingNews, ...achResult.news]),
+    },
+  };
+}
+
+export function advanceDay(state: GameState): GameState {
+  if (state.phase !== 'playing' || state.activeEvent !== null) {
+    return state;
+  }
+
+  const prevShare = state.globalMarketShare;
+
+  // 1. Recompute physics, synergies, and modifiers
+  const physics = computeSoupPhysics(state.unlockedNodes);
+  const synergies = evaluateSynergies(state.unlockedNodes);
+  const mods = aggregateModifiers(state.unlockedNodes, synergies);
+
+  // 2. Decrement region blockades
+  const unblockedNews: NewsItem[] = [];
+  const tickedRegions: Record<string, RegionState> = {};
+  for (const r of REGIONS) {
+    const rs = state.regions[r.id];
+    if (rs.isBlocked && rs.blockadeDaysLeft > 0) {
+      const nextDays = rs.blockadeDaysLeft - 1;
+      const cleared = nextDays <= 0;
+      if (cleared) {
+        unblockedNews.push({
+          id: `news_unblock_${r.id}_${state.day}`,
+          day: state.day,
+          headline: `Blockade in ${r.name} wurde aufgehoben – Lieferwege wieder offen.`,
+          category: 'info',
+          regionId: r.id,
+        });
+      }
+      tickedRegions[r.id] = {
+        ...rs,
+        isBlocked: !cleared,
+        blockadeDaysLeft: Math.max(0, nextDays),
+      };
+    } else {
+      tickedRegions[r.id] = rs;
+    }
+  }
+
+  let current: GameState = {
+    ...state,
+    physics,
+    mods,
+    activeSynergies: synergies.map((s) => s.id),
+    regions: tickedRegions,
+  };
+
+  // Clear stale synergy banner after 6 days
+  if (current.recentSynergyBanner && current.day - current.recentSynergyBanner.day >= 6) {
+    current = { ...current, recentSynergyBanner: null };
+  }
+
+  // 3. Auto-expansion
+  const expResult = runAutoExpansion(current);
+  current = expResult.state;
+  const expansionNews: NewsItem[] = [];
+  for (const rId of expResult.newRegionIds) {
+    const rData = REGION_MAP[rId];
+    if (rData) {
+      expansionNews.push({
+        id: `news_exp_${rId}_${current.day}`,
+        day: current.day,
+        headline: `Expansion: Erster Außenposten in ${rData.name} eröffnet.`,
+        category: 'info',
+        regionId: rId,
+      });
+    }
+  }
+
+  // 4. Economy & market share growth
+  const econ = computeRegionAndGlobalEconomy(current, true);
+  const nextEur = Math.round((current.eur + econ.finance.netProfitEur) * 100) / 100;
+  const nextRnd = Math.round((current.rnd + econ.finance.rndGain) * 100) / 100;
+  const nextInf = Math.round((current.inf + econ.finance.infGain) * 100) / 100;
+
+  const daysToHalfWorld =
+    current.stats.daysToHalfWorld === null && econ.globalMarketShare >= 50
+      ? current.day
+      : current.stats.daysToHalfWorld;
+
+  current = {
+    ...current,
+    regions: econ.regions,
+    finance: econ.finance,
+    globalMarketShare: econ.globalMarketShare,
+    eur: nextEur,
+    rnd: nextRnd,
+    inf: nextInf,
+    stats: {
+      ...current.stats,
+      peakDailyProfit: Math.max(current.stats.peakDailyProfit, econ.finance.netProfitEur),
+      peakDailyRevenue: Math.max(current.stats.peakDailyRevenue, econ.finance.netRevenueEur),
+      dominantDomain: getDominantDomain(current.unlockedNodes),
+      daysToHalfWorld,
+    },
+  };
+
+  // 5. Pressures & events
+  const evResult = evaluatePressuresAndEvents(current);
+  const nextAuthorities = clamp(current.authoritiesLevel + evResult.authoritiesDelta, 0, 100);
+  const nextGates = Array.from(
+    new Set([...current.unlockedEventGates, ...evResult.unlockedGates])
+  );
+
+  let nextActiveEvent = current.activeEvent;
+  let nextPendingEvents = [...current.pendingEvents, ...evResult.triggeredEvents];
+  let nextSpeed = current.speed;
+
+  if (!nextActiveEvent && nextPendingEvents.length > 0) {
+    nextActiveEvent = nextPendingEvents[0];
+    nextPendingEvents = nextPendingEvents.slice(1);
+    nextSpeed = 0;
+  }
+
+  current = {
+    ...current,
+    pressures: evResult.pressures,
+    authoritiesLevel: Math.round(nextAuthorities * 100) / 100,
+    unlockedEventGates: nextGates,
+    causalQueue: evResult.updatedQueue,
+    activeEvent: nextActiveEvent,
+    pendingEvents: nextPendingEvents,
+    speed: nextSpeed,
+  };
+
+  // 6. Contextual news
+  const contextNews = getContextNewsForTick(current, prevShare);
+
+  // 7. Achievements
+  const achResult = evaluateAchievements(current);
+  const nextAchievements = Array.from(
+    new Set([...current.unlockedAchievements, ...achResult.newlyUnlocked.map((a) => a.id)])
+  );
+
+  const incomingNews = [
+    ...evResult.newNews,
+    ...achResult.news,
+    ...contextNews,
+    ...expansionNews,
+    ...unblockedNews,
+  ];
+
+  // 8. Check victory / defeat
+  let phase: GameState['phase'] = current.phase;
+  let endReason = current.endReason;
+
+  if (current.globalMarketShare >= 99.5) {
+    phase = 'victory';
+    nextSpeed = 0;
+    endReason = 'Die Welt isst Suppe. Dein Imperium hat die globale Marktherrschaft erreicht!';
+    incomingNews.push({
+      id: `news_victory_${current.day}`,
+      day: current.day,
+      headline: `Weltsieg an Tag ${current.day}: ${current.companyName} kontrolliert ${current.globalMarketShare.toFixed(1)}% des globalen Marktes!`,
+      category: 'milestone',
+    });
+  } else if (current.authoritiesLevel >= 100) {
+    phase = 'defeat';
+    nextSpeed = 0;
+    endReason =
+      'Die Behörden haben sämtliche Filialen versiegelt und den Vorstand verhaftet.';
+    incomingNews.push({
+      id: `news_defeat_${current.day}`,
+      day: current.day,
+      headline: `Konzern-Aus an Tag ${current.day}: Der Fahndungs- und Behördendruck hat ${current.companyName} zu Fall gebracht.`,
+      category: 'crisis',
+    });
+  }
+
+  return {
+    ...current,
+    phase,
+    speed: nextSpeed,
+    endReason,
+    unlockedAchievements: nextAchievements,
+    news: mergeNews(current.news, incomingNews),
+    day: current.day + 1,
+  };
+}
+
+export function resolveActiveEvent(state: GameState, optionId: string): GameState {
+  if (!state.activeEvent) {
+    return state;
+  }
+
+  const eventToResolve = state.activeEvent;
+  const afterOption = applyEventOption(state, eventToResolve, optionId);
+
+  let nextActiveEvent = afterOption.activeEvent;
+  let nextPending = [...afterOption.pendingEvents];
+  let nextSpeed = afterOption.speed;
+
+  // If applyEventOption did not already set a new activeEvent, shift the next queued one
+  if (!nextActiveEvent || nextActiveEvent.id === eventToResolve.id) {
+    if (nextPending.length > 0) {
+      nextActiveEvent = nextPending[0];
+      nextPending = nextPending.slice(1);
+      nextSpeed = 0;
+    } else {
+      nextActiveEvent = null;
+    }
+  }
+
+  const baseState: GameState = {
+    ...afterOption,
+    activeEvent: nextActiveEvent,
+    pendingEvents: nextPending,
+    speed: nextSpeed,
+    stats: {
+      ...afterOption.stats,
+      eventsResolved:
+        afterOption.stats.eventsResolved > state.stats.eventsResolved
+          ? afterOption.stats.eventsResolved
+          : state.stats.eventsResolved + 1,
+    },
+  };
+
+  const recomputed = recomputeDerivedState(baseState, false);
+  const achResult = evaluateAchievements(recomputed);
+
+  let phase = recomputed.phase;
+  let endReason = recomputed.endReason;
+  let finalSpeed = recomputed.speed;
+
+  if (phase === 'playing') {
+    if (recomputed.globalMarketShare >= 99.5) {
+      phase = 'victory';
+      finalSpeed = 0;
+      endReason = 'Die Welt isst Suppe. Dein Imperium hat die globale Marktherrschaft erreicht!';
+    } else if (recomputed.authoritiesLevel >= 100) {
+      phase = 'defeat';
+      finalSpeed = 0;
+      endReason =
+        'Die Behörden haben sämtliche Filialen versiegelt und den Vorstand verhaftet.';
+    }
+  }
+
+  return {
+    ...recomputed,
+    phase,
+    speed: finalSpeed,
+    endReason,
+    unlockedAchievements: Array.from(
+      new Set([...recomputed.unlockedAchievements, ...achResult.newlyUnlocked.map((a) => a.id)])
+    ),
+    news: mergeNews(recomputed.news, achResult.news),
+  };
+}
+
+export function claimRegionMilestone(state: GameState, regionId: string): GameState {
+  const region = REGION_MAP[regionId];
+  const rs = state.regions[regionId];
+  if (!region || !rs || !rs.milestoneClaimable) {
+    return state;
+  }
+
+  const isFull = rs.marketShare >= 100;
+  const wealthMult = region.wealth === 'high' ? 1.35 : region.wealth === 'medium' ? 1.0 : 0.75;
+  const eurBonus = Math.round((isFull ? 550 : 280) * wealthMult);
+  const infBonus = isFull ? 16 : 8;
+
+  const newsItem: NewsItem = {
+    id: `news_ms_${regionId}_${isFull ? 100 : 50}_${state.day}`,
+    day: state.day,
+    headline: `Meilenstein ${isFull ? '100%' : '50%'} in ${region.name}: +${eurBonus} € & +${infBonus} INF Bonus!`,
+    category: 'milestone',
+    regionId,
+  };
+
+  return {
+    ...state,
+    eur: Math.round((state.eur + eurBonus) * 100) / 100,
+    inf: Math.round((state.inf + infBonus) * 100) / 100,
+    regions: {
+      ...state.regions,
+      [regionId]: {
+        ...rs,
+        milestoneClaimable: false,
+      },
+    },
+    news: mergeNews(state.news, [newsItem]),
+  };
+}
