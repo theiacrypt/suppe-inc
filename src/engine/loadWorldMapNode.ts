@@ -4,6 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { hydrateHexLandMask } from './hexGrid';
 import {
   hydrateWorldGridFromBuffers,
   type CityPoint,
@@ -36,6 +37,8 @@ export function loadWorldMapAssetsSync(
   }
 
   const orePath = path.join(mapDir, 'ore_deposits.bin');
+  const landLod6Path = path.join(mapDir, 'land_lod6.bin');
+  const landLod6 = fs.existsSync(landLod6Path) ? readUint8(landLod6Path) : undefined;
   const assets: LoadedWorldAssets = {
     terrain720: readUint8(path.join(mapDir, 'terrain_mask.bin')),
     region720: readUint8(path.join(mapDir, 'region_mask.bin')),
@@ -46,6 +49,7 @@ export function loadWorldMapAssetsSync(
     underworld720: readUint8(path.join(mapDir, 'underworld_base.bin')),
     guru720: readUint8(path.join(mapDir, 'guru_resonance.bin')),
     ore720: fs.existsSync(orePath) ? readUint8(orePath) : undefined,
+    landLod6,
     temps720,
     manifest: readJson<MapManifest>(path.join(mapDir, 'manifest.json')),
     cities: readJson<CityPoint[]>(path.join(mapDir, 'cities_lod.json')),
@@ -53,5 +57,8 @@ export function loadWorldMapAssetsSync(
   };
 
   hydrateWorldGridFromBuffers(assets);
+  if (landLod6) {
+    hydrateHexLandMask(landLod6);
+  }
   return assets;
 }

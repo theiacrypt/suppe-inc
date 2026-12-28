@@ -1,0 +1,621 @@
+/**
+ * 7-LOD Virtual Pointy-Top Hex Pyramid (Suppe Inc. v5.0)
+ *
+ * Exact power-of-2 hierarchy: cols = 40 << L, rows = 20 << L for L ∈ 0..6.
+ * LOD 0:   40 ×   20 (~750 km/hex)
+ * LOD 1:   80 ×   40 (~375 km/hex)
+ * LOD 2:  160 ×   80 (~185 km/hex)
+ * LOD 3:  320 ×  160 (~92 km/hex)
+ * LOD 4:  640 ×  320 (~46 km/hex)
+ * LOD 5: 1280 ×  640 (~23 km/hex)
+ * LOD 6: 2560 × 1280 (~11–13 km/hex — build level, 1 building = 1 hex!)
+ *
+ * ZERO Math calls for RNG — 100% deterministic pure integer coordinate math.
+ */
+import {
+  lonLatToWorldPx,
+  TEX_H,
+  TEX_W,
+  WORLD_H,
+  WORLD_W,
+  worldPxToLonLat,
+  wrapWorldX,
+} from './mapProjection';
+import { REGION_MAP, REGIONS } from '../data';
+import type { HexBiome, HexLodLevel, TerrainType } from '../types/game';
+
+export const HEX_MAX_LOD: HexLodLevel = 6;
+export const HEX_BASE_COLS = 40;
+export const HEX_BASE_ROWS = 20;
+const SQRT3 = Math.sqrt(3);
+
+/** Vertical span shared identically by ALL 7 LOD levels inside WORLD_H = 500 */
+export const HEX_GRID_TOTAL_H = HEX_BASE_ROWS * 1.5 * (WORLD_W / HEX_BASE_COLS / SQRT3); // ≈ 433.0127
+export const HEX_ORIGIN_Y = (WORLD_H - HEX_GRID_TOTAL_H) / 2; // ≈ 33.49365 (lat +77.9° .. -77.9°)
+
+export interface HexLodConfig {
+  lod: HexLodLevel;
+  cols: number;
+  rows: number;
+  hexW: number; // horizontal center-to-center distance in WORLD_W units
+  hexR: number; // circumradius (center to vertex)
+  rowH: number; // vertical center-to-center distance (1.5 * hexR)
+  approxKm: number;
+  label: string;
+}
+
+const LOD_LABELS = [
+  'Welt-Übersicht',
+  'Kontinent',
+  'Großregion',
+  'Land',
+  'Metropolregion',
+  'Stadtregion',
+  'Bau-Ebene',
+] as const;
+
+const LOD_APPROX_KM = [750, 375, 185, 92, 46, 23, 12] as const;
+
+export const HEX_LOD_CONFIGS: readonly HexLodConfig[] = ([0, 1, 2, 3, 4, 5, 6] as const).map(
+  (lod) => {
+    const cols = HEX_BASE_COLS << lod;
+    const rows = HEX_BASE_ROWS << lod;
+    const hexW = WORLD_W / cols;
+    const hexR = hexW / SQRT3;
+    const rowH = 1.5 * hexR;
+    return {
+      lod,
+      cols,
+      rows,
+      hexW,
+      hexR,
+      rowH,
+      approxKm: LOD_APPROX_KM[lod],
+      label: LOD_LABELS[lod],
+    };
+  }
+);
+
+export const HEX_LOD6_COLS = HEX_BASE_COLS << HEX_MAX_LOD; // 2560
+export const HEX_LOD6_ROWS = HEX_BASE_ROWS << HEX_MAX_LOD; // 1280
+export const HEX_LOD6_BITS = HEX_LOD6_COLS * HEX_LOD6_ROWS; // 3,276,800
+export const HEX_LOD6_BYTE_LENGTH = HEX_LOD6_BITS >> 3; // 409,600 bytes
+
+// ─── Coordinate Conversions ────────────────────────────────────────────────
+
+export function oddRToAxial(col: number, row: number): { q: number; r: number } {
+  const q = col - ((row - (row & 1)) >> 1);
+  return { q, r: row };
+}
+
+export function axialToOddR(q: number, r: number): { col: number; row: number } {
+  const col = q + ((r - (r & 1)) >> 1);
+  return { col, row: r };
+}
+
+export function wrapHexCol(col: number, lod: HexLodLevel): number {
+  const cols = HEX_LOD_CONFIGS[lod].cols;
+  return ((col % cols) + cols) % cols;
+}
+
+export function clampHexRow(row: number, lod: HexLodLevel): number {
+  const maxR = HEX_LOD_CONFIGS[lod].rows - 1;
+  return row < 0 ? 0 : row > maxR ? maxR : row;
+}
+
+export function hexToWorldPx(
+  col: number,
+  row: number,
+  lod: HexLodLevel
+): { wx: number; wy: number } {
+  const cfg = HEX_LOD_CONFIGS[lod];
+  const wCol = wrapHexCol(col, lod);
+  const cRow = clampHexRow(row, lod);
+  const wx = wrapWorldX((wCol + ((cRow & 1) !== 0 ? 0.5 : 0)) * cfg.hexW, WORLD_W);
+  const wy = HEX_ORIGIN_Y + (cRow + 0.5) * cfg.rowH;
+  return { wx, wy };
+}
+
+/** Exact Odd-R hex center in world coordinates WITHOUT horizontal wrap (for drawing copies). */
+export function hexToWorldPxRaw(
+  col: number,
+  row: number,
+  lod: HexLodLevel
+): { wx: number; wy: number } {
+  const cfg = HEX_LOD_CONFIGS[lod];
+  const wx = (col + ((row & 1) !== 0 ? 0.5 : 0)) * cfg.hexW;
+  const wy = HEX_ORIGIN_Y + (row + 0.5) * cfg.rowH;
+  return { wx, wy };
+}
+
+export function worldPxToHex(
+  wx: number,
+  wy: number,
+  lod: HexLodLevel
+): { col: number; row: number } {
+  const cfg = HEX_LOD_CONFIGS[lod];
+  const localX = wrapWorldX(wx, WORLD_W);
+  const localY = wy - HEX_ORIGIN_Y - 0.5 * cfg.rowH;
+
+  // Fractional axial coordinates for pointy-top hexes centered at (0, HEX_ORIGIN_Y + 0.5*rowH)
+  const qf = ((SQRT3 / 3) * localX - (1 / 3) * localY) / cfg.hexR;
+  const rf = ((2 / 3) * localY) / cfg.hexR;
+  const sf = -qf - rf;
+
+  // Cube rounding (Red Blob Games standard)
+  let rq = Math.round(qf);
+  let rr = Math.round(rf);
+  const rs = Math.round(sf);
+  const qDiff = Math.abs(rq - qf);
+  const rDiff = Math.abs(rr - rf);
+  const sDiff = Math.abs(rs - sf);
+  if (qDiff > rDiff && qDiff > sDiff) {
+    rq = -rr - rs;
+  } else if (rDiff > sDiff) {
+    rr = -rq - rs;
+  }
+
+  const odd = axialToOddR(rq, rr);
+  return {
+    col: wrapHexCol(odd.col, lod),
+    row: clampHexRow(odd.row, lod),
+  };
+}
+
+export function hexToLonLat(
+  col: number,
+  row: number,
+  lod: HexLodLevel = HEX_MAX_LOD
+): { lon: number; lat: number } {
+  const { wx, wy } = hexToWorldPx(col, row, lod);
+  const { lon, lat } = worldPxToLonLat(wx, wy, WORLD_W, WORLD_H);
+  return {
+    lon: Math.round(lon * 1000) / 1000,
+    lat: Math.round(lat * 1000) / 1000,
+  };
+}
+
+export function lonLatToHex(
+  lon: number,
+  lat: number,
+  lod: HexLodLevel = HEX_MAX_LOD
+): { col: number; row: number } {
+  const { wx, wy } = lonLatToWorldPx(lon, lat, WORLD_W, WORLD_H);
+  return worldPxToHex(wx, wy, lod);
+}
+
+/** Exact bitshift parent lookup between any two LODs (fromLod >= toLod). */
+export function getParentHex(
+  col: number,
+  row: number,
+  fromLod: HexLodLevel,
+  toLod: HexLodLevel
+): { col: number; row: number } {
+  if (toLod >= fromLod) {
+    return { col: wrapHexCol(col, fromLod), row: clampHexRow(row, fromLod) };
+  }
+  const shift = fromLod - toLod;
+  return {
+    col: wrapHexCol(col >> shift, toLod),
+    row: clampHexRow(row >> shift, toLod),
+  };
+}
+
+const ODD_R_DIRS_EVEN: ReadonlyArray<readonly [number, number]> = [
+  [1, 0],   // 0: E
+  [0, -1],  // 1: NE
+  [-1, -1], // 2: NW
+  [-1, 0],  // 3: W
+  [-1, 1],  // 4: SW
+  [0, 1],   // 5: SE
+];
+
+const ODD_R_DIRS_ODD: ReadonlyArray<readonly [number, number]> = [
+  [1, 0],   // 0: E
+  [1, -1],  // 1: NE
+  [0, -1],  // 2: NW
+  [-1, 0],  // 3: W
+  [0, 1],   // 4: SW
+  [1, 1],   // 5: SE
+];
+
+export function hexNeighbors(
+  col: number,
+  row: number,
+  lod: HexLodLevel
+): Array<{ col: number; row: number }> {
+  const dirs = (row & 1) !== 0 ? ODD_R_DIRS_ODD : ODD_R_DIRS_EVEN;
+  const maxR = HEX_LOD_CONFIGS[lod].rows - 1;
+  const out: Array<{ col: number; row: number }> = [];
+  for (let i = 0; i < 6; i++) {
+    const nr = row + dirs[i][1];
+    if (nr < 0 || nr > maxR) continue;
+    out.push({ col: wrapHexCol(col + dirs[i][0], lod), row: nr });
+  }
+  return out;
+}
+
+export function hexDistanceWrapped(
+  c1: number,
+  r1: number,
+  c2: number,
+  r2: number,
+  lod: HexLodLevel = HEX_MAX_LOD
+): number {
+  const cols = HEX_LOD_CONFIGS[lod].cols;
+  const a1 = oddRToAxial(wrapHexCol(c1, lod), clampHexRow(r1, lod));
+  const rawC2 = wrapHexCol(c2, lod);
+  let best = Infinity;
+  for (const offset of [-cols, 0, cols]) {
+    const a2 = oddRToAxial(rawC2 + offset, clampHexRow(r2, lod));
+    const dq = a1.q - a2.q;
+    const dr = a1.r - a2.r;
+    const d = (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) >> 1;
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+export function hexSpiral(
+  centerCol: number,
+  centerRow: number,
+  radius: number,
+  lod: HexLodLevel
+): Array<{ col: number; row: number; dist: number }> {
+  const maxR = HEX_LOD_CONFIGS[lod].rows - 1;
+  const out: Array<{ col: number; row: number; dist: number }> = [
+    { col: wrapHexCol(centerCol, lod), row: clampHexRow(centerRow, lod), dist: 0 },
+  ];
+  const centerAx = oddRToAxial(wrapHexCol(centerCol, lod), clampHexRow(centerRow, lod));
+  const axDirs: ReadonlyArray<readonly [number, number]> = [
+    [1, 0],
+    [1, -1],
+    [0, -1],
+    [-1, 0],
+    [-1, 1],
+    [0, 1],
+  ];
+  for (let k = 1; k <= radius; k++) {
+    let q = centerAx.q + axDirs[4][0] * k;
+    let r = centerAx.r + axDirs[4][1] * k;
+    for (let side = 0; side < 6; side++) {
+      for (let step = 0; step < k; step++) {
+        if (r >= 0 && r <= maxR) {
+          const odd = axialToOddR(q, r);
+          out.push({ col: wrapHexCol(odd.col, lod), row: r, dist: k });
+        }
+        q += axDirs[side][0];
+        r += axDirs[side][1];
+      }
+    }
+  }
+  return out;
+}
+
+// ─── Dynamic Screen-Space LOD & Viewport Culling ───────────────────────────
+
+export interface HexLodSelection {
+  lod: HexLodLevel;
+  nextLod: HexLodLevel | null;
+  blend: number; // 0..1 crossfade opacity of nextLod
+  hexWidthPx: number;
+}
+
+/**
+ * Selects the active hex LOD so rendered hex width stays comfortably in ~[44 px, 88 px]
+ * across LOD 0..5, then grows cleanly up to ~160 px on LOD 6 (build zoom for 64×64 sprites).
+ * Guarantees ~120–350 visible land hexes per frame at every zoom level.
+ */
+export function chooseHexLod(pxPerWorld: number): HexLodSelection {
+  let chosen: HexLodLevel = 0;
+  for (let l = 0; l <= HEX_MAX_LOD; l++) {
+    const wPx = HEX_LOD_CONFIGS[l].hexW * pxPerWorld;
+    chosen = l as HexLodLevel;
+    if (wPx <= 88 || l === HEX_MAX_LOD) {
+      break;
+    }
+  }
+  const hexWidthPx = HEX_LOD_CONFIGS[chosen].hexW * pxPerWorld;
+  let nextLod: HexLodLevel | null = null;
+  let blend = 0;
+  if (chosen < HEX_MAX_LOD && hexWidthPx > 72) {
+    nextLod = (chosen + 1) as HexLodLevel;
+    blend = Math.max(0, Math.min(1, (hexWidthPx - 72) / 16));
+  }
+  return { lod: chosen, nextLod, blend, hexWidthPx };
+}
+
+export interface VisibleHexBounds {
+  colMin: number; // unwrapped (may be < 0 or >= cols)
+  colMax: number;
+  rowMin: number;
+  rowMax: number;
+}
+
+export function getVisibleHexBounds(
+  worldLeftPx: number,
+  worldTopPx: number,
+  viewportW: number,
+  viewportH: number,
+  pxPerWorld: number,
+  lod: HexLodLevel
+): VisibleHexBounds {
+  const cfg = HEX_LOD_CONFIGS[lod];
+  const minWx = -worldLeftPx / pxPerWorld;
+  const maxWx = (viewportW - worldLeftPx) / pxPerWorld;
+  const minWy = -worldTopPx / pxPerWorld;
+  const maxWy = (viewportH - worldTopPx) / pxPerWorld;
+
+  const colMin = Math.floor(minWx / cfg.hexW) - 2;
+  const colMax = Math.ceil(maxWx / cfg.hexW) + 2;
+  const rowMin = Math.max(0, Math.floor((minWy - HEX_ORIGIN_Y) / cfg.rowH) - 2);
+  const rowMax = Math.min(cfg.rows - 1, Math.ceil((maxWy - HEX_ORIGIN_Y) / cfg.rowH) + 2);
+  return { colMin, colMax, rowMin, rowMax };
+}
+
+/** Computes the 6 vertices of a pointy-top hex centered at (cx, cy) with circumradius r. */
+export function buildHexPolygonPoints(
+  cx: number,
+  cy: number,
+  radius: number
+): Array<{ x: number; y: number }> {
+  const dx = (SQRT3 * 0.5) * radius;
+  const dy = 0.5 * radius;
+  return [
+    { x: cx, y: cy - radius },
+    { x: cx + dx, y: cy - dy },
+    { x: cx + dx, y: cy + dy },
+    { x: cx, y: cy + radius },
+    { x: cx - dx, y: cy + dy },
+    { x: cx - dx, y: cy - dy },
+  ];
+}
+
+// ─── 1-Bit Land Mask Pyramid (LOD 6 -> OR-reduced LOD 5..0) ────────────────
+
+let landMaskPyramid: Uint8Array[] | null = null;
+
+function createEmptyMask(lod: HexLodLevel): Uint8Array {
+  const cfg = HEX_LOD_CONFIGS[lod];
+  return new Uint8Array((cfg.cols * cfg.rows + 7) >> 3);
+}
+
+function setBit(mask: Uint8Array, idx: number): void {
+  mask[idx >> 3] |= 1 << (idx & 7);
+}
+
+function getBit(mask: Uint8Array, idx: number): boolean {
+  return (mask[idx >> 3] & (1 << (idx & 7))) !== 0;
+}
+
+export function isHexLandMaskHydrated(): boolean {
+  return landMaskPyramid !== null;
+}
+
+/** Hydrates the 7-LOD land mask pyramid from the packed 409,600-byte LOD-6 mask. */
+export function hydrateHexLandMask(lod6Bytes: Uint8Array): void {
+  if (lod6Bytes.length < HEX_LOD6_BYTE_LENGTH) {
+    return;
+  }
+  const pyramid: Uint8Array[] = new Array(HEX_MAX_LOD + 1);
+  pyramid[HEX_MAX_LOD] = lod6Bytes.subarray(0, HEX_LOD6_BYTE_LENGTH);
+
+  for (let l = HEX_MAX_LOD - 1; l >= 0; l--) {
+    const childCfg = HEX_LOD_CONFIGS[l + 1];
+    const parentCfg = HEX_LOD_CONFIGS[l];
+    const childMask = pyramid[l + 1];
+    const parentMask = createEmptyMask(l as HexLodLevel);
+
+    for (let pr = 0; pr < parentCfg.rows; pr++) {
+      const cr0 = pr << 1;
+      const cr1 = cr0 + 1;
+      for (let pc = 0; pc < parentCfg.cols; pc++) {
+        const cc0 = pc << 1;
+        const cc1 = cc0 + 1;
+        const isLand =
+          getBit(childMask, cr0 * childCfg.cols + cc0) ||
+          getBit(childMask, cr0 * childCfg.cols + cc1) ||
+          getBit(childMask, cr1 * childCfg.cols + cc0) ||
+          getBit(childMask, cr1 * childCfg.cols + cc1);
+        if (isLand) {
+          setBit(parentMask, pr * parentCfg.cols + pc);
+        }
+      }
+    }
+    pyramid[l] = parentMask;
+  }
+  landMaskPyramid = pyramid;
+}
+
+export function isHexLand(col: number, row: number, lod: HexLodLevel = HEX_MAX_LOD): boolean {
+  if (!landMaskPyramid) return false;
+  const cfg = HEX_LOD_CONFIGS[lod];
+  if (row < 0 || row >= cfg.rows) return false;
+  const wCol = wrapHexCol(col, lod);
+  return getBit(landMaskPyramid[lod], row * cfg.cols + wCol);
+}
+
+export function isHexCoast(col: number, row: number, lod: HexLodLevel = HEX_MAX_LOD): boolean {
+  if (!isHexLand(col, row, lod)) return false;
+  const neighbors = hexNeighbors(col, row, lod);
+  if (neighbors.length < 6) return true;
+  for (let i = 0; i < neighbors.length; i++) {
+    if (!isHexLand(neighbors[i].col, neighbors[i].row, lod)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// ─── Deterministic Integer Coordinate Hash (no PRNG state) ────────────────
+
+function hashHex(col: number, row: number, lod: number): number {
+  let h = (col * 374761393 + row * 668265263 + lod * 1442695041) | 0;
+  h = ((h ^ (h >>> 13)) * 1274126177) | 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+// ─── O(1) Hex Cell Data Sampler from 720×360 Baked Assets ──────────────────
+
+export interface HexSampleAssets {
+  terrain720: Uint8Array;
+  region720: Uint8Array;
+  population720: Uint8Array;
+  wealth720: Uint8Array;
+  competition720: Uint8Array;
+  authority720: Uint8Array;
+  underworld720: Uint8Array;
+  guru720: Uint8Array;
+  ore720?: Uint8Array;
+  temps720: Int8Array[];
+}
+
+export interface HexCellSample {
+  col: number;
+  row: number;
+  lod: HexLodLevel;
+  lon: number;
+  lat: number;
+  isLand: boolean;
+  isCoast: boolean;
+  terrain: TerrainType;
+  biome: HexBiome;
+  regionId: string | null;
+  pop: number; // 0..100
+  wealth: number; // 0..100
+  comp: number; // 0..100
+  auth: number; // 0..100
+  uw: number; // 0..100
+  burnout: number; // 0..100
+  ore: number; // 0..100
+  tempC: number;
+  toneJitter: number; // -0.05..+0.05 deterministic subtle variation
+}
+
+const BIOME_COLORS: Record<HexBiome, string> = {
+  ocean: '#0a1628',
+  coast: '#2a5a68',
+  plains: '#2f5d42',
+  forest: '#1f4734',
+  farmland: '#4a6b3b',
+  mountain: '#58606d',
+  desert: '#8f7245',
+  tundra: '#4b6174',
+  urban: '#4e485f',
+};
+
+export function getHexBiomeColor(biome: HexBiome, toneJitter = 0): string {
+  const base = BIOME_COLORS[biome];
+  if (Math.abs(toneJitter) < 0.005) return base;
+  const r = parseInt(base.slice(1, 3), 16);
+  const g = parseInt(base.slice(3, 5), 16);
+  const b = parseInt(base.slice(5, 7), 16);
+  const scale = 1 + toneJitter;
+  const nr = Math.max(0, Math.min(255, Math.round(r * scale)));
+  const ng = Math.max(0, Math.min(255, Math.round(g * scale)));
+  const nb = Math.max(0, Math.min(255, Math.round(b * scale)));
+  return `rgb(${nr},${ng},${nb})`;
+}
+
+export function classifyHexBiome(
+  isLand: boolean,
+  isCoast: boolean,
+  terrain: TerrainType,
+  popPct: number,
+  tempC: number,
+  jitter: number
+): HexBiome {
+  if (!isLand) return 'ocean';
+  if (popPct >= 52) return 'urban';
+  if (terrain === 3) return 'mountain';
+  if (terrain === 4) return 'desert';
+  if (terrain === 5 || tempC < -4) return 'tundra';
+  if (isCoast && terrain === 1) return 'coast';
+  if (tempC >= 6 && tempC <= 22 && popPct >= 14 && jitter > 0.35) return 'farmland';
+  if (tempC >= 3 && jitter > 0.5) return 'forest';
+  return 'plains';
+}
+
+export function sampleHexCell(
+  col: number,
+  row: number,
+  lod: HexLodLevel,
+  assets: HexSampleAssets,
+  monthIndex = 0
+): HexCellSample {
+  const wCol = wrapHexCol(col, lod);
+  const cRow = clampHexRow(row, lod);
+  const { lon, lat } = hexToLonLat(wCol, cRow, lod);
+
+  const u = (lon + 180) / 360;
+  const v = (90 - lat) / 180;
+  const tx = Math.max(0, Math.min(TEX_W - 1, Math.floor(u * TEX_W)));
+  const ty = Math.max(0, Math.min(TEX_H - 1, Math.floor(v * TEX_H)));
+  const tIdx = ty * TEX_W + tx;
+
+  const rawTerrain = assets.terrain720[tIdx] as TerrainType;
+  const isLand = landMaskPyramid ? isHexLand(wCol, cRow, lod) : rawTerrain !== 0;
+  const coast = isLand && (landMaskPyramid ? isHexCoast(wCol, cRow, lod) : rawTerrain === 1);
+
+  const pop = Math.round((assets.population720[tIdx] / 255) * 100);
+  const wealth = Math.round((assets.wealth720[tIdx] / 255) * 100);
+  const comp = Math.round((assets.competition720[tIdx] / 255) * 100);
+  const auth = Math.round((assets.authority720[tIdx] / 255) * 100);
+  const uw = Math.round((assets.underworld720[tIdx] / 255) * 100);
+  const burnout = Math.round((assets.guru720[tIdx] / 255) * 100);
+  const ore = assets.ore720 ? Math.round((assets.ore720[tIdx] / 255) * 100) : 0;
+
+  const mIdx = ((monthIndex % 12) + 12) % 12;
+  const tempC = assets.temps720[mIdx]?.[tIdx] ?? 12;
+
+  const regCode = assets.region720[tIdx];
+  const regObj = regCode > 0 && regCode <= REGIONS.length ? REGIONS[regCode - 1] : null;
+  const regionId = regObj && REGION_MAP[regObj.id] ? regObj.id : null;
+
+  const h = hashHex(wCol, cRow, lod);
+  const terrain: TerrainType = !isLand ? 0 : rawTerrain === 0 ? (coast ? 1 : 2) : rawTerrain;
+  const biome = classifyHexBiome(isLand, coast, terrain, pop, tempC, h);
+
+  return {
+    col: wCol,
+    row: cRow,
+    lod,
+    lon,
+    lat,
+    isLand,
+    isCoast: coast,
+    terrain,
+    biome,
+    regionId,
+    pop,
+    wealth,
+    comp,
+    auth,
+    uw,
+    burnout,
+    ore,
+    tempC,
+    toneJitter: (h - 0.5) * 0.14,
+  };
+}
+
+/** Finds the nearest free land (or ocean for carrier) LOD-6 hex starting from (col, row). */
+export function findNearestFreeLandHex(
+  col: number,
+  row: number,
+  occupiedKeys: ReadonlySet<string>,
+  requireWater = false,
+  maxRadius = 18
+): { col: number; row: number } {
+  const candidates = hexSpiral(col, row, maxRadius, HEX_MAX_LOD);
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    const key = `${c.col},${c.row}`;
+    if (occupiedKeys.has(key)) continue;
+    const land = landMaskPyramid ? isHexLand(c.col, c.row, HEX_MAX_LOD) : true;
+    if (requireWater ? !land : land) {
+      return { col: c.col, row: c.row };
+    }
+  }
+  return { col: wrapHexCol(col, HEX_MAX_LOD), row: clampHexRow(row, HEX_MAX_LOD) };
+}

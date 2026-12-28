@@ -1,5 +1,6 @@
 import { FACILITY_TIER_MAP, REGION_MAP, REGIONS } from '../data';
 import { getNearestRegionByLonLat, REGION_LON_LAT } from '../data/regionIsoMap';
+import { hydrateHexLandMask } from './hexGrid';
 import {
   gridToLonLat,
   haversineKm,
@@ -89,6 +90,7 @@ export interface LoadedWorldAssets {
   underworld720: Uint8Array;
   guru720: Uint8Array;
   ore720?: Uint8Array;
+  landLod6?: Uint8Array;
   temps720: Int8Array[]; // 12 arrays (Jan..Dez °C, length TEX_SIZE)
   manifest: MapManifest;
   cities: CityPoint[];
@@ -108,7 +110,7 @@ export function polygonToSvgPath(pts: Point2D[]): string {
   return `${head} ${rest} Z`;
 }
 
-/** Deterministic pseudo-noise in [-1, 1] using integer bit-mixing (ZERO Math.random) */
+/** Deterministic pseudo-noise in [-1, 1] using pure integer bit-mixing */
 function hashNoise(x: number, y: number, seed = 1337): number {
   let h = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
   h = ((h ^ (h >> 13)) * 1274126177) | 0;
@@ -575,6 +577,13 @@ export function hydrateWorldGridFromBuffers(input: LoadedWorldAssets): void {
   }
 
   const { grid, temps360 } = buildGridFromAssets(input);
+  if (input.landLod6) {
+    try {
+      hydrateHexLandMask(input.landLod6);
+    } catch {
+      // Graceful fallback when LOD-6 land mask is absent or malformed in tests
+    }
+  }
   loadedAssets = input;
   cachedGrid = grid;
   cachedTemps360 = temps360;
@@ -623,6 +632,7 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       underBuf,
       guruBuf,
       oreBuf,
+      landLod6Buf,
       manifest,
       cities,
       hubs,
@@ -637,6 +647,7 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       fetchBinary(`${normalizedBase}/underworld_base.bin`),
       fetchBinary(`${normalizedBase}/guru_resonance.bin`),
       fetchBinary(`${normalizedBase}/ore_deposits.bin`).catch(() => null),
+      fetchBinary(`${normalizedBase}/land_lod6.bin`).catch(() => null),
       fetchJson<MapManifest>(`${normalizedBase}/manifest.json`),
       fetchJson<CityPoint[]>(`${normalizedBase}/cities_lod.json`),
       fetchJson<TransportHubsData>(`${normalizedBase}/transport_hubs.json`),
@@ -653,6 +664,7 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       underworld720: new Uint8Array(underBuf),
       guru720: new Uint8Array(guruBuf),
       ore720: oreBuf ? new Uint8Array(oreBuf) : undefined,
+      landLod6: landLod6Buf ? new Uint8Array(landLod6Buf) : undefined,
       temps720: tempBufs.map((b) => new Int8Array(b)),
       manifest,
       cities,

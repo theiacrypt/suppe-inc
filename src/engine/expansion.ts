@@ -21,8 +21,17 @@ import {
 } from './economy';
 import { checkAndRevealHiddenIslands, enqueueStoryItems } from './eventComposer';
 import { recordTelemetryAction } from './telemetryLogger';
+import {
+  HEX_MAX_LOD,
+  findNearestFreeLandHex,
+  getParentHex,
+  hexToLonLat,
+  isHexLand,
+  isHexLandMaskHydrated,
+  lonLatToHex,
+} from './hexGrid';
 import { REGION_LON_LAT } from '../data/regionIsoMap';
-import { gridToLonLat, haversineKm } from './mapProjection';
+import { gridToLonLat, haversineKm, lonLatToGrid } from './mapProjection';
 import {
   canBuildOnCell,
   findBestBuildCellInRegion,
@@ -42,7 +51,9 @@ import {
   type AggregatedModifiers,
   type BuildPreview,
   type FacilityInstance,
+  type FacilityRole,
   type GameState,
+  type HexLodLevel,
   type PlacedFacility,
   type RegionState,
   type RouteType,
@@ -51,6 +62,9 @@ import {
 } from '../types/game';
 
 const MIN_FACILITY_SPACING_KM = 15;
+const HEX_OCCUPIED_BUILD_ERROR =
+  'Dieses Sechseck ist bereits bebaut – klicke darauf, um die Filiale zu bearbeiten.';
+const HEX_OCCUPIED_PREVIEW_WARNING = 'Dieses Sechseck ist bereits bebaut.';
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -60,13 +74,108 @@ function round2(v: number): number {
   return Math.round(v * 100) / 100;
 }
 
+function round3(v: number): number {
+  return Math.round(v * 1000) / 1000;
+}
+
 function resolveLonLat(
   gx: number,
   gy: number,
   exactLonLat?: { lon: number; lat: number }
 ): { lon: number; lat: number } {
   const base = exactLonLat ?? gridToLonLat(gx, gy, GRID_W, GRID_H);
-  return { lon: round2(base.lon), lat: round2(base.lat) };
+  return { lon: round3(base.lon), lat: round3(base.lat) };
+}
+
+function snapLonLatToLod6Hex(
+  rawLon: number,
+  rawLat: number
+): { hexCol: number; hexRow: number; lon: number; lat: number } {
+  const { col: hexCol, row: hexRow } = lonLatToHex(rawLon, rawLat, HEX_MAX_LOD);
+  const center = hexToLonLat(hexCol, hexRow, HEX_MAX_LOD);
+  return {
+    hexCol,
+    hexRow,
+    lon: round3(center.lon),
+    lat: round3(center.lat),
+  };
+}
+
+function getFacilityHexCoords(fac: PlacedFacility): { col: number; row: number } {
+  if (
+    typeof fac.hexCol === 'number' &&
+    Number.isFinite(fac.hexCol) &&
+    typeof fac.hexRow === 'number' &&
+    Number.isFinite(fac.hexRow)
+  ) {
+    return { col: fac.hexCol, row: fac.hexRow };
+  }
+  const ll =
+    fac.lon !== undefined && fac.lat !== undefined
+      ? { lon: fac.lon, lat: fac.lat }
+      : gridToLonLat(fac.gx, fac.gy, GRID_W, GRID_H);
+  return lonLatToHex(ll.lon, ll.lat, HEX_MAX_LOD);
+}
+
+function buildOccupiedHexKeys(placed: PlacedFacility[]): Set<string> {
+  const keys = new Set<string>();
+  for (const fac of placed) {
+    if (fac.role === 'satellite') continue;
+    const hc = getFacilityHexCoords(fac);
+    keys.add(`${hc.col},${hc.row}`);
+  }
+  return keys;
+}
+
+function isHexOccupiedByFacility(
+  hexCol: number,
+  hexRow: number,
+  role: string,
+  placed: PlacedFacility[]
+): boolean {
+  if (role === 'satellite') return false;
+  for (const fac of placed) {
+    if (fac.role === 'satellite') continue;
+    const hc = getFacilityHexCoords(fac);
+    if (hc.col === hexCol && hc.row === hexRow) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function validateCellAtHex(
+  gx: number,
+  gy: number,
+  hexCol: number,
+  hexRow: number,
+  role: FacilityRole,
+  unlockedNodes: string[],
+  terrain: TerrainType
+): { valid: boolean; reason?: string } {
+  if (role === 'satellite') {
+    return { valid: true };
+  }
+  if (isHexLandMaskHydrated()) {
+    const land = isHexLand(hexCol, hexRow, HEX_MAX_LOD);
+    if (role === 'carrier') {
+      if (!land || terrain === 0 || terrain === 1) {
+        return { valid: true };
+      }
+      return {
+        valid: false,
+        reason: 'Suppen-Träger operieren nur auf Wasser oder an Küsten.',
+      };
+    }
+    if (land || terrain !== 0) {
+      return { valid: true };
+    }
+    return {
+      valid: false,
+      reason: 'Offenes Wasser ist gesperrt (nur mit Schwimmendem Suppen-Träger bebaubar).',
+    };
+  }
+  return canBuildOnCell(gx, gy, role, unlockedNodes);
 }
 
 function findTooCloseFacility(
@@ -348,7 +457,17 @@ export function computeBuildPreviewAtCell(
   const idx = getCellIndex(gx, gy);
   const terrain = grid.terrain[idx] as TerrainType;
   const terrainInfo = getCellTerrainInfo(terrain);
-  const cellCheck = canBuildOnCell(gx, gy, role, state.unlockedNodes);
+  const rawLL = resolveLonLat(gx, gy, exactLonLat);
+  const snapped = snapLonLatToLod6Hex(rawLL.lon, rawLL.lat);
+  const cellCheck = validateCellAtHex(
+    gx,
+    gy,
+    snapped.hexCol,
+    snapped.hexRow,
+    role,
+    state.unlockedNodes,
+    terrain
+  );
   const regionId = getNearestRegionId(gx, gy);
   const region = REGION_MAP[regionId] ?? REGIONS[0];
   const rs = state.regions[region.id];
@@ -410,7 +529,10 @@ export function computeBuildPreviewAtCell(
           gy,
           tier.reachRadius,
           tier.capacity,
-          state.placedFacilities
+          state.placedFacilities,
+          undefined,
+          { lon: snapped.lon, lat: snapped.lat },
+          tier.key
         );
 
   const dynComp = rs?.dynamicCompetitionBonus ?? 0;
@@ -557,18 +679,29 @@ export function computeBuildPreviewAtCell(
     warnings.push('Dieser Standort würde aktuell Verlust verursachen.');
   }
 
-  const targetLL = resolveLonLat(gx, gy, exactLonLat);
-  const spacingCheck = findTooCloseFacility(
-    targetLL.lon,
-    targetLL.lat,
+  const hexOccupied = isHexOccupiedByFacility(
+    snapped.hexCol,
+    snapped.hexRow,
     role,
     state.placedFacilities
   );
-  const spacingWarning = spacingCheck.tooClose
-    ? `Zu nah an bestehender Filiale (< ${MIN_FACILITY_SPACING_KM} km)`
-    : undefined;
+  const hexOccupiedWarning = hexOccupied ? HEX_OCCUPIED_PREVIEW_WARNING : undefined;
+
+  const spacingCheck = findTooCloseFacility(
+    snapped.lon,
+    snapped.lat,
+    role,
+    state.placedFacilities
+  );
+  const spacingWarning =
+    !hexOccupied && spacingCheck.tooClose
+      ? `Zu nah an bestehender Filiale (< ${MIN_FACILITY_SPACING_KM} km)`
+      : undefined;
   if (spacingWarning) {
     warnings.unshift(spacingWarning);
+  }
+  if (hexOccupiedWarning) {
+    warnings.unshift(hexOccupiedWarning);
   }
 
   const connectivity = checkBuildConnectivity(state, gx, gy, region.id, role);
@@ -584,12 +717,13 @@ export function computeBuildPreviewAtCell(
     terrainInfo.buildCostMult
   );
   const canAffordEff = state.eur + dirtyAvail >= effectiveBuildCost;
+  const placementBlocked = !connectivity.ok || hexOccupied || spacingCheck.tooClose;
 
   return {
     regionId: region.id,
     tier,
     buildCostEur: effectiveBuildCost,
-    canAfford: canAffordEff && connectivity.ok && !spacingCheck.tooClose,
+    canAfford: canAffordEff && !placementBlocked,
     climateFitLabel: tempEffect.label,
     climatePenaltyPct: Math.round(tempEffect.penalty * 100),
     effectiveResistance: Math.round(effRes),
@@ -603,7 +737,7 @@ export function computeBuildPreviewAtCell(
     gy,
     terrain,
     terrainLabel: terrainInfo.label,
-    terrainValid: cellCheck.valid && connectivity.ok && !spacingCheck.tooClose,
+    terrainValid: cellCheck.valid && !placementBlocked,
     cannibalizationPct: Math.round(cannibalizationPct),
     localTempC,
     localRentMult,
@@ -613,8 +747,13 @@ export function computeBuildPreviewAtCell(
     payWithDirtyCash,
     transportClass: connectivity.transportClass,
     hubDistanceDeg: connectivity.distanceDeg,
-    connectivityBlocked: !connectivity.ok || spacingCheck.tooClose,
-    blockedReason: !connectivity.ok ? connectivity.reason : spacingWarning,
+    connectivityBlocked: placementBlocked,
+    blockedReason: !connectivity.ok
+      ? connectivity.reason
+      : hexOccupiedWarning ?? spacingWarning,
+    hexCol: snapped.hexCol,
+    hexRow: snapped.hexRow,
+    hexLod: HEX_MAX_LOD,
   };
 }
 
@@ -752,15 +891,38 @@ export function buildFacilityAtCell(
   }
 
   const role = unlockedTier.role ?? getFacilityRoleForTierKey(unlockedTier.key);
-  const cellCheck = canBuildOnCell(gx, gy, role, state.unlockedNodes);
+  const grid = getWorldGrid();
+  const terrain = grid.terrain[getCellIndex(gx, gy)] as TerrainType;
+  const rawLL = resolveLonLat(gx, gy, exactLonLat);
+  const snapped = snapLonLatToLod6Hex(rawLL.lon, rawLL.lat);
+
+  const cellCheck = validateCellAtHex(
+    gx,
+    gy,
+    snapped.hexCol,
+    snapped.hexRow,
+    role,
+    state.unlockedNodes,
+    terrain
+  );
   if (!cellCheck.valid) {
     return { ok: false, error: cellCheck.reason ?? 'Ungültiges Terrain.', state };
   }
 
-  const targetLL = resolveLonLat(gx, gy, exactLonLat);
+  if (
+    isHexOccupiedByFacility(
+      snapped.hexCol,
+      snapped.hexRow,
+      role,
+      state.placedFacilities
+    )
+  ) {
+    return { ok: false, error: HEX_OCCUPIED_BUILD_ERROR, state };
+  }
+
   const spacingCheck = findTooCloseFacility(
-    targetLL.lon,
-    targetLL.lat,
+    snapped.lon,
+    snapped.lat,
     role,
     state.placedFacilities
   );
@@ -794,8 +956,6 @@ export function buildFacilityAtCell(
     }
   }
 
-  const grid = getWorldGrid();
-  const terrain = grid.terrain[getCellIndex(gx, gy)] as TerrainType;
   const terrainInfo = getCellTerrainInfo(terrain);
   const buildCostEur = computeEffectiveBuildCost(
     state,
@@ -862,8 +1022,10 @@ export function buildFacilityAtCell(
     role,
     gx,
     gy,
-    lon: targetLL.lon,
-    lat: targetLL.lat,
+    lon: snapped.lon,
+    lat: snapped.lat,
+    hexCol: snapped.hexCol,
+    hexRow: snapped.hexRow,
     regionId,
     builtDay: state.day,
     isAuto,
@@ -1164,14 +1326,25 @@ export function runAutoExpansion(state: GameState): {
           state.unlockedNodes,
           MIN_AUTO_POP,
           (gx, gy) => {
-            const ll = resolveLonLat(gx, gy);
+            const rawLL = resolveLonLat(gx, gy);
+            const snapped = snapLonLatToLod6Hex(rawLL.lon, rawLL.lat);
             return (
               checkBuildConnectivity(workingHubState, gx, gy, targetHubRegionId!, 'hub').ok &&
-              !findTooCloseFacility(ll.lon, ll.lat, 'hub', workingPlaced).tooClose
+              !isHexOccupiedByFacility(snapped.hexCol, snapped.hexRow, 'hub', workingPlaced) &&
+              !findTooCloseFacility(snapped.lon, snapped.lat, 'hub', workingPlaced).tooClose
             );
           }
         );
-        const idx = getCellIndex(cell.gx, cell.gy);
+        const rawHubLL = resolveLonLat(cell.gx, cell.gy);
+        const initialHubHex = lonLatToHex(rawHubLL.lon, rawHubLL.lat, HEX_MAX_LOD);
+        const hubOccupiedKeys = buildOccupiedHexKeys(workingPlaced);
+        const finalHubHex = hubOccupiedKeys.has(`${initialHubHex.col},${initialHubHex.row}`)
+          ? findNearestFreeLandHex(initialHubHex.col, initialHubHex.row, hubOccupiedKeys, false)
+          : initialHubHex;
+        const finalHubCenter = hexToLonLat(finalHubHex.col, finalHubHex.row, HEX_MAX_LOD);
+        const hubLL = { lon: round3(finalHubCenter.lon), lat: round3(finalHubCenter.lat) };
+        const hubGrid = lonLatToGrid(hubLL.lon, hubLL.lat, GRID_W, GRID_H);
+        const idx = getCellIndex(hubGrid.gx, hubGrid.gy);
         const terrain = grid.terrain[idx] as TerrainType;
         const terrainInfo = getCellTerrainInfo(terrain);
         const hubCost = computeEffectiveBuildCost(
@@ -1182,12 +1355,17 @@ export function runAutoExpansion(state: GameState): {
           targetHubRegionId,
           terrainInfo.buildCostMult
         );
-        const hubLL = resolveLonLat(cell.gx, cell.gy);
         const hubSpacing = findTooCloseFacility(hubLL.lon, hubLL.lat, 'hub', workingPlaced);
+        const hubStillOccupied = isHexOccupiedByFacility(
+          finalHubHex.col,
+          finalHubHex.row,
+          'hub',
+          workingPlaced
+        );
         const conn = checkBuildConnectivity(
           { ...state, placedFacilities: workingPlaced },
-          cell.gx,
-          cell.gy,
+          hubGrid.gx,
+          hubGrid.gy,
           targetHubRegionId,
           'hub'
         );
@@ -1195,6 +1373,7 @@ export function runAutoExpansion(state: GameState): {
           terrain !== 0 &&
           grid.population[idx] >= MIN_AUTO_POP &&
           conn.ok &&
+          !hubStillOccupied &&
           !hubSpacing.tooClose &&
           workingEur >= hubCost * 1.1
         ) {
@@ -1203,10 +1382,12 @@ export function runAutoExpansion(state: GameState): {
             id: `fac_${nextSeq}`,
             tierKey: hubTierKey,
             role: 'hub',
-            gx: cell.gx,
-            gy: cell.gy,
+            gx: hubGrid.gx,
+            gy: hubGrid.gy,
             lon: hubLL.lon,
             lat: hubLL.lat,
+            hexCol: finalHubHex.col,
+            hexRow: finalHubHex.row,
             regionId: targetHubRegionId,
             builtDay: state.day,
             isAuto: true,
@@ -1226,8 +1407,8 @@ export function runAutoExpansion(state: GameState): {
             day: state.day,
             tierKey: hubTierKey,
             regionId: targetHubRegionId,
-            gx: cell.gx,
-            gy: cell.gy,
+            gx: hubGrid.gx,
+            gy: hubGrid.gy,
             costEur: hubCost,
             isAuto: true,
             hubId: conn.hubId,
@@ -1309,14 +1490,25 @@ export function runAutoExpansion(state: GameState): {
         state.unlockedNodes,
         MIN_AUTO_POP,
         (gx, gy) => {
-          const ll = resolveLonLat(gx, gy);
+          const rawLL = resolveLonLat(gx, gy);
+          const snapped = snapLonLatToLod6Hex(rawLL.lon, rawLL.lat);
           return (
             checkBuildConnectivity(workingRetailState, gx, gy, region.id, 'retail').ok &&
-            !findTooCloseFacility(ll.lon, ll.lat, 'retail', workingPlaced).tooClose
+            !isHexOccupiedByFacility(snapped.hexCol, snapped.hexRow, 'retail', workingPlaced) &&
+            !findTooCloseFacility(snapped.lon, snapped.lat, 'retail', workingPlaced).tooClose
           );
         }
       );
-      const cellIdx = getCellIndex(cell.gx, cell.gy);
+      const rawRetailLL = resolveLonLat(cell.gx, cell.gy);
+      const initialRetailHex = lonLatToHex(rawRetailLL.lon, rawRetailLL.lat, HEX_MAX_LOD);
+      const retailOccupiedKeys = buildOccupiedHexKeys(workingPlaced);
+      const finalRetailHex = retailOccupiedKeys.has(`${initialRetailHex.col},${initialRetailHex.row}`)
+        ? findNearestFreeLandHex(initialRetailHex.col, initialRetailHex.row, retailOccupiedKeys, false)
+        : initialRetailHex;
+      const finalRetailCenter = hexToLonLat(finalRetailHex.col, finalRetailHex.row, HEX_MAX_LOD);
+      const retailLL = { lon: round3(finalRetailCenter.lon), lat: round3(finalRetailCenter.lat) };
+      const retailGrid = lonLatToGrid(retailLL.lon, retailLL.lat, GRID_W, GRID_H);
+      const cellIdx = getCellIndex(retailGrid.gx, retailGrid.gy);
       const cellTerrain = grid.terrain[cellIdx] as TerrainType;
 
       // Require real inhabitation (never Greenland North Pole)
@@ -1328,7 +1520,14 @@ export function runAutoExpansion(state: GameState): {
         continue;
       }
 
-      const retailLL = resolveLonLat(cell.gx, cell.gy);
+      if (isHexOccupiedByFacility(finalRetailHex.col, finalRetailHex.row, 'retail', workingPlaced)) {
+        nextRegions[region.id] = {
+          ...rs,
+          autoProgress: Math.min(updatedProgress, 99),
+        };
+        continue;
+      }
+
       const retailSpacing = findTooCloseFacility(retailLL.lon, retailLL.lat, 'retail', workingPlaced);
       if (retailSpacing.tooClose) {
         nextRegions[region.id] = {
@@ -1341,8 +1540,8 @@ export function runAutoExpansion(state: GameState): {
       // Strict v3.1 connectivity check: identical rules to manual building!
       const conn = checkBuildConnectivity(
         { ...state, placedFacilities: workingPlaced },
-        cell.gx,
-        cell.gy,
+        retailGrid.gx,
+        retailGrid.gy,
         region.id,
         'retail'
       );
@@ -1386,10 +1585,12 @@ export function runAutoExpansion(state: GameState): {
         id: `fac_${nextSeq}`,
         tierKey: tierToSpawn,
         role: 'retail',
-        gx: cell.gx,
-        gy: cell.gy,
+        gx: retailGrid.gx,
+        gy: retailGrid.gy,
         lon: retailLL.lon,
         lat: retailLL.lat,
+        hexCol: finalRetailHex.col,
+        hexRow: finalRetailHex.row,
         regionId: region.id,
         builtDay: state.day,
         isAuto: true,
@@ -1409,8 +1610,8 @@ export function runAutoExpansion(state: GameState): {
         day: state.day,
         tierKey: tierToSpawn,
         regionId: region.id,
-        gx: cell.gx,
-        gy: cell.gy,
+        gx: retailGrid.gx,
+        gy: retailGrid.gy,
         costEur: franchiseCost,
         isAuto: true,
         hubId: conn.hubId,
@@ -1470,4 +1671,76 @@ export function runAutoExpansion(state: GameState): {
     newRegionIds,
     newSatelliteCount,
   };
+}
+
+/**
+ * Deterministically finds the highest-population free valid LOD-6 hex inside a
+ * coarser hex `(coarseCol, coarseRow)` at `coarseLod`.
+ */
+export function findBestFreeHexInCoarseHex(
+  state: GameState,
+  coarseCol: number,
+  coarseRow: number,
+  coarseLod: HexLodLevel,
+  role: FacilityRole
+): { col: number; row: number; gx: number; gy: number; lon: number; lat: number } | null {
+  const grid = getWorldGrid();
+  const occupied = role === 'satellite' ? new Set<string>() : buildOccupiedHexKeys(state.placedFacilities);
+  const hydrated = isHexLandMaskHydrated();
+  const normalizedParent = getParentHex(coarseCol, coarseRow, coarseLod, coarseLod);
+  const shift = Math.max(0, HEX_MAX_LOD - coarseLod);
+  const span = 1 << shift;
+  const baseCol = normalizedParent.col << shift;
+  const baseRow = normalizedParent.row << shift;
+  const primaryStep = span > 16 ? Math.ceil(span / 16) : 1;
+
+  const scan = (
+    step: number
+  ): { col: number; row: number; gx: number; gy: number; lon: number; lat: number } | null => {
+    let best: { col: number; row: number; gx: number; gy: number; lon: number; lat: number } | null = null;
+    let bestPop = -1;
+
+    for (let dr = 0; dr < span; dr += step) {
+      const r = baseRow + dr;
+      for (let dc = 0; dc < span; dc += step) {
+        const c = baseCol + dc;
+        const parent = getParentHex(c, r, HEX_MAX_LOD, coarseLod);
+        if (parent.col !== normalizedParent.col || parent.row !== normalizedParent.row) {
+          continue;
+        }
+        if (role !== 'satellite' && occupied.has(`${c},${r}`)) {
+          continue;
+        }
+        const center = hexToLonLat(c, r, HEX_MAX_LOD);
+        const lon = round3(center.lon);
+        const lat = round3(center.lat);
+        const { gx, gy } = lonLatToGrid(lon, lat, GRID_W, GRID_H);
+        const idx = getCellIndex(gx, gy);
+        const terrain = grid.terrain[idx] as TerrainType;
+
+        if (role === 'carrier') {
+          const validWater = hydrated
+            ? !isHexLand(c, r, HEX_MAX_LOD) || terrain === 0 || terrain === 1
+            : terrain === 0 || terrain === 1;
+          if (!validWater) continue;
+        } else if (role !== 'satellite') {
+          const validLand = hydrated ? isHexLand(c, r, HEX_MAX_LOD) : terrain !== 0;
+          if (!validLand) continue;
+        }
+
+        const pop = grid.population[idx] ?? 0;
+        if (pop > bestPop) {
+          bestPop = pop;
+          best = { col: c, row: r, gx, gy, lon, lat };
+        }
+      }
+    }
+
+    return best;
+  };
+
+  const sampled = scan(primaryStep);
+  if (sampled) return sampled;
+  if (primaryStep > 1) return scan(1);
+  return null;
 }

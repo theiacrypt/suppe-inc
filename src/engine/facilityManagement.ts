@@ -108,6 +108,8 @@ export function upgradeFacilityTier(
           ...f,
           tierKey: nextTierKey,
           role: nextRole,
+          ...(f.hexCol !== undefined ? { hexCol: f.hexCol } : {}),
+          ...(f.hexRow !== undefined ? { hexRow: f.hexRow } : {}),
         }
       : f
   );
@@ -333,7 +335,14 @@ export function assignFacilitySpecialization(
   }
 
   const nextPlaced = state.placedFacilities.map((f) =>
-    f.id === facilityId ? { ...f, specialization: specId } : f
+    f.id === facilityId
+      ? {
+          ...f,
+          specialization: specId,
+          ...(f.hexCol !== undefined ? { hexCol: f.hexCol } : {}),
+          ...(f.hexRow !== undefined ? { hexRow: f.hexRow } : {}),
+        }
+      : f
   );
 
   const draft: GameState = {
@@ -430,7 +439,12 @@ export function installFacilityModule(
 
   const nextPlaced = state.placedFacilities.map((f) =>
     f.id === facilityId
-      ? { ...f, installedModules: [...(f.installedModules ?? []), moduleId] }
+      ? {
+          ...f,
+          installedModules: [...(f.installedModules ?? []), moduleId],
+          ...(f.hexCol !== undefined ? { hexCol: f.hexCol } : {}),
+          ...(f.hexRow !== undefined ? { hexRow: f.hexRow } : {}),
+        }
       : f
   );
 
@@ -486,6 +500,8 @@ export function removeFacilityModule(
       ? {
           ...f,
           installedModules: (f.installedModules ?? []).filter((m) => m !== moduleId),
+          ...(f.hexCol !== undefined ? { hexCol: f.hexCol } : {}),
+          ...(f.hexRow !== undefined ? { hexRow: f.hexRow } : {}),
         }
       : f
   );

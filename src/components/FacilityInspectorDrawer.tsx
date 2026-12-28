@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpCircle,
@@ -21,6 +21,7 @@ import {
   NODE_MAP,
   REGION_MAP,
 } from '../data';
+import { describeActiveVisualUpgrades } from '../data/buildingVisuals';
 import {
   FACILITY_MODULE_MAP,
   FACILITY_MODULES,
@@ -33,6 +34,10 @@ import {
 } from '../data/facilityUpgrades';
 import { getFacilityLonLat } from '../engine/economy';
 import { getDemolishRefundEur, getUpgradeCostEur } from '../engine/facilityManagement';
+import {
+  drawReactiveBuildingPreviewCanvas,
+  subscribeBuildingSpriteLoad,
+} from './BuildingHexRenderer';
 import type {
   FacilityModuleId,
   FacilityRole,
@@ -66,6 +71,17 @@ const ROLE_LABELS: Record<FacilityRole, string> = {
   mine: 'Spreng-Tagebau',
   smelter: 'Suppen-Hochofen',
   armory: 'Rüstungsschmiede',
+};
+
+const VISUAL_SOURCE_LABELS: Record<
+  ReturnType<typeof describeActiveVisualUpgrades>[number]['source'],
+  string
+> = {
+  rezept: 'Rezept-Tree',
+  infrastruktur: 'Infrastruktur-Tree',
+  specials: 'Specials-Tree',
+  role: 'Spezialrolle',
+  module: 'Modul',
 };
 
 const NUM_INT = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
@@ -120,6 +136,41 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(customName);
   const [confirmDemolish, setConfirmDemolish] = useState(false);
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const animPhaseRef = useRef(0);
+
+  const activeVisualBadges = useMemo(
+    () =>
+      describeActiveVisualUpgrades(facility, {
+        physics: state.physics,
+        mods: state.mods,
+        unlockedNodes: state.unlockedNodes,
+      }),
+    [facility, state.physics, state.mods, state.unlockedNodes]
+  );
+
+  useEffect(() => {
+    const visualState = {
+      physics: state.physics,
+      mods: state.mods,
+      unlockedNodes: state.unlockedNodes,
+    };
+    const redrawPreview = () => {
+      const canvas = previewCanvasRef.current;
+      if (!canvas) return;
+      drawReactiveBuildingPreviewCanvas(canvas, facility, visualState, animPhaseRef.current);
+    };
+    redrawPreview();
+    const unsubscribe = subscribeBuildingSpriteLoad(redrawPreview);
+    const intervalId = window.setInterval(() => {
+      animPhaseRef.current += 0.5;
+      redrawPreview();
+    }, 500);
+    return () => {
+      unsubscribe();
+      window.clearInterval(intervalId);
+    };
+  }, [facility, state.physics, state.mods, state.unlockedNodes]);
 
   // Reset inline edit & demolish confirmation when switching inspected facility
   useEffect(() => {
@@ -288,17 +339,80 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
         </div>
 
         {/* Exact Coordinates & Built Day */}
-        <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-400">
-          <span className="inline-flex items-center gap-1 rounded bg-slate-900/90 px-1.5 py-0.5 font-mono text-amber-300">
-            <Crosshair className="h-2.5 w-2.5" />
-            {formatLonLat(coords.lon, coords.lat)}
-          </span>
-          <span>Gebaut Tag {facility.builtDay}</span>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[10px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded bg-slate-900/90 px-1.5 py-0.5 font-mono text-amber-300">
+              <Crosshair className="h-2.5 w-2.5" />
+              {formatLonLat(coords.lon, coords.lat)}
+            </span>
+            {facility.hexCol !== undefined && facility.hexRow !== undefined && (
+              <span className="inline-flex items-center rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 font-mono text-sky-300">
+                Hex {facility.hexCol},{facility.hexRow}
+              </span>
+            )}
+          </div>
+          <span className="shrink-0">Gebaut Tag {facility.builtDay}</span>
         </div>
       </div>
 
       {/* Scrollable Content */}
       <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
+        {/* Live 64×64 Pixel-Art Building Preview & Active Visual Upgrades */}
+        <section className="rounded-xl border border-slate-700/80 bg-gradient-to-br from-[#0f172a] via-[#0c1320] to-[#080d16] p-2.5 shadow-inner">
+          <div className="flex items-start gap-3">
+            <div
+              className="relative shrink-0 overflow-hidden rounded-xl border border-slate-600/75 bg-slate-950 shadow-md ring-1 ring-amber-400/15"
+              title="Live-Ansicht inkl. aktiver Skill-Tree-, Rollen- & Modul-Overlays"
+            >
+              <canvas
+                ref={previewCanvasRef}
+                width={128}
+                height={128}
+                style={{ width: 96, height: 96, imageRendering: 'pixelated' }}
+                className="block"
+              />
+            </div>
+
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Live-Ansicht
+                </span>
+                <span className="rounded bg-slate-900/90 px-1.5 py-px text-[9px] font-semibold text-slate-400">
+                  {activeVisualBadges.length} {activeVisualBadges.length === 1 ? 'Effekt' : 'Effekte'}
+                </span>
+              </div>
+
+              {activeVisualBadges.length > 0 ? (
+                <div className="flex flex-wrap gap-1">
+                  {activeVisualBadges.map((badge) => (
+                    <span
+                      key={badge.id}
+                      title={`${badge.label} (${VISUAL_SOURCE_LABELS[badge.source]})`}
+                      className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[9.5px] font-semibold leading-tight"
+                      style={{
+                        color: badge.color,
+                        backgroundColor: `${badge.color}1a`,
+                        borderColor: `${badge.color}55`,
+                      }}
+                    >
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: badge.color }}
+                      />
+                      <span className="truncate">{badge.label}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[10px] leading-snug text-slate-500">
+                  Keine zusätzlichen Optik-Upgrades aktiv.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+
         {/* Live P&L & Metrics */}
         <section className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/65 p-3">
           <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/85 px-2.5 py-2">

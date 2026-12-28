@@ -32,7 +32,8 @@ import {
   upgradeFacilityTier,
 } from './facilityManagement';
 import { aggregateModifiers, checkNodePurchase, getDominantDomain } from './gearEngine';
-import { gridToLonLat } from './mapProjection';
+import { HEX_MAX_LOD, hexToLonLat, lonLatToHex } from './hexGrid';
+import { gridToLonLat, lonLatToGrid } from './mapProjection';
 import { computeSoupPhysics } from './physics';
 import { evaluateSynergies } from './synergyEngine';
 import { createInitialCharacters } from './characterEngine';
@@ -386,18 +387,23 @@ export function selectHqAtCell(
     : findBestBuildCellInRegion(regionId, [], 'retail', state.unlockedNodes);
   const fallbackLL = gridToLonLat(targetCell.gx, targetCell.gy, GRID_W, GRID_H);
   const resolvedLonLat = cellValid.valid && exactLonLat ? exactLonLat : fallbackLL;
-  const hqLon = round2(resolvedLonLat.lon);
-  const hqLat = round2(resolvedLonLat.lat);
+  const hqHex = lonLatToHex(resolvedLonLat.lon, resolvedLonLat.lat, HEX_MAX_LOD);
+  const centeredLL = hexToLonLat(hqHex.col, hqHex.row, HEX_MAX_LOD);
+  const syncedCell = lonLatToGrid(centeredLL.lon, centeredLL.lat, GRID_W, GRID_H);
+  const hqLon = centeredLL.lon;
+  const hqLat = centeredLL.lat;
 
   const prevRegion = state.regions[regionId];
   const hqFacility: PlacedFacility = {
     id: `fac_${state.nextFacilitySeq}`,
     tierKey: 'stand',
     role: 'retail',
-    gx: targetCell.gx,
-    gy: targetCell.gy,
+    gx: syncedCell.gx,
+    gy: syncedCell.gy,
     lon: hqLon,
     lat: hqLat,
+    hexCol: hqHex.col,
+    hexRow: hqHex.row,
     regionId,
     builtDay: 1,
     isAuto: false,
@@ -444,7 +450,7 @@ export function selectHqAtCell(
   const startNews: NewsItem = {
     id: `news_hq_${regionId}`,
     day: 1,
-    headline: `Erster Suppenstand in ${region.name} (${targetCell.gx},${targetCell.gy}) eröffnet! Der Kessel dampft.`,
+    headline: `Erster Suppenstand in ${region.name} (${syncedCell.gx},${syncedCell.gy}) eröffnet! Der Kessel dampft.`,
     category: 'milestone',
     regionId,
   };
@@ -461,7 +467,7 @@ export function selectHqAtCell(
   const withAct = recordTelemetryAction(
     finalState,
     'SYSTEM',
-    `HQ in ${region.name} (${targetCell.gx},${targetCell.gy}) gegründet.`
+    `HQ in ${region.name} (${syncedCell.gx},${syncedCell.gy}) gegründet.`
   );
   finalState = { ...finalState, telemetry: withAct };
   finalState = {

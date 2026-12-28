@@ -1,4 +1,14 @@
 import type { GameState, PersistentMeta, SaveSlotMeta } from '../types/game';
+import {
+  HEX_LOD6_COLS,
+  HEX_LOD6_ROWS,
+  HEX_MAX_LOD,
+  findNearestFreeLandHex,
+  hexToLonLat,
+  lonLatToHex,
+} from './hexGrid';
+import { gridToLonLat } from './mapProjection';
+import { GRID_H, GRID_W } from './worldGrid';
 
 const SAVE_SLOTS = ['autosave', 'slot_1', 'slot_2', 'slot_3'] as const;
 const SAVE_PREFIX = 'suppe_inc_save_v1_';
@@ -46,13 +56,16 @@ export function createDefaultPersistentMeta(): PersistentMeta {
 }
 
 function migrateLoadedState(rawState: GameState): GameState {
+  const occupied = new Set<string>();
   const placedFacilities = Array.isArray(rawState.placedFacilities)
     ? rawState.placedFacilities.map((facility) => {
         const migrated = { ...facility };
-        if (typeof facility.lon === 'number' && Number.isFinite(facility.lon)) {
+        const hasValidLon = typeof facility.lon === 'number' && Number.isFinite(facility.lon);
+        const hasValidLat = typeof facility.lat === 'number' && Number.isFinite(facility.lat);
+        if (hasValidLon) {
           migrated.lon = facility.lon;
         }
-        if (typeof facility.lat === 'number' && Number.isFinite(facility.lat)) {
+        if (hasValidLat) {
           migrated.lat = facility.lat;
         }
         if (facility.specialization !== undefined) {
@@ -60,6 +73,47 @@ function migrateLoadedState(rawState: GameState): GameState {
         }
         if (Array.isArray(facility.installedModules)) {
           migrated.installedModules = [...facility.installedModules];
+        }
+
+        const isSatellite = migrated.role === 'satellite';
+        const hasValidHex =
+          typeof facility.hexCol === 'number' &&
+          Number.isInteger(facility.hexCol) &&
+          facility.hexCol >= 0 &&
+          facility.hexCol < HEX_LOD6_COLS &&
+          typeof facility.hexRow === 'number' &&
+          Number.isInteger(facility.hexRow) &&
+          facility.hexRow >= 0 &&
+          facility.hexRow < HEX_LOD6_ROWS;
+
+        const existingKey = hasValidHex ? `${facility.hexCol},${facility.hexRow}` : '';
+        const needsSnap = !hasValidHex || (!isSatellite && occupied.has(existingKey));
+
+        if (needsSnap) {
+          const fallback = gridToLonLat(migrated.gx, migrated.gy, GRID_W, GRID_H);
+          const baseLon = hasValidLon ? (migrated.lon as number) : fallback.lon;
+          const baseLat = hasValidLat ? (migrated.lat as number) : fallback.lat;
+          const baseHex = lonLatToHex(baseLon, baseLat, HEX_MAX_LOD);
+          const snapped = isSatellite
+            ? baseHex
+            : findNearestFreeLandHex(
+                baseHex.col,
+                baseHex.row,
+                occupied,
+                migrated.role === 'carrier'
+              );
+          const centered = hexToLonLat(snapped.col, snapped.row, HEX_MAX_LOD);
+          migrated.hexCol = snapped.col;
+          migrated.hexRow = snapped.row;
+          migrated.lon = centered.lon;
+          migrated.lat = centered.lat;
+        } else {
+          migrated.hexCol = facility.hexCol;
+          migrated.hexRow = facility.hexRow;
+        }
+
+        if (!isSatellite && migrated.hexCol !== undefined && migrated.hexRow !== undefined) {
+          occupied.add(`${migrated.hexCol},${migrated.hexRow}`);
         }
         return migrated;
       })

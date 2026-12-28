@@ -1,5 +1,18 @@
-export const APP_VERSION = '4.2.0';
+export const APP_VERSION = '5.0.0';
 export const AGB_VERSION = '1.0';
+
+export type HexLodLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export type HexBiome =
+  | 'ocean'
+  | 'coast'
+  | 'plains'
+  | 'forest'
+  | 'farmland'
+  | 'mountain'
+  | 'desert'
+  | 'tundra'
+  | 'urban';
 
 export type FacilitySpecializationId =
   | 'none'
@@ -341,6 +354,9 @@ export interface PlacedFacility {
   lat?: number;
   specialization?: FacilitySpecializationId;
   installedModules?: FacilityModuleId[];
+  // v5.0 7-LOD hex map build coordinates (LOD 6: 2560 × 1280)
+  hexCol?: number;
+  hexRow?: number;
 }
 
 export interface DomainSubsystemsState {
@@ -581,6 +597,10 @@ export interface BuildPreview {
   hubDistanceDeg?: number;
   connectivityBlocked?: boolean;
   blockedReason?: string;
+  // v5.0 hex map preview coordinates
+  hexCol?: number;
+  hexRow?: number;
+  hexLod?: HexLodLevel;
 }
 
 export interface BalanceFlag {

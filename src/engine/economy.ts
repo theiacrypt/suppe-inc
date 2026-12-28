@@ -337,6 +337,39 @@ export function getFacilityCatchmentKm(tierKey: string, role: FacilityRole): num
   return Math.max(35, Math.round((FACILITY_TIER_MAP[tierKey]?.reachRadius ?? 0.5) * 111));
 }
 
+const CATCHMENT_HEX_RADIUS_BY_TIER: Record<string, number> = {
+  stand: 2,
+  dreirad: 4,
+  foodtruck: 6,
+  bistro: 8,
+  diner: 10,
+  flagship: 14,
+  drivethru: 16,
+  megakuppel: 22,
+  feldkueche: 9,
+  kaserne: 13,
+  tempel: 22,
+  zentralkueche: 115,
+  grosskueche: 210,
+  bunker: 165,
+  startplatz: 180,
+  traeger: 150,
+  carrier: 150,
+  satellit: 240,
+  satellite: 240,
+  waschsalon: 8,
+  launder: 8,
+};
+
+export function getFacilityCatchmentHexRadius(tierKey: string, role: FacilityRole): number {
+  const byTier = CATCHMENT_HEX_RADIUS_BY_TIER[tierKey];
+  if (byTier !== undefined) return byTier;
+  if (role === 'carrier') return 150;
+  if (role === 'satellite') return 240;
+  if (role === 'launder') return 8;
+  return Math.max(2, Math.round(getFacilityCatchmentKm(tierKey, role) / 13));
+}
+
 export function getFacilityLonLat(
   fac: Pick<PlacedFacility, 'gx' | 'gy' | 'lon' | 'lat'>
 ): { lon: number; lat: number } {

@@ -18,11 +18,23 @@ import {
   SYSTEM_TAGS,
   TREES_BY_TAB,
 } from '../src/data/index';
+import { BUILDING_BASE_TIERS, BUILDING_OVERLAY_IDS } from '../src/data/buildingVisuals';
 import { getIsoCodesForRegion } from '../src/data/regionIsoMap';
 import { composeDynamicEvent, CROSS_BRANCH_RIPPLES } from '../src/engine/eventComposer';
 import { ACHIEVEMENTS, evaluatePressuresAndEvents, EVENT_TEMPLATES, NEWS_TEMPLATES } from '../src/engine/eventEngine';
 import { buildFacilityInRegion } from '../src/engine/expansion';
 import { checkNodePurchase } from '../src/engine/gearEngine';
+import {
+  getParentHex,
+  HEX_LOD6_BYTE_LENGTH,
+  HEX_LOD_CONFIGS,
+  HEX_MAX_LOD,
+  hexToLonLat,
+  hydrateHexLandMask,
+  isHexLand,
+  lonLatToHex,
+  wrapHexCol,
+} from '../src/engine/hexGrid';
 import { loadWorldMapAssetsSync } from '../src/engine/loadWorldMapNode';
 import {
   computeMinMapScale,
@@ -57,7 +69,7 @@ import {
   gridDistance,
   GRID_W,
 } from '../src/engine/worldGrid';
-import type { DomainId, GameState, TabId } from '../src/types/game';
+import type { DomainId, GameState, HexLodLevel, TabId } from '../src/types/game';
 
 interface CheckResult {
   name: string;
@@ -1127,6 +1139,160 @@ async function main() {
     'v4.1.1 Deep-Zoom (>=32×) & 1:1-Skalierungs-Invariante',
     MAP_ZOOM_CONFIG.max >= 32 && !hasNonUniformPreserve,
     `maxZoom=${MAP_ZOOM_CONFIG.max}×, preserveAspectRatio="none"=${hasNonUniformPreserve}`
+  );
+
+  // =========================================================================
+  // v5.0 HEX PYRAMID & 64×64 PIXEL SPRITE VALIDATION CHECKS
+  // =========================================================================
+  console.log('\n=== Suppe Inc. v5.0 Hex- & Sprite-Checks ===\n');
+
+  // 1. land_lod6.bin check
+  const lod6Path = path.resolve(process.cwd(), 'public/map/land_lod6.bin');
+  let lod6Exists = fs.existsSync(lod6Path);
+  let lod6ByteLen = 0;
+  const badLod6Spots: string[] = [];
+  if (lod6Exists) {
+    const lod6Buf = fs.readFileSync(lod6Path);
+    lod6ByteLen = lod6Buf.byteLength;
+    if (lod6ByteLen === HEX_LOD6_BYTE_LENGTH) {
+      hydrateHexLandMask(new Uint8Array(lod6Buf.buffer, lod6Buf.byteOffset, lod6Buf.byteLength));
+      const v5LandChecks: Array<[string, number, number]> = [
+        ['Berlin', 13.4, 52.5],
+        ['Munich', 11.58, 48.14],
+        ['Paris', 2.35, 48.85],
+        ['London', -0.12, 51.51],
+        ['Tokyo', 139.7, 35.7],
+        ['New York', -73.88, 40.75],
+        ['Sydney', 151.2, -33.9],
+      ];
+      const v5WaterChecks: Array<[string, number, number]> = [
+        ['Mid-Atlantic', -35, 30],
+        ['Mid-Pacific', -145, 5],
+        ['Indian Ocean', 75, -25],
+      ];
+      for (const [name, lon, lat] of v5LandChecks) {
+        const hex = lonLatToHex(lon, lat, HEX_MAX_LOD);
+        if (!isHexLand(hex.col, hex.row, HEX_MAX_LOD)) {
+          badLod6Spots.push(`${name}(${hex.col},${hex.row})=water`);
+        }
+      }
+      for (const [name, lon, lat] of v5WaterChecks) {
+        const hex = lonLatToHex(lon, lat, HEX_MAX_LOD);
+        if (isHexLand(hex.col, hex.row, HEX_MAX_LOD)) {
+          badLod6Spots.push(`${name}(${hex.col},${hex.row})=land`);
+        }
+      }
+    }
+  }
+  assertCheck(
+    'v5.0 land_lod6.bin (409600 B & 10 Land/Wasser-Stichproben)',
+    lod6Exists && lod6ByteLen === HEX_LOD6_BYTE_LENGTH && badLod6Spots.length === 0,
+    !lod6Exists
+      ? 'public/map/land_lod6.bin fehlt'
+      : lod6ByteLen !== HEX_LOD6_BYTE_LENGTH
+      ? `byteLength=${lod6ByteLen} != ${HEX_LOD6_BYTE_LENGTH}`
+      : badLod6Spots.length === 0
+      ? `409600 B, 10/10 Stichproben exakt`
+      : badLod6Spots.join(', ')
+  );
+
+  // 2. 7-LOD Hex Math check (roundtrip, bitshift getParentHex, horizontal wrap)
+  const hexMathErrors: string[] = [];
+  const sampleCoords: Array<[number, number]> = [
+    [13.4, 52.5],
+    [-73.88, 40.75],
+    [139.7, 35.7],
+    [151.2, -33.9],
+    [-35.0, 25.0],
+    [0.0, 0.0],
+  ];
+  for (let l = 0; l <= HEX_MAX_LOD; l++) {
+    const lod = l as HexLodLevel;
+    const cols = HEX_LOD_CONFIGS[lod].cols;
+    if (wrapHexCol(-1, lod) !== cols - 1) {
+      hexMathErrors.push(`L${lod}: wrap(-1)=${wrapHexCol(-1, lod)} != ${cols - 1}`);
+    }
+    if (wrapHexCol(cols, lod) !== 0) {
+      hexMathErrors.push(`L${lod}: wrap(${cols})=${wrapHexCol(cols, lod)} != 0`);
+    }
+    for (const [lon, lat] of sampleCoords) {
+      const h1 = lonLatToHex(lon, lat, lod);
+      const ll = hexToLonLat(h1.col, h1.row, lod);
+      const h2 = lonLatToHex(ll.lon, ll.lat, lod);
+      if (h1.col !== h2.col || h1.row !== h2.row) {
+        hexMathErrors.push(
+          `L${lod}: roundtrip (${h1.col},${h1.row}) -> (${ll.lon},${ll.lat}) -> (${h2.col},${h2.row})`
+        );
+      }
+      if (lod > 0) {
+        const parent = getParentHex(h1.col, h1.row, lod, (lod - 1) as HexLodLevel);
+        const expectedCol = wrapHexCol(h1.col >> 1, (lod - 1) as HexLodLevel);
+        const expectedRow = h1.row >> 1;
+        if (parent.col !== expectedCol || parent.row !== expectedRow) {
+          hexMathErrors.push(
+            `L${lod}: parent (${parent.col},${parent.row}) != (${expectedCol},${expectedRow})`
+          );
+        }
+        const root = getParentHex(h1.col, h1.row, lod, 0);
+        if (root.col !== wrapHexCol(h1.col >> lod, 0) || root.row !== h1.row >> lod) {
+          hexMathErrors.push(`L${lod}: root mismatch for (${h1.col},${h1.row})`);
+        }
+        if (
+          lod6Exists &&
+          lod6ByteLen === HEX_LOD6_BYTE_LENGTH &&
+          isHexLand(h1.col, h1.row, lod) &&
+          !isHexLand(parent.col, parent.row, (lod - 1) as HexLodLevel)
+        ) {
+          hexMathErrors.push(
+            `L${lod}: land child (${h1.col},${h1.row}) has water parent (${parent.col},${parent.row})`
+          );
+        }
+      }
+    }
+  }
+  assertCheck(
+    'v5.0 7-LOD Hex-Mathematik (Roundtrip, Bitshift-Parent, Pacific-Wrap)',
+    hexMathErrors.length === 0,
+    hexMathErrors.length === 0
+      ? 'Alle 7 LODs (0..6) fehlerfrei (Roundtrip, Bitshift-Parent, Wrap)'
+      : hexMathErrors.slice(0, 5).join('; ')
+  );
+
+  // 3. 64×64 Pixel-Art Sprite check (base tiers + overlays)
+  const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const spriteErrors: string[] = [];
+  const checkPng64 = (label: string, filePath: string) => {
+    if (!fs.existsSync(filePath)) {
+      spriteErrors.push(`missing:${label}`);
+      return;
+    }
+    const buf = fs.readFileSync(filePath);
+    if (buf.length < 24 || !buf.subarray(0, 8).equals(PNG_MAGIC)) {
+      spriteErrors.push(`magic:${label}`);
+      return;
+    }
+    const width = buf.readUInt32BE(16);
+    const height = buf.readUInt32BE(20);
+    if (width !== 64 || height !== 64) {
+      spriteErrors.push(`dim:${label}(${width}x${height})`);
+    }
+  };
+  for (const tier of BUILDING_BASE_TIERS) {
+    checkPng64(`base/${tier}.png`, path.resolve(process.cwd(), 'public/buildings', `${tier}.png`));
+  }
+  for (const overlayId of BUILDING_OVERLAY_IDS) {
+    checkPng64(
+      `overlays/${overlayId}.png`,
+      path.resolve(process.cwd(), 'public/buildings/overlays', `${overlayId}.png`)
+    );
+  }
+  const totalSprites = BUILDING_BASE_TIERS.length + BUILDING_OVERLAY_IDS.length;
+  assertCheck(
+    'v5.0 64×64 Pixel-Art Sprites (Base Tiers & Overlays)',
+    spriteErrors.length === 0,
+    spriteErrors.length === 0
+      ? `${totalSprites}/${totalSprites} PNGs (base=${BUILDING_BASE_TIERS.length}, overlays=${BUILDING_OVERLAY_IDS.length}) exakt 64×64`
+      : `${spriteErrors.length} Fehler: ${spriteErrors.slice(0, 6).join(', ')}`
   );
 
   const failed = results.filter((r) => !r.ok);

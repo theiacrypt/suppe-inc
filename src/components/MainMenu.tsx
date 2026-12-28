@@ -98,7 +98,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
               <Soup className="h-3.5 w-3.5" />
-              Suppenstudios v4.2
+              Suppenstudios v5.0
             </div>
 
             <h1 className="mt-5 text-5xl font-black tracking-tight text-white sm:text-6xl">
