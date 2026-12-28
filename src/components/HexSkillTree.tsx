@@ -917,7 +917,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    e.currentTarget.setPointerCapture(e.pointerId);
 
     const pts = Array.from(pointersRef.current.values());
     if (pts.length === 1) {
@@ -976,8 +975,11 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     }
 
     if (g.mode === 'pan' && pts.length === 1) {
-      if (Math.hypot(e.clientX - g.startClientX, e.clientY - g.startClientY) > 5) {
+      if (!g.moved && Math.hypot(e.clientX - g.startClientX, e.clientY - g.startClientY) > 5) {
         g.moved = true;
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
       }
       const curSvg = clientToSvg(e.clientX, e.clientY);
       setCamera({
