@@ -114,16 +114,18 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({ news, reviews = [] }) =>
       {/* Subtle auto-fading single-line toast floating above BottomStatusBar */}
       {latest && (
         <div
-          className={`fixed inset-x-0 bottom-12 z-20 flex justify-center px-3 transition-all duration-300 ${
+          className={`pointer-events-none fixed inset-x-0 bottom-12 z-20 flex justify-center px-3 transition-all duration-300 ${
             toastVisible && !open
-              ? 'pointer-events-auto translate-y-0 opacity-100'
-              : 'pointer-events-none translate-y-2 opacity-0'
+              ? 'translate-y-0 opacity-100'
+              : 'translate-y-2 opacity-0'
           }`}
         >
           <button
             type="button"
             onClick={openArchive}
-            className="group flex max-w-xl items-center gap-2 rounded-full border border-slate-700/85 bg-slate-950/92 px-3 py-1.5 text-left shadow-lg shadow-black/40 backdrop-blur-md transition hover:border-amber-500/60 hover:bg-slate-900"
+            className={`group flex max-w-xl items-center gap-2 rounded-full border border-slate-700/85 bg-slate-950/92 px-3 py-1.5 text-left shadow-lg shadow-black/40 backdrop-blur-md transition hover:border-amber-500/60 hover:bg-slate-900 ${
+              toastVisible && !open ? 'pointer-events-auto' : 'pointer-events-none'
+            }`}
             title="Nachrichten-Archiv öffnen"
           >
             <span className={`h-2 w-2 shrink-0 rounded-full ${latestMeta.dotClass}`} />
