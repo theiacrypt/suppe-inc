@@ -1,6 +1,6 @@
 {
   "tab": "infrastruktur",
-  "coordinateSystem": "axial-q-r-strict-adjacent-v3",
+  "coordinateSystem": "axial-q-r-strict-adjacent-semantic-v3.1",
   "totalNodes": 115,
   "nodes": [
     {
@@ -34,17 +34,17 @@
     {
       "id": "inf_dreirad",
       "domain": "gastro",
-      "ring": 2,
-      "q": 2,
-      "r": 0,
+      "ring": 1,
+      "q": 1,
+      "r": -1,
       "name": "Suppen-Dreirad",
       "cost": {
-        "eur": 2000,
+        "eur": 900,
         "rnd": 5,
         "inf": 0
       },
       "prereq": [
-        "inf_bistro"
+        "inf_stand"
       ],
       "facilityTier": {
         "key": "dreirad",
@@ -64,17 +64,17 @@
     {
       "id": "inf_foodtruck",
       "domain": "gastro",
-      "ring": 2,
-      "q": 2,
-      "r": -2,
+      "ring": 1,
+      "q": -1,
+      "r": 1,
       "name": "Suppen-Food-Truck",
       "cost": {
-        "eur": 2000,
+        "eur": 1800,
         "rnd": 8,
         "inf": 0
       },
       "prereq": [
-        "inf_bio_kompost"
+        "inf_stand"
       ],
       "facilityTier": {
         "key": "foodtruck",
@@ -95,17 +95,17 @@
     {
       "id": "inf_bistro",
       "domain": "gastro",
-      "ring": 1,
-      "q": 1,
+      "ring": 2,
+      "q": 2,
       "r": 0,
       "name": "Eck-Bistro",
       "cost": {
-        "eur": 850,
+        "eur": 4500,
         "rnd": 10,
         "inf": 0
       },
       "prereq": [
-        "inf_stand"
+        "inf_diner"
       ],
       "facilityTier": {
         "key": "bistro",
@@ -127,11 +127,11 @@
       "id": "inf_diner",
       "domain": "gastro",
       "ring": 1,
-      "q": 0,
-      "r": 1,
+      "q": 1,
+      "r": 0,
       "name": "Suppen-Diner",
       "cost": {
-        "eur": 850,
+        "eur": 1200,
         "rnd": 12,
         "inf": 0
       },
@@ -157,17 +157,17 @@
     {
       "id": "inf_flagship",
       "domain": "gastro",
-      "ring": 2,
-      "q": 1,
-      "r": 1,
+      "ring": 1,
+      "q": -1,
+      "r": 0,
       "name": "Flagship-Restaurant",
       "cost": {
-        "eur": 2000,
+        "eur": 1200,
         "rnd": 18,
         "inf": 5
       },
       "prereq": [
-        "inf_bistro"
+        "inf_stand"
       ],
       "facilityTier": {
         "key": "flagship",
@@ -189,17 +189,17 @@
     {
       "id": "inf_drivethru",
       "domain": "gastro",
-      "ring": 2,
-      "q": 2,
+      "ring": 1,
+      "q": 0,
       "r": -1,
       "name": "24/7-Suppen-Drive-Thru",
       "cost": {
-        "eur": 2000,
+        "eur": 1200,
         "rnd": 15,
         "inf": 0
       },
       "prereq": [
-        "inf_bistro"
+        "inf_stand"
       ],
       "facilityTier": {
         "key": "drivethru",
@@ -220,12 +220,12 @@
     {
       "id": "inf_zentralkueche",
       "domain": "gastro",
-      "ring": 3,
+      "ring": 2,
       "q": 2,
-      "r": 1,
+      "r": -2,
       "name": "Regionale Zentralküche",
       "cost": {
-        "eur": 100000,
+        "eur": 18000,
         "rnd": 20,
         "inf": 0
       },
@@ -245,12 +245,12 @@
     {
       "id": "inf_franchise_handbuch",
       "domain": "gastro",
-      "ring": 3,
-      "q": 3,
-      "r": 0,
+      "ring": 2,
+      "q": 2,
+      "r": -1,
       "name": "Franchise-Handbuch",
       "cost": {
-        "eur": 100000,
+        "eur": 24000,
         "rnd": 22,
         "inf": 5
       },
@@ -270,17 +270,17 @@
     {
       "id": "inf_kuehl_lkw",
       "domain": "gastro",
-      "ring": 1,
-      "q": -1,
+      "ring": 2,
+      "q": -2,
       "r": 0,
       "name": "Kühl-LKW-Flotte",
       "cost": {
-        "eur": 850,
+        "eur": 5500,
         "rnd": 18,
         "inf": 0
       },
       "prereq": [
-        "inf_stand"
+        "inf_flagship"
       ],
       "mods": {
         "spoilageReduction": 25,
@@ -295,16 +295,16 @@
       "id": "inf_thermos_container",
       "domain": "gastro",
       "ring": 2,
-      "q": 1,
-      "r": -2,
+      "q": 3,
+      "r": 0,
       "name": "Thermos-Transportbehälter",
       "cost": {
-        "eur": 2000,
+        "eur": 6500,
         "rnd": 16,
         "inf": 0
       },
       "prereq": [
-        "inf_bio_kompost"
+        "inf_bistro"
       ],
       "mods": {
         "spoilageReduction": 15,
@@ -318,24 +318,22 @@
     {
       "id": "inf_hinterhof_lager",
       "domain": "gastro",
-      "ring": 1,
-      "q": 0,
-      "r": -1,
+      "ring": 2,
+      "q": 1,
+      "r": 1,
       "name": "Hinterhof-Depots",
       "cost": {
-        "eur": 850,
+        "eur": 6500,
         "rnd": 14,
         "inf": 0
       },
       "prereq": [
-        "inf_stand"
+        "inf_diner"
       ],
       "mods": {
         "opCostMult": -10
       },
-      "tags": [
-        "untergrund_netz"
-      ],
+      "tags": [],
       "desc": "Günstige Zwischenlager in dicht besiedelten Vierteln.",
       "revealCondition": {
         "minFacilities": 2
@@ -345,16 +343,16 @@
       "id": "inf_keller_lager",
       "domain": "gastro",
       "ring": 2,
-      "q": -1,
-      "r": 2,
+      "q": 0,
+      "r": -2,
       "name": "Kühlkeller-Netz",
       "cost": {
-        "eur": 2000,
+        "eur": 6500,
         "rnd": 15,
         "inf": 0
       },
       "prereq": [
-        "inf_diner"
+        "inf_drivethru"
       ],
       "mods": {
         "spoilageReduction": 18,
@@ -369,37 +367,35 @@
     {
       "id": "inf_bio_kompost",
       "domain": "gastro",
-      "ring": 1,
-      "q": 1,
-      "r": -1,
+      "ring": 2,
+      "q": 0,
+      "r": 1,
       "name": "Kreislauf-Küchen",
       "cost": {
-        "eur": 850,
+        "eur": 6500,
         "rnd": 18,
         "inf": 0
       },
       "prereq": [
-        "inf_stand"
+        "inf_diner"
       ],
       "mods": {
         "opCostMult": -8,
         "prestige": 6,
         "rndRate": 2
       },
-      "tags": [
-        "bio_alchemie"
-      ],
+      "tags": [],
       "desc": "Verwertet Küchenreste nachhaltig und liefert Forschungsdaten."
     },
     {
       "id": "inf_garten_terrasse",
       "domain": "gastro",
       "ring": 2,
-      "q": 0,
-      "r": 2,
+      "q": -1,
+      "r": -1,
       "name": "Gourmet-Terrassen",
       "cost": {
-        "eur": 2000,
+        "eur": 6500,
         "rnd": 16,
         "inf": 4
       },
@@ -418,36 +414,36 @@
     {
       "id": "inf_tee_bar",
       "domain": "gastro",
-      "ring": 3,
-      "q": 1,
+      "ring": 2,
+      "q": -2,
       "r": 2,
       "name": "Ruhe- & Brühen-Lounge",
       "cost": {
-        "eur": 100000,
+        "eur": 6500,
         "rnd": 16,
         "inf": 6
       },
       "prereq": [
-        "inf_flagship"
+        "inf_foodtruck"
       ],
       "mods": {
         "prestige": 10,
         "infRate": 2
       },
       "tags": [
-        "kult_hingabe"
+        "gourmet_status"
       ],
       "desc": "Entschleunigtes Ambiente mit warmen Kräuterbrühen für längere Verweildauer."
     },
     {
       "id": "inf_kalt_theke",
       "domain": "gastro",
-      "ring": 3,
-      "q": 3,
+      "ring": 2,
+      "q": 1,
       "r": -2,
       "name": "Eis-Suppen-Theken",
       "cost": {
-        "eur": 100000,
+        "eur": 6500,
         "rnd": 18,
         "inf": 0
       },
@@ -468,16 +464,16 @@
       "id": "inf_vakuum_pack",
       "domain": "gastro",
       "ring": 2,
-      "q": 0,
-      "r": -2,
+      "q": -1,
+      "r": 2,
       "name": "Vakuum-Abfüllstation",
       "cost": {
-        "eur": 2000,
+        "eur": 6500,
         "rnd": 24,
         "inf": 0
       },
       "prereq": [
-        "inf_hinterhof_lager"
+        "inf_foodtruck"
       ],
       "mods": {
         "spoilageReduction": 20,
@@ -491,18 +487,17 @@
     {
       "id": "inf_mega_kuppel",
       "domain": "gastro",
-      "ring": 3,
-      "q": 3,
-      "r": -1,
+      "ring": 2,
+      "q": -2,
+      "r": 1,
       "name": "Suppen-Großkuppel",
       "cost": {
-        "eur": 100000,
+        "eur": 6500,
         "rnd": 28,
         "inf": 8
       },
       "prereq": [
-        "inf_dreirad",
-        "inf_drivethru"
+        "inf_flagship"
       ],
       "facilityTier": {
         "key": "megakuppel",
@@ -524,12 +519,12 @@
     {
       "id": "inf_ind_grosskueche",
       "domain": "industrie",
-      "ring": 4,
+      "ring": 3,
       "q": 3,
-      "r": 1,
+      "r": -2,
       "name": "Vollautomatische Großküche",
       "cost": {
-        "eur": 12000000,
+        "eur": 150000,
         "rnd": 35,
         "inf": 0
       },
@@ -549,12 +544,12 @@
     {
       "id": "inf_ind_container_modul",
       "domain": "industrie",
-      "ring": 4,
-      "q": 4,
-      "r": 0,
+      "ring": 3,
+      "q": 3,
+      "r": -1,
       "name": "Fertig-Container-Filialen",
       "cost": {
-        "eur": 12000000,
+        "eur": 110000,
         "rnd": 30,
         "inf": 0
       },
@@ -573,12 +568,12 @@
     {
       "id": "inf_ind_kuehlhafen",
       "domain": "industrie",
-      "ring": 2,
-      "q": -1,
+      "ring": 3,
+      "q": -2,
       "r": -1,
       "name": "Kühl-Container-Terminals",
       "cost": {
-        "eur": 90000,
+        "eur": 120000,
         "rnd": 32,
         "inf": 0
       },
@@ -598,11 +593,11 @@
       "id": "inf_ind_tankzuege",
       "domain": "industrie",
       "ring": 4,
-      "q": 2,
-      "r": 2,
+      "q": 3,
+      "r": -3,
       "name": "Suppen-Tankzüge",
       "cost": {
-        "eur": 12000000,
+        "eur": 480000,
         "rnd": 55,
         "inf": 5
       },
@@ -629,17 +624,17 @@
     {
       "id": "inf_ind_auto_franchise",
       "domain": "industrie",
-      "ring": 1,
-      "q": -1,
-      "r": 1,
+      "ring": 4,
+      "q": 4,
+      "r": -1,
       "name": "Autonomes Franchise-Protokoll",
       "cost": {
-        "eur": 40000,
+        "eur": 520000,
         "rnd": 70,
         "inf": 15
       },
       "prereq": [
-        "inf_stand"
+        "inf_ind_container_modul"
       ],
       "expansionMode": "full_auto",
       "mods": {
@@ -654,12 +649,12 @@
     {
       "id": "inf_ind_frachtschiff",
       "domain": "industrie",
-      "ring": 3,
+      "ring": 4,
       "q": -1,
       "r": -2,
       "name": "Supertanker-Suppenflotte",
       "cost": {
-        "eur": 200000,
+        "eur": 380000,
         "rnd": 60,
         "inf": 10
       },
@@ -682,12 +677,12 @@
     {
       "id": "inf_ind_ki_radar",
       "domain": "industrie",
-      "ring": 3,
-      "q": -2,
-      "r": -1,
+      "ring": 4,
+      "q": -3,
+      "r": 0,
       "name": "KI-Standort-Radar",
       "cost": {
-        "eur": 200000,
+        "eur": 480000,
         "rnd": 65,
         "inf": 10
       },
@@ -706,12 +701,12 @@
     {
       "id": "inf_ind_roboter_kelle",
       "domain": "industrie",
-      "ring": 4,
-      "q": 1,
-      "r": 3,
+      "ring": 5,
+      "q": 4,
+      "r": -3,
       "name": "Robotische Kellen-Straßen",
       "cost": {
-        "eur": 12000000,
+        "eur": 2200000,
         "rnd": 100,
         "inf": 15
       },
@@ -730,17 +725,17 @@
     {
       "id": "inf_ind_flugzeug",
       "domain": "industrie",
-      "ring": 2,
-      "q": -2,
-      "r": 1,
+      "ring": 5,
+      "q": -1,
+      "r": -3,
       "name": "Suppen-Frachtflugzeuge",
       "cost": {
-        "eur": 90000,
+        "eur": 1900000,
         "rnd": 110,
         "inf": 20
       },
       "prereq": [
-        "inf_ind_auto_franchise"
+        "inf_ind_frachtschiff"
       ],
       "minPhysics": {
         "stability": 40
@@ -757,20 +752,17 @@
         "effect": "expansionSpeed",
         "value": 20
       },
-      "desc": "Überspringt Ozeane und Gebirge im Stundentakt.",
-      "unlockAnyOf": [
-        "inf_ind_auto_franchise"
-      ]
+      "desc": "Überspringt Ozeane und Gebirge im Stundentakt."
     },
     {
       "id": "inf_ind_pipeline",
       "domain": "industrie",
-      "ring": 2,
-      "q": -2,
-      "r": 2,
+      "ring": 5,
+      "q": 4,
+      "r": -2,
       "name": "Transkontinentale Suppen-Pipelines",
       "cost": {
-        "eur": 90000,
+        "eur": 2200000,
         "rnd": 120,
         "inf": 25
       },
@@ -794,12 +786,12 @@
     {
       "id": "inf_ind_tiefkuehl_depot",
       "domain": "industrie",
-      "ring": 3,
+      "ring": 5,
       "q": -3,
-      "r": 0,
+      "r": -1,
       "name": "Kryo-Zentrallager",
       "cost": {
-        "eur": 200000,
+        "eur": 2200000,
         "rnd": 95,
         "inf": 15
       },
@@ -818,12 +810,12 @@
     {
       "id": "inf_ind_selbstbau_fabrik",
       "domain": "industrie",
-      "ring": 3,
-      "q": 0,
-      "r": 3,
+      "ring": 6,
+      "q": 4,
+      "r": -4,
       "name": "Autarke Replikator-Küchen",
       "cost": {
-        "eur": 200000,
+        "eur": 6500000,
         "rnd": 190,
         "inf": 35
       },
@@ -842,12 +834,12 @@
     {
       "id": "inf_ind_trinkwasser",
       "domain": "industrie",
-      "ring": 2,
-      "q": -2,
-      "r": 0,
+      "ring": 6,
+      "q": 0,
+      "r": -4,
       "name": "Städtische Trinkwasser-Übernahme",
       "cost": {
-        "eur": 90000,
+        "eur": 6500000,
         "rnd": 220,
         "inf": 55
       },
@@ -868,12 +860,12 @@
     {
       "id": "inf_ind_globale_roehre",
       "domain": "industrie",
-      "ring": 3,
-      "q": -3,
-      "r": 2,
+      "ring": 6,
+      "q": 5,
+      "r": -2,
       "name": "Untersee-Vakuum-Pipeline",
       "cost": {
-        "eur": 200000,
+        "eur": 6500000,
         "rnd": 185,
         "inf": 40
       },
@@ -898,12 +890,12 @@
       "r": -3,
       "name": "Mobile Gulaschkanonen",
       "cost": {
-        "eur": 500000,
+        "eur": 550000,
         "rnd": 30,
         "inf": 10
       },
       "prereq": [
-        "inf_vakuum_pack"
+        "inf_keller_lager"
       ],
       "facilityTier": {
         "key": "feldkueche",
@@ -927,12 +919,12 @@
     {
       "id": "inf_mil_notlager",
       "domain": "militaer",
-      "ring": 5,
+      "ring": 3,
       "q": 2,
       "r": -5,
       "name": "Zivilschutz-Depots",
       "cost": {
-        "eur": 3400000,
+        "eur": 550000,
         "rnd": 28,
         "inf": 10
       },
@@ -954,12 +946,12 @@
     {
       "id": "inf_mil_funk_logistik",
       "domain": "militaer",
-      "ring": 4,
-      "q": 1,
+      "ring": 3,
+      "q": 2,
       "r": -4,
       "name": "Verschlüsselte Logistik-Zentrale",
       "cost": {
-        "eur": 1300000,
+        "eur": 550000,
         "rnd": 32,
         "inf": 12
       },
@@ -984,17 +976,17 @@
     {
       "id": "inf_mil_konvoi",
       "domain": "militaer",
-      "ring": 6,
+      "ring": 4,
       "q": 2,
-      "r": -6,
+      "r": -7,
       "name": "Gepanzerte Versorgungskonvois",
       "cost": {
-        "eur": 8800000,
+        "eur": 2400000,
         "rnd": 55,
         "inf": 20
       },
       "prereq": [
-        "inf_mil_notlager"
+        "inf_mil_eisbrecher"
       ],
       "crossTabPrereq": [
         "spc_mil_ausschreibung"
@@ -1015,16 +1007,15 @@
       "id": "inf_mil_kaserne",
       "domain": "militaer",
       "ring": 4,
-      "q": 2,
-      "r": -4,
+      "q": 3,
+      "r": -6,
       "name": "Kasernen-Kantinen-Netz",
       "cost": {
-        "eur": 1300000,
+        "eur": 2400000,
         "rnd": 50,
         "inf": 22
       },
       "prereq": [
-        "inf_mil_feldkueche",
         "inf_mil_notlager"
       ],
       "crossTabPrereq": [
@@ -1051,12 +1042,12 @@
     {
       "id": "inf_mil_eisbrecher",
       "domain": "militaer",
-      "ring": 6,
-      "q": 3,
+      "ring": 4,
+      "q": 2,
       "r": -6,
       "name": "Nukleare Suppen-Eisbrecher",
       "cost": {
-        "eur": 8800000,
+        "eur": 2400000,
         "rnd": 60,
         "inf": 20
       },
@@ -1078,12 +1069,12 @@
     {
       "id": "inf_mil_sicherheits_hub",
       "domain": "militaer",
-      "ring": 5,
-      "q": 1,
+      "ring": 4,
+      "q": 3,
       "r": -5,
       "name": "Abgeriegeltes Sperr-Depot",
       "cost": {
-        "eur": 3400000,
+        "eur": 2400000,
         "rnd": 52,
         "inf": 18
       },
@@ -1108,12 +1099,12 @@
     {
       "id": "inf_mil_luftabwurf",
       "domain": "militaer",
-      "ring": 7,
-      "q": 2,
-      "r": -7,
+      "ring": 5,
+      "q": 1,
+      "r": -6,
       "name": "Fallschirm-Suppen-Luftabwurf",
       "cost": {
-        "eur": 23000000,
+        "eur": 12000000,
         "rnd": 110,
         "inf": 35
       },
@@ -1145,10 +1136,10 @@
       "domain": "militaer",
       "ring": 5,
       "q": 3,
-      "r": -5,
+      "r": -7,
       "name": "Unterirdische Bunker-Großküchen",
       "cost": {
-        "eur": 3400000,
+        "eur": 12000000,
         "rnd": 105,
         "inf": 35
       },
@@ -1182,17 +1173,17 @@
     {
       "id": "inf_mil_vulkan_kessel",
       "domain": "militaer",
-      "ring": 7,
+      "ring": 5,
       "q": 3,
-      "r": -7,
+      "r": -8,
       "name": "Geothermale Polar-Kessel",
       "cost": {
-        "eur": 23000000,
+        "eur": 12000000,
         "rnd": 100,
         "inf": 30
       },
       "prereq": [
-        "inf_mil_eisbrecher"
+        "inf_mil_konvoi"
       ],
       "mods": {
         "opCostMult": -16,
@@ -1209,12 +1200,12 @@
     {
       "id": "inf_mil_drohnen_schwarm",
       "domain": "militaer",
-      "ring": 6,
-      "q": 1,
+      "ring": 5,
+      "q": 4,
       "r": -6,
       "name": "Taktische Liefer-Drohnen",
       "cost": {
-        "eur": 8800000,
+        "eur": 12000000,
         "rnd": 115,
         "inf": 32
       },
@@ -1239,12 +1230,12 @@
     {
       "id": "inf_mil_flugzeugtraeger",
       "domain": "militaer",
-      "ring": 8,
-      "q": 2,
-      "r": -8,
+      "ring": 6,
+      "q": 1,
+      "r": -7,
       "name": "Schwimmender Suppen-Träger",
       "cost": {
-        "eur": 60000000,
+        "eur": 48000000,
         "rnd": 210,
         "inf": 60
       },
@@ -1268,12 +1259,12 @@
     {
       "id": "inf_mil_festungs_netz",
       "domain": "militaer",
-      "ring": 8,
-      "q": 3,
+      "ring": 6,
+      "q": 2,
       "r": -8,
       "name": "Weltweites Notversorgungs-Netz",
       "cost": {
-        "eur": 60000000,
+        "eur": 48000000,
         "rnd": 195,
         "inf": 55
       },
@@ -1295,17 +1286,17 @@
     {
       "id": "inf_mil_stealth_frachter",
       "domain": "militaer",
-      "ring": 7,
-      "q": 1,
-      "r": -7,
+      "ring": 6,
+      "q": 3,
+      "r": -9,
       "name": "Stealth-Versorgungsflotte",
       "cost": {
-        "eur": 23000000,
+        "eur": 48000000,
         "rnd": 200,
         "inf": 55
       },
       "prereq": [
-        "inf_mil_drohnen_schwarm"
+        "inf_mil_vulkan_kessel"
       ],
       "secret": true,
       "mods": {
@@ -1326,17 +1317,17 @@
     {
       "id": "inf_mafia_nacht_lkw",
       "domain": "mafia",
-      "ring": 6,
-      "q": -3,
-      "r": -3,
+      "ring": 3,
+      "q": -4,
+      "r": -2,
       "name": "Nacht-Lieferwagen ohne Logo",
       "cost": {
-        "eur": 1700000,
+        "eur": 150000,
         "rnd": 25,
         "inf": 12
       },
       "prereq": [
-        "inf_mafia_keller_tunnel"
+        "inf_mafia_hinterzimmer"
       ],
       "mods": {
         "opCostMult": -10,
@@ -1352,17 +1343,17 @@
     {
       "id": "inf_mafia_hinterzimmer",
       "domain": "mafia",
-      "ring": 4,
-      "q": -2,
+      "ring": 3,
+      "q": -3,
       "r": -2,
       "name": "Hinterzimmer-Küchen",
       "cost": {
-        "eur": 120000,
+        "eur": 140000,
         "rnd": 24,
         "inf": 12
       },
       "prereq": [
-        "inf_ind_ki_radar"
+        "inf_ind_tiefkuehl_depot"
       ],
       "mods": {
         "opCostMult": -15,
@@ -1379,12 +1370,12 @@
     {
       "id": "inf_mafia_keller_tunnel",
       "domain": "mafia",
-      "ring": 5,
-      "q": -2,
+      "ring": 4,
+      "q": -3,
       "r": -3,
       "name": "Verbundene Kellergewölbe",
       "cost": {
-        "eur": 460000,
+        "eur": 680000,
         "rnd": 28,
         "inf": 14
       },
@@ -1406,12 +1397,12 @@
     {
       "id": "inf_mafia_schein_importer",
       "domain": "mafia",
-      "ring": 7,
-      "q": -4,
-      "r": -3,
+      "ring": 4,
+      "q": -5,
+      "r": -2,
       "name": "Briefkasten-Importfirmen",
       "cost": {
-        "eur": 6600000,
+        "eur": 680000,
         "rnd": 48,
         "inf": 24
       },
@@ -1436,17 +1427,17 @@
     {
       "id": "inf_mafia_waschsalon",
       "domain": "mafia",
-      "ring": 7,
-      "q": -3,
-      "r": -4,
+      "ring": 4,
+      "q": -5,
+      "r": -3,
       "name": "Tarn-Waschsalons",
       "cost": {
-        "eur": 6600000,
+        "eur": 680000,
         "rnd": 50,
         "inf": 26
       },
       "prereq": [
-        "inf_mafia_nacht_lkw"
+        "inf_mafia_schatten_zellen"
       ],
       "crossTabPrereq": [
         "spc_mafia_kontakt"
@@ -1469,12 +1460,12 @@
     {
       "id": "inf_mafia_schatten_zellen",
       "domain": "mafia",
-      "ring": 6,
-      "q": -2,
-      "r": -4,
+      "ring": 4,
+      "q": -4,
+      "r": -3,
       "name": "Schwarze Franchise-Zellen",
       "cost": {
-        "eur": 1700000,
+        "eur": 680000,
         "rnd": 65,
         "inf": 32
       },
@@ -1500,12 +1491,12 @@
     {
       "id": "inf_mafia_zoll_lager",
       "domain": "mafia",
-      "ring": 5,
-      "q": -1,
+      "ring": 4,
+      "q": -3,
       "r": -4,
       "name": "Freihafen-Schmuggeldepots",
       "cost": {
-        "eur": 460000,
+        "eur": 680000,
         "rnd": 52,
         "inf": 24
       },
@@ -1526,12 +1517,12 @@
     {
       "id": "inf_mafia_speakeasy",
       "domain": "mafia",
-      "ring": 6,
-      "q": -4,
-      "r": -2,
+      "ring": 5,
+      "q": -5,
+      "r": -1,
       "name": "Geheime Speakeasy-Suppenkeller",
       "cost": {
-        "eur": 1700000,
+        "eur": 3800000,
         "rnd": 95,
         "inf": 45
       },
@@ -1557,12 +1548,12 @@
     {
       "id": "inf_mafia_uboote",
       "domain": "mafia",
-      "ring": 8,
-      "q": -4,
+      "ring": 5,
+      "q": -5,
       "r": -4,
       "name": "Schmuggel-U-Boote",
       "cost": {
-        "eur": 25000000,
+        "eur": 5500000,
         "rnd": 110,
         "inf": 48
       },
@@ -1591,12 +1582,12 @@
     {
       "id": "inf_mafia_kasino_kette",
       "domain": "mafia",
-      "ring": 7,
-      "q": -2,
-      "r": -5,
+      "ring": 5,
+      "q": -4,
+      "r": -4,
       "name": "Hinterzimmer-Suppen-Casinos",
       "cost": {
-        "eur": 6600000,
+        "eur": 3800000,
         "rnd": 95,
         "inf": 42
       },
@@ -1618,12 +1609,12 @@
     {
       "id": "inf_mafia_nacht_flug",
       "domain": "mafia",
-      "ring": 6,
-      "q": -1,
-      "r": -5,
+      "ring": 5,
+      "q": -2,
+      "r": -4,
       "name": "Tiefflug-Schmuggelmaschinen",
       "cost": {
-        "eur": 1700000,
+        "eur": 3800000,
         "rnd": 105,
         "inf": 40
       },
@@ -1646,12 +1637,12 @@
     {
       "id": "inf_mafia_bank_turm",
       "domain": "mafia",
-      "ring": 5,
-      "q": -4,
-      "r": -1,
+      "ring": 6,
+      "q": -5,
+      "r": 0,
       "name": "Offshore-Suppen-Bank",
       "cost": {
-        "eur": 460000,
+        "eur": 18000000,
         "rnd": 180,
         "inf": 70
       },
@@ -1677,18 +1668,17 @@
     {
       "id": "inf_mafia_hafen_monopol",
       "domain": "mafia",
-      "ring": 8,
-      "q": -3,
-      "r": -5,
+      "ring": 6,
+      "q": -6,
+      "r": -3,
       "name": "Syndikats-Hafenmonopol",
       "cost": {
-        "eur": 25000000,
+        "eur": 18000000,
         "rnd": 200,
         "inf": 75
       },
       "prereq": [
-        "inf_mafia_uboote",
-        "inf_mafia_kasino_kette"
+        "inf_mafia_uboote"
       ],
       "secret": true,
       "mods": {
@@ -1705,17 +1695,17 @@
     {
       "id": "inf_mafia_tunnel_imperium",
       "domain": "mafia",
-      "ring": 5,
-      "q": -3,
+      "ring": 6,
+      "q": -6,
       "r": -2,
       "name": "Kontinentales Schmuggel-U-Bahn-Netz",
       "cost": {
-        "eur": 460000,
+        "eur": 18500000,
         "rnd": 190,
         "inf": 65
       },
       "prereq": [
-        "inf_mafia_hinterzimmer"
+        "inf_mafia_schein_importer"
       ],
       "secret": true,
       "mods": {
@@ -1732,17 +1722,17 @@
     {
       "id": "inf_bio_kompost_farm",
       "domain": "biologie",
-      "ring": 5,
-      "q": 5,
-      "r": -5,
+      "ring": 3,
+      "q": 6,
+      "r": -4,
       "name": "Urbane Pilz- & Ratten-Zucht",
       "cost": {
-        "eur": 270000,
+        "eur": 55000,
         "rnd": 34,
         "inf": 8
       },
       "prereq": [
-        "inf_bio_dach_garten"
+        "inf_bio_brieftauben"
       ],
       "mods": {
         "opCostMult": -14,
@@ -1760,16 +1750,16 @@
       "id": "inf_bio_brieftauben",
       "domain": "biologie",
       "ring": 3,
-      "q": 3,
-      "r": -3,
+      "q": 5,
+      "r": -4,
       "name": "Brieftauben-Kurierdienst",
       "cost": {
-        "eur": 50000,
+        "eur": 55000,
         "rnd": 30,
         "inf": 6
       },
       "prereq": [
-        "inf_foodtruck"
+        "inf_ind_selbstbau_fabrik"
       ],
       "minPhysics": {
         "stability": 25
@@ -1789,12 +1779,12 @@
     {
       "id": "inf_bio_dach_garten",
       "domain": "biologie",
-      "ring": 4,
-      "q": 4,
-      "r": -4,
+      "ring": 3,
+      "q": 6,
+      "r": -5,
       "name": "Vertikale Dach-Gewächshäuser",
       "cost": {
-        "eur": 120000,
+        "eur": 55000,
         "rnd": 32,
         "inf": 6
       },
@@ -1817,12 +1807,12 @@
     {
       "id": "inf_bio_ratten_kanal",
       "domain": "biologie",
-      "ring": 6,
-      "q": 6,
-      "r": -5,
+      "ring": 4,
+      "q": 7,
+      "r": -4,
       "name": "Ratten-Kanalisations-Express",
       "cost": {
-        "eur": 630000,
+        "eur": 260000,
         "rnd": 65,
         "inf": 18
       },
@@ -1848,12 +1838,12 @@
     {
       "id": "inf_bio_ameisenstrassen",
       "domain": "biologie",
-      "ring": 5,
-      "q": 5,
-      "r": -4,
+      "ring": 4,
+      "q": 7,
+      "r": -6,
       "name": "Ameisenstraßen-Lieferketten",
       "cost": {
-        "eur": 270000,
+        "eur": 260000,
         "rnd": 70,
         "inf": 20
       },
@@ -1886,17 +1876,17 @@
     {
       "id": "inf_bio_insekten_silo",
       "domain": "biologie",
-      "ring": 7,
+      "ring": 4,
       "q": 7,
-      "r": -7,
+      "r": -5,
       "name": "Dezentrale Insekten-Silos",
       "cost": {
-        "eur": 1500000,
+        "eur": 260000,
         "rnd": 58,
         "inf": 14
       },
       "prereq": [
-        "inf_bio_maulwurf"
+        "inf_bio_dach_garten"
       ],
       "mods": {
         "opCostMult": -16,
@@ -1913,17 +1903,17 @@
     {
       "id": "inf_bio_bienen_werbung",
       "domain": "biologie",
-      "ring": 6,
-      "q": 5,
+      "ring": 4,
+      "q": 6,
       "r": -6,
       "name": "Duft-Bestäuber-Korridore",
       "cost": {
-        "eur": 630000,
+        "eur": 260000,
         "rnd": 55,
         "inf": 14
       },
       "prereq": [
-        "inf_bio_kompost_farm"
+        "inf_bio_dach_garten"
       ],
       "mods": {
         "demand": 16,
@@ -1940,17 +1930,17 @@
     {
       "id": "inf_bio_maulwurf",
       "domain": "biologie",
-      "ring": 6,
-      "q": 6,
-      "r": -6,
+      "ring": 5,
+      "q": 8,
+      "r": -7,
       "name": "Maulwurf-Tunnelbohrer",
       "cost": {
-        "eur": 630000,
+        "eur": 1400000,
         "rnd": 110,
         "inf": 28
       },
       "prereq": [
-        "inf_bio_kompost_farm"
+        "inf_bio_ameisenstrassen"
       ],
       "mods": {
         "expansionSpeed": 28,
@@ -1961,26 +1951,23 @@
         "grenz_umgehung"
       ],
       "desc": "Gräbt neue Versorgungswege unter abgeriegelten Landesgrenzen.",
-      "unlockAnyOf": [
-        "inf_bio_ratten_kanal"
-      ],
       "secret": true,
       "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "inf_bio_blattschneider",
       "domain": "biologie",
-      "ring": 7,
-      "q": 7,
+      "ring": 5,
+      "q": 8,
       "r": -6,
       "name": "Blattschneider-Zutatenlogistik",
       "cost": {
-        "eur": 1500000,
+        "eur": 1400000,
         "rnd": 120,
         "inf": 32
       },
       "prereq": [
-        "inf_bio_ratten_kanal"
+        "inf_bio_ameisenstrassen"
       ],
       "secret": true,
       "mods": {
@@ -1998,17 +1985,17 @@
     {
       "id": "inf_bio_schwarm_drohnen",
       "domain": "biologie",
-      "ring": 6,
-      "q": 6,
-      "r": -4,
+      "ring": 5,
+      "q": 9,
+      "r": -7,
       "name": "Zugvogel-Langstrecken-Staffel",
       "cost": {
-        "eur": 630000,
+        "eur": 1400000,
         "rnd": 118,
         "inf": 30
       },
       "prereq": [
-        "inf_bio_ameisenstrassen"
+        "inf_bio_blattschneider"
       ],
       "minPhysics": {
         "shelfLifeDays": 30,
@@ -2028,17 +2015,17 @@
     {
       "id": "inf_bio_pilz_kuehler",
       "domain": "biologie",
-      "ring": 8,
-      "q": 8,
-      "r": -8,
+      "ring": 5,
+      "q": 7,
+      "r": -7,
       "name": "Lebende Myzel-Kühlhäuser",
       "cost": {
-        "eur": 3400000,
+        "eur": 1400000,
         "rnd": 105,
         "inf": 24
       },
       "prereq": [
-        "inf_bio_insekten_silo"
+        "inf_bio_bienen_werbung"
       ],
       "mods": {
         "spoilageReduction": 35,
@@ -2055,12 +2042,12 @@
     {
       "id": "inf_bio_ratten_metropole",
       "domain": "biologie",
-      "ring": 7,
-      "q": 6,
-      "r": -7,
+      "ring": 6,
+      "q": 9,
+      "r": -8,
       "name": "Unterirdische Ratten-Zentralküche",
       "cost": {
-        "eur": 1500000,
+        "eur": 6500000,
         "rnd": 195,
         "inf": 50
       },
@@ -2083,12 +2070,12 @@
     {
       "id": "inf_bio_myzel_netz",
       "domain": "biologie",
-      "ring": 8,
+      "ring": 6,
       "q": 8,
-      "r": -7,
+      "r": -5,
       "name": "Globales Ameisen- & Myzel-Netz",
       "cost": {
-        "eur": 3400000,
+        "eur": 6500000,
         "rnd": 215,
         "inf": 55
       },
@@ -2111,12 +2098,12 @@
     {
       "id": "inf_bio_biosphaere",
       "domain": "biologie",
-      "ring": 9,
-      "q": 9,
-      "r": -9,
+      "ring": 6,
+      "q": 8,
+      "r": -8,
       "name": "Autarke Suppen-Biosphären",
       "cost": {
-        "eur": 8000000,
+        "eur": 6500000,
         "rnd": 190,
         "inf": 48
       },
@@ -2139,12 +2126,12 @@
     {
       "id": "inf_guru_retreat",
       "domain": "guru",
-      "ring": 7,
-      "q": 7,
+      "ring": 3,
+      "q": 6,
       "r": 0,
       "name": "Yoga- & Suppen-Retreats",
       "cost": {
-        "eur": 630000,
+        "eur": 60000,
         "rnd": 26,
         "inf": 12
       },
@@ -2167,12 +2154,12 @@
     {
       "id": "inf_guru_meditation",
       "domain": "guru",
-      "ring": 6,
-      "q": 6,
+      "ring": 3,
+      "q": 5,
       "r": 0,
       "name": "Meditations-Kantinen",
       "cost": {
-        "eur": 180000,
+        "eur": 60000,
         "rnd": 24,
         "inf": 12
       },
@@ -2194,17 +2181,17 @@
     {
       "id": "inf_guru_kraeuter_hof",
       "domain": "guru",
-      "ring": 5,
-      "q": 5,
+      "ring": 3,
+      "q": 4,
       "r": 0,
       "name": "Selbstversorger-Kräuterhöfe",
       "cost": {
-        "eur": 50000,
+        "eur": 60000,
         "rnd": 28,
         "inf": 10
       },
       "prereq": [
-        "inf_ind_container_modul"
+        "inf_thermos_container"
       ],
       "mods": {
         "opCostMult": -14,
@@ -2221,12 +2208,12 @@
     {
       "id": "inf_guru_ashram",
       "domain": "guru",
-      "ring": 7,
+      "ring": 4,
       "q": 7,
-      "r": -1,
+      "r": 0,
       "name": "Städtische Suppen-Ashrams",
       "cost": {
-        "eur": 630000,
+        "eur": 290000,
         "rnd": 50,
         "inf": 24
       },
@@ -2251,12 +2238,12 @@
     {
       "id": "inf_guru_kommune",
       "domain": "guru",
-      "ring": 8,
-      "q": 8,
-      "r": 0,
+      "ring": 4,
+      "q": 6,
+      "r": -1,
       "name": "Selbstversorger-Kommunen",
       "cost": {
-        "eur": 2200000,
+        "eur": 290000,
         "rnd": 52,
         "inf": 26
       },
@@ -2280,12 +2267,12 @@
     {
       "id": "inf_guru_kessel_altar",
       "domain": "guru",
-      "ring": 6,
-      "q": 5,
+      "ring": 4,
+      "q": 4,
       "r": 1,
       "name": "Ewige-Flamme-Kessel",
       "cost": {
-        "eur": 180000,
+        "eur": 290000,
         "rnd": 48,
         "inf": 22
       },
@@ -2307,17 +2294,17 @@
     {
       "id": "inf_guru_prepper_dorf",
       "domain": "guru",
-      "ring": 6,
-      "q": 6,
-      "r": -1,
+      "ring": 4,
+      "q": 5,
+      "r": 1,
       "name": "Endzeit-Vorrats-Dörfer",
       "cost": {
-        "eur": 180000,
+        "eur": 290000,
         "rnd": 55,
         "inf": 22
       },
       "prereq": [
-        "inf_guru_kraeuter_hof"
+        "inf_guru_meditation"
       ],
       "minPhysics": {
         "shelfLifeDays": 60
@@ -2337,12 +2324,12 @@
     {
       "id": "inf_guru_kloster_kueche",
       "domain": "guru",
-      "ring": 8,
+      "ring": 5,
       "q": 8,
-      "r": -1,
+      "r": 0,
       "name": "Bergkloster-Heiligtümer",
       "cost": {
-        "eur": 2200000,
+        "eur": 1600000,
         "rnd": 95,
         "inf": 42
       },
@@ -2365,12 +2352,12 @@
     {
       "id": "inf_guru_mission_netz",
       "domain": "guru",
-      "ring": 9,
-      "q": 9,
-      "r": 0,
+      "ring": 5,
+      "q": 7,
+      "r": -1,
       "name": "Globales Missionars-Netzwerk",
       "cost": {
-        "eur": 8000000,
+        "eur": 1600000,
         "rnd": 100,
         "inf": 48
       },
@@ -2397,12 +2384,12 @@
     {
       "id": "inf_guru_tempel",
       "domain": "guru",
-      "ring": 7,
-      "q": 6,
-      "r": 1,
+      "ring": 5,
+      "q": 3,
+      "r": 2,
       "name": "Steuerbefreite Tempel-Filialen",
       "cost": {
-        "eur": 630000,
+        "eur": 1600000,
         "rnd": 105,
         "inf": 52
       },
@@ -2439,12 +2426,12 @@
     {
       "id": "inf_guru_heil_brunnen",
       "domain": "guru",
-      "ring": 6,
+      "ring": 5,
       "q": 6,
-      "r": -2,
+      "r": 1,
       "name": "Öffentliche Brühen-Brunnen",
       "cost": {
-        "eur": 180000,
+        "eur": 1600000,
         "rnd": 90,
         "inf": 40
       },
@@ -2466,18 +2453,17 @@
     {
       "id": "inf_guru_welt_kloster",
       "domain": "guru",
-      "ring": 9,
+      "ring": 6,
       "q": 9,
-      "r": -1,
+      "r": 0,
       "name": "Kathedrale der Kelle",
       "cost": {
-        "eur": 8000000,
+        "eur": 7200000,
         "rnd": 180,
         "inf": 75
       },
       "prereq": [
-        "inf_guru_kloster_kueche",
-        "inf_guru_mission_netz"
+        "inf_guru_kloster_kueche"
       ],
       "secret": true,
       "mods": {
@@ -2495,17 +2481,17 @@
     {
       "id": "inf_guru_pilgerzentrum",
       "domain": "guru",
-      "ring": 7,
-      "q": 5,
-      "r": 2,
+      "ring": 6,
+      "q": 8,
+      "r": -1,
       "name": "Globale Pilger-Metropolen",
       "cost": {
-        "eur": 630000,
+        "eur": 7200000,
         "rnd": 200,
         "inf": 80
       },
       "prereq": [
-        "inf_guru_tempel"
+        "inf_guru_mission_netz"
       ],
       "secret": true,
       "mods": {
@@ -2524,17 +2510,17 @@
     {
       "id": "inf_guru_kuppeln_frieden",
       "domain": "guru",
-      "ring": 8,
+      "ring": 6,
       "q": 7,
       "r": 1,
       "name": "Globales Tempel-Netzwerk",
       "cost": {
-        "eur": 2200000,
+        "eur": 7200000,
         "rnd": 190,
         "inf": 70
       },
       "prereq": [
-        "inf_guru_tempel"
+        "inf_guru_heil_brunnen"
       ],
       "secret": true,
       "mods": {
@@ -2555,17 +2541,17 @@
     {
       "id": "inf_raum_zulieferer",
       "domain": "raumfahrt",
-      "ring": 6,
-      "q": 3,
-      "r": 3,
+      "ring": 3,
+      "q": 0,
+      "r": 4,
       "name": "Raumfahrt-Zulieferwerk",
       "cost": {
-        "eur": 12000000,
+        "eur": 5500000,
         "rnd": 45,
         "inf": 10
       },
       "prereq": [
-        "inf_raum_drohnen_port"
+        "inf_raum_solar_kueche"
       ],
       "mods": {
         "rndRate": 5,
@@ -2588,17 +2574,17 @@
     {
       "id": "inf_raum_drohnen_port",
       "domain": "raumfahrt",
-      "ring": 5,
-      "q": 2,
-      "r": 3,
+      "ring": 3,
+      "q": 0,
+      "r": 2,
       "name": "Stratosphären-Startrampen",
       "cost": {
-        "eur": 5000000,
+        "eur": 5500000,
         "rnd": 42,
         "inf": 8
       },
       "prereq": [
-        "inf_ind_roboter_kelle"
+        "inf_bio_kompost"
       ],
       "mods": {
         "expansionSpeed": 14,
@@ -2614,12 +2600,12 @@
     {
       "id": "inf_raum_solar_kueche",
       "domain": "raumfahrt",
-      "ring": 6,
-      "q": 2,
-      "r": 4,
+      "ring": 3,
+      "q": 0,
+      "r": 3,
       "name": "Hochleistungs-Solarküchen",
       "cost": {
-        "eur": 12000000,
+        "eur": 5500000,
         "rnd": 38,
         "inf": 8
       },
@@ -2641,17 +2627,17 @@
     {
       "id": "inf_raum_testkueche",
       "domain": "raumfahrt",
-      "ring": 8,
-      "q": 3,
-      "r": 5,
+      "ring": 4,
+      "q": -1,
+      "r": 4,
       "name": "Parabelflug-Testküche",
       "cost": {
-        "eur": 74000000,
+        "eur": 28000000,
         "rnd": 75,
         "inf": 18
       },
       "prereq": [
-        "inf_raum_startplatz"
+        "inf_raum_zulieferer"
       ],
       "crossTabPrereq": [
         "spc_raum_agentur"
@@ -2671,9 +2657,9 @@
     {
       "id": "inf_raum_startplatz",
       "domain": "raumfahrt",
-      "ring": 7,
-      "q": 3,
-      "r": 4,
+      "ring": 4,
+      "q": 0,
+      "r": 5,
       "name": "Privater Suppen-Weltraumbahnhof",
       "cost": {
         "eur": 45000000,
@@ -2700,17 +2686,17 @@
     {
       "id": "inf_raum_wetterballon",
       "domain": "raumfahrt",
-      "ring": 7,
-      "q": 2,
-      "r": 5,
+      "ring": 4,
+      "q": 0,
+      "r": 6,
       "name": "Suppen-Wetterballons",
       "cost": {
-        "eur": 30000000,
+        "eur": 28000000,
         "rnd": 65,
         "inf": 16
       },
       "prereq": [
-        "inf_raum_solar_kueche"
+        "inf_raum_startplatz"
       ],
       "minPhysics": {
         "stability": 35
@@ -2735,12 +2721,12 @@
     {
       "id": "inf_raum_sat_radar",
       "domain": "raumfahrt",
-      "ring": 6,
+      "ring": 4,
       "q": 1,
-      "r": 5,
+      "r": 3,
       "name": "Orbitaler Hunger-Satellit",
       "cost": {
-        "eur": 12000000,
+        "eur": 28000000,
         "rnd": 70,
         "inf": 18
       },
@@ -2762,12 +2748,12 @@
     {
       "id": "inf_raum_station_dock",
       "domain": "raumfahrt",
-      "ring": 9,
-      "q": 3,
-      "r": 6,
+      "ring": 5,
+      "q": -2,
+      "r": 5,
       "name": "ISS-Versorgungsmodul",
       "cost": {
-        "eur": 183000000,
+        "eur": 95000000,
         "rnd": 125,
         "inf": 32
       },
@@ -2790,8 +2776,8 @@
     {
       "id": "inf_raum_raketen",
       "domain": "raumfahrt",
-      "ring": 9,
-      "q": 4,
+      "ring": 5,
+      "q": -1,
       "r": 5,
       "name": "Suborbitale Express-Raketen",
       "cost": {
@@ -2826,8 +2812,8 @@
     {
       "id": "inf_raum_orbital_labor",
       "domain": "raumfahrt",
-      "ring": 8,
-      "q": 4,
+      "ring": 5,
+      "q": 1,
       "r": 4,
       "name": "Orbitales Produktionslabor",
       "cost": {
@@ -2860,12 +2846,12 @@
     {
       "id": "inf_raum_waermestrahler",
       "domain": "raumfahrt",
-      "ring": 8,
-      "q": 2,
-      "r": 6,
+      "ring": 5,
+      "q": 0,
+      "r": 7,
       "name": "Satelliten-Wärmestrahler",
       "cost": {
-        "eur": 74000000,
+        "eur": 95000000,
         "rnd": 130,
         "inf": 35
       },
@@ -2887,17 +2873,17 @@
     {
       "id": "inf_raum_orbital_fabrik",
       "domain": "raumfahrt",
-      "ring": 9,
-      "q": 5,
-      "r": 4,
+      "ring": 6,
+      "q": -2,
+      "r": 6,
       "name": "Schwerelosigkeits-Megafabrik",
       "cost": {
-        "eur": 183000000,
+        "eur": 260000000,
         "rnd": 230,
         "inf": 60
       },
       "prereq": [
-        "inf_raum_raketen"
+        "inf_raum_station_dock"
       ],
       "secret": true,
       "mods": {
@@ -2915,8 +2901,8 @@
     {
       "id": "inf_raum_mond_kantine",
       "domain": "raumfahrt",
-      "ring": 10,
-      "q": 4,
+      "ring": 6,
+      "q": -1,
       "r": 6,
       "name": "Mond-Basis-Kantine",
       "cost": {
@@ -2951,17 +2937,17 @@
     {
       "id": "inf_raum_klima_ring",
       "domain": "raumfahrt",
-      "ring": 7,
+      "ring": 6,
       "q": 1,
-      "r": 6,
+      "r": 5,
       "name": "Orbitaler Suppen-Wetter-Ring",
       "cost": {
-        "eur": 30000000,
+        "eur": 260000000,
         "rnd": 240,
         "inf": 65
       },
       "prereq": [
-        "inf_raum_waermestrahler"
+        "inf_raum_orbital_labor"
       ],
       "secret": true,
       "mods": {
@@ -2990,7 +2976,7 @@
         "inf": 10
       },
       "prereq": [
-        "inf_keller_lager"
+        "inf_vakuum_pack"
       ],
       "secret": true,
       "hiddenIslandId": "H_PYRO",
@@ -3032,8 +3018,8 @@
     {
       "id": "inf_pyro_polar_hafen",
       "domain": "pyro",
-      "ring": 5,
-      "q": -3,
+      "ring": 4,
+      "q": -4,
       "r": 5,
       "name": "Ganzjährige Polar-Häfen",
       "cost": {
@@ -3058,8 +3044,8 @@
     {
       "id": "inf_pyro_raffinerie",
       "domain": "pyro",
-      "ring": 4,
-      "q": -2,
+      "ring": 5,
+      "q": -4,
       "r": 4,
       "name": "Brühen-Raffinerie",
       "cost": {
@@ -3085,8 +3071,8 @@
       "id": "inf_pyro_pipeline_heizung",
       "domain": "pyro",
       "ring": 5,
-      "q": -2,
-      "r": 5,
+      "q": -4,
+      "r": 6,
       "name": "Beheizte Fern-Pipelines",
       "cost": {
         "eur": 10500000,
@@ -3094,7 +3080,7 @@
         "inf": 40
       },
       "prereq": [
-        "inf_pyro_raffinerie"
+        "inf_pyro_polar_hafen"
       ],
       "secret": true,
       "hiddenIslandId": "H_PYRO",
@@ -3112,8 +3098,8 @@
       "id": "inf_pyro_kryo_tanklager",
       "domain": "pyro",
       "ring": 6,
-      "q": -3,
-      "r": 6,
+      "q": -5,
+      "r": 7,
       "name": "Kryo-Treibstoff-Tanklager",
       "cost": {
         "eur": 21000000,
@@ -3137,9 +3123,9 @@
     {
       "id": "inf_exp_tagebau",
       "domain": "explosiv",
-      "ring": 4,
-      "q": -4,
-      "r": 2,
+      "ring": 3,
+      "q": -3,
+      "r": 1,
       "name": "Spreng-Tagebau",
       "cost": {
         "eur": 350000,
@@ -3147,7 +3133,7 @@
         "inf": 12
       },
       "prereq": [
-        "inf_ind_globale_roehre"
+        "inf_kuehl_lkw"
       ],
       "secret": true,
       "hiddenIslandId": "H_EXPLOSIV",
@@ -3170,8 +3156,8 @@
     {
       "id": "inf_exp_gebirgssprengung",
       "domain": "explosiv",
-      "ring": 5,
-      "q": -5,
+      "ring": 4,
+      "q": -4,
       "r": 2,
       "name": "Alpen- & Anden-Durchbruch",
       "cost": {
@@ -3196,9 +3182,9 @@
     {
       "id": "inf_exp_hochofen",
       "domain": "explosiv",
-      "ring": 6,
-      "q": -6,
-      "r": 3,
+      "ring": 4,
+      "q": -5,
+      "r": 2,
       "name": "Suppen-Hochofen",
       "cost": {
         "eur": 3200000,
@@ -3231,8 +3217,8 @@
       "id": "inf_exp_roboter_fabrik",
       "domain": "explosiv",
       "ring": 5,
-      "q": -5,
-      "r": 3,
+      "q": -6,
+      "r": 2,
       "name": "Autonome Roboter-Fabrik",
       "cost": {
         "eur": 7500000,
@@ -3256,9 +3242,9 @@
     {
       "id": "inf_exp_schmiede",
       "domain": "explosiv",
-      "ring": 6,
-      "q": -6,
-      "r": 4,
+      "ring": 5,
+      "q": -7,
+      "r": 2,
       "name": "Verdeckte Rüstungsschmiede",
       "cost": {
         "eur": 14500000,
@@ -3289,9 +3275,9 @@
     {
       "id": "inf_exp_bunker_werk",
       "domain": "explosiv",
-      "ring": 7,
+      "ring": 6,
       "q": -7,
-      "r": 4,
+      "r": 3,
       "name": "Unterirdisches Walzwerk",
       "cost": {
         "eur": 24000000,

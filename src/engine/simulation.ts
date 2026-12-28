@@ -284,6 +284,7 @@ export function createNewGameState(
       peakDailyProfit: 0,
       peakDailyRevenue: 0,
       totalRevenueEur: 0,
+      cumulativeGrossRevenueEur: 0,
       totalFacilitiesBuilt: 0,
       crisesMitigated: 0,
       eventsResolved: 0,
@@ -672,6 +673,9 @@ export function advanceDay(state: GameState): GameState {
       peakDailyRevenue: Math.max(current.stats.peakDailyRevenue, econ.finance.netRevenueEur),
       totalRevenueEur: round2(
         (current.stats.totalRevenueEur ?? 0) + Math.max(0, econ.finance.netRevenueEur)
+      ),
+      cumulativeGrossRevenueEur: round2(
+        (current.stats.cumulativeGrossRevenueEur ?? 0) + Math.max(0, econ.finance.grossRevenueEur)
       ),
       dominantDomain: getDominantDomain(current.unlockedNodes),
       daysToHalfWorld,

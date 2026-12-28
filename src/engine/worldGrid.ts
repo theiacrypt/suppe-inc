@@ -850,7 +850,9 @@ export function findBestBuildCellInRegion(
   regionId: string,
   existingFacilities: PlacedFacility[],
   role: FacilityRole,
-  unlockedNodes: string[]
+  unlockedNodes: string[],
+  minPopulation = 0,
+  cellFilter?: (gx: number, gy: number) => boolean
 ): { gx: number; gy: number } {
   const grid = getWorldGrid();
   const ri = REGIONS.findIndex((r) => r.id === regionId);
@@ -905,14 +907,18 @@ export function findBestBuildCellInRegion(
   let bestScore = -Infinity;
 
   // Deterministic stride keeps search fast even in huge regions (Russia)
-  const stride = Math.max(1, Math.floor(cells.length / 260));
+  const stride = cellFilter
+    ? Math.max(1, Math.floor(cells.length / 400))
+    : Math.max(1, Math.floor(cells.length / 260));
   for (let i = 0; i < cells.length; i += stride) {
     const idx = cells[i];
     const t = grid.terrain[idx] as TerrainType;
     if (t === 0) continue; // strictly land for non-carriers
+    if (minPopulation > 0 && grid.population[idx] < minPopulation) continue;
     const gx = idx % GRID_W;
     const gy = Math.floor(idx / GRID_W);
     if (!canBuildOnCell(gx, gy, role, unlockedNodes).valid) continue;
+    if (cellFilter && !cellFilter(gx, gy)) continue;
 
     let score = grid.population[idx] * 100;
     if (t === 1 || t === 2) score += 12;
@@ -951,10 +957,13 @@ export function findBestBuildCellInRegion(
   if (bestCell < 0) {
     for (let i = 0; i < cells.length; i++) {
       const idx = cells[i];
-      if (grid.terrain[idx] !== 0) {
-        bestCell = idx;
-        break;
-      }
+      if (grid.terrain[idx] === 0) continue;
+      if (minPopulation > 0 && grid.population[idx] < minPopulation) continue;
+      const gx = idx % GRID_W;
+      const gy = Math.floor(idx / GRID_W);
+      if (cellFilter && !cellFilter(gx, gy)) continue;
+      bestCell = idx;
+      break;
     }
   }
   if (bestCell < 0) {

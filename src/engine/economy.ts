@@ -5,7 +5,7 @@ import {
   REGIONS,
   TOTAL_POPULATION_M,
 } from '../data';
-import { getActiveSpecialDomains } from './domainSystems';
+import { getActiveSpecialDomains, isSecretDomainActive } from './domainSystems';
 import { getClimatePenalty } from './physics';
 import {
   areCellsOnSameLandmass,
@@ -103,29 +103,36 @@ export function evaluateTransportCapability(
   if (owned.has('inf_kuehl_lkw') || (activeTags['kuehlkette'] ?? 0) > 0) {
     maxLandDeg = Math.max(maxLandDeg, 25);
   }
-  if (owned.has('inf_tankzug') || owned.has('inf_ind_pipeline') || owned.has('inf_pyro_pipeline_heizung')) {
+  if (
+    owned.has('inf_ind_tankzuege') ||
+    owned.has('inf_tankzug') ||
+    owned.has('inf_ind_pipeline') ||
+    owned.has('inf_pyro_pipeline_heizung')
+  ) {
     maxLandDeg = Math.max(maxLandDeg, 50);
   }
   const canSea =
-    owned.has('inf_ind_container') ||
-    owned.has('inf_seefracht') ||
-    owned.has('inf_uebersee_hafen') ||
+    owned.has('inf_ind_kuehlhafen') ||
+    owned.has('inf_ind_frachtschiff') ||
+    owned.has('inf_ind_container_modul') ||
     owned.has('inf_mil_flugzeugtraeger') ||
     owned.has('inf_pyro_polar_hafen') ||
-    owned.has('inf_mafia_uboot') ||
-    owned.has('inf_ind_frachtschiff') ||
+    owned.has('inf_mafia_uboote') ||
+    owned.has('inf_mafia_hafen_monopol') ||
     (activeTags['seefracht'] ?? 0) > 0;
   const canAir =
-    owned.has('inf_ind_frachtflug') ||
-    owned.has('inf_flug_logistik') ||
-    owned.has('inf_mil_luftbruecke') ||
-    owned.has('inf_bio_zugvoegel') ||
+    owned.has('inf_ind_flugzeug') ||
+    owned.has('inf_mil_luftabwurf') ||
+    owned.has('inf_mil_drohnen_schwarm') ||
+    owned.has('inf_mafia_nacht_flug') ||
+    owned.has('inf_bio_schwarm_drohnen') ||
+    owned.has('inf_raum_drohnen_port') ||
     owned.has('inf_raum_raketen') ||
     (activeTags['luftfracht'] ?? 0) > 0;
   const hasSecretBypass =
-    owned.has('inf_mafia_uboot') ||
-    owned.has('inf_mil_luftbruecke') ||
-    owned.has('inf_bio_zugvoegel') ||
+    owned.has('inf_mafia_uboote') ||
+    owned.has('inf_mil_luftabwurf') ||
+    owned.has('inf_bio_schwarm_drohnen') ||
     owned.has('inf_raum_raketen') ||
     hasBlockadeBypass(activeTags);
   const hasArcticMelt =
@@ -618,22 +625,28 @@ export function computeRegionAndGlobalEconomy(
   );
 
   const hasMafiaProtection =
-    owned.has('spc_mafia_kontakt') ||
-    owned.has('inf_mafia_schatten_zellen') ||
-    owned.has('spc_mafia_schatten_zellen') ||
-    owned.has('spc_mil_soeldner');
-  const hasRatKitchen = (state.mods.activeTags['ratten_kueche'] ?? 0) > 0;
-  const hasRobots = (state.mods.activeTags['robotik'] ?? 0) > 0;
-  const hasTempleVol = owned.has('inf_guru_tempel');
+    isSecretDomainActive(state, 'mafia') &&
+    (owned.has('spc_mafia_kontakt') ||
+      owned.has('inf_mafia_schatten_zellen') ||
+      owned.has('spc_mafia_schatten_zellen') ||
+      (isSecretDomainActive(state, 'militaer') && owned.has('spc_mil_soeldner')));
+  const hasRatKitchen =
+    isSecretDomainActive(state, 'biologie') && (state.mods.activeTags['ratten_kueche'] ?? 0) > 0;
+  const hasRobots =
+    isSecretDomainActive(state, 'explosiv') && (state.mods.activeTags['robotik'] ?? 0) > 0;
+  const hasTempleVol = isSecretDomainActive(state, 'guru') && owned.has('inf_guru_tempel');
   const opCostFactorV3 = computeOpCostFactor(
     state.mods.opCostMult,
     hasRatKitchen || hasRobots || hasTempleVol
   );
-  const hasRocket = owned.has('inf_raum_raketen');
-  const hasPyroFuel = owned.has('inf_pyro_raffinerie');
+  const hasRocket = isSecretDomainActive(state, 'raumfahrt') && owned.has('inf_raum_raketen');
+  const hasPyroFuel = isSecretDomainActive(state, 'pyro') && owned.has('inf_pyro_raffinerie');
   const hasAnt =
-    owned.has('inf_bio_ameisenstrassen') || owned.has('inf_bio_schwarm_drohnen');
-  const antFactor = state.domainSystems?.biology?.antThroughputFactor ?? 1.0;
+    isSecretDomainActive(state, 'biologie') &&
+    (owned.has('inf_bio_ameisenstrassen') || owned.has('inf_bio_schwarm_drohnen'));
+  const antFactor = isSecretDomainActive(state, 'biologie')
+    ? (state.domainSystems?.biology?.antThroughputFactor ?? 1.0)
+    : 1.0;
 
   // Satellite global bonus (each satellite lifts demand/awareness near its orbit)
   const satellites = state.placedFacilities.filter((f) => f.role === 'satellite');
@@ -657,6 +670,8 @@ export function computeRegionAndGlobalEconomy(
   const transportClassByFacId: Record<string, TransportClass> = {};
   const hubDistDegByFacId: Record<string, number> = {};
   const supplyBlockedByFacId: Record<string, string | undefined> = {};
+  const autarkicCountByRegion: Record<string, number> = {};
+  const MAX_AUTARKIC_PER_REGION = 3;
 
   const speedBonus = Math.max(
     0.45,
@@ -674,6 +689,7 @@ export function computeRegionAndGlobalEconomy(
 
     const tier = FACILITY_TIER_MAP[fac.tierKey];
     const needsHub = requiresHubSupply(fac.tierKey, fac.role);
+    const isSmallRetail = SELF_COOK_KEYS.has(fac.tierKey) && !isHubRole(fac.role);
     const idx = getCellIndex(fac.gx, fac.gy);
     const terrainInfo = getCellTerrainInfo(grid.terrain[idx] as TerrainType);
 
@@ -738,6 +754,17 @@ export function computeRegionAndGlobalEconomy(
           nearestBlockReason ?? 'Kein erreichbarer Hub im Liefernetzwerk.';
         hubDistDegByFacId[fac.id] = Number.isFinite(nearestAnyDist) ? round2(nearestAnyDist) : 0;
         transportClassByFacId[fac.id] = 'local';
+      }
+    }
+
+    // Enforce max 3 autarkic small retail facilities per region without a reachable hub
+    if (isSmallRetail) {
+      const usedAutarkic = autarkicCountByRegion[fac.regionId] ?? 0;
+      if (usedAutarkic < MAX_AUTARKIC_PER_REGION) {
+        autarkicCountByRegion[fac.regionId] = usedAutarkic + 1;
+      } else {
+        supplyBlockedByFacId[fac.id] =
+          'Limit von 3 autarken Kleinständen in dieser Region erreicht – baue eine Zentralküche (Hub).';
       }
     }
 
@@ -871,8 +898,8 @@ export function computeRegionAndGlobalEconomy(
       if (needsHub && supplyRatio < 0.98) {
         undersuppliedCount += 1;
       }
-    } else if (needsHub) {
-      // v3.0 Strict no-teleport rule: unreached hub-dependent retail produces 0 portions!
+    } else if (needsHub || Boolean(supplyBlockedByFacId[fac.id])) {
+      // v3.1 Strict no-teleport & max-3-autarky rule: unreached/over-limit retail produces 0 portions!
       supplyRatio = 0;
       undersuppliedCount += 1;
     }
@@ -1188,8 +1215,16 @@ export function computeRegionAndGlobalEconomy(
     }
 
     const prevShare = prev.marketShare;
+    const isRegCoupShare = prev.regimeStatus === 'coup';
+    const capacityCapPct =
+      agg.capacity <= 0
+        ? 0
+        : clamp((agg.capacity / Math.max(120, region.populationM * 4)) * 100, 0, 100);
+    const effectiveCap = isRegCoupShare
+      ? Math.min(ceilingCap, Math.max(capacityCapPct, 45))
+      : Math.min(ceilingCap, capacityCapPct);
     const nextShare = advanceShare
-      ? clamp(prevShare + shareGain, 0, ceilingCap)
+      ? clamp(Math.min(prevShare + shareGain, Math.max(prevShare, effectiveCap)), 0, ceilingCap)
       : prevShare;
 
     const crossed50 = prevShare < 50 && nextShare >= 50;

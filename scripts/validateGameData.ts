@@ -20,7 +20,7 @@ import {
 } from '../src/data/index';
 import { getIsoCodesForRegion } from '../src/data/regionIsoMap';
 import { composeDynamicEvent, CROSS_BRANCH_RIPPLES } from '../src/engine/eventComposer';
-import { ACHIEVEMENTS, EVENT_TEMPLATES, NEWS_TEMPLATES } from '../src/engine/eventEngine';
+import { ACHIEVEMENTS, evaluatePressuresAndEvents, EVENT_TEMPLATES, NEWS_TEMPLATES } from '../src/engine/eventEngine';
 import { buildFacilityInRegion } from '../src/engine/expansion';
 import { checkNodePurchase } from '../src/engine/gearEngine';
 import { loadWorldMapAssetsSync } from '../src/engine/loadWorldMapNode';
@@ -718,6 +718,173 @@ async function main() {
       md.includes('Balancing-Report') &&
       md.includes('ROI-Audit'),
     `schemaVersion=${parsedJson.schemaVersion}, md=${md.length}B, json=${jsonStr.length}B`
+  );
+
+  // =========================================================================
+  // v3.1 REGRESSION TESTS (6 harte Checks)
+  // =========================================================================
+  const hasAncestor = (nodeId: string, targetIds: string[]): boolean => {
+    const visited = new Set<string>();
+    const stack = [...(NODE_MAP[nodeId]?.prereq ?? []), ...(NODE_MAP[nodeId]?.crossTabPrereq ?? [])];
+    while (stack.length > 0) {
+      const curr = stack.pop()!;
+      if (visited.has(curr)) continue;
+      visited.add(curr);
+      if (targetIds.includes(curr)) return true;
+      const n = NODE_MAP[curr];
+      if (!n) continue;
+      stack.push(...(n.prereq ?? []), ...(n.crossTabPrereq ?? []));
+    }
+    return false;
+  };
+
+  // 1. Monotonie- & Preis-Logik-Check
+  const cHefe = NODE_MAP['rez_ind_hefeextrakt']?.cost.eur ?? -1;
+  const cUht = NODE_MAP['rez_ind_ultrahoch']?.cost.eur ?? -1;
+  const cEwig = NODE_MAP['rez_ind_ewig_haltbar']?.cost.eur ?? -1;
+  const cNachtLkw = NODE_MAP['inf_mafia_nacht_lkw']?.cost.eur ?? -1;
+  const cTunnel = NODE_MAP['inf_mafia_tunnel_imperium']?.cost.eur ?? -1;
+  const cZentral = NODE_MAP['inf_zentralkueche']?.cost.eur ?? -1;
+  const cAutoFr = NODE_MAP['inf_ind_auto_franchise']?.cost.eur ?? -1;
+  const cSchiff = NODE_MAP['inf_ind_frachtschiff']?.cost.eur ?? -1;
+  const cWasser = NODE_MAP['inf_ind_trinkwasser']?.cost.eur ?? -1;
+  const cLokalPr = NODE_MAP['spc_lokal_pr']?.cost.eur ?? -1;
+  const cSuop = NODE_MAP['spc_ind_suopdeutsche']?.cost.eur ?? -1;
+  const cMedien = NODE_MAP['spc_ind_medien_monopol']?.cost.eur ?? -1;
+  const autoHasAnc = hasAncestor('inf_ind_auto_franchise', ['inf_zentralkueche', 'inf_franchise_handbuch']);
+
+  const monoOk =
+    cHefe > 0 && cHefe < cUht && cUht < cEwig &&
+    cNachtLkw > 0 && cNachtLkw < cTunnel &&
+    cZentral > 0 && cZentral < cAutoFr && autoHasAnc &&
+    cSchiff > 0 && cSchiff < cWasser && cWasser >= 1_500_000 &&
+    cLokalPr > 0 && cLokalPr < cSuop && cSuop < cMedien;
+  assertCheck(
+    'v3.1 Monotonie- & Preis-Logik-Check',
+    monoOk,
+    `hefe=${cHefe}<uht=${cUht}<ewig=${cEwig}; nachtLkw=${cNachtLkw}<tunnel=${cTunnel}; zentral=${cZentral}<auto=${cAutoFr}(anc=${autoHasAnc}); schiff=${cSchiff}<wasser=${cWasser}; pr=${cLokalPr}<suop=${cSuop}<medien=${cMedien}`
+  );
+
+  const stepSafe = (s: ReturnType<typeof createNewGameState>): ReturnType<typeof createNewGameState> => {
+    let cur = s;
+    for (let guard = 0; guard < 12; guard++) {
+      if ((cur.storyQueue?.length ?? 0) > 0 && !cur.storyQueue[0].event) {
+        cur = dismissStoryModal(cur);
+        continue;
+      }
+      if (cur.activeEvent) {
+        const declineOpt = cur.activeEvent.options.find((o) => o.id.includes('decline'));
+        const safeOpt = declineOpt ?? cur.activeEvent.options[0];
+        cur = resolveActiveEvent(cur, safeOpt.id);
+        continue;
+      }
+      break;
+    }
+    return advanceDay(cur);
+  };
+
+  // 2. Kein Geister-Kult-Check (250 Tage headless)
+  const tGhost = performance.now();
+  let ghostState = selectHqRegion(createNewGameState('NoCult-Test', 'standard'), 'reg_in');
+  ghostState = {
+    ...ghostState,
+    eur: 50_000,
+    unlockedNodes: Array.from(new Set([...ghostState.unlockedNodes, 'spc_lifestyle_mag', 'inf_tee_bar'])),
+    declinedSecrets: ['guru'],
+  };
+  for (let d = 0; d < 250 && ghostState.phase === 'playing'; d++) {
+    ghostState = stepSafe(ghostState);
+  }
+  const ghostMs = Math.round(performance.now() - tGhost);
+  assertCheck(
+    'v3.1 Kein Geister-Kult-Check (250 Tage)',
+    ghostState.domainSystems.guru.cultFollowers === 0 &&
+      ghostState.domainSystems.guru.dropoutPressure === 0,
+    `day=${ghostState.day}, cultFollowers=${ghostState.domainSystems.guru.cultFollowers}, dropout=${ghostState.domainSystems.guru.dropoutPressure}% (${ghostMs}ms)`
+  );
+
+  // 3. Kein 1-Stand-Raumfahrt-Check (200 Tage headless)
+  const tSingle = performance.now();
+  let singleState = selectHqRegion(createNewGameState('OneStand-Test', 'standard'), 'reg_in');
+  for (let d = 0; d < 200 && singleState.phase === 'playing'; d++) {
+    singleState = stepSafe(singleState);
+  }
+  const singleMs = Math.round(performance.now() - tSingle);
+  const firedOneMil =
+    singleState.eventHistory.some((h) => h.eventId === 'evt_erste_million') ||
+    singleState.resolvedOneTimeEvents.includes('evt_erste_million');
+  const indiaShare = singleState.regions.reg_in?.marketShare ?? 0;
+  assertCheck(
+    'v3.1 Kein 1-Stand-Raumfahrt-Check (200 Tage)',
+    singleState.pressures.raumfahrtInteresse.value === 0 &&
+      singleState.pressures.militaerInteresse.value === 0 &&
+      !firedOneMil &&
+      indiaShare < 10,
+    `day=${singleState.day}, space=${singleState.pressures.raumfahrtInteresse.value}, mil=${singleState.pressures.militaerInteresse.value}, 1M=${firedOneMil}, reg_in=${indiaShare.toFixed(2)}% (${singleMs}ms)`
+  );
+
+  // 4. Kein Auto-Ozean-Teleport-Check (60 Tage headless)
+  const tAuto = performance.now();
+  let autoState = selectHqRegion(createNewGameState('NoTeleport-Test', 'standard'), 'reg_in');
+  autoState = {
+    ...autoState,
+    eur: 500_000,
+    unlockedNodes: Array.from(
+      new Set([
+        ...autoState.unlockedNodes,
+        'inf_zentralkueche',
+        'inf_franchise_handbuch',
+        'inf_ind_auto_franchise',
+      ])
+    ),
+  };
+  for (let d = 0; d < 60 && autoState.phase === 'playing'; d++) {
+    autoState = stepSafe(autoState);
+  }
+  const autoMs = Math.round(performance.now() - tAuto);
+  const forbiddenOceanRegs = ['reg_uk', 'reg_au', 'reg_mg', 'reg_jp', 'reg_us', 'reg_ca', 'reg_sa_n', 'reg_sa_s'];
+  const oceanFacs = autoState.placedFacilities.filter((f) => forbiddenOceanRegs.includes(f.regionId));
+  assertCheck(
+    'v3.1 Kein Auto-Ozean-Teleport-Check (60 Tage)',
+    oceanFacs.length === 0,
+    `totalFacs=${autoState.placedFacilities.length}, oceanFacs=${oceanFacs.length} (${oceanFacs.map((f) => f.regionId).join(',') || 'keine'}) (${autoMs}ms)`
+  );
+
+  // 5. Cashflow-kostenDruck-Check
+  const cfBase = selectHqRegion(createNewGameState('Cashflow-Test', 'standard'), 'reg_de');
+  const cfState = {
+    ...cfBase,
+    eur: 500, // very low runway after buying an upgrade!
+    finance: {
+      ...cfBase.finance,
+      activeRegions: 1,
+      netRevenueEur: 20_000,
+      totalCostsEur: 15_000,
+      netProfitEur: 5_000,
+      profitMarginPct: 25,
+    },
+    pressures: {
+      ...cfBase.pressures,
+      kostenDruck: {
+        ...cfBase.pressures.kostenDruck,
+        value: 30,
+      },
+    },
+  };
+  const cfRes = evaluatePressuresAndEvents(cfState);
+  const cfAfter = cfRes.pressures.kostenDruck.value;
+  assertCheck(
+    'v3.1 Cashflow-kostenDruck-Check',
+    cfAfter <= 30,
+    `vorher=30, nachher=${cfAfter.toFixed(2)} (Marge 25%, Netto +5000€, Kasse 500€)`
+  );
+
+  // 6. buildTimeline-Check (Auto-Builds protokolliert)
+  const autoTimelineEntries = (autoState.telemetry?.buildTimeline ?? []).filter((e) => e.isAuto);
+  assertCheck(
+    'v3.1 buildTimeline-Check (Auto-Expansion protokolliert)',
+    autoTimelineEntries.length > 0,
+    `autoEntries=${autoTimelineEntries.length}, totalBuildTimeline=${(autoState.telemetry?.buildTimeline ?? []).length}`
   );
 
   const failed = results.filter((r) => !r.ok);

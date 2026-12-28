@@ -735,6 +735,7 @@ export interface GameStats {
   peakDailyProfit: number;
   peakDailyRevenue: number;
   totalRevenueEur?: number;
+  cumulativeGrossRevenueEur?: number;
   totalFacilitiesBuilt: number;
   crisesMitigated: number;
   eventsResolved: number;

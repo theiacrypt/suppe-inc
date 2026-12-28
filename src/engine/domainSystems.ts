@@ -90,6 +90,23 @@ export function createInitialDomainSubsystems(): DomainSubsystemsState {
   };
 }
 
+export const SECRET_DOMAINS: ReadonlySet<DomainId> = new Set<DomainId>([
+  'mafia',
+  'militaer',
+  'biologie',
+  'guru',
+  'raumfahrt',
+  'pyro',
+  'explosiv',
+]);
+
+export function isSecretDomainActive(state: GameState, domain: DomainId): boolean {
+  if (!SECRET_DOMAINS.has(domain)) return true;
+  if ((state.declinedSecrets ?? []).includes(domain)) return false;
+  if (!(state.discoveredSecrets ?? []).includes(domain)) return false;
+  return state.unlockedNodes.some((id) => NODE_MAP[id]?.domain === domain);
+}
+
 export function getActiveSpecialDomains(unlockedNodes: string[]): DomainId[] {
   const present = new Set<DomainId>();
   for (const id of unlockedNodes) {
@@ -141,13 +158,26 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
   let extraEurDelta = 0;
   let extraPrestigeHit = 0;
 
-  const mafiaNodes = state.unlockedNodes.filter((id) => NODE_MAP[id]?.domain === 'mafia');
-  const milNodes = state.unlockedNodes.filter((id) => NODE_MAP[id]?.domain === 'militaer');
+  const mafiaActive = isSecretDomainActive(state, 'mafia');
+  const bioActive = isSecretDomainActive(state, 'biologie');
+  const milActive = isSecretDomainActive(state, 'militaer');
+  const guruActive = isSecretDomainActive(state, 'guru');
+  const spaceActive = isSecretDomainActive(state, 'raumfahrt');
+  const pyroActive = isSecretDomainActive(state, 'pyro');
+  const expActive = isSecretDomainActive(state, 'explosiv');
+
+  const mafiaNodes = mafiaActive
+    ? state.unlockedNodes.filter((id) => NODE_MAP[id]?.domain === 'mafia')
+    : [];
+  const milNodes = milActive
+    ? state.unlockedNodes.filter((id) => NODE_MAP[id]?.domain === 'militaer')
+    : [];
   const hasMafiaProtection =
-    owned.has('spc_mafia_kontakt') ||
-    owned.has('inf_mafia_schatten_zellen') ||
-    owned.has('spc_mafia_schatten_zellen') ||
-    owned.has('spc_mil_soeldner');
+    mafiaActive &&
+    (owned.has('spc_mafia_kontakt') ||
+      owned.has('inf_mafia_schatten_zellen') ||
+      owned.has('spc_mafia_schatten_zellen') ||
+      (milActive && owned.has('spc_mil_soeldner')));
 
   // ---------------------------------------------------------------------------
   // 1. MAFIA: Tribute in high-underworld cells, dirty income & laundering
@@ -158,13 +188,13 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
   let underworldSkimEur = 0;
 
   for (const fac of state.placedFacilities) {
-    if (fac.role === 'launder' || fac.tierKey === 'waschsalon') {
+    if (mafiaActive && (fac.role === 'launder' || fac.tierKey === 'waschsalon')) {
       launderFacilityCount += 1;
     }
-    if (fac.role === 'temple' || fac.tierKey === 'tempel') {
+    if (guruActive && (fac.role === 'temple' || fac.tierKey === 'tempel')) {
       templeFacilityCount += 1;
     }
-    if (fac.role === 'satellite') continue;
+    if (fac.role === 'satellite' || !mafiaActive) continue;
 
     const idx = getCellIndex(fac.gx, fac.gy);
     const uw = grid.underworld[idx];
@@ -181,22 +211,22 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
     }
   }
 
-  dailyTributeEur = round2(dailyTributeEur);
+  dailyTributeEur = mafiaActive ? round2(dailyTributeEur) : 0;
   const mafiaNodeDirtyIncome =
-    mafiaNodes.length > 0
+    mafiaActive && mafiaNodes.length > 0
       ? mafiaNodes.length * 75 +
         (owned.has('spc_mafia_geldwaesche') ? 260 : 0) +
         (owned.has('inf_mafia_bank_turm') ? 680 : 0)
       : 0;
-  const launderDirtyIncome = launderFacilityCount * 160;
-  const dailyDirtyIncomeEur = round2(
-    mafiaNodeDirtyIncome + launderDirtyIncome + Math.min(1150, underworldSkimEur * 0.6)
-  );
+  const launderDirtyIncome = mafiaActive ? launderFacilityCount * 160 : 0;
+  const dailyDirtyIncomeEur = mafiaActive
+    ? round2(mafiaNodeDirtyIncome + launderDirtyIncome + Math.min(1150, underworldSkimEur * 0.6))
+    : 0;
 
-  const launderingCapacityPerDay = computeLaunderingCapacity(state);
-  const availableDirty = Math.max(0, prev.mafia.dirtyEur + dailyDirtyIncomeEur);
-  const dailyLaunderedEur = round2(Math.min(availableDirty, launderingCapacityPerDay));
-  const nextDirtyEur = round2(Math.max(0, availableDirty - dailyLaunderedEur));
+  const launderingCapacityPerDay = mafiaActive ? computeLaunderingCapacity(state) : 0;
+  const availableDirty = mafiaActive ? Math.max(0, prev.mafia.dirtyEur + dailyDirtyIncomeEur) : 0;
+  const dailyLaunderedEur = mafiaActive ? round2(Math.min(availableDirty, launderingCapacityPerDay)) : 0;
+  const nextDirtyEur = mafiaActive ? round2(Math.max(0, availableDirty - dailyLaunderedEur)) : 0;
   const totalLaunderedEur = round2(prev.mafia.totalLaunderedEur + dailyLaunderedEur);
   const peakDirtyEur = round2(Math.max(prev.mafia.peakDirtyEur, nextDirtyEur));
 
@@ -205,9 +235,9 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
   // ---------------------------------------------------------------------------
   // 2. BIOLOGY: Urban sewer rat capacity / sighting scandals & ant trail frost
   // ---------------------------------------------------------------------------
-  const hasRatKitchen = (state.mods.activeTags['ratten_kueche'] ?? 0) > 0;
+  const hasRatKitchen = bioActive && (state.mods.activeTags['ratten_kueche'] ?? 0) > 0;
   const hasTarnung = (state.mods.activeTags['tarnung'] ?? 0) > 0;
-  const hasArtenschutz = owned.has('spc_bio_artenschutz');
+  const hasArtenschutz = bioActive && owned.has('spc_bio_artenschutz');
   const hasSuopdeutsche = owned.has('spc_ind_suopdeutsche');
 
   let ratDamping = 1.0;
@@ -219,7 +249,7 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
   if (hasSuopdeutsche) ratDamping *= 0.5;
 
   let activeRatFacilities = 0;
-  let ratScandalsTriggered = prev.biology.ratScandalsTriggered;
+  let ratScandalsTriggered = bioActive ? prev.biology.ratScandalsTriggered : 0;
   let maxLocalSighting = 0;
   let scandalsToday = 0;
 
@@ -227,7 +257,9 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
     if (fac.role === 'satellite') return fac;
 
     let sighting = fac.sightingScore ?? 0;
-    if (hasRatKitchen) {
+    if (!bioActive) {
+      sighting = 0;
+    } else if (hasRatKitchen) {
       activeRatFacilities += 1;
       const idx = getCellIndex(fac.gx, fac.gy);
       const authCtrl = grid.authorityControl[idx] / 100;
@@ -267,13 +299,14 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
 
   // Ant trail seasonal frost check
   const hasAntTech =
-    owned.has('inf_bio_ameisenstrassen') || owned.has('inf_bio_schwarm_drohnen');
+    bioActive &&
+    (owned.has('inf_bio_ameisenstrassen') || owned.has('inf_bio_schwarm_drohnen'));
   const hasFrostProtection =
     owned.has('inf_bio_maulwurf') || owned.has('rez_ind_selbstwaermer');
 
   let antThroughputFactor = 1.0;
   let antFrostActive = false;
-  let frozenAntDays = prev.biology.frozenAntDays;
+  let frozenAntDays = bioActive ? prev.biology.frozenAntDays : 0;
 
   if (hasAntTech && updatedFacilities.length > 0 && !hasFrostProtection) {
     let tempSum = 0;
@@ -303,31 +336,34 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
   // 3. MILITARY: Reliable contract quotas vs missed-quota penalties
   // ---------------------------------------------------------------------------
   const activeContract =
-    owned.has('spc_mil_ausschreibung') || (state.mods.activeTags['militaer_freigabe'] ?? 0) > 0;
+    milActive &&
+    (owned.has('spc_mil_ausschreibung') || (state.mods.activeTags['militaer_freigabe'] ?? 0) > 0);
 
   let milFacilityCount = 0;
   let milCapacityLiters = 0;
   let hubAndCarrierCapLiters = 0;
-  for (const fac of updatedFacilities) {
-    const tier = FACILITY_TIER_MAP[fac.tierKey];
-    const cap = tier?.capacity ?? 0;
-    if (
-      fac.role === 'military' ||
-      fac.tierKey === 'kaserne' ||
-      fac.tierKey === 'feldkueche' ||
-      fac.tierKey === 'bunker'
-    ) {
-      milFacilityCount += 1;
-      milCapacityLiters += cap;
-    } else if (fac.role === 'hub' || fac.role === 'carrier') {
-      hubAndCarrierCapLiters += cap * 0.45;
+  if (milActive) {
+    for (const fac of updatedFacilities) {
+      const tier = FACILITY_TIER_MAP[fac.tierKey];
+      const cap = tier?.capacity ?? 0;
+      if (
+        fac.role === 'military' ||
+        fac.tierKey === 'kaserne' ||
+        fac.tierKey === 'feldkueche' ||
+        fac.tierKey === 'bunker'
+      ) {
+        milFacilityCount += 1;
+        milCapacityLiters += cap;
+      } else if (fac.role === 'hub' || fac.role === 'carrier') {
+        hubAndCarrierCapLiters += cap * 0.45;
+      }
     }
   }
 
   let dailyQuotaLiters = 0;
   let dailyDeliveredLiters = 0;
   let contractIncomeEur = 0;
-  let missedQuotaDays = prev.military.missedQuotaDays;
+  let missedQuotaDays = milActive ? prev.military.missedQuotaDays : 0;
 
   if (activeContract) {
     dailyQuotaLiters = Math.round(
@@ -364,16 +400,17 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
   // 4. GURU: Cult follower conversion, donations & dropout pressure
   // ---------------------------------------------------------------------------
   const hasCult =
-    (state.mods.activeTags['kult_hingabe'] ?? 0) > 0 || templeFacilityCount > 0;
+    guruActive &&
+    ((state.mods.activeTags['kult_hingabe'] ?? 0) > 0 || templeFacilityCount > 0);
   const hasMediaCtrl = (state.mods.activeTags['medien_kontrolle'] ?? 0) > 0;
-  const hasRelProtection = (state.mods.activeTags['religionsschutz'] ?? 0) > 0;
+  const hasRelProtection = guruActive && (state.mods.activeTags['religionsschutz'] ?? 0) > 0;
 
   const regionCultUpdates: Record<string, number> = {};
   let totalFollowers = 0;
-  let dropoutPressure = prev.guru.dropoutPressure;
+  let dropoutPressure = guruActive ? prev.guru.dropoutPressure : 0;
   let dailyDonationEur = 0;
 
-  if (hasCult) {
+  if (guruActive && hasCult) {
     // Average burnout per region from placed facilities (fallback to region center)
     const regionBurnoutSum: Record<string, number> = {};
     const regionBurnoutCnt: Record<string, number> = {};
@@ -413,11 +450,12 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
     if (templeFacilityCount > 0) dpDelta -= Math.min(0.8, templeFacilityCount * 0.15);
     dropoutPressure = round2(clamp(dropoutPressure + dpDelta, 0, 100));
   } else {
-    for (const [rId, rs] of Object.entries(state.regions)) {
-      regionCultUpdates[rId] = rs.cultFollowers ?? 0;
-      totalFollowers += rs.cultFollowers ?? 0;
+    for (const rId of Object.keys(state.regions)) {
+      regionCultUpdates[rId] = 0;
     }
-    dropoutPressure = round2(Math.max(0, dropoutPressure - 1.2));
+    totalFollowers = 0;
+    dropoutPressure = 0;
+    dailyDonationEur = 0;
   }
 
   // ---------------------------------------------------------------------------
@@ -427,46 +465,67 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
   let orbitalSlotsUsed = 0;
   let launchEffSum = 0;
 
-  for (const fac of updatedFacilities) {
-    if (fac.role === 'spaceport' || fac.tierKey === 'startplatz') {
-      spaceportCount += 1;
-      const orbVal = grid.orbital[getCellIndex(fac.gx, fac.gy)];
-      // equator (orbVal=100) => ~1.0; polar (orbVal=12) => ~0.58; floor 0.52
-      launchEffSum += clamp(0.52 + (orbVal / 100) * 0.48, 0.52, 1.0);
-    } else if (fac.role === 'satellite' || fac.tierKey === 'satellit') {
-      orbitalSlotsUsed += 1;
+  if (spaceActive) {
+    for (const fac of updatedFacilities) {
+      if (fac.role === 'spaceport' || fac.tierKey === 'startplatz') {
+        spaceportCount += 1;
+        const orbVal = grid.orbital[getCellIndex(fac.gx, fac.gy)];
+        // equator (orbVal=100) => ~1.0; polar (orbVal=12) => ~0.58; floor 0.52
+        launchEffSum += clamp(0.52 + (orbVal / 100) * 0.48, 0.52, 1.0);
+      } else if (fac.role === 'satellite' || fac.tierKey === 'satellit') {
+        orbitalSlotsUsed += 1;
+      }
     }
   }
 
-  const orbitalSlotsMax =
-    2 + spaceportCount * 2 + (owned.has('spc_raum_privatprogramm') ? 3 : 0);
+  const orbitalSlotsMax = spaceActive
+    ? 2 + spaceportCount * 2 + (owned.has('spc_raum_privatprogramm') ? 3 : 0)
+    : 0;
   const avgLaunchEfficiency =
-    spaceportCount > 0 ? round2(launchEffSum / spaceportCount) : 0.75;
-  const rocketsLaunched = owned.has('inf_raum_raketen')
-    ? prev.space.rocketsLaunched + Math.max(1, spaceportCount)
-    : prev.space.rocketsLaunched;
+    spaceActive && spaceportCount > 0 ? round2(launchEffSum / spaceportCount) : 0.75;
+  const rocketsLaunched =
+    spaceActive && owned.has('inf_raum_raketen')
+      ? prev.space.rocketsLaunched + Math.max(1, spaceportCount)
+      : spaceActive
+      ? prev.space.rocketsLaunched
+      : 0;
 
   // ---------------------------------------------------------------------------
   // 6. PYRO: Flammability, fuel refinery, Arctic melt, rocket fuel
   // ---------------------------------------------------------------------------
-  const flammabilityRating = state.physics.flammability ?? 0;
-  const hasRefinery = owned.has('inf_pyro_raffinerie');
-  const hasArcticMelt = owned.has('inf_pyro_eis_schmelze') || owned.has('inf_pyro_polar_hafen');
-  const rocketFuelActive = owned.has('rez_pyro_raketentreibstoff');
-  const hasFireIns = owned.has('spc_pyro_versicherung') || owned.has('inf_pyro_brennkessel');
+  const flammabilityRating = pyroActive ? (state.physics.flammability ?? 0) : 0;
+  const hasRefinery = pyroActive && owned.has('inf_pyro_raffinerie');
+  const hasArcticMelt =
+    pyroActive && (owned.has('inf_pyro_eis_schmelze') || owned.has('inf_pyro_polar_hafen'));
+  const rocketFuelActive = pyroActive && owned.has('rez_pyro_raketentreibstoff');
+  const hasFireIns =
+    pyroActive && (owned.has('spc_pyro_versicherung') || owned.has('inf_pyro_brennkessel'));
 
-  const dailyFuelProducedLiters = hasRefinery
-    ? Math.round(180 + Math.max(0, state.finance.spoilageLossEur) * 0.4 + flammabilityRating * 4)
-    : flammabilityRating >= 20
-    ? Math.round(flammabilityRating * 1.2)
+  const dailyFuelProducedLiters = pyroActive
+    ? hasRefinery
+      ? Math.round(180 + Math.max(0, state.finance.spoilageLossEur) * 0.4 + flammabilityRating * 4)
+      : flammabilityRating >= 20
+      ? Math.round(flammabilityRating * 1.2)
+      : 0
     : 0;
-  const fuelStockLiters = Math.round((prev.pyro?.fuelStockLiters ?? 0) + dailyFuelProducedLiters);
-  const arcticMeltPct = hasArcticMelt
-    ? round2(clamp((prev.pyro?.arcticMeltPct ?? 0) + (owned.has('inf_pyro_polar_hafen') ? 1.8 : 0.9), 0, 100))
-    : prev.pyro?.arcticMeltPct ?? 0;
+  const fuelStockLiters = pyroActive
+    ? Math.round((prev.pyro?.fuelStockLiters ?? 0) + dailyFuelProducedLiters)
+    : 0;
+  const arcticMeltPct =
+    pyroActive && hasArcticMelt
+      ? round2(clamp((prev.pyro?.arcticMeltPct ?? 0) + (owned.has('inf_pyro_polar_hafen') ? 1.8 : 0.9), 0, 100))
+      : pyroActive
+      ? prev.pyro?.arcticMeltPct ?? 0
+      : 0;
 
-  let fireIncidents = prev.pyro?.fireIncidents ?? 0;
-  if (flammabilityRating >= 55 && !hasFireIns && state.day % 18 === 0 && updatedFacilities.length > 0) {
+  let fireIncidents = pyroActive ? (prev.pyro?.fireIncidents ?? 0) : 0;
+  if (
+    pyroActive &&
+    flammabilityRating >= 55 &&
+    !hasFireIns &&
+    state.day % 18 === 0 &&
+    updatedFacilities.length > 0
+  ) {
     fireIncidents += 1;
     extraAuthoritiesDelta += 1.2;
     extraPrestigeHit += 2;
@@ -484,50 +543,57 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
   let dailyOreMined = 0;
   let smelterCount = 0;
   let armoryCount = 0;
-  for (const fac of updatedFacilities) {
-    if (fac.role === 'mine') {
-      const oreRich = (grid.ore[getCellIndex(fac.gx, fac.gy)] ?? 20) / 100;
-      dailyOreMined += 14 + oreRich * 42;
-    } else if (fac.role === 'smelter') {
-      smelterCount += 1;
-    } else if (fac.role === 'armory') {
-      armoryCount += 1;
-    }
-  }
-  const hasBunkerMill = owned.has('inf_exp_bunker_werk');
-  if (hasBunkerMill) {
-    dailyOreMined *= 1.5;
-  }
-  dailyOreMined = round2(dailyOreMined);
-  let oreTons = round2((prev.explosiv?.oreTons ?? 0) + dailyOreMined);
+  let oreTons = expActive ? (prev.explosiv?.oreTons ?? 0) : 0;
   let dailySteelSmelted = 0;
-  if (smelterCount > 0 && oreTons > 0) {
-    const pyroBonus = owned.has('rez_pyro_brennwert') ? 1.5 : 1.0;
-    const maxSmelt = smelterCount * 22 * pyroBonus * (hasBunkerMill ? 2 : 1);
-    const usedOre = Math.min(oreTons, maxSmelt * 1.4);
-    oreTons = round2(oreTons - usedOre);
-    dailySteelSmelted = round2(usedOre / 1.4);
-  }
-  let steelTons = round2((prev.explosiv?.steelTons ?? 0) + dailySteelSmelted);
+  let steelTons = expActive ? (prev.explosiv?.steelTons ?? 0) : 0;
   let dailyWeaponsProduced = 0;
-  if (armoryCount > 0 && steelTons > 0) {
-    const maxW = armoryCount * 15 * (hasBunkerMill ? 2 : 1);
-    const usedSteel = Math.min(steelTons, maxW * 1.1);
-    steelTons = round2(steelTons - usedSteel);
-    dailyWeaponsProduced = round2(usedSteel / 1.1);
-  }
-  const weaponsStock = round2((prev.explosiv?.weaponsStock ?? 0) + dailyWeaponsProduced);
-  const robotsActive = owned.has('inf_exp_roboter_fabrik')
-    ? Math.max(prev.explosiv?.robotsActive ?? 0, Math.min(500, Math.floor(steelTons * 0.8 + updatedFacilities.length)))
-    : prev.explosiv?.robotsActive ?? 0;
+  let weaponsStock = expActive ? (prev.explosiv?.weaponsStock ?? 0) : 0;
+  let robotsActive = expActive ? (prev.explosiv?.robotsActive ?? 0) : 0;
 
-  // Ore market sales income when metal trading unlocked
-  if (owned.has('spc_exp_rohstoff_boerse') && dailySteelSmelted > 0) {
-    extraEurDelta += round2(dailySteelSmelted * 1450);
-  }
-  // Weapons arms-dealer premium income
-  if (owned.has('spc_exp_ruestungskonzern') && dailyWeaponsProduced > 0) {
-    extraEurDelta += round2(dailyWeaponsProduced * 4800);
+  if (expActive) {
+    for (const fac of updatedFacilities) {
+      if (fac.role === 'mine') {
+        const oreRich = (grid.ore[getCellIndex(fac.gx, fac.gy)] ?? 20) / 100;
+        dailyOreMined += 14 + oreRich * 42;
+      } else if (fac.role === 'smelter') {
+        smelterCount += 1;
+      } else if (fac.role === 'armory') {
+        armoryCount += 1;
+      }
+    }
+    const hasBunkerMill = owned.has('inf_exp_bunker_werk');
+    if (hasBunkerMill) {
+      dailyOreMined *= 1.5;
+    }
+    dailyOreMined = round2(dailyOreMined);
+    oreTons = round2(oreTons + dailyOreMined);
+    if (smelterCount > 0 && oreTons > 0) {
+      const pyroBonus = pyroActive && owned.has('rez_pyro_brennwert') ? 1.5 : 1.0;
+      const maxSmelt = smelterCount * 22 * pyroBonus * (hasBunkerMill ? 2 : 1);
+      const usedOre = Math.min(oreTons, maxSmelt * 1.4);
+      oreTons = round2(oreTons - usedOre);
+      dailySteelSmelted = round2(usedOre / 1.4);
+    }
+    steelTons = round2(steelTons + dailySteelSmelted);
+    if (armoryCount > 0 && steelTons > 0) {
+      const maxW = armoryCount * 15 * (hasBunkerMill ? 2 : 1);
+      const usedSteel = Math.min(steelTons, maxW * 1.1);
+      steelTons = round2(steelTons - usedSteel);
+      dailyWeaponsProduced = round2(usedSteel / 1.1);
+    }
+    weaponsStock = round2(weaponsStock + dailyWeaponsProduced);
+    robotsActive = owned.has('inf_exp_roboter_fabrik')
+      ? Math.max(robotsActive, Math.min(500, Math.floor(steelTons * 0.8 + updatedFacilities.length)))
+      : robotsActive;
+
+    // Ore market sales income when metal trading unlocked
+    if (owned.has('spc_exp_rohstoff_boerse') && dailySteelSmelted > 0) {
+      extraEurDelta += round2(dailySteelSmelted * 1450);
+    }
+    // Weapons arms-dealer premium income
+    if (owned.has('spc_exp_ruestungskonzern') && dailyWeaponsProduced > 0) {
+      extraEurDelta += round2(dailyWeaponsProduced * 4800);
+    }
   }
 
   return {

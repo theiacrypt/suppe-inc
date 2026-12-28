@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {
@@ -11,6 +12,7 @@ import type {
 } from '../src/types/game';
 
 const DATA_DIR = path.resolve('src/data');
+const ORIG_REF = 'a610335';
 
 const HEX_DIRS: Array<[number, number]> = [
   [1, 0],
@@ -57,39 +59,155 @@ function angleDiff(a: number, b: number): number {
   return Math.abs(d);
 }
 
-// Generate all hex coordinates in ring R (exact hexDist from 0,0 === R)
-function ringCoords(radius: number): Array<[number, number]> {
-  if (radius === 0) return [[0, 0]];
-  const out: Array<[number, number]> = [];
-  let q = -radius;
-  let r = radius;
-  // Walk 6 sides of the hexagon in order
-  const walkDirs: Array<[number, number]> = [
-    [1, 0],
-    [1, -1],
-    [0, -1],
-    [-1, 0],
-    [-1, 1],
-    [0, 1],
-  ];
-  for (let side = 0; side < 6; side++) {
-    for (let step = 0; step < radius; step++) {
-      out.push([q, r]);
-      q += walkDirs[side][0];
-      r += walkDirs[side][1];
-    }
-  }
-  return out;
+// Fix 1.1: Remove misleading secret tags from harmless core gastro nodes
+const TAG_OVERRIDES: Record<string, string[]> = {
+  spc_lifestyle_mag: ['medien_kontrolle'],
+  inf_tee_bar: ['gourmet_status'],
+  inf_hinterhof_lager: [],
+  spc_tech_messe: [],
+  spc_uni_kooperation: [],
+  inf_bio_kompost: [],
+};
+
+// Fix 3: Explicit semantic tier overrides (0..6) for logical progression
+const SEMANTIC_TIER_OVERRIDES: Record<string, number> = {
+  // Core Rezept
+  rez_gemuesebruehe: 0,
+  rez_ind_hefeextrakt: 3,
+  rez_ind_ultrahoch: 4,
+  rez_ind_ewig_haltbar: 5,
+  // Core Infrastruktur
+  inf_stand: 0,
+  inf_dreirad: 1,
+  inf_foodtruck: 1,
+  inf_bistro: 2,
+  inf_kuehl_lkw: 2,
+  inf_zentralkueche: 2,
+  inf_franchise_handbuch: 2,
+  inf_ind_grosskueche: 3,
+  inf_ind_kuehlhafen: 3,
+  inf_ind_frachtschiff: 4,
+  inf_ind_auto_franchise: 4,
+  inf_ind_flugzeug: 5,
+  inf_ind_trinkwasser: 6,
+  // Core Specials
+  spc_start_flyer: 0,
+  spc_lokal_pr: 1,
+  spc_social_media: 1,
+  spc_hygiene_kurs: 1,
+  spc_ind_lobby: 3,
+  spc_ind_suopdeutsche: 4,
+  spc_ind_medien_monopol: 5,
+  // Mafia ordering (truck cheap -> tunnel empire -> subs outer!)
+  inf_mafia_nacht_lkw: 3,
+  inf_mafia_hinterzimmer: 3,
+  inf_mafia_keller_tunnel: 4,
+  inf_mafia_waschsalon: 4,
+  inf_mafia_uboote: 5,
+  inf_mafia_tunnel_imperium: 6,
+};
+
+// Explicit semantic parent hints so key chains ALWAYS make logical sense
+const PREFERRED_PARENT: Record<string, string> = {
+  inf_ind_auto_franchise: 'inf_franchise_handbuch',
+  inf_ind_frachtschiff: 'inf_ind_kuehlhafen',
+  inf_ind_flugzeug: 'inf_ind_frachtschiff',
+  inf_ind_trinkwasser: 'inf_ind_flugzeug',
+  rez_ind_ewig_haltbar: 'rez_ind_ultrahoch',
+  spc_ind_suopdeutsche: 'spc_ind_lobby',
+  spc_ind_medien_monopol: 'spc_ind_suopdeutsche',
+};
+
+// Realistic v3.1 building costs
+const V3_FACILITY_COSTS: Record<string, { buildCostEur: number; upkeepEur: number }> = {
+  stand: { buildCostEur: 1500, upkeepEur: 48 },
+  dreirad: { buildCostEur: 4500, upkeepEur: 110 },
+  foodtruck: { buildCostEur: 12000, upkeepEur: 260 },
+  bistro: { buildCostEur: 18000, upkeepEur: 380 },
+  diner: { buildCostEur: 55000, upkeepEur: 950 },
+  flagship: { buildCostEur: 120000, upkeepEur: 1950 },
+  drivethru: { buildCostEur: 165000, upkeepEur: 2400 },
+  megakuppel: { buildCostEur: 850000, upkeepEur: 9500 },
+  feldkueche: { buildCostEur: 95000, upkeepEur: 1600 },
+  kaserne: { buildCostEur: 280000, upkeepEur: 3400 },
+  bunker: { buildCostEur: 1500000, upkeepEur: 14000 },
+  tempel: { buildCostEur: 450000, upkeepEur: 2800 },
+  mondkantine: { buildCostEur: 450000000, upkeepEur: 950000 },
+};
+
+// Spoiler-free rewrites for core gastro/industrie descriptions
+const SPOILER_FREE_DESCS: Record<string, string> = {
+  inf_tee_bar: 'Entschleunigtes Ambiente mit warmen Kräuterbrühen für längere Verweildauer.',
+  inf_vakuum_pack: 'Hochstabile Vakuumverpackung für lange Transportwege und Krisenlagerung.',
+  spc_kantine_deal: 'Erschließt Ausschreibungen für Schulen, Universitäten und Behördenkantinen.',
+  spc_tech_messe: 'Kontakte zu Lebensmitteltechnikern, Ingenieuren und Verpackungszulieferern.',
+  spc_ind_lobby: 'Bündelt die Interessen der Nahrungsmittelbranche gegenüber Regulierungsbehörden.',
+};
+
+// Semantic tier pricing table (EUR) — strictly monotonic by domain & semanticTier!
+const TIER_PRICE: Record<DomainId, Record<number, number>> = {
+  gastro: { 0: 350, 1: 1200, 2: 6500, 3: 28000, 4: 85000, 5: 180000, 6: 350000 },
+  industrie: { 0: 15000, 1: 22000, 2: 42000, 3: 110000, 4: 480000, 5: 2200000, 6: 6500000 },
+  biologie: { 3: 55000, 4: 260000, 5: 1400000, 6: 6500000 },
+  guru: { 3: 60000, 4: 290000, 5: 1600000, 6: 7200000 },
+  mafia: { 3: 140000, 4: 680000, 5: 3800000, 6: 18000000 },
+  pyro: { 3: 180000, 4: 650000, 5: 2600000, 6: 9500000 },
+  explosiv: { 3: 240000, 4: 1100000, 5: 5500000, 6: 20000000 },
+  militaer: { 3: 550000, 4: 2400000, 5: 12000000, 6: 48000000 },
+  raumfahrt: { 3: 5500000, 4: 28000000, 5: 95000000, 6: 260000000 },
+};
+
+const EXACT_PRICE_OVERRIDES: Record<string, number> = {
+  rez_gemuesebruehe: 350,
+  inf_stand: 350,
+  spc_start_flyer: 350,
+  inf_dreirad: 900,
+  inf_foodtruck: 1800,
+  inf_bistro: 4500,
+  inf_kuehl_lkw: 5500,
+  inf_zentralkueche: 18000,
+  inf_franchise_handbuch: 24000,
+  rez_ind_hefeextrakt: 75000,
+  rez_ind_ultrahoch: 420000,
+  rez_ind_ewig_haltbar: 1800000,
+  inf_ind_kuehlhafen: 120000,
+  inf_ind_grosskueche: 150000,
+  inf_ind_frachtschiff: 380000,
+  inf_ind_auto_franchise: 520000,
+  inf_ind_flugzeug: 1900000,
+  inf_ind_trinkwasser: 6500000,
+  spc_lokal_pr: 850,
+  spc_social_media: 1100,
+  spc_ind_lobby: 140000,
+  spc_ind_suopdeutsche: 950000,
+  spc_ind_medien_monopol: 4800000,
+  inf_mafia_nacht_lkw: 150000,
+  inf_mafia_uboote: 5500000,
+  inf_mafia_tunnel_imperium: 18500000,
+  inf_raum_startplatz: 45000000,
+  inf_raum_express_raketen: 120000000,
+  inf_raum_raketen: 120000000,
+  inf_raum_orbital_labor: 220000000,
+  inf_raum_labor: 220000000,
+  inf_raum_mond_kantine: 450000000,
+};
+
+function loadOriginalTree(fileName: string): Map<string, SkillNodeData> {
+  const raw = execSync(`git show ${ORIG_REF}:src/data/${fileName}`, {
+    encoding: 'utf8',
+    maxBuffer: 20 * 1024 * 1024,
+  });
+  const tree = JSON.parse(raw) as TreeData;
+  return new Map(tree.nodes.map((n) => [n.id, n]));
 }
 
 // New Pyro & Explosiv nodes (6 per tab = 36 total)
 const NEW_NODES: Record<TabId, SkillNodeData[]> = {
   rezept: [
-    // PYRO
     {
       id: 'rez_pyro_flambier',
       domain: 'pyro',
-      ring: 4,
+      ring: 3,
       q: 0,
       r: 0,
       name: 'Flambier- & Brand-Brühe',
@@ -105,7 +223,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'rez_pyro_chili_oel',
       domain: 'pyro',
-      ring: 5,
+      ring: 4,
       q: 0,
       r: 0,
       name: 'Capsaicin-Öl-Extrakt',
@@ -121,7 +239,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'rez_pyro_katalysator',
       domain: 'pyro',
-      ring: 6,
+      ring: 4,
       q: 0,
       r: 0,
       name: 'Emulsions-Katalysator',
@@ -137,7 +255,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'rez_pyro_brand_gulasch',
       domain: 'pyro',
-      ring: 6,
+      ring: 5,
       q: 0,
       r: 0,
       name: 'Taktisches Brand-Gulasch',
@@ -153,7 +271,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'rez_pyro_brennwert',
       domain: 'pyro',
-      ring: 7,
+      ring: 5,
       q: 0,
       r: 0,
       name: 'Maximaler Brennwert',
@@ -169,7 +287,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'rez_pyro_raketentreibstoff',
       domain: 'pyro',
-      ring: 8,
+      ring: 6,
       q: 0,
       r: 0,
       name: 'Kryogener Suppen-Treibstoff',
@@ -182,11 +300,10 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
       tags: ['pyro_treibstoff', 'raumfahrt_kompatibel'],
       desc: 'Hochdichter Flüssig-Treibstoff auf Brühenbasis. Senkt Bau- und Startkosten der Raumfahrt um 60 %.',
     },
-    // EXPLOSIV
     {
       id: 'rez_exp_ueberdruck',
       domain: 'explosiv',
-      ring: 4,
+      ring: 3,
       q: 0,
       r: 0,
       name: 'Überdruck-Konserve',
@@ -202,7 +319,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'rez_exp_spreng_bouillon',
       domain: 'explosiv',
-      ring: 5,
+      ring: 4,
       q: 0,
       r: 0,
       name: 'Spreng-Bouillon',
@@ -218,7 +335,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'rez_exp_nitrat_reduktion',
       domain: 'explosiv',
-      ring: 6,
+      ring: 4,
       q: 0,
       r: 0,
       name: 'Stickstoff-Reduktion',
@@ -234,7 +351,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'rez_exp_form_ladung',
       domain: 'explosiv',
-      ring: 6,
+      ring: 5,
       q: 0,
       r: 0,
       name: 'Gerichtete Brühen-Ladung',
@@ -250,7 +367,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'rez_exp_schmelz_fluss',
       domain: 'explosiv',
-      ring: 7,
+      ring: 5,
       q: 0,
       r: 0,
       name: 'Thermit-Schmelzfluss',
@@ -266,7 +383,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'rez_exp_stahl_kapsel',
       domain: 'explosiv',
-      ring: 8,
+      ring: 6,
       q: 0,
       r: 0,
       name: 'Hochfeste Legierungskapsel',
@@ -281,11 +398,10 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     },
   ],
   infrastruktur: [
-    // PYRO
     {
       id: 'inf_pyro_brennkessel',
       domain: 'pyro',
-      ring: 4,
+      ring: 3,
       q: 0,
       r: 0,
       name: 'Sicherheits-Brennkessel',
@@ -300,7 +416,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'inf_pyro_eis_schmelze',
       domain: 'pyro',
-      ring: 5,
+      ring: 4,
       q: 0,
       r: 0,
       name: 'Thermale Eis-Schmelzkanäle',
@@ -315,7 +431,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'inf_pyro_polar_hafen',
       domain: 'pyro',
-      ring: 6,
+      ring: 4,
       q: 0,
       r: 0,
       name: 'Ganzjährige Polar-Häfen',
@@ -330,7 +446,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'inf_pyro_raffinerie',
       domain: 'pyro',
-      ring: 6,
+      ring: 5,
       q: 0,
       r: 0,
       name: 'Brühen-Raffinerie',
@@ -345,7 +461,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'inf_pyro_pipeline_heizung',
       domain: 'pyro',
-      ring: 7,
+      ring: 5,
       q: 0,
       r: 0,
       name: 'Beheizte Fern-Pipelines',
@@ -360,7 +476,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'inf_pyro_kryo_tanklager',
       domain: 'pyro',
-      ring: 8,
+      ring: 6,
       q: 0,
       r: 0,
       name: 'Kryo-Treibstoff-Tanklager',
@@ -372,11 +488,10 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
       tags: ['pyro_treibstoff', 'raumfahrt_kompatibel'],
       desc: 'Lagert verflüssigten Suppen-Raketentreibstoff direkt neben Schwerlast- und Startanlagen.',
     },
-    // EXPLOSIV
     {
       id: 'inf_exp_tagebau',
       domain: 'explosiv',
-      ring: 4,
+      ring: 3,
       q: 0,
       r: 0,
       name: 'Spreng-Tagebau',
@@ -399,7 +514,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'inf_exp_gebirgssprengung',
       domain: 'explosiv',
-      ring: 5,
+      ring: 4,
       q: 0,
       r: 0,
       name: 'Alpen- & Anden-Durchbruch',
@@ -414,7 +529,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'inf_exp_hochofen',
       domain: 'explosiv',
-      ring: 6,
+      ring: 4,
       q: 0,
       r: 0,
       name: 'Suppen-Hochofen',
@@ -437,7 +552,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'inf_exp_roboter_fabrik',
       domain: 'explosiv',
-      ring: 6,
+      ring: 5,
       q: 0,
       r: 0,
       name: 'Autonome Roboter-Fabrik',
@@ -452,7 +567,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'inf_exp_schmiede',
       domain: 'explosiv',
-      ring: 7,
+      ring: 5,
       q: 0,
       r: 0,
       name: 'Verdeckte Rüstungsschmiede',
@@ -475,7 +590,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'inf_exp_bunker_werk',
       domain: 'explosiv',
-      ring: 8,
+      ring: 6,
       q: 0,
       r: 0,
       name: 'Unterirdisches Walzwerk',
@@ -489,11 +604,10 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     },
   ],
   specials: [
-    // PYRO
     {
       id: 'spc_pyro_feuerschau',
       domain: 'pyro',
-      ring: 4,
+      ring: 3,
       q: 0,
       r: 0,
       name: 'Flambier-Showküchen',
@@ -508,7 +622,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'spc_pyro_versicherung',
       domain: 'pyro',
-      ring: 5,
+      ring: 4,
       q: 0,
       r: 0,
       name: 'Spezial-Brandversicherung',
@@ -523,7 +637,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'spc_pyro_wunder_schuessel',
       domain: 'pyro',
-      ring: 6,
+      ring: 4,
       q: 0,
       r: 0,
       name: 'Wunder der brennenden Schüssel',
@@ -538,7 +652,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'spc_pyro_arktispakt',
       domain: 'pyro',
-      ring: 6,
+      ring: 5,
       q: 0,
       r: 0,
       name: 'Arktis-Erschließungspakt',
@@ -553,7 +667,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'spc_pyro_klima_lobby',
       domain: 'pyro',
-      ring: 7,
+      ring: 5,
       q: 0,
       r: 0,
       name: 'Abwärme-Schönrechner',
@@ -569,7 +683,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'spc_pyro_ruestungs_fuel',
       domain: 'pyro',
-      ring: 8,
+      ring: 6,
       q: 0,
       r: 0,
       name: 'Taktik-Treibstoff-Lizenz',
@@ -581,11 +695,10 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
       tags: ['pyro_treibstoff', 'ruestung'],
       desc: 'Militär- und Raumfahrtbehörden zahlen Spitzenprämien für hochreinen Suppen-Treibstoff.',
     },
-    // EXPLOSIV
     {
       id: 'spc_exp_schuerfrechte',
       domain: 'explosiv',
-      ring: 4,
+      ring: 3,
       q: 0,
       r: 0,
       name: 'Konzessions-Schürfrechte',
@@ -600,7 +713,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'spc_exp_rohstoff_boerse',
       domain: 'explosiv',
-      ring: 5,
+      ring: 4,
       q: 0,
       r: 0,
       name: 'Metall- & Lithium-Handel',
@@ -615,7 +728,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'spc_exp_syndikat_waffen',
       domain: 'explosiv',
-      ring: 6,
+      ring: 4,
       q: 0,
       r: 0,
       name: 'Syndikats-Bewaffnung',
@@ -630,7 +743,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'spc_exp_ruestungskonzern',
       domain: 'explosiv',
-      ring: 6,
+      ring: 5,
       q: 0,
       r: 0,
       name: 'Rüstungskonzern-Status',
@@ -646,7 +759,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'spc_exp_putsch',
       domain: 'explosiv',
-      ring: 7,
+      ring: 5,
       q: 0,
       r: 0,
       name: 'Operation Suppen-Putsch',
@@ -661,7 +774,7 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
     {
       id: 'spc_exp_weltdiktatur',
       domain: 'explosiv',
-      ring: 8,
+      ring: 6,
       q: 0,
       r: 0,
       name: 'Welt-Suppen-Protektorat',
@@ -676,81 +789,63 @@ const NEW_NODES: Record<TabId, SkillNodeData[]> = {
   ],
 };
 
-// Spoiler-free rewrites for core gastro/industrie descriptions
-const SPOILER_FREE_DESCS: Record<string, string> = {
-  inf_tee_bar: 'Entschleunigtes Ambiente mit warmen Kräuterbrühen für längere Verweildauer.',
-  inf_vakuum_pack: 'Hochstabile Vakuumverpackung für lange Transportwege und Krisenlagerung.',
-  spc_kantine_deal: 'Erschließt Ausschreibungen für Schulen, Universitäten und Behördenkantinen.',
-  spc_tech_messe: 'Kontakte zu Lebensmitteltechnikern, Ingenieuren und Verpackungszulieferern.',
-  spc_ind_lobby: 'Bündelt die Interessen der Nahrungsmittelbranche gegenüber Regulierungsbehörden.',
-};
-
-// Realistic v3 building costs
-const V3_FACILITY_COSTS: Record<string, { buildCostEur: number; upkeepEur: number }> = {
-  stand: { buildCostEur: 1500, upkeepEur: 48 },
-  dreirad: { buildCostEur: 4500, upkeepEur: 110 },
-  foodtruck: { buildCostEur: 12000, upkeepEur: 260 },
-  bistro: { buildCostEur: 18000, upkeepEur: 380 },
-  diner: { buildCostEur: 55000, upkeepEur: 950 },
-  flagship: { buildCostEur: 120000, upkeepEur: 1950 },
-  drivethru: { buildCostEur: 165000, upkeepEur: 2400 },
-  megakuppel: { buildCostEur: 850000, upkeepEur: 9500 },
-  feldkueche: { buildCostEur: 95000, upkeepEur: 1600 },
-  kaserne: { buildCostEur: 280000, upkeepEur: 3400 },
-  bunker: { buildCostEur: 1500000, upkeepEur: 14000 },
-  tempel: { buildCostEur: 450000, upkeepEur: 2800 },
-  mondkantine: { buildCostEur: 450000000, upkeepEur: 950000 },
-};
-
-function roundNice(val: number): number {
-  if (val < 1000) return Math.round(val / 50) * 50;
-  if (val < 10000) return Math.round(val / 250) * 250;
-  if (val < 100000) return Math.round(val / 1000) * 1000;
-  if (val < 1000000) return Math.round(val / 10000) * 10000;
-  if (val < 10000000) return Math.round(val / 100000) * 100000;
-  return Math.round(val / 1000000) * 1000000;
-}
-
-function computeV3Price(node: SkillNodeData, rankRatio: number): number {
-  // Specific landmark overrides
-  if (node.id === 'inf_raum_startplatz') return 45000000;
-  if (node.id === 'inf_raum_express_raketen' || node.id === 'inf_raum_raketen') return 120000000;
-  if (node.id === 'inf_raum_orbital_labor' || node.id === 'inf_raum_labor') return 220000000;
-  if (node.id === 'inf_raum_mond_kantine') return 450000000;
-
-  const t = Math.max(0, Math.min(1, rankRatio));
-  const lerpLog = (lo: number, hi: number, p: number) =>
-    roundNice(Math.exp(Math.log(lo) + (Math.log(hi) - Math.log(lo)) * p));
-
-  switch (node.domain) {
-    case 'gastro':
-      if (node.ring <= 2) return lerpLog(350, 12000, t);
-      return lerpLog(18000, 180000, t);
-    case 'industrie':
-      if (node.ring <= 3) return lerpLog(18000, 450000, t);
-      return lerpLog(600000, 12000000, t);
-    case 'biologie':
-    case 'guru':
-      return lerpLog(50000, 8000000, t);
-    case 'mafia':
-    case 'pyro':
-    case 'explosiv':
-      return lerpLog(120000, 25000000, t);
-    case 'militaer':
-      return lerpLog(500000, 60000000, t);
-    case 'raumfahrt':
-      return lerpLog(5000000, 450000000, t);
+function computeSemanticPrice(node: SkillNodeData, semanticTier: number): number {
+  if (EXACT_PRICE_OVERRIDES[node.id] !== undefined) {
+    return EXACT_PRICE_OVERRIDES[node.id];
   }
+  const table = TIER_PRICE[node.domain];
+  const clampedTier = Math.max(
+    Math.min(...Object.keys(table).map(Number)),
+    Math.min(6, semanticTier)
+  );
+  if (table[clampedTier] !== undefined) return table[clampedTier];
+  // Small fallback interpolation
+  return table[3] ?? 50000;
 }
 
-function layoutTree(nodes: SkillNodeData[]): SkillNodeData[] {
-  const byId = new Map(nodes.map((n) => [n.id, n]));
+function layoutSemanticTree(
+  nodes: SkillNodeData[],
+  origMap: Map<string, SkillNodeData>
+): SkillNodeData[] {
+  const tierOf = new Map<string, number>();
+  const origPrereqOf = new Map<string, string[]>();
+
+  for (const n of nodes) {
+    const orig = origMap.get(n.id);
+    const semTier =
+      SEMANTIC_TIER_OVERRIDES[n.id] ?? (orig ? orig.ring : n.ring);
+    tierOf.set(n.id, semTier);
+    origPrereqOf.set(n.id, orig ? [...(orig.prereq ?? [])] : [...(n.prereq ?? [])]);
+    // Fix 1.1 tag cleanup
+    if (TAG_OVERRIDES[n.id] !== undefined) {
+      n.tags = [...TAG_OVERRIDES[n.id]];
+    }
+    if (SPOILER_FREE_DESCS[n.id]) {
+      n.desc = SPOILER_FREE_DESCS[n.id];
+    }
+  }
+
   const coreNodes = nodes.filter((n) => n.domain === 'gastro' || n.domain === 'industrie');
   const coreIds = new Set(coreNodes.map((n) => n.id));
 
-  // Track placed coords and ownership (to enforce zero inter-arm touching)
-  const used = new Map<string, string>(); // "q,r" -> nodeId
-  const domainOfCell = new Map<string, string>(); // "q,r" -> 'core' | secretDomain
+  // Strict semantic sort: Tier 0 -> 1 -> 2 -> 3 -> 4 -> 5 -> 6
+  const coreOrder = [...coreNodes].sort((a, b) => {
+    const ta = tierOf.get(a.id) ?? 0;
+    const tb = tierOf.get(b.id) ?? 0;
+    if (ta !== tb) return ta - tb;
+    // Prefer gastro slightly before industrie within same tier
+    if (a.domain !== b.domain) return a.domain === 'gastro' ? -1 : 1;
+    // Guarantee inf_zentralkueche & inf_franchise_handbuch placed early in tier 2
+    const prio = (id: string) =>
+      id === 'inf_zentralkueche' || id === 'inf_franchise_handbuch' ? 0 : 1;
+    const pa = prio(a.id);
+    const pb = prio(b.id);
+    if (pa !== pb) return pa - pb;
+    return a.id.localeCompare(b.id);
+  });
+
+  const used = new Map<string, string>();
+  const domainOfCell = new Map<string, string>();
   const placed = new Map<string, { q: number; r: number }>();
 
   const place = (node: SkillNodeData, q: number, r: number, groupKey: string) => {
@@ -763,149 +858,93 @@ function layoutTree(nodes: SkillNodeData[]): SkillNodeData[] {
     node.r = r;
   };
 
-  // --- 1. CORE LAYOUT (compact central hexagon, rings 0..3) ---
-  // Pick a deterministic core BFS order starting from gastro roots (ring 0/1)
-  const coreChildren = new Map<string, SkillNodeData[]>();
-  const coreRoots: SkillNodeData[] = [];
-  for (const n of coreNodes) {
-    const validParents = (n.prereq ?? []).filter((p) => coreIds.has(p));
-    if (validParents.length === 0) {
-      coreRoots.push(n);
-    } else {
-      const p0 = validParents[0];
-      const list = coreChildren.get(p0) ?? [];
-      list.push(n);
-      coreChildren.set(p0, list);
-    }
-  }
-  coreRoots.sort((a, b) => a.ring - b.ring || a.id.localeCompare(b.id));
-
-  // Place first root at (0,0), remaining roots on adjacent ring-1 hexes so core is 100% connected
-  const coreOrder: SkillNodeData[] = [];
-  const coreSet = new Set<string>();
-  const pushCore = (n: SkillNodeData) => {
-    if (coreSet.has(n.id)) return;
-    coreSet.add(n.id);
-    coreOrder.push(n);
-  };
-  const bfsQueue: SkillNodeData[] = [...coreRoots];
-  while (bfsQueue.length > 0) {
-    const curr = bfsQueue.shift()!;
-    if (coreSet.has(curr.id)) continue;
-    pushCore(curr);
-    const kids = (coreChildren.get(curr.id) ?? []).sort((a, b) => a.ring - b.ring || a.id.localeCompare(b.id));
-    for (const k of kids) bfsQueue.push(k);
-  }
-  // Safety catch for any core nodes with cycles/orphans
-  for (const n of coreNodes) pushCore(n);
-
-  // Place first core node at origin
+  // --- 1. CORE PLACEMENT (strictly semanticTier-ordered from (0,0) outward) ---
   place(coreOrder[0], 0, 0, 'core');
-  const coreParentMap = new Map<string, string>(); // nodeId -> single hexDist=1 parent id
+  const coreParentMap = new Map<string, string>();
 
   for (let i = 1; i < coreOrder.length; i++) {
     const node = coreOrder[i];
-    // Candidate parents: already-placed original prereqs first, else any placed core node with a free neighbor
-    const origParents = (node.prereq ?? []).filter((p) => placed.has(p) && coreIds.has(p));
-    let chosenParentId: string | null = null;
+    const semT = tierOf.get(node.id) ?? 1;
+
+    // Candidate parents strictly from already placed lower-or-equal tier core nodes
+    const pref = PREFERRED_PARENT[node.id];
+    const origP = (origPrereqOf.get(node.id) ?? []).filter((p) => placed.has(p) && coreIds.has(p));
+
+    const parentCandidates: string[] = [];
+    if (pref && placed.has(pref) && coreIds.has(pref)) parentCandidates.push(pref);
+    for (const p of origP) {
+      if (!parentCandidates.includes(p)) parentCandidates.push(p);
+    }
+
+    // Fallback pool sorted by semantic tier proximity (prefer semT - 1!), same domain, outermost ring
+    const allPlacedCore = Array.from(placed.keys())
+      .filter((id) => coreIds.has(id))
+      .sort((a, b) => {
+        const ta = tierOf.get(a) ?? 0;
+        const tb = tierOf.get(b) ?? 0;
+        const na = coreNodes.find((x) => x.id === a)!;
+        const nb = coreNodes.find((x) => x.id === b)!;
+        const distA = Math.abs(ta - Math.max(0, semT - 1)) * 10 + (na.domain === node.domain ? 0 : 4);
+        const distB = Math.abs(tb - Math.max(0, semT - 1)) * 10 + (nb.domain === node.domain ? 0 : 4);
+        return distA - distB;
+      });
+    for (const id of allPlacedCore) {
+      if (!parentCandidates.includes(id)) parentCandidates.push(id);
+    }
+
+    let chosenPid: string | null = null;
     let chosenPos: { q: number; r: number } | null = null;
 
-    const tryParents = origParents.length > 0
-      ? origParents
-      : Array.from(placed.keys())
-          .filter((id) => coreIds.has(id))
-          .sort((a, b) => {
-            const pa = placed.get(a)!;
-            const pb = placed.get(b)!;
-            const na = byId.get(a)!;
-            const nb = byId.get(b)!;
-            // prefer same domain, lower ring, closer to center
-            const scoreA = (na.domain === node.domain ? -10 : 0) + hexDist(pa.q, pa.r, 0, 0);
-            const scoreB = (nb.domain === node.domain ? -10 : 0) + hexDist(pb.q, pb.r, 0, 0);
-            return scoreA - scoreB;
-          });
-
-    const pickFreeNeighbor = (parentId: string): { q: number; r: number; score: number } | null => {
-      const p = placed.get(parentId)!;
-      let best: { q: number; r: number; score: number } | null = null;
+    for (const pid of parentCandidates) {
+      const p = placed.get(pid)!;
+      let bestPos: { q: number; r: number; score: number } | null = null;
       for (const [dq, dr] of HEX_DIRS) {
         const nq = p.q + dq;
         const nr = p.r + dr;
         if (used.has(keyOf(nq, nr))) continue;
         const dCenter = hexDist(nq, nr, 0, 0);
-        // Keep core tight (ring <= 3 if possible)
-        // Prefer industrie slightly toward outer ring so arms can attach naturally
-        const desiredRing = node.domain === 'industrie' ? 2.8 : 1.6;
-        const score = Math.abs(dCenter - desiredRing) + dCenter * 0.6;
-        if (!best || score < best.score) best = { q: nq, r: nr, score };
+        // Keep core compact and layer rings monotonically with semanticTier
+        const targetRing = Math.min(4, Math.max(1, Math.round(semT * 0.72 + (node.domain === 'industrie' ? 0.5 : 0))));
+        const score = Math.abs(dCenter - targetRing) * 2.5 + dCenter * 0.4;
+        if (!bestPos || score < bestPos.score) {
+          bestPos = { q: nq, r: nr, score };
+        }
       }
-      return best;
-    };
-
-    for (const pid of tryParents) {
-      const cand = pickFreeNeighbor(pid);
-      if (cand) {
-        chosenParentId = pid;
-        chosenPos = { q: cand.q, r: cand.r };
+      if (bestPos) {
+        chosenPid = pid;
+        chosenPos = { q: bestPos.q, r: bestPos.r };
         break;
       }
     }
 
-    // Fallback: any placed core node with a free neighbor
-    if (!chosenPos) {
-      for (const [pid, p] of placed.entries()) {
-        if (!coreIds.has(pid)) continue;
-        for (const [dq, dr] of HEX_DIRS) {
-          const nq = p.q + dq;
-          const nr = p.r + dr;
-          if (!used.has(keyOf(nq, nr))) {
-            chosenParentId = pid;
-            chosenPos = { q: nq, r: nr };
-            break;
-          }
-        }
-        if (chosenPos) break;
-      }
-    }
-
-    if (!chosenPos || !chosenParentId) {
+    if (!chosenPid || !chosenPos) {
       throw new Error(`Could not place core node ${node.id}`);
     }
     place(node, chosenPos.q, chosenPos.r, 'core');
-    coreParentMap.set(node.id, chosenParentId);
+    coreParentMap.set(node.id, chosenPid);
   }
 
-  // Rewrite core prereqs strictly to hexDist === 1 edges
+  // Finalize core prereqs (strictly hexDist === 1!) and restore semantic ring
   for (const node of coreNodes) {
-    const keptPrereqs = (node.prereq ?? []).filter((pid) => {
-      const p = placed.get(pid);
-      return p && coreIds.has(pid) && hexDist(node.q, node.r, p.q, p.r) === 1;
-    });
-    const assigned = coreParentMap.get(node.id);
-    if (keptPrereqs.length === 0 && assigned && assigned !== node.id) {
-      // Only make roots truly rootless if they were originally roots
-      const wasRoot = node.id === coreOrder[0].id;
-      if (!wasRoot) keptPrereqs.push(assigned);
+    if (node.id === coreOrder[0].id) {
+      node.prereq = [];
+    } else {
+      const assigned = coreParentMap.get(node.id)!;
+      node.prereq = [assigned];
     }
-    node.prereq = Array.from(new Set(keptPrereqs));
-    if (node.unlockAnyOf) {
-      const adjAny = node.unlockAnyOf.filter((pid) => {
-        const p = placed.get(pid);
-        return p && coreIds.has(pid) && hexDist(node.q, node.r, p.q, p.r) === 1;
-      });
-      if (adjAny.length > 0) node.unlockAnyOf = adjAny;
-      else delete node.unlockAnyOf;
-    }
-    // Keep ring synced to actual hex distance from origin for clean visual hierarchy
-    node.ring = hexDist(node.q, node.r, 0, 0);
+    delete node.unlockAnyOf;
+    delete node.secret;
+    delete node.hiddenIslandId;
+    delete node.eventGate;
+    const semT = tierOf.get(node.id) ?? 0;
+    node.ring = semT;
+    node.cost.eur = computeSemanticPrice(node, semT);
   }
 
-  // --- 2. SECRET ARMS (7 completely separated outward wedges) ---
-  // Gather perimeter cells of the placed core sorted by angle
+  // --- 2. SECRET ARMS (7 completely separated outward wedges, strictly semanticTier ascending) ---
   const corePerimeter: Array<{ id: string; q: number; r: number; ang: number; exit: [number, number] }> = [];
   for (const n of coreNodes) {
     const d0 = hexDist(n.q, n.r, 0, 0);
-    // Find an empty neighbor strictly farther from origin
     let bestExit: [number, number] | null = null;
     let bestDist = d0;
     for (const [dq, dr] of HEX_DIRS) {
@@ -931,14 +970,15 @@ function layoutTree(nodes: SkillNodeData[]): SkillNodeData[] {
   corePerimeter.sort((a, b) => a.ang - b.ang);
 
   const usedAnchorIds = new Set<string>();
-  const targetAngles = SECRET_DOMAINS.map((_, idx) => -Math.PI + ((idx + 0.5) / SECRET_DOMAINS.length) * Math.PI * 2);
+  const targetAngles = SECRET_DOMAINS.map(
+    (_, idx) => -Math.PI + ((idx + 0.5) / SECRET_DOMAINS.length) * Math.PI * 2
+  );
 
   SECRET_DOMAINS.forEach((dom, domIdx) => {
     const armNodes = nodes.filter((n) => n.domain === dom);
     if (armNodes.length === 0) return;
 
     const targetAng = targetAngles[domIdx];
-    // Pick closest unused perimeter anchor exit whose cell is not adjacent to any other secret arm
     let anchor: (typeof corePerimeter)[number] | null = null;
     let bestAngDiff = Infinity;
     for (const cand of corePerimeter) {
@@ -956,7 +996,6 @@ function layoutTree(nodes: SkillNodeData[]): SkillNodeData[] {
         anchor = cand;
       }
     }
-    // Fallback if perimeter anchor crowded: pick best unused exit anywhere on core
     if (!anchor) {
       for (const cand of corePerimeter) {
         const [eq, er] = cand.exit;
@@ -968,43 +1007,32 @@ function layoutTree(nodes: SkillNodeData[]): SkillNodeData[] {
         }
       }
     }
-    if (!anchor) throw new Error(`No perimeter anchor found for secret arm ${dom}`);
+    if (!anchor) throw new Error(`No perimeter anchor found for ${dom}`);
     usedAnchorIds.add(anchor.id);
 
-    // Order arm nodes deterministically from root outward
+    // Strictly sort arm nodes by semanticTier ascending!
     const armIds = new Set(armNodes.map((n) => n.id));
-    const orderedArm: SkillNodeData[] = [];
-    const seenArm = new Set<string>();
-    const armRoots = armNodes
-      .filter((n) => !(n.prereq ?? []).some((p) => armIds.has(p)))
-      .sort((a, b) => a.ring - b.ring || a.id.localeCompare(b.id));
-    const qArm: SkillNodeData[] = [...armRoots];
-    while (qArm.length > 0) {
-      const curr = qArm.shift()!;
-      if (seenArm.has(curr.id)) continue;
-      seenArm.add(curr.id);
-      orderedArm.push(curr);
-      const kids = armNodes
-        .filter((k) => !seenArm.has(k.id) && (k.prereq ?? []).includes(curr.id))
-        .sort((a, b) => a.ring - b.ring || a.id.localeCompare(b.id));
-      qArm.push(...kids);
-    }
-    for (const n of armNodes) {
-      if (!seenArm.has(n.id)) orderedArm.push(n);
-    }
+    const orderedArm = [...armNodes].sort((a, b) => {
+      const ta = tierOf.get(a.id) ?? 3;
+      const tb = tierOf.get(b.id) ?? 3;
+      if (ta !== tb) return ta - tb;
+      return a.id.localeCompare(b.id);
+    });
 
-    // Place arm root right at anchor.exit (guaranteed hexDist === 1 to anchor core node!)
     const armParentMap = new Map<string, string>();
     const rayAng = angleOf(anchor.exit[0], anchor.exit[1]);
     place(orderedArm[0], anchor.exit[0], anchor.exit[1], dom);
     armParentMap.set(orderedArm[0].id, anchor.id);
 
-    // Check cell validity: free, not adjacent to core (except root), not adjacent to ANY other secret arm
-    const canPlaceArmCell = (q: number, r: number, allowTouchCore: boolean, strictWedge: boolean): boolean => {
+    const canPlaceArmCell = (
+      q: number,
+      r: number,
+      allowTouchCore: boolean,
+      strictWedge: boolean
+    ): boolean => {
       if (used.has(keyOf(q, r))) return false;
-      const dist0 = hexDist(q, r, 0, 0);
-      if (dist0 < hexDist(anchor!.exit[0], anchor!.exit[1], 0, 0)) return false;
-      if (strictWedge && angleDiff(angleOf(q, r), rayAng) > 0.40) return false;
+      if (hexDist(q, r, 0, 0) < hexDist(anchor!.exit[0], anchor!.exit[1], 0, 0)) return false;
+      if (strictWedge && angleDiff(angleOf(q, r), rayAng) > 0.42) return false;
       for (const [dq, dr] of HEX_DIRS) {
         const owner = domainOfCell.get(keyOf(q + dq, r + dr));
         if (owner === undefined) continue;
@@ -1018,15 +1046,17 @@ function layoutTree(nodes: SkillNodeData[]): SkillNodeData[] {
 
     for (let i = 1; i < orderedArm.length; i++) {
       const node = orderedArm[i];
-      const origParents = (node.prereq ?? []).filter((p) => placed.has(p) && armIds.has(p));
+      const origParents = (origPrereqOf.get(node.id) ?? []).filter(
+        (p) => placed.has(p) && armIds.has(p)
+      );
       const allPlacedArm = Array.from(placed.keys()).filter((id) => armIds.has(id));
       const candidates = origParents.length > 0 ? origParents : allPlacedArm;
 
       let chosen: { pid: string; q: number; r: number; score: number } | null = null;
       const tryModes: Array<[boolean, boolean]> = [
-        [false, true],  // strict wedge, no core touch
-        [false, false], // no core touch, no other arm touch
-        [true, false],  // fallback: no other arm touch
+        [false, true],
+        [false, false],
+        [true, false],
       ];
 
       for (const [allowCore, strictWedge] of tryModes) {
@@ -1038,7 +1068,6 @@ function layoutTree(nodes: SkillNodeData[]): SkillNodeData[] {
             if (!canPlaceArmCell(nq, nr, allowCore, strictWedge)) continue;
             const ad = angleDiff(angleOf(nq, nr), rayAng);
             const dist0 = hexDist(nq, nr, 0, 0);
-            // Encourage clean compact 2-hex-wide arm extending straight out along rayAng
             const score = dist0 * 1.0 + ad * 9.5;
             if (!chosen || score < chosen.score) {
               chosen = { pid, q: nq, r: nr, score };
@@ -1046,7 +1075,6 @@ function layoutTree(nodes: SkillNodeData[]): SkillNodeData[] {
           }
         }
         if (chosen) break;
-        // Also retry across ALL placed arm cells if origParent was boxed in
         for (const pid of allPlacedArm) {
           const p = placed.get(pid)!;
           for (const [dq, dr] of HEX_DIRS) {
@@ -1065,60 +1093,28 @@ function layoutTree(nodes: SkillNodeData[]): SkillNodeData[] {
       }
 
       if (!chosen) {
-        throw new Error(`Could not place secret arm node ${node.id} (${dom}) without collisions`);
+        throw new Error(`Could not place secret arm node ${node.id} (${dom})`);
       }
       place(node, chosen.q, chosen.r, dom);
       armParentMap.set(node.id, chosen.pid);
     }
 
-    // Rewrite prereqs inside the arm strictly to hexDist === 1 edges
+    // Rewrite prereqs strictly to hexDist === 1 & price strictly by semanticTier!
     for (const node of orderedArm) {
-      const kept = (node.prereq ?? []).filter((pid) => {
-        const p = placed.get(pid);
-        return p && (armIds.has(pid) || pid === anchor!.id) && hexDist(node.q, node.r, p.q, p.r) === 1;
-      });
-      const assigned = armParentMap.get(node.id);
-      if (kept.length === 0 && assigned) kept.push(assigned);
-      node.prereq = Array.from(new Set(kept));
-      // Keep unlockAnyOf strictly adjacent too
-      if (node.unlockAnyOf) {
-        const adjAny = node.unlockAnyOf.filter((pid) => {
-          const p = placed.get(pid);
-          return p && hexDist(node.q, node.r, p.q, p.r) === 1;
-        });
-        if (adjAny.length > 0) node.unlockAnyOf = adjAny;
-        else delete node.unlockAnyOf;
-      }
-      // Mark all secret nodes clearly
+      const assigned = armParentMap.get(node.id)!;
+      node.prereq = [assigned];
+      delete node.unlockAnyOf;
       node.secret = true;
       if (!node.hiddenIslandId) node.hiddenIslandId = `H_${dom.toUpperCase()}`;
-      node.ring = hexDist(node.q, node.r, 0, 0);
-    }
-
-    // Recompute v3 prices monotonically outward along arm
-    const maxRing = Math.max(...orderedArm.map((n) => n.ring));
-    const minRing = Math.min(...orderedArm.map((n) => n.ring));
-    orderedArm.forEach((n, idx) => {
-      const ratio = maxRing > minRing ? (n.ring - minRing) / (maxRing - minRing) : idx / Math.max(1, orderedArm.length - 1);
-      // Only overwrite prices for existing domains (new nodes already have exact curated prices)
-      if (!n.id.includes('_pyro_') && !n.id.includes('_exp_')) {
-        n.cost.eur = computeV3Price(n, ratio);
+      const semT = Math.max(3, Math.min(6, tierOf.get(node.id) ?? 4));
+      node.ring = semT;
+      if (!node.id.includes('_pyro_') && !node.id.includes('_exp_')) {
+        node.cost.eur = computeSemanticPrice(node, semT);
+      } else if (EXACT_PRICE_OVERRIDES[node.id] !== undefined) {
+        node.cost.eur = EXACT_PRICE_OVERRIDES[node.id];
       }
-    });
-  });
-
-  // Update core prices monotonically + realistic building costs + spoiler-free descriptions
-  const maxCoreRing = Math.max(...coreNodes.map((n) => n.ring), 1);
-  for (const n of coreNodes) {
-    const ratio = n.ring / maxCoreRing;
-    n.cost.eur = computeV3Price(n, ratio);
-    if (SPOILER_FREE_DESCS[n.id]) {
-      n.desc = SPOILER_FREE_DESCS[n.id];
     }
-    delete n.secret;
-    delete n.hiddenIslandId;
-    delete n.eventGate;
-  }
+  });
 
   // Update facility tier build/upkeep costs everywhere
   for (const n of nodes) {
@@ -1129,19 +1125,19 @@ function layoutTree(nodes: SkillNodeData[]): SkillNodeData[] {
     }
   }
 
-  // Strict assertion: ZERO non-adjacent edges, ZERO collisions
+  // Strict assertions: ZERO non-adjacent edges, ZERO collisions, ZERO cycles
   const finalMap = new Map(nodes.map((n) => [n.id, n]));
   const coords = new Set<string>();
   for (const n of nodes) {
     const k = keyOf(n.q, n.r);
-    if (coords.has(k)) throw new Error(`Final collision at ${k} (${n.id})`);
+    if (coords.has(k)) throw new Error(`Collision at ${k} (${n.id})`);
     coords.add(k);
-    for (const pid of [...(n.prereq ?? []), ...(n.unlockAnyOf ?? [])]) {
+    for (const pid of n.prereq ?? []) {
       const p = finalMap.get(pid);
       if (!p) throw new Error(`Missing prereq ${pid} on ${n.id}`);
       const d = hexDist(n.q, n.r, p.q, p.r);
       if (d !== 1) {
-        throw new Error(`ADJACENCY VIOLATION: ${n.id}(${n.q},${n.r}) -> ${pid}(${p.q},${p.r}) dist=${d}`);
+        throw new Error(`ADJACENCY VIOLATION: ${n.id}(${n.q},${n.r}) -> ${pid}(${p.q},${p.r}) d=${d}`);
       }
     }
   }
@@ -1149,186 +1145,95 @@ function layoutTree(nodes: SkillNodeData[]): SkillNodeData[] {
   return nodes;
 }
 
-function processTab(tab: TabId, fileName: string) {
+function processTab(tab: TabId, fileName: string): Map<string, SkillNodeData> {
   const filePath = path.join(DATA_DIR, fileName);
   const tree = JSON.parse(fs.readFileSync(filePath, 'utf8')) as TreeData;
+  const origMap = loadOriginalTree(fileName);
 
-  // Deduplicate if re-run
   const newIds = new Set(NEW_NODES[tab].map((n) => n.id));
   const existing = tree.nodes.filter((n) => !newIds.has(n.id));
-  const merged = [...existing, ...NEW_NODES[tab].map((n) => JSON.parse(JSON.stringify(n)) as SkillNodeData)];
+  const merged = [
+    ...existing,
+    ...NEW_NODES[tab].map((n) => JSON.parse(JSON.stringify(n)) as SkillNodeData),
+  ];
 
-  const laidOut = layoutTree(merged);
+  const laidOut = layoutSemanticTree(merged, origMap);
   tree.nodes = laidOut;
   tree.totalNodes = laidOut.length;
-  tree.coordinateSystem = 'axial-q-r-strict-adjacent-v3';
+  tree.coordinateSystem = 'axial-q-r-strict-adjacent-semantic-v3.1';
   if (tab === 'rezept' && tree.basePhysics) {
     tree.basePhysics.flammability = 0;
   }
 
   fs.writeFileSync(filePath, JSON.stringify(tree, null, 2) + '\n', 'utf8');
-  const maxR = Math.max(...laidOut.map((n) => n.ring));
-  console.log(`[v3 Tree] ${tab}: ${laidOut.length} nodes, maxRing=${maxR}, 0 non-adjacent edges, 0 collisions`);
+  console.log(`[v3.1 Tree] ${tab}: ${laidOut.length} nodes, 0 non-adjacent edges, 0 collisions`);
+  return new Map(laidOut.map((n) => [n.id, n]));
 }
 
-function updateSynergiesAndTags() {
-  const filePath = path.join(DATA_DIR, 'synergies_and_tags.json');
-  const meta = JSON.parse(fs.readFileSync(filePath, 'utf8')) as SynergiesAndTagsData;
-
-  const newTags: SystemTagDef[] = [
-    {
-      id: 'pyro_treibstoff',
-      name: 'Pyro-Treibstoff',
-      category: 'chemie',
-      desc: 'Brennbare Brühen-Emulsionen für Arktis-Schmelze, Bio-Kraftstoff und Raketentriebwerke.',
-    },
-    {
-      id: 'eis_schmelze',
-      name: 'Eisschmelze',
-      category: 'logistik',
-      desc: 'Thermale Kanäle tauen Permafrost und Packeis in Polarregionen dauerhaft auf.',
-    },
-    {
-      id: 'erz_abbau',
-      name: 'Erz-Abbau',
-      category: 'industrie',
-      desc: 'Erschließt Eisen-, Stahl- und Lithium-Vorkommen über Spreng-Tagebau.',
-    },
-    {
-      id: 'robotik',
-      name: 'Autonome Robotik',
-      category: 'industrie',
-      desc: 'Selbstgefertigte Küchen- und Lieferroboter senken Personal- und Großbaukosten.',
-    },
-    {
-      id: 'ruestung',
-      name: 'Rüstungsfertigung',
-      category: 'macht',
-      desc: 'Verdeckte Waffenproduktion für Syndikate oder Verteidigungsministerien.',
-    },
-    {
-      id: 'putsch_bereit',
-      name: 'Protektorat-Logistik',
-      category: 'macht',
-      desc: 'Ermöglicht die regionale Machtübernahme (Operation Suppen-Putsch).',
-    },
-  ];
-
-  const existingTagIds = new Set(meta.systemTags.map((t) => t.id));
-  for (const t of newTags) {
-    if (!existingTagIds.has(t.id)) meta.systemTags.push(t);
+function hasAncestor(map: Map<string, SkillNodeData>, nodeId: string, targetIds: string[]): boolean {
+  const seen = new Set<string>();
+  const q = [...(map.get(nodeId)?.prereq ?? [])];
+  while (q.length > 0) {
+    const id = q.shift()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    if (targetIds.includes(id)) return true;
+    for (const p of map.get(id)?.prereq ?? []) q.push(p);
   }
+  return false;
+}
 
-  const newSynergies: SynergyDef[] = [
-    {
-      id: 'syn_pyro_hochofen',
-      name: 'Hochofen-Befeuerung',
-      domains: ['pyro', 'explosiv'],
-      requiredNodes: ['rez_pyro_brennwert', 'inf_exp_hochofen'],
-      effects: { opCostMult: -0.08, expansionSpeed: 10 },
-      hint: 'Brennbare Brühe speist eigene Hochöfen ohne Stromkosten.',
-      newsHeadline: 'Wärme-Durchbruch: Eigene Hochöfen laufen jetzt mit Chili-Brühe!',
-      desc: 'Schmilzt Erz ohne externe Energie und senkt globale Betriebskosten um 8 %.',
-    },
-    {
-      id: 'syn_pyro_militaer',
-      name: 'Taktisches Brand-Gulasch',
-      domains: ['pyro', 'militaer'],
-      requiredNodes: ['rez_pyro_brand_gulasch', 'spc_pyro_ruestungs_fuel'],
-      effects: { revenueMult: 0.12, fastFoodBreak: 10 },
-      pressureMod: { militaerInteresse: 8 },
-      hint: 'Militär zahlt extreme Rüstungsprämien für hochkalorische Thermoratio.',
-      newsHeadline: 'Verteidigungsministerium ordert Großchargen Brand-Gulasch!',
-      desc: 'Steigert Einnahmen um 12 % durch exklusive Spezialverträge.',
-    },
-    {
-      id: 'syn_pyro_guru',
-      name: 'Das Wunder der brennenden Schüssel',
-      domains: ['pyro', 'guru'],
-      requiredNodes: ['spc_pyro_wunder_schuessel', 'spc_pyro_feuerschau'],
-      effects: { demand: 15, infRate: 0.18 },
-      pressureMod: { guruResonanz: 10 },
-      hint: 'Flambierte Brühe lässt spirituelle Retreats rasant wachsen.',
-      newsHeadline: 'Tausende pilgern zur ewig brennenden Suppen-Schüssel!',
-      desc: 'Verdoppelt die Anziehungskraft von Tempeln und erhöht Einfluss deutlich.',
-    },
-    {
-      id: 'syn_pyro_raumfahrt',
-      name: 'Suppen-Booster-Stufe',
-      domains: ['pyro', 'raumfahrt'],
-      requiredNodes: ['rez_pyro_raketentreibstoff', 'inf_pyro_kryo_tanklager'],
-      effects: { expansionSpeed: 20, opCostMult: -0.06 },
-      hint: 'Kryogener Suppen-Treibstoff senkt Raumfahrtkosten um 60 %.',
-      newsHeadline: 'Erster Orbitalstart mit biologischem Brühen-Raketentreibstoff!',
-      desc: 'Macht Raketenstarts und die Mond-Kantine wirtschaftlich tragfähig.',
-    },
-    {
-      id: 'syn_exp_mafia',
-      name: 'Schwerbewaffnetes Hafensyndikat',
-      domains: ['explosiv', 'mafia'],
-      requiredNodes: ['inf_exp_schmiede', 'spc_exp_syndikat_waffen'],
-      effects: { fastFoodBreak: 25, demand: 10 },
-      pressureMod: { fahndungsDruck: 12 },
-      hint: 'Bewaffnete Hafenreviere fegen Fast-Food-Resistenz hinweg.',
-      newsHeadline: 'Machtwechsel in den Hafenbezirken: Konkurrenz zieht ab!',
-      desc: 'Bricht regionale Konkurrenz-Wälle massiv, zieht aber Fahndungsdruck an.',
-    },
-    {
-      id: 'syn_exp_militaer',
-      name: 'Stahl-Rüstungs-Komplex',
-      domains: ['explosiv', 'militaer'],
-      requiredNodes: ['inf_exp_bunker_werk', 'spc_exp_ruestungskonzern'],
-      effects: { revenueMult: 0.14, infRate: 0.22 },
-      pressureMod: { fahndungsDruck: -8 },
-      hint: 'Eigener Stahl plus Rüstungskonzern-Status macht dich unangreifbar.',
-      newsHeadline: 'Suppe Inc. offiziell als systemrelevanter Stahl- & Rüstungspartner eingestuft.',
-      desc: 'Gewaltige Vertragseinnahmen und deutliche Entlastung bei Kontrollen.',
-    },
-    // Early-reachable pure Gastro + Industrie synergies so players ALWAYS trigger synergies naturally
-    {
-      id: 'syn_v3_klassiker',
-      name: 'Hausgemachte Marken-Kette',
-      domains: ['gastro', 'gastro'],
-      requiredNodes: ['rez_gemuesebruehe', 'inf_stand'],
-      effects: { demand: 6, prestige: 4 },
-      hint: 'Solide Gemüsebrühe am ersten Suppenstand schafft Stammkundschaft.',
-      newsHeadline: 'Mundpropaganda: Der erste Suppenstand läuft auf Hochtouren!',
-      desc: 'Einfacher, starker Grundstein: +6 Nachfrage und +4 Prestige ab dem Start.',
-    },
-    {
-      id: 'syn_v3_kette_pro',
-      name: 'Regionale Frische-Kette',
-      domains: ['gastro', 'gastro'],
-      requiredNodes: ['inf_bistro', 'inf_kuehl_lkw'],
-      effects: { spoilageReduction: 12, expansionSpeed: 8 },
-      hint: 'Eck-Bistro kombiniert mit eigener Kühl-Logistik.',
-      newsHeadline: 'Frischegarantie: Kühlkette verbindet erste Bistros zuverlässig!',
-      desc: 'Reduziert Verderb um 12 % und beschleunigt regionale Lieferungen.',
-    },
-  ];
-
-  const existingSynIds = new Set(meta.synergies.map((s) => s.id));
-  for (const s of newSynergies) {
-    if (!existingSynIds.has(s.id)) meta.synergies.push(s);
-  }
-
-  meta.version = '5.0';
-  meta.counts = {
-    systemTags: meta.systemTags.length,
-    pressures: meta.pressures.length,
-    regions: meta.regions.length,
-    synergies: meta.synergies.length,
+function assertMonotonicity(all: Map<string, SkillNodeData>) {
+  const c = (id: string) => {
+    const n = all.get(id);
+    if (!n) throw new Error(`Missing node ${id}`);
+    return n.cost.eur;
   };
 
-  fs.writeFileSync(filePath, JSON.stringify(meta, null, 2) + '\n', 'utf8');
-  console.log(`[v3 Meta] tags=${meta.counts.systemTags}, pressures=${meta.counts.pressures}, regions=${meta.counts.regions}, synergies=${meta.counts.synergies}`);
+  if (!(c('inf_ind_auto_franchise') > c('inf_zentralkueche'))) {
+    throw new Error('Invariant failed: auto_franchise <= zentralkueche');
+  }
+  if (!hasAncestor(all, 'inf_ind_auto_franchise', ['inf_zentralkueche', 'inf_franchise_handbuch'])) {
+    throw new Error('Invariant failed: auto_franchise missing zentralkueche/franchise_handbuch ancestor');
+  }
+  if (!(c('inf_ind_trinkwasser') > c('inf_ind_frachtschiff') && c('inf_ind_trinkwasser') >= 1_500_000)) {
+    throw new Error('Invariant failed: trinkwasser vs frachtschiff');
+  }
+  if (!(c('rez_ind_hefeextrakt') < c('rez_ind_ultrahoch') && c('rez_ind_ultrahoch') < c('rez_ind_ewig_haltbar'))) {
+    throw new Error('Invariant failed: hefeextrakt < ultrahoch < ewig_haltbar');
+  }
+  if (!(c('inf_mafia_nacht_lkw') < c('inf_mafia_tunnel_imperium'))) {
+    throw new Error('Invariant failed: nacht_lkw < tunnel_imperium');
+  }
+  if (!(c('spc_lokal_pr') < c('spc_ind_suopdeutsche') && c('spc_ind_suopdeutsche') < c('spc_ind_medien_monopol'))) {
+    throw new Error('Invariant failed: lokal_pr < suopdeutsche < medien_monopol');
+  }
+  console.log('[v3.1 Invariants] ALL 5 semantic monotonicity & ancestor checks PASSED!');
 }
 
 function main() {
-  processTab('rezept', 'rezept_tree.json');
-  processTab('infrastruktur', 'infrastruktur_tree.json');
-  processTab('specials', 'specials_tree.json');
-  updateSynergiesAndTags();
+  const rez = processTab('rezept', 'rezept_tree.json');
+  const inf = processTab('infrastruktur', 'infrastruktur_tree.json');
+  const spc = processTab('specials', 'specials_tree.json');
+
+  const all = new Map<string, SkillNodeData>([...rez, ...inf, ...spc]);
+  assertMonotonicity(all);
+
+  // Verify Fix 1.1 tags are clean
+  const metaPath = path.join(DATA_DIR, 'synergies_and_tags.json');
+  const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as SynergiesAndTagsData;
+  const tagIds = new Set(meta.systemTags.map((t: SystemTagDef) => t.id));
+  for (const n of all.values()) {
+    for (const t of n.tags ?? []) {
+      if (!tagIds.has(t)) throw new Error(`Unknown tag ${t} on ${n.id}`);
+    }
+  }
+  for (const s of meta.synergies as SynergyDef[]) {
+    for (const r of s.requiredNodes) {
+      if (!all.has(r)) throw new Error(`Unknown synergy node ${r} in ${s.id}`);
+    }
+  }
+  console.log('[v3.1 Tags] Verified tags & synergies clean.');
 }
 
 main();

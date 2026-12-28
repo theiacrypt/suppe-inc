@@ -1,6 +1,6 @@
 {
   "tab": "specials",
-  "coordinateSystem": "axial-q-r-strict-adjacent-v3",
+  "coordinateSystem": "axial-q-r-strict-adjacent-semantic-v3.1",
   "totalNodes": 115,
   "nodes": [
     {
@@ -28,17 +28,17 @@
     {
       "id": "spc_stempelkarte",
       "domain": "gastro",
-      "ring": 2,
-      "q": 2,
-      "r": -2,
+      "ring": 1,
+      "q": 0,
+      "r": 1,
       "name": "10er-Stempelkarte",
       "cost": {
-        "eur": 1500,
+        "eur": 1200,
         "rnd": 0,
         "inf": 6
       },
       "prereq": [
-        "spc_lieferapps"
+        "spc_start_flyer"
       ],
       "mods": {
         "revenueMult": 6,
@@ -54,10 +54,10 @@
       "domain": "gastro",
       "ring": 1,
       "q": 1,
-      "r": 0,
+      "r": -1,
       "name": "Standard-Hygieneschulung",
       "cost": {
-        "eur": 700,
+        "eur": 1200,
         "rnd": 5,
         "inf": 6
       },
@@ -76,17 +76,17 @@
     {
       "id": "spc_lokal_pr",
       "domain": "gastro",
-      "ring": 2,
-      "q": 2,
-      "r": -1,
+      "ring": 1,
+      "q": -1,
+      "r": 0,
       "name": "Lokale Zeitungsanzeige",
       "cost": {
-        "eur": 1500,
+        "eur": 850,
         "rnd": 0,
         "inf": 8
       },
       "prereq": [
-        "spc_hygiene_kurs"
+        "spc_start_flyer"
       ],
       "mods": {
         "demand": 7,
@@ -100,17 +100,17 @@
     {
       "id": "spc_foodblogger",
       "domain": "gastro",
-      "ring": 2,
-      "q": 2,
+      "ring": 1,
+      "q": 1,
       "r": 0,
       "name": "Food-Blogger-Einladung",
       "cost": {
-        "eur": 1500,
+        "eur": 1200,
         "rnd": 0,
         "inf": 8
       },
       "prereq": [
-        "spc_hygiene_kurs"
+        "spc_start_flyer"
       ],
       "mods": {
         "demand": 9,
@@ -125,17 +125,17 @@
     {
       "id": "spc_social_media",
       "domain": "gastro",
-      "ring": 2,
-      "q": 1,
+      "ring": 1,
+      "q": -1,
       "r": 1,
       "name": "Virale Löffel-Challenge",
       "cost": {
-        "eur": 1500,
+        "eur": 1100,
         "rnd": 0,
         "inf": 10
       },
       "prereq": [
-        "spc_hygiene_kurs"
+        "spc_start_flyer"
       ],
       "mods": {
         "demand": 10,
@@ -150,11 +150,11 @@
       "id": "spc_lieferapps",
       "domain": "gastro",
       "ring": 1,
-      "q": 1,
+      "q": 0,
       "r": -1,
       "name": "Liefer-App-Kooperation",
       "cost": {
-        "eur": 700,
+        "eur": 1200,
         "rnd": 5,
         "inf": 8
       },
@@ -173,12 +173,12 @@
     {
       "id": "spc_marken_logo",
       "domain": "gastro",
-      "ring": 3,
-      "q": 2,
-      "r": -3,
+      "ring": 2,
+      "q": -1,
+      "r": 2,
       "name": "Corporate-Identity-System",
       "cost": {
-        "eur": 72000,
+        "eur": 6500,
         "rnd": 5,
         "inf": 14
       },
@@ -197,12 +197,12 @@
     {
       "id": "spc_kunden_app",
       "domain": "gastro",
-      "ring": 3,
-      "q": 3,
-      "r": -3,
+      "ring": 2,
+      "q": 1,
+      "r": 1,
       "name": "Bonus- & Daten-App",
       "cost": {
-        "eur": 72000,
+        "eur": 6500,
         "rnd": 10,
         "inf": 14
       },
@@ -222,16 +222,16 @@
       "id": "spc_kantine_deal",
       "domain": "gastro",
       "ring": 2,
-      "q": 1,
-      "r": -2,
+      "q": 2,
+      "r": -1,
       "name": "Behörden- & Schul-Kantinen",
       "cost": {
-        "eur": 1500,
+        "eur": 6500,
         "rnd": 5,
         "inf": 16
       },
       "prereq": [
-        "spc_lieferapps"
+        "spc_hygiene_kurs"
       ],
       "mods": {
         "demand": 10,
@@ -245,17 +245,17 @@
     {
       "id": "spc_krisen_pr",
       "domain": "gastro",
-      "ring": 3,
-      "q": 3,
-      "r": -1,
+      "ring": 2,
+      "q": 2,
+      "r": -2,
       "name": "Krisen-PR-Agentur",
       "cost": {
-        "eur": 72000,
+        "eur": 6500,
         "rnd": 0,
         "inf": 18
       },
       "prereq": [
-        "spc_lokal_pr"
+        "spc_hygiene_kurs"
       ],
       "mods": {
         "infRate": 3
@@ -272,12 +272,12 @@
     {
       "id": "spc_nacht_kontakte",
       "domain": "gastro",
-      "ring": 3,
-      "q": 3,
-      "r": -2,
+      "ring": 2,
+      "q": -1,
+      "r": -1,
       "name": "Großmarkt-Nachtkontakte",
       "cost": {
-        "eur": 72000,
+        "eur": 6500,
         "rnd": 0,
         "inf": 16
       },
@@ -297,16 +297,16 @@
       "id": "spc_steuer_berater",
       "domain": "gastro",
       "ring": 2,
-      "q": -1,
-      "r": -1,
+      "q": -2,
+      "r": 0,
       "name": "Kreative Buchhaltung",
       "cost": {
-        "eur": 1500,
+        "eur": 6500,
         "rnd": 0,
         "inf": 16
       },
       "prereq": [
-        "spc_lifestyle_mag"
+        "spc_lokal_pr"
       ],
       "mods": {
         "opCostMult": -10,
@@ -321,36 +321,34 @@
     {
       "id": "spc_uni_kooperation",
       "domain": "gastro",
-      "ring": 1,
-      "q": -1,
-      "r": 1,
+      "ring": 2,
+      "q": -2,
+      "r": 2,
       "name": "Uni-Ernährungsstudie",
       "cost": {
-        "eur": 700,
+        "eur": 6500,
         "rnd": 12,
         "inf": 14
       },
       "prereq": [
-        "spc_start_flyer"
+        "spc_social_media"
       ],
       "mods": {
         "rndRate": 4,
         "prestige": 8
       },
-      "tags": [
-        "bio_alchemie"
-      ],
+      "tags": [],
       "desc": "Wissenschaftliche Partnerschaft öffnet den Biologie-Zweig."
     },
     {
       "id": "spc_chrisnet_vip",
       "domain": "gastro",
-      "ring": 3,
-      "q": 3,
+      "ring": 2,
+      "q": 2,
       "r": 0,
       "name": "ChrisNet-VIP-Club",
       "cost": {
-        "eur": 72000,
+        "eur": 6500,
         "rnd": 0,
         "inf": 18
       },
@@ -370,24 +368,24 @@
     {
       "id": "spc_lifestyle_mag",
       "domain": "gastro",
-      "ring": 1,
+      "ring": 2,
       "q": 0,
-      "r": -1,
+      "r": -2,
       "name": "Achtsamkeits-Kolumne",
       "cost": {
-        "eur": 700,
+        "eur": 6500,
         "rnd": 0,
         "inf": 16
       },
       "prereq": [
-        "spc_start_flyer"
+        "spc_lieferapps"
       ],
       "mods": {
         "prestige": 8,
         "infRate": 4
       },
       "tags": [
-        "kult_hingabe"
+        "medien_kontrolle"
       ],
       "desc": "Positioniert Suppe als ganzheitlichen Lebensstil.",
       "revealCondition": {
@@ -401,25 +399,23 @@
     {
       "id": "spc_tech_messe",
       "domain": "gastro",
-      "ring": 1,
-      "q": -1,
-      "r": 0,
+      "ring": 2,
+      "q": -2,
+      "r": 1,
       "name": "Food-Tech-Konferenz",
       "cost": {
-        "eur": 700,
+        "eur": 6500,
         "rnd": 14,
         "inf": 16
       },
       "prereq": [
-        "spc_start_flyer"
+        "spc_lokal_pr"
       ],
       "mods": {
         "rndRate": 4,
         "prestige": 8
       },
-      "tags": [
-        "orbital_logistik"
-      ],
+      "tags": [],
       "desc": "Kontakte zu Lebensmitteltechnikern, Ingenieuren und Verpackungszulieferern.",
       "revealCondition": {
         "minTotalRevenue": 5000,
@@ -432,16 +428,16 @@
       "id": "spc_fastfood_vergleich",
       "domain": "gastro",
       "ring": 2,
-      "q": 0,
+      "q": 1,
       "r": -2,
       "name": "Anti-Fast-Food-Kampagne",
       "cost": {
-        "eur": 1500,
+        "eur": 6500,
         "rnd": 0,
         "inf": 16
       },
       "prereq": [
-        "spc_lifestyle_mag"
+        "spc_lieferapps"
       ],
       "mods": {
         "fastFoodBreak": 12,
@@ -456,16 +452,16 @@
       "id": "spc_patente",
       "domain": "gastro",
       "ring": 2,
-      "q": -2,
-      "r": 0,
+      "q": 0,
+      "r": 2,
       "name": "Geschmacksmuster-Patente",
       "cost": {
-        "eur": 1500,
+        "eur": 6500,
         "rnd": 10,
         "inf": 16
       },
       "prereq": [
-        "spc_tech_messe"
+        "spc_stempelkarte"
       ],
       "mods": {
         "revenueMult": 8,
@@ -480,11 +476,11 @@
       "id": "spc_ind_lobby",
       "domain": "industrie",
       "ring": 3,
-      "q": 1,
-      "r": -3,
+      "q": -2,
+      "r": 3,
       "name": "Lebensmittel-Lobbyverband",
       "cost": {
-        "eur": 120000,
+        "eur": 140000,
         "rnd": 10,
         "inf": 26
       },
@@ -507,12 +503,12 @@
     {
       "id": "spc_ind_zahnarzt",
       "domain": "industrie",
-      "ring": 4,
-      "q": 4,
-      "r": -4,
+      "ring": 3,
+      "q": 1,
+      "r": 2,
       "name": "Zahnarzt-Lobby-Studie",
       "cost": {
-        "eur": 6600000,
+        "eur": 110000,
         "rnd": 15,
         "inf": 24
       },
@@ -531,12 +527,12 @@
     {
       "id": "spc_ind_guetesiegel",
       "domain": "industrie",
-      "ring": 4,
-      "q": 4,
-      "r": -3,
+      "ring": 3,
+      "q": 2,
+      "r": 1,
       "name": "Eigenes Hygiene-Gütesiegel",
       "cost": {
-        "eur": 6600000,
+        "eur": 110000,
         "rnd": 10,
         "inf": 24
       },
@@ -556,11 +552,11 @@
       "id": "spc_ind_suopdeutsche",
       "domain": "industrie",
       "ring": 4,
-      "q": 2,
-      "r": -4,
+      "q": -3,
+      "r": 3,
       "name": "Suopdeutsche Zeitung übernehmen",
       "cost": {
-        "eur": 6600000,
+        "eur": 950000,
         "rnd": 15,
         "inf": 45
       },
@@ -583,12 +579,12 @@
     {
       "id": "spc_ind_deklaration",
       "domain": "industrie",
-      "ring": 3,
-      "q": 0,
-      "r": -3,
+      "ring": 4,
+      "q": -1,
+      "r": 3,
       "name": "Aufweichung der Deklarationspflicht",
       "cost": {
-        "eur": 120000,
+        "eur": 480000,
         "rnd": 20,
         "inf": 42
       },
@@ -612,11 +608,11 @@
       "id": "spc_ind_kauen_studie",
       "domain": "industrie",
       "ring": 4,
-      "q": 3,
-      "r": -4,
+      "q": 0,
+      "r": 3,
       "name": "„Kauen macht Falten“-Kampagne",
       "cost": {
-        "eur": 6600000,
+        "eur": 480000,
         "rnd": 15,
         "inf": 38
       },
@@ -637,11 +633,11 @@
       "id": "spc_ind_anwalt_armee",
       "domain": "industrie",
       "ring": 4,
-      "q": 4,
-      "r": -2,
+      "q": 3,
+      "r": 0,
       "name": "Konzern-Anwaltskanzlei",
       "cost": {
-        "eur": 6600000,
+        "eur": 480000,
         "rnd": 10,
         "inf": 45
       },
@@ -660,17 +656,17 @@
     {
       "id": "spc_ind_medien_monopol",
       "domain": "industrie",
-      "ring": 1,
-      "q": 0,
-      "r": 1,
+      "ring": 5,
+      "q": -4,
+      "r": 3,
       "name": "Globales Medien-Konglomerat",
       "cost": {
-        "eur": 34000,
+        "eur": 4800000,
         "rnd": 25,
         "inf": 75
       },
       "prereq": [
-        "spc_start_flyer"
+        "spc_ind_suopdeutsche"
       ],
       "mods": {
         "infRate": 14,
@@ -688,18 +684,17 @@
     {
       "id": "spc_ind_wurstketten",
       "domain": "industrie",
-      "ring": 4,
-      "q": 1,
-      "r": -4,
+      "ring": 5,
+      "q": -4,
+      "r": 4,
       "name": "Wurstketten-Börsenmanöver",
       "cost": {
-        "eur": 6600000,
+        "eur": 2200000,
         "rnd": 40,
         "inf": 72
       },
       "prereq": [
-        "spc_ind_suopdeutsche",
-        "spc_ind_deklaration"
+        "spc_ind_suopdeutsche"
       ],
       "mods": {
         "revenueMult": 22,
@@ -715,11 +710,11 @@
       "id": "spc_ind_kartell_trick",
       "domain": "industrie",
       "ring": 5,
-      "q": 4,
-      "r": -5,
+      "q": 1,
+      "r": 3,
       "name": "Gabel- & Messer-Knappheit",
       "cost": {
-        "eur": 12000000,
+        "eur": 2200000,
         "rnd": 25,
         "inf": 68
       },
@@ -738,12 +733,12 @@
     {
       "id": "spc_ind_subvention",
       "domain": "industrie",
-      "ring": 4,
+      "ring": 5,
       "q": 4,
-      "r": -1,
+      "r": 0,
       "name": "Staatliche Suppen-Subvention",
       "cost": {
-        "eur": 6600000,
+        "eur": 2200000,
         "rnd": 20,
         "inf": 70
       },
@@ -763,12 +758,12 @@
     {
       "id": "spc_ind_grundrecht",
       "domain": "industrie",
-      "ring": 2,
-      "q": -1,
+      "ring": 6,
+      "q": -4,
       "r": 2,
       "name": "Parlamentarisches Suppen-Grundrecht",
       "cost": {
-        "eur": 65000,
+        "eur": 6500000,
         "rnd": 40,
         "inf": 115
       },
@@ -791,12 +786,12 @@
     {
       "id": "spc_ind_weltnorm",
       "domain": "industrie",
-      "ring": 4,
-      "q": 0,
-      "r": -4,
+      "ring": 6,
+      "q": -3,
+      "r": 4,
       "name": "ISO-Weltstandard Flüssigkost",
       "cost": {
-        "eur": 6600000,
+        "eur": 6500000,
         "rnd": 60,
         "inf": 120
       },
@@ -816,12 +811,12 @@
     {
       "id": "spc_ind_konzern_staat",
       "domain": "industrie",
-      "ring": 5,
-      "q": 5,
-      "r": -5,
+      "ring": 6,
+      "q": 2,
+      "r": 2,
       "name": "Konzern-Souveränität",
       "cost": {
-        "eur": 12000000,
+        "eur": 6500000,
         "rnd": 45,
         "inf": 115
       },
@@ -841,17 +836,17 @@
     {
       "id": "spc_mil_ausschreibung",
       "domain": "militaer",
-      "ring": 5,
+      "ring": 3,
       "q": 1,
-      "r": -5,
+      "r": -3,
       "name": "Verteidigungs-Ausschreibung",
       "cost": {
-        "eur": 500000,
+        "eur": 550000,
         "rnd": 15,
         "inf": 28
       },
       "prereq": [
-        "spc_ind_weltnorm"
+        "spc_lifestyle_mag"
       ],
       "eventGate": "evt_militaer_anfrage",
       "mods": {
@@ -868,17 +863,17 @@
     {
       "id": "spc_mil_zivilschutz",
       "domain": "militaer",
-      "ring": 6,
+      "ring": 3,
       "q": 2,
-      "r": -6,
+      "r": -5,
       "name": "Zivilschutz-Partnerschaft",
       "cost": {
-        "eur": 1700000,
+        "eur": 550000,
         "rnd": 12,
         "inf": 24
       },
       "prereq": [
-        "spc_mil_ausschreibung"
+        "spc_mil_sicherheit"
       ],
       "mods": {
         "demand": 10,
@@ -894,12 +889,12 @@
     {
       "id": "spc_mil_sicherheit",
       "domain": "militaer",
-      "ring": 6,
+      "ring": 3,
       "q": 1,
-      "r": -6,
+      "r": -4,
       "name": "Private Sicherheits-Kuriere",
       "cost": {
-        "eur": 1700000,
+        "eur": 550000,
         "rnd": 10,
         "inf": 26
       },
@@ -921,17 +916,17 @@
     {
       "id": "spc_mil_ruestungslobby",
       "domain": "militaer",
-      "ring": 6,
-      "q": 0,
+      "ring": 4,
+      "q": 2,
       "r": -6,
       "name": "Rüstungs- & Versorgungs-Lobby",
       "cost": {
-        "eur": 1700000,
+        "eur": 2400000,
         "rnd": 20,
         "inf": 45
       },
       "prereq": [
-        "spc_mil_sicherheit"
+        "spc_mil_zivilschutz"
       ],
       "mods": {
         "infRate": 9,
@@ -947,12 +942,12 @@
     {
       "id": "spc_mil_wehrdienst",
       "domain": "militaer",
-      "ring": 7,
-      "q": 2,
-      "r": -7,
+      "ring": 4,
+      "q": 3,
+      "r": -6,
       "name": "Pflicht-Küchendienst",
       "cost": {
-        "eur": 5500000,
+        "eur": 2400000,
         "rnd": 15,
         "inf": 42
       },
@@ -976,12 +971,12 @@
     {
       "id": "spc_mil_geheimhaltung",
       "domain": "militaer",
-      "ring": 6,
-      "q": 3,
-      "r": -6,
+      "ring": 4,
+      "q": 2,
+      "r": -4,
       "name": "Sicherheitsstufe Vertraulich",
       "cost": {
-        "eur": 1700000,
+        "eur": 2400000,
         "rnd": 20,
         "inf": 48
       },
@@ -1006,17 +1001,17 @@
     {
       "id": "spc_mil_krisen_doktrin",
       "domain": "militaer",
-      "ring": 8,
-      "q": 2,
-      "r": -8,
+      "ring": 4,
+      "q": 1,
+      "r": -5,
       "name": "Versorgungs-Doktrin",
       "cost": {
-        "eur": 18000000,
+        "eur": 2400000,
         "rnd": 18,
         "inf": 42
       },
       "prereq": [
-        "spc_mil_staatsgeheimnis"
+        "spc_mil_sicherheit"
       ],
       "mods": {
         "fastFoodBreak": 16,
@@ -1033,12 +1028,12 @@
     {
       "id": "spc_mil_notreserve",
       "domain": "militaer",
-      "ring": 6,
-      "q": -1,
-      "r": -5,
+      "ring": 5,
+      "q": 2,
+      "r": -7,
       "name": "Strategische Staatsreserve",
       "cost": {
-        "eur": 1700000,
+        "eur": 12000000,
         "rnd": 35,
         "inf": 75
       },
@@ -1065,17 +1060,17 @@
     {
       "id": "spc_mil_staatsgeheimnis",
       "domain": "militaer",
-      "ring": 7,
+      "ring": 5,
       "q": 1,
-      "r": -7,
+      "r": -6,
       "name": "Rezeptur als Staatsgeheimnis",
       "cost": {
-        "eur": 5500000,
+        "eur": 12000000,
         "rnd": 40,
         "inf": 82
       },
       "prereq": [
-        "spc_mil_sicherheit"
+        "spc_mil_krisen_doktrin"
       ],
       "secret": true,
       "mods": {
@@ -1090,20 +1085,17 @@
         "factor": 0.45
       },
       "desc": "ZAHNRAD-SCHLÜSSEL: Entzieht Gesundheitsämtern & Polizei das Prüfrecht.",
-      "unlockAnyOf": [
-        "spc_mil_wehrdienst"
-      ],
       "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "spc_mil_soeldner",
       "domain": "militaer",
-      "ring": 9,
-      "q": 2,
-      "r": -9,
+      "ring": 5,
+      "q": 0,
+      "r": -4,
       "name": "Private Verdrängungs-Einheiten",
       "cost": {
-        "eur": 60000000,
+        "eur": 12000000,
         "rnd": 30,
         "inf": 78
       },
@@ -1125,12 +1117,12 @@
     {
       "id": "spc_mil_zensur",
       "domain": "militaer",
-      "ring": 8,
-      "q": 3,
-      "r": -8,
+      "ring": 5,
+      "q": 0,
+      "r": -5,
       "name": "Militärische Informationssperre",
       "cost": {
-        "eur": 18000000,
+        "eur": 12000000,
         "rnd": 25,
         "inf": 74
       },
@@ -1155,17 +1147,17 @@
     {
       "id": "spc_mil_notstandsgesetz",
       "domain": "militaer",
-      "ring": 7,
-      "q": 0,
+      "ring": 6,
+      "q": 3,
       "r": -7,
       "name": "Globales Versorgungs-Mandat",
       "cost": {
-        "eur": 5500000,
+        "eur": 48000000,
         "rnd": 60,
         "inf": 125
       },
       "prereq": [
-        "spc_mil_staatsgeheimnis"
+        "spc_mil_notreserve"
       ],
       "secret": true,
       "mods": {
@@ -1183,18 +1175,17 @@
     {
       "id": "spc_mil_immunitaet",
       "domain": "militaer",
-      "ring": 8,
+      "ring": 6,
       "q": 1,
-      "r": -8,
+      "r": -7,
       "name": "Totale Sicherheits-Immunität",
       "cost": {
-        "eur": 18000000,
+        "eur": 48000000,
         "rnd": 55,
         "inf": 120
       },
       "prereq": [
-        "spc_mil_staatsgeheimnis",
-        "spc_mil_soeldner"
+        "spc_mil_staatsgeheimnis"
       ],
       "secret": true,
       "mods": {
@@ -1213,12 +1204,12 @@
     {
       "id": "spc_mil_belagerung",
       "domain": "militaer",
-      "ring": 7,
-      "q": 3,
-      "r": -7,
+      "ring": 6,
+      "q": 0,
+      "r": -6,
       "name": "Festkost-Embargo",
       "cost": {
-        "eur": 5500000,
+        "eur": 48000000,
         "rnd": 50,
         "inf": 115
       },
@@ -1245,12 +1236,12 @@
       "r": -1,
       "name": "Zwielichtige Gewürz-Importeure",
       "cost": {
-        "eur": 120000,
+        "eur": 140000,
         "rnd": 10,
         "inf": 26
       },
       "prereq": [
-        "spc_patente"
+        "spc_steuer_berater"
       ],
       "mods": {
         "opCostMult": -10,
@@ -1266,12 +1257,12 @@
     {
       "id": "spc_mafia_kontakt",
       "domain": "mafia",
-      "ring": 5,
+      "ring": 3,
       "q": -3,
       "r": -2,
       "name": "Mafia-Kontakte (La Famiglia)",
       "cost": {
-        "eur": 1000000,
+        "eur": 140000,
         "rnd": 10,
         "inf": 32
       },
@@ -1294,12 +1285,12 @@
     {
       "id": "spc_mafia_kassen",
       "domain": "mafia",
-      "ring": 4,
+      "ring": 3,
       "q": -3,
       "r": -1,
       "name": "Doppelte Kassenführung",
       "cost": {
-        "eur": 350000,
+        "eur": 140000,
         "rnd": 5,
         "inf": 24
       },
@@ -1321,17 +1312,17 @@
     {
       "id": "spc_mafia_schutzgeld",
       "domain": "mafia",
-      "ring": 6,
+      "ring": 4,
       "q": -4,
-      "r": -2,
+      "r": -1,
       "name": "Schutzgebühren-Netzwerk",
       "cost": {
-        "eur": 3000000,
+        "eur": 680000,
         "rnd": 15,
         "inf": 45
       },
       "prereq": [
-        "spc_mafia_kontakt"
+        "spc_mafia_kassen"
       ],
       "mods": {
         "revenueMult": 16,
@@ -1348,12 +1339,12 @@
     {
       "id": "spc_mafia_zoll_blind",
       "domain": "mafia",
-      "ring": 6,
+      "ring": 4,
       "q": -3,
       "r": -3,
       "name": "Bestochene Zoll-Inspektoren",
       "cost": {
-        "eur": 3000000,
+        "eur": 680000,
         "rnd": 15,
         "inf": 48
       },
@@ -1380,15 +1371,15 @@
       "domain": "mafia",
       "ring": 4,
       "q": -4,
-      "r": 0,
+      "r": -2,
       "name": "Gekaufte Lebensmittel-Prüfer",
       "cost": {
-        "eur": 350000,
+        "eur": 680000,
         "rnd": 10,
         "inf": 46
       },
       "prereq": [
-        "spc_mafia_kassen"
+        "spc_mafia_kontakt"
       ],
       "mods": {
         "prestige": 8
@@ -1407,12 +1398,12 @@
     {
       "id": "spc_mafia_geldwaesche",
       "domain": "mafia",
-      "ring": 5,
-      "q": -4,
-      "r": -1,
+      "ring": 4,
+      "q": -2,
+      "r": -2,
       "name": "Geldwäsche-Kreislauf",
       "cost": {
-        "eur": 1000000,
+        "eur": 680000,
         "rnd": 10,
         "inf": 44
       },
@@ -1433,12 +1424,12 @@
     {
       "id": "spc_mafia_beton_croutons",
       "domain": "mafia",
-      "ring": 6,
-      "q": -5,
-      "r": -1,
+      "ring": 5,
+      "q": -4,
+      "r": 0,
       "name": "Beton-Croutons (Verdrängung)",
       "cost": {
-        "eur": 3000000,
+        "eur": 3800000,
         "rnd": 25,
         "inf": 76
       },
@@ -1459,17 +1450,17 @@
     {
       "id": "spc_mafia_streik",
       "domain": "mafia",
-      "ring": 4,
-      "q": -2,
-      "r": -2,
+      "ring": 5,
+      "q": -5,
+      "r": -1,
       "name": "Gesundheitsamt-Streik anzetteln",
       "cost": {
-        "eur": 350000,
+        "eur": 3800000,
         "rnd": 20,
         "inf": 80
       },
       "prereq": [
-        "spc_mafia_importeur"
+        "spc_mafia_pruefer_kauf"
       ],
       "secret": true,
       "mods": {
@@ -1489,17 +1480,17 @@
     {
       "id": "spc_mafia_buergermeister",
       "domain": "mafia",
-      "ring": 7,
-      "q": -4,
-      "r": -3,
+      "ring": 5,
+      "q": -5,
+      "r": -2,
       "name": "Schatten-Bürgermeister",
       "cost": {
-        "eur": 8600000,
+        "eur": 3800000,
         "rnd": 25,
         "inf": 84
       },
       "prereq": [
-        "spc_mafia_schutzgeld"
+        "spc_mafia_pruefer_kauf"
       ],
       "mods": {
         "expansionSpeed": 24,
@@ -1521,11 +1512,11 @@
       "id": "spc_mafia_kartell_pakt",
       "domain": "mafia",
       "ring": 5,
-      "q": -5,
-      "r": 0,
+      "q": -2,
+      "r": -3,
       "name": "Internationaler Syndikats-Pakt",
       "cost": {
-        "eur": 1000000,
+        "eur": 3800000,
         "rnd": 25,
         "inf": 78
       },
@@ -1546,17 +1537,17 @@
     {
       "id": "spc_mafia_pate_brodo",
       "domain": "mafia",
-      "ring": 5,
-      "q": -2,
-      "r": -3,
+      "ring": 6,
+      "q": -5,
+      "r": 0,
       "name": "Don del Brodo",
       "cost": {
-        "eur": 1000000,
+        "eur": 18000000,
         "rnd": 45,
         "inf": 120
       },
       "prereq": [
-        "spc_mafia_streik"
+        "spc_mafia_beton_croutons"
       ],
       "secret": true,
       "mods": {
@@ -1574,12 +1565,12 @@
     {
       "id": "spc_mafia_schattenstaat",
       "domain": "mafia",
-      "ring": 7,
+      "ring": 6,
       "q": -5,
-      "r": -2,
+      "r": -3,
       "name": "Paralleler Schattenstaat",
       "cost": {
-        "eur": 8600000,
+        "eur": 18000000,
         "rnd": 50,
         "inf": 130
       },
@@ -1605,12 +1596,12 @@
     {
       "id": "spc_mafia_monopol_kasse",
       "domain": "mafia",
-      "ring": 8,
-      "q": -5,
+      "ring": 6,
+      "q": -4,
       "r": -3,
       "name": "Welt-Kartell-Steuer",
       "cost": {
-        "eur": 25000000,
+        "eur": 18000000,
         "rnd": 40,
         "inf": 118
       },
@@ -1631,17 +1622,17 @@
     {
       "id": "spc_bio_laborratten",
       "domain": "biologie",
-      "ring": 6,
-      "q": 6,
-      "r": -4,
+      "ring": 3,
+      "q": 5,
+      "r": -3,
       "name": "Geschmackstests an Laborratten",
       "cost": {
-        "eur": 50000,
+        "eur": 55000,
         "rnd": 24,
         "inf": 20
       },
       "prereq": [
-        "spc_bio_insekt_pr"
+        "spc_bio_kritiker_vip"
       ],
       "mods": {
         "rndRate": 6,
@@ -1658,17 +1649,17 @@
     {
       "id": "spc_bio_insekt_pr",
       "domain": "biologie",
-      "ring": 6,
-      "q": 6,
-      "r": -5,
+      "ring": 3,
+      "q": 3,
+      "r": -2,
       "name": "Nachhaltigkeits-Kampagne",
       "cost": {
-        "eur": 50000,
+        "eur": 55000,
         "rnd": 18,
         "inf": 22
       },
       "prereq": [
-        "spc_ind_konzern_staat"
+        "spc_krisen_pr"
       ],
       "mods": {
         "prestige": 10,
@@ -1685,12 +1676,12 @@
     {
       "id": "spc_bio_kritiker_vip",
       "domain": "biologie",
-      "ring": 7,
-      "q": 7,
-      "r": -6,
+      "ring": 3,
+      "q": 4,
+      "r": -3,
       "name": "Sterne-Kritiker-Verkostung",
       "cost": {
-        "eur": 180000,
+        "eur": 55000,
         "rnd": 15,
         "inf": 26
       },
@@ -1711,12 +1702,12 @@
     {
       "id": "spc_bio_kochmuetzen",
       "domain": "biologie",
-      "ring": 6,
+      "ring": 4,
       "q": 6,
-      "r": -3,
+      "r": -4,
       "name": "Mini-Kochmützen-Training",
       "cost": {
-        "eur": 50000,
+        "eur": 260000,
         "rnd": 45,
         "inf": 36
       },
@@ -1737,18 +1728,17 @@
     {
       "id": "spc_bio_pheromon_forschung",
       "domain": "biologie",
-      "ring": 7,
-      "q": 7,
-      "r": -5,
+      "ring": 4,
+      "q": 5,
+      "r": -4,
       "name": "Pheromon-Steuerungs-Labor",
       "cost": {
-        "eur": 180000,
+        "eur": 260000,
         "rnd": 55,
         "inf": 40
       },
       "prereq": [
-        "spc_bio_laborratten",
-        "spc_bio_insekt_pr"
+        "spc_bio_laborratten"
       ],
       "mods": {
         "rndRate": 10,
@@ -1765,12 +1755,12 @@
     {
       "id": "spc_bio_tauben_verein",
       "domain": "biologie",
-      "ring": 8,
-      "q": 8,
-      "r": -7,
+      "ring": 4,
+      "q": 4,
+      "r": -4,
       "name": "Züchter-Netzwerk",
       "cost": {
-        "eur": 630000,
+        "eur": 260000,
         "rnd": 35,
         "inf": 34
       },
@@ -1791,12 +1781,12 @@
     {
       "id": "spc_bio_gourmet_orden",
       "domain": "biologie",
-      "ring": 7,
-      "q": 7,
-      "r": -7,
+      "ring": 4,
+      "q": 4,
+      "r": -2,
       "name": "Kulinarischer Spitzen-Orden",
       "cost": {
-        "eur": 180000,
+        "eur": 260000,
         "rnd": 30,
         "inf": 42
       },
@@ -1818,17 +1808,17 @@
     {
       "id": "spc_bio_ratten_koeche",
       "domain": "biologie",
-      "ring": 9,
-      "q": 9,
-      "r": -8,
+      "ring": 5,
+      "q": 7,
+      "r": -5,
       "name": "Ratten-Sterneköche (Projekt Ratatouille)",
       "cost": {
-        "eur": 2200000,
+        "eur": 1400000,
         "rnd": 85,
         "inf": 65
       },
       "prereq": [
-        "spc_bio_tauben_verein"
+        "spc_bio_kochmuetzen"
       ],
       "secret": true,
       "mods": {
@@ -1846,12 +1836,12 @@
     {
       "id": "spc_bio_schwarm_ki",
       "domain": "biologie",
-      "ring": 7,
-      "q": 7,
-      "r": -4,
+      "ring": 5,
+      "q": 5,
+      "r": -5,
       "name": "Schwarmintelligenz-Koordination",
       "cost": {
-        "eur": 180000,
+        "eur": 1400000,
         "rnd": 95,
         "inf": 70
       },
@@ -1878,18 +1868,17 @@
     {
       "id": "spc_bio_artenschutz",
       "domain": "biologie",
-      "ring": 8,
-      "q": 8,
-      "r": -6,
+      "ring": 5,
+      "q": 6,
+      "r": -5,
       "name": "Artenschutz-Immunität",
       "cost": {
-        "eur": 630000,
+        "eur": 1400000,
         "rnd": 70,
         "inf": 68
       },
       "prereq": [
-        "spc_bio_pheromon_forschung",
-        "spc_bio_tauben_verein"
+        "spc_bio_pheromon_forschung"
       ],
       "mods": {
         "prestige": 14
@@ -1908,12 +1897,12 @@
     {
       "id": "spc_bio_duft_marketing",
       "domain": "biologie",
-      "ring": 8,
-      "q": 8,
-      "r": -8,
+      "ring": 5,
+      "q": 5,
+      "r": -2,
       "name": "Unbewusstes Duft-Marketing",
       "cost": {
-        "eur": 630000,
+        "eur": 1400000,
         "rnd": 75,
         "inf": 64
       },
@@ -1935,12 +1924,12 @@
     {
       "id": "spc_bio_tier_gewerkschaft",
       "domain": "biologie",
-      "ring": 10,
-      "q": 10,
-      "r": -8,
+      "ring": 6,
+      "q": 7,
+      "r": -4,
       "name": "Ratatouille-Akademie",
       "cost": {
-        "eur": 8000000,
+        "eur": 6500000,
         "rnd": 150,
         "inf": 105
       },
@@ -1963,17 +1952,16 @@
     {
       "id": "spc_bio_super_organismus",
       "domain": "biologie",
-      "ring": 8,
-      "q": 8,
-      "r": -5,
+      "ring": 6,
+      "q": 7,
+      "r": -6,
       "name": "Globaler Schwarm-Konsens",
       "cost": {
-        "eur": 630000,
+        "eur": 6500000,
         "rnd": 165,
         "inf": 115
       },
       "prereq": [
-        "spc_bio_schwarm_ki",
         "spc_bio_artenschutz"
       ],
       "secret": true,
@@ -1991,17 +1979,17 @@
     {
       "id": "spc_bio_nobel_gourmet",
       "domain": "biologie",
-      "ring": 9,
-      "q": 9,
-      "r": -7,
+      "ring": 6,
+      "q": 6,
+      "r": -3,
       "name": "Kulinarischer Weltpreis",
       "cost": {
-        "eur": 2200000,
+        "eur": 6500000,
         "rnd": 140,
         "inf": 110
       },
       "prereq": [
-        "spc_bio_artenschutz"
+        "spc_bio_duft_marketing"
       ],
       "secret": true,
       "mods": {
@@ -2018,17 +2006,17 @@
     {
       "id": "spc_guru_influencer",
       "domain": "guru",
-      "ring": 4,
-      "q": 4,
+      "ring": 3,
+      "q": 5,
       "r": 0,
       "name": "Wellness-Influencer-Welle",
       "cost": {
-        "eur": 50000,
+        "eur": 60000,
         "rnd": 5,
         "inf": 24
       },
       "prereq": [
-        "spc_chrisnet_vip"
+        "spc_ind_subvention"
       ],
       "mods": {
         "demand": 12,
@@ -2045,12 +2033,12 @@
     {
       "id": "spc_guru_start",
       "domain": "guru",
-      "ring": 6,
-      "q": 6,
+      "ring": 3,
+      "q": 7,
       "r": 0,
       "name": "Charismatischer Suppen-Guru",
       "cost": {
-        "eur": 630000,
+        "eur": 60000,
         "rnd": 10,
         "inf": 30
       },
@@ -2072,12 +2060,12 @@
     {
       "id": "spc_guru_seminar",
       "domain": "guru",
-      "ring": 5,
-      "q": 5,
+      "ring": 3,
+      "q": 6,
       "r": 0,
       "name": "Hochpreis-Seminare",
       "cost": {
-        "eur": 180000,
+        "eur": 60000,
         "rnd": 5,
         "inf": 26
       },
@@ -2098,17 +2086,17 @@
     {
       "id": "spc_guru_bestseller",
       "domain": "guru",
-      "ring": 7,
-      "q": 7,
-      "r": 0,
+      "ring": 4,
+      "q": 6,
+      "r": -1,
       "name": "Welt-Bestseller „Der flüssige Weg“",
       "cost": {
-        "eur": 2200000,
+        "eur": 290000,
         "rnd": 15,
         "inf": 44
       },
       "prereq": [
-        "spc_guru_start"
+        "spc_guru_influencer"
       ],
       "mods": {
         "demand": 16,
@@ -2126,12 +2114,12 @@
     {
       "id": "spc_guru_gemeinschaft",
       "domain": "guru",
-      "ring": 7,
-      "q": 7,
-      "r": -1,
+      "ring": 4,
+      "q": 8,
+      "r": 0,
       "name": "Geschlossene Gemeinschaft",
       "cost": {
-        "eur": 2200000,
+        "eur": 290000,
         "rnd": 15,
         "inf": 48
       },
@@ -2152,18 +2140,17 @@
     {
       "id": "spc_guru_spenden",
       "domain": "guru",
-      "ring": 6,
-      "q": 5,
-      "r": 1,
+      "ring": 4,
+      "q": 7,
+      "r": -1,
       "name": "Freiwilliger Suppen-Zehnt",
       "cost": {
-        "eur": 630000,
+        "eur": 290000,
         "rnd": 10,
         "inf": 45
       },
       "prereq": [
-        "spc_guru_start",
-        "spc_guru_seminar"
+        "spc_guru_start"
       ],
       "mods": {
         "revenueMult": 20,
@@ -2183,12 +2170,12 @@
     {
       "id": "spc_guru_promi_bekehrung",
       "domain": "guru",
-      "ring": 6,
-      "q": 6,
-      "r": -1,
+      "ring": 4,
+      "q": 5,
+      "r": 1,
       "name": "Prominente Schirmherren",
       "cost": {
-        "eur": 630000,
+        "eur": 290000,
         "rnd": 10,
         "inf": 46
       },
@@ -2211,12 +2198,12 @@
     {
       "id": "spc_guru_botschaft",
       "domain": "guru",
-      "ring": 7,
-      "q": 6,
-      "r": 1,
+      "ring": 5,
+      "q": 7,
+      "r": -2,
       "name": "Digitale Erleuchtungs-Plattform",
       "cost": {
-        "eur": 2200000,
+        "eur": 1600000,
         "rnd": 25,
         "inf": 72
       },
@@ -2238,12 +2225,12 @@
     {
       "id": "spc_guru_missionare",
       "domain": "guru",
-      "ring": 8,
-      "q": 8,
-      "r": -1,
+      "ring": 5,
+      "q": 9,
+      "r": 0,
       "name": "Weltweite Suppen-Missionare",
       "cost": {
-        "eur": 8000000,
+        "eur": 1600000,
         "rnd": 20,
         "inf": 78
       },
@@ -2266,16 +2253,16 @@
       "id": "spc_guru_religion",
       "domain": "guru",
       "ring": 5,
-      "q": 4,
-      "r": 1,
+      "q": 8,
+      "r": -1,
       "name": "Anerkannte Glaubensgemeinschaft",
       "cost": {
-        "eur": 180000,
+        "eur": 1600000,
         "rnd": 25,
         "inf": 86
       },
       "prereq": [
-        "spc_guru_influencer"
+        "spc_guru_start"
       ],
       "secret": true,
       "mods": {
@@ -2291,20 +2278,17 @@
         "factor": 0.45
       },
       "desc": "ZAHNRAD-SCHLÜSSEL: Steuerbefreiung und starker Schutz vor Behörden.",
-      "unlockAnyOf": [
-        "spc_guru_spenden"
-      ],
       "hiddenIslandId": "H_GURU"
     },
     {
       "id": "spc_guru_fasten_tag",
       "domain": "guru",
-      "ring": 7,
-      "q": 7,
-      "r": -2,
+      "ring": 5,
+      "q": 6,
+      "r": 1,
       "name": "Internationaler Suppen-Feiertag",
       "cost": {
-        "eur": 2200000,
+        "eur": 1600000,
         "rnd": 20,
         "inf": 74
       },
@@ -2326,17 +2310,17 @@
     {
       "id": "spc_guru_welt_erwachen",
       "domain": "guru",
-      "ring": 8,
-      "q": 7,
+      "ring": 6,
+      "q": 8,
       "r": 1,
       "name": "Das Große Flüssig-Erwachen",
       "cost": {
-        "eur": 8000000,
+        "eur": 7200000,
         "rnd": 45,
         "inf": 125
       },
       "prereq": [
-        "spc_guru_botschaft"
+        "spc_guru_missionare"
       ],
       "secret": true,
       "mods": {
@@ -2354,12 +2338,12 @@
     {
       "id": "spc_guru_heilige_kelle",
       "domain": "guru",
-      "ring": 8,
-      "q": 8,
-      "r": 0,
+      "ring": 6,
+      "q": 9,
+      "r": -1,
       "name": "Die Kirche der Heiligen Kelle",
       "cost": {
-        "eur": 8000000,
+        "eur": 7200000,
         "rnd": 50,
         "inf": 135
       },
@@ -2387,16 +2371,16 @@
       "id": "spc_guru_festkost_tabu",
       "domain": "guru",
       "ring": 6,
-      "q": 4,
-      "r": 2,
+      "q": 7,
+      "r": 1,
       "name": "Spirituelles Festkost-Tabu",
       "cost": {
-        "eur": 630000,
+        "eur": 7200000,
         "rnd": 40,
         "inf": 120
       },
       "prereq": [
-        "spc_guru_religion"
+        "spc_guru_fasten_tag"
       ],
       "secret": true,
       "mods": {
@@ -2413,17 +2397,17 @@
     {
       "id": "spc_raum_agentur",
       "domain": "raumfahrt",
-      "ring": 2,
-      "q": 0,
-      "r": 2,
+      "ring": 3,
+      "q": 2,
+      "r": 3,
       "name": "Raumfahrtagentur-Kooperation",
       "cost": {
-        "eur": 5000000,
+        "eur": 5500000,
         "rnd": 28,
         "inf": 26
       },
       "prereq": [
-        "spc_ind_medien_monopol"
+        "spc_ind_kartell_trick"
       ],
       "eventGate": "evt_raumfahrt_interesse",
       "mods": {
@@ -2440,17 +2424,17 @@
     {
       "id": "spc_raum_tech_fond",
       "domain": "raumfahrt",
-      "ring": 4,
-      "q": 0,
-      "r": 4,
+      "ring": 3,
+      "q": 3,
+      "r": 3,
       "name": "Venture-Capital-Runde",
       "cost": {
-        "eur": 30000000,
+        "eur": 5500000,
         "rnd": 20,
         "inf": 24
       },
       "prereq": [
-        "spc_raum_patent_wall"
+        "spc_raum_agentur"
       ],
       "mods": {
         "revenueMult": 12,
@@ -2468,11 +2452,11 @@
       "id": "spc_raum_patent_wall",
       "domain": "raumfahrt",
       "ring": 3,
-      "q": 0,
-      "r": 3,
+      "q": 2,
+      "r": 4,
       "name": "Globale Food-Tech-Patente",
       "cost": {
-        "eur": 12000000,
+        "eur": 5500000,
         "rnd": 24,
         "inf": 24
       },
@@ -2494,17 +2478,17 @@
     {
       "id": "spc_raum_astronauten_pr",
       "domain": "raumfahrt",
-      "ring": 6,
-      "q": 0,
-      "r": 6,
+      "ring": 4,
+      "q": 3,
+      "r": 4,
       "name": "Astronauten-Werbekampagne",
       "cost": {
-        "eur": 183000000,
+        "eur": 28000000,
         "rnd": 40,
         "inf": 44
       },
       "prereq": [
-        "spc_raum_auslagerung"
+        "spc_raum_patent_wall"
       ],
       "mods": {
         "prestige": 20,
@@ -2523,11 +2507,11 @@
       "id": "spc_raum_privatprogramm",
       "domain": "raumfahrt",
       "ring": 4,
-      "q": 1,
+      "q": 4,
       "r": 3,
       "name": "Privates Raumfahrtprogramm",
       "cost": {
-        "eur": 30000000,
+        "eur": 28000000,
         "rnd": 55,
         "inf": 48
       },
@@ -2548,17 +2532,17 @@
     {
       "id": "spc_raum_sat_daten",
       "domain": "raumfahrt",
-      "ring": 5,
-      "q": 1,
-      "r": 4,
+      "ring": 4,
+      "q": 2,
+      "r": 5,
       "name": "Satelliten-Nachfrageanalyse",
       "cost": {
-        "eur": 74000000,
+        "eur": 28000000,
         "rnd": 48,
         "inf": 40
       },
       "prereq": [
-        "spc_raum_tech_fond"
+        "spc_raum_patent_wall"
       ],
       "mods": {
         "revenueMult": 16,
@@ -2576,11 +2560,11 @@
       "id": "spc_raum_weltraumrecht",
       "domain": "raumfahrt",
       "ring": 4,
-      "q": -1,
-      "r": 4,
+      "q": 1,
+      "r": 5,
       "name": "Weltraumrecht-Kanzlei",
       "cost": {
-        "eur": 30000000,
+        "eur": 28000000,
         "rnd": 42,
         "inf": 46
       },
@@ -2604,12 +2588,12 @@
     {
       "id": "spc_raum_orbit_werbung",
       "domain": "raumfahrt",
-      "ring": 7,
-      "q": 0,
-      "r": 7,
+      "ring": 5,
+      "q": 4,
+      "r": 4,
       "name": "Leuchtwerbung im niedrigen Orbit",
       "cost": {
-        "eur": 450000000,
+        "eur": 95000000,
         "rnd": 80,
         "inf": 76
       },
@@ -2632,16 +2616,16 @@
       "id": "spc_raum_auslagerung",
       "domain": "raumfahrt",
       "ring": 5,
-      "q": 0,
+      "q": 3,
       "r": 5,
       "name": "Forschung in den Orbit auslagern",
       "cost": {
-        "eur": 74000000,
+        "eur": 95000000,
         "rnd": 95,
         "inf": 82
       },
       "prereq": [
-        "spc_raum_tech_fond"
+        "spc_raum_astronauten_pr"
       ],
       "secret": true,
       "mods": {
@@ -2661,12 +2645,12 @@
     {
       "id": "spc_raum_steuer_orbit",
       "domain": "raumfahrt",
-      "ring": 6,
+      "ring": 5,
       "q": 2,
-      "r": 4,
+      "r": 6,
       "name": "Off-Planet-Firmensitz",
       "cost": {
-        "eur": 183000000,
+        "eur": 95000000,
         "rnd": 85,
         "inf": 78
       },
@@ -2691,17 +2675,17 @@
     {
       "id": "spc_raum_geo_lizenz",
       "domain": "raumfahrt",
-      "ring": 6,
-      "q": -1,
-      "r": 6,
+      "ring": 5,
+      "q": 0,
+      "r": 5,
       "name": "Globale Überflug-Hoheit",
       "cost": {
-        "eur": 183000000,
+        "eur": 95000000,
         "rnd": 75,
         "inf": 74
       },
       "prereq": [
-        "spc_raum_auslagerung"
+        "spc_raum_weltraumrecht"
       ],
       "mods": {
         "expansionSpeed": 28
@@ -2718,11 +2702,11 @@
       "id": "spc_raum_mars_vision",
       "domain": "raumfahrt",
       "ring": 6,
-      "q": 1,
-      "r": 5,
+      "q": 3,
+      "r": 6,
       "name": "Interplanetare Suppen-Charta",
       "cost": {
-        "eur": 183000000,
+        "eur": 260000000,
         "rnd": 160,
         "inf": 120
       },
@@ -2745,12 +2729,12 @@
     {
       "id": "spc_raum_exterritorial",
       "domain": "raumfahrt",
-      "ring": 5,
-      "q": -1,
+      "ring": 6,
+      "q": 4,
       "r": 5,
       "name": "Exterritoriale Souveränität",
       "cost": {
-        "eur": 74000000,
+        "eur": 260000000,
         "rnd": 180,
         "inf": 135
       },
@@ -2775,17 +2759,17 @@
     {
       "id": "spc_raum_klima_monopol",
       "domain": "raumfahrt",
-      "ring": 7,
-      "q": -1,
-      "r": 7,
+      "ring": 6,
+      "q": 1,
+      "r": 6,
       "name": "Orbitales Handels-Monopol",
       "cost": {
-        "eur": 450000000,
+        "eur": 260000000,
         "rnd": 155,
         "inf": 120
       },
       "prereq": [
-        "spc_raum_geo_lizenz"
+        "spc_raum_steuer_orbit"
       ],
       "secret": true,
       "mods": {
@@ -2803,8 +2787,8 @@
       "id": "spc_pyro_feuerschau",
       "domain": "pyro",
       "ring": 3,
-      "q": -2,
-      "r": 3,
+      "q": -4,
+      "r": 5,
       "name": "Flambier-Showküchen",
       "cost": {
         "eur": 160000,
@@ -2812,7 +2796,7 @@
         "inf": 12
       },
       "prereq": [
-        "spc_ind_grundrecht"
+        "spc_ind_weltnorm"
       ],
       "secret": true,
       "hiddenIslandId": "H_PYRO",
@@ -2829,8 +2813,8 @@
       "id": "spc_pyro_versicherung",
       "domain": "pyro",
       "ring": 4,
-      "q": -3,
-      "r": 4,
+      "q": -5,
+      "r": 6,
       "name": "Spezial-Brandversicherung",
       "cost": {
         "eur": 480000,
@@ -2854,9 +2838,9 @@
     {
       "id": "spc_pyro_wunder_schuessel",
       "domain": "pyro",
-      "ring": 5,
-      "q": -3,
-      "r": 5,
+      "ring": 4,
+      "q": -4,
+      "r": 6,
       "name": "Wunder der brennenden Schüssel",
       "cost": {
         "eur": 1400000,
@@ -2880,9 +2864,9 @@
     {
       "id": "spc_pyro_arktispakt",
       "domain": "pyro",
-      "ring": 6,
-      "q": -4,
-      "r": 6,
+      "ring": 5,
+      "q": -5,
+      "r": 7,
       "name": "Arktis-Erschließungspakt",
       "cost": {
         "eur": 3600000,
@@ -2907,8 +2891,8 @@
       "id": "spc_pyro_klima_lobby",
       "domain": "pyro",
       "ring": 5,
-      "q": -4,
-      "r": 5,
+      "q": -6,
+      "r": 7,
       "name": "Abwärme-Schönrechner",
       "cost": {
         "eur": 8500000,
@@ -2935,9 +2919,9 @@
     {
       "id": "spc_pyro_ruestungs_fuel",
       "domain": "pyro",
-      "ring": 4,
-      "q": -4,
-      "r": 4,
+      "ring": 6,
+      "q": -6,
+      "r": 6,
       "name": "Taktik-Treibstoff-Lizenz",
       "cost": {
         "eur": 19500000,
@@ -2962,9 +2946,9 @@
     {
       "id": "spc_exp_schuerfrechte",
       "domain": "explosiv",
-      "ring": 2,
-      "q": -2,
-      "r": 1,
+      "ring": 3,
+      "q": -5,
+      "r": 2,
       "name": "Konzessions-Schürfrechte",
       "cost": {
         "eur": 280000,
@@ -2972,7 +2956,7 @@
         "inf": 16
       },
       "prereq": [
-        "spc_uni_kooperation"
+        "spc_ind_grundrecht"
       ],
       "secret": true,
       "hiddenIslandId": "H_EXPLOSIV",
@@ -2987,8 +2971,8 @@
     {
       "id": "spc_exp_rohstoff_boerse",
       "domain": "explosiv",
-      "ring": 3,
-      "q": -3,
+      "ring": 4,
+      "q": -6,
       "r": 2,
       "name": "Metall- & Lithium-Handel",
       "cost": {
@@ -3014,8 +2998,8 @@
       "id": "spc_exp_syndikat_waffen",
       "domain": "explosiv",
       "ring": 4,
-      "q": -4,
-      "r": 2,
+      "q": -6,
+      "r": 3,
       "name": "Syndikats-Bewaffnung",
       "cost": {
         "eur": 3500000,
@@ -3039,8 +3023,8 @@
       "id": "spc_exp_ruestungskonzern",
       "domain": "explosiv",
       "ring": 5,
-      "q": -5,
-      "r": 2,
+      "q": -7,
+      "r": 4,
       "name": "Rüstungskonzern-Status",
       "cost": {
         "eur": 8500000,
@@ -3068,8 +3052,8 @@
     {
       "id": "spc_exp_putsch",
       "domain": "explosiv",
-      "ring": 6,
-      "q": -6,
+      "ring": 5,
+      "q": -7,
       "r": 3,
       "name": "Operation Suppen-Putsch",
       "cost": {
@@ -3078,7 +3062,7 @@
         "inf": 65
       },
       "prereq": [
-        "spc_exp_ruestungskonzern"
+        "spc_exp_rohstoff_boerse"
       ],
       "secret": true,
       "hiddenIslandId": "H_EXPLOSIV",
@@ -3095,9 +3079,9 @@
     {
       "id": "spc_exp_weltdiktatur",
       "domain": "explosiv",
-      "ring": 5,
-      "q": -5,
-      "r": 3,
+      "ring": 6,
+      "q": -7,
+      "r": 2,
       "name": "Welt-Suppen-Protektorat",
       "cost": {
         "eur": 25000000,

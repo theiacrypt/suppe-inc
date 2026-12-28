@@ -995,12 +995,17 @@ export function runAutoExpansion(state: GameState): {
     return { state, newRegionIds: [], newSatelliteCount: 0 };
   }
 
+  const grid = getWorldGrid();
   let workingPlaced = [...state.placedFacilities];
   let nextSeq = state.nextFacilitySeq;
   let workingEur = state.eur;
   const nextRegions = { ...state.regions };
   const newRegionIds: string[] = [];
   let newSatelliteCount = 0;
+  const autoBuildEntries = [...(state.telemetry?.buildTimeline ?? [])];
+  const AUTO_FRANCHISE_COST_MULT = 0.65;
+  const MIN_AUTO_POP = 0.08;
+  const SMALL_RETAIL_KEYS = new Set(['stand', 'dreirad', 'foodtruck']);
 
   const activeRegionIds = REGIONS.filter(
     (r) => getRegionFacilityStats(nextRegions[r.id]).totalCount > 0
@@ -1015,49 +1020,110 @@ export function runAutoExpansion(state: GameState): {
   const maxPerRegion = mode === 'full_auto' ? 7 : 4;
   const owned = new Set(state.unlockedNodes);
 
-  // Automatic hub spawning if existing hubs exceed 92% utilization and cash allows
-  if (state.finance.avgHubUtilizationPct > 92) {
-    const hubTierKey = owned.has('inf_ind_grosskueche')
-      ? 'grosskueche'
-      : owned.has('inf_zentralkueche')
-      ? 'zentralkueche'
-      : null;
-    if (hubTierKey) {
-      const hubTier = FACILITY_TIER_MAP[hubTierKey];
-      if (hubTier && workingEur >= hubTier.buildCostEur * 1.15) {
-        const targetRegionId = activeRegionIds[0];
+  const hubTierKey = owned.has('inf_ind_grosskueche')
+    ? 'grosskueche'
+    : owned.has('inf_zentralkueche')
+    ? 'zentralkueche'
+    : null;
+
+  // Automatic hub spawning if existing hubs exceed 85% utilization OR a region hits the 3-stand autarky limit without a hub
+  if (hubTierKey) {
+    const hubTier = FACILITY_TIER_MAP[hubTierKey];
+    if (hubTier) {
+      let targetHubRegionId: string | null = null;
+      if (state.finance.avgHubUtilizationPct > 85) {
+        targetHubRegionId = activeRegionIds[0];
+      } else {
+        for (const rId of activeRegionIds) {
+          const hasHubInRegion = workingPlaced.some(
+            (f) => f.regionId === rId && isHubRole(f.role)
+          );
+          if (hasHubInRegion) continue;
+          const smallCount = workingPlaced.filter(
+            (f) => f.regionId === rId && SMALL_RETAIL_KEYS.has(f.tierKey)
+          ).length;
+          if (smallCount >= 3) {
+            targetHubRegionId = rId;
+            break;
+          }
+        }
+      }
+
+      if (targetHubRegionId) {
+        const workingHubState = { ...state, placedFacilities: workingPlaced };
         const cell = findBestBuildCellInRegion(
-          targetRegionId,
+          targetHubRegionId,
           workingPlaced,
           'hub',
-          state.unlockedNodes
+          state.unlockedNodes,
+          MIN_AUTO_POP,
+          (gx, gy) => checkBuildConnectivity(workingHubState, gx, gy, targetHubRegionId!, 'hub').ok
         );
-        workingEur = round2(workingEur - hubTier.buildCostEur);
-        workingPlaced.push({
-          id: `fac_${nextSeq}`,
-          tierKey: hubTierKey,
-          role: 'hub',
-          gx: cell.gx,
-          gy: cell.gy,
-          regionId: targetRegionId,
-          builtDay: state.day,
-          isAuto: true,
-          hubId: null,
-          supplyRatio: 1,
-          utilization: 0.5,
-          cannibalizationPct: 0,
-          dailyProfitEur: 0,
-          dailyPortions: 0,
-          dailySpoilageRate: 0,
-          deliveryDays: 0.4,
-          sightingScore: 0,
-        });
-        nextSeq += 1;
-        newSatelliteCount += 1;
-        nextRegions[targetRegionId] = {
-          ...nextRegions[targetRegionId],
-          facilities: addFacilityToList(nextRegions[targetRegionId].facilities, hubTierKey, 1),
-        };
+        const idx = getCellIndex(cell.gx, cell.gy);
+        const terrain = grid.terrain[idx] as TerrainType;
+        const terrainInfo = getCellTerrainInfo(terrain);
+        const hubCost = computeEffectiveBuildCost(
+          state,
+          hubTier,
+          terrain,
+          'hub',
+          targetHubRegionId,
+          terrainInfo.buildCostMult
+        );
+        const conn = checkBuildConnectivity(
+          { ...state, placedFacilities: workingPlaced },
+          cell.gx,
+          cell.gy,
+          targetHubRegionId,
+          'hub'
+        );
+        if (
+          terrain !== 0 &&
+          grid.population[idx] >= MIN_AUTO_POP &&
+          conn.ok &&
+          workingEur >= hubCost * 1.1
+        ) {
+          workingEur = round2(workingEur - hubCost);
+          workingPlaced.push({
+            id: `fac_${nextSeq}`,
+            tierKey: hubTierKey,
+            role: 'hub',
+            gx: cell.gx,
+            gy: cell.gy,
+            regionId: targetHubRegionId,
+            builtDay: state.day,
+            isAuto: true,
+            hubId: conn.hubId,
+            supplyRatio: 1,
+            utilization: 0.5,
+            cannibalizationPct: 0,
+            dailyProfitEur: 0,
+            dailyPortions: 0,
+            dailySpoilageRate: 0,
+            deliveryDays: 0.4,
+            sightingScore: 0,
+            transportClass: conn.transportClass,
+            hubDistanceDeg: conn.distanceDeg,
+          });
+          autoBuildEntries.push({
+            day: state.day,
+            tierKey: hubTierKey,
+            regionId: targetHubRegionId,
+            gx: cell.gx,
+            gy: cell.gy,
+            costEur: hubCost,
+            isAuto: true,
+            hubId: conn.hubId,
+            distanceDeg: conn.distanceDeg,
+            transportType: conn.transportClass,
+          });
+          nextSeq += 1;
+          newSatelliteCount += 1;
+          nextRegions[targetHubRegionId] = {
+            ...nextRegions[targetHubRegionId],
+            facilities: addFacilityToList(nextRegions[targetHubRegionId].facilities, hubTierKey, 1),
+          };
+        }
       }
     }
   }
@@ -1073,13 +1139,14 @@ export function runAutoExpansion(state: GameState): {
     }
   }
 
+  // Strictly match real sea/air/secret global reach techs (no inf_bio_ameisenstrassen!)
   const hasGlobalReach =
     mode === 'full_auto' &&
-    (owned.has('inf_raum_raketen') ||
+    (owned.has('inf_ind_flugzeug') ||
       owned.has('inf_mil_luftabwurf') ||
       owned.has('inf_mil_drohnen_schwarm') ||
-      owned.has('inf_bio_ameisenstrassen') ||
-      owned.has('inf_ind_flugzeug'));
+      owned.has('inf_bio_schwarm_drohnen') ||
+      owned.has('inf_raum_raketen'));
 
   const autoTierKey =
     mode === 'full_auto' && owned.has('inf_foodtruck')
@@ -1116,6 +1183,64 @@ export function runAutoExpansion(state: GameState): {
 
     const updatedProgress = rs.autoProgress + gain;
     if (updatedProgress >= 100) {
+      const tierToSpawn = isActive ? autoTierKey : 'stand';
+      const tierObj = FACILITY_TIER_MAP[tierToSpawn] ?? FACILITY_TIER_MAP['stand'];
+      const workingRetailState = { ...state, placedFacilities: workingPlaced };
+      const cell = findBestBuildCellInRegion(
+        region.id,
+        workingPlaced,
+        'retail',
+        state.unlockedNodes,
+        MIN_AUTO_POP,
+        (gx, gy) => checkBuildConnectivity(workingRetailState, gx, gy, region.id, 'retail').ok
+      );
+      const cellIdx = getCellIndex(cell.gx, cell.gy);
+      const cellTerrain = grid.terrain[cellIdx] as TerrainType;
+
+      // Require real inhabitation (never Greenland North Pole)
+      if (cellTerrain === 0 || grid.population[cellIdx] < MIN_AUTO_POP) {
+        nextRegions[region.id] = {
+          ...rs,
+          autoProgress: Math.min(updatedProgress, 99),
+        };
+        continue;
+      }
+
+      // Strict v3.1 connectivity check: identical rules to manual building!
+      const conn = checkBuildConnectivity(
+        { ...state, placedFacilities: workingPlaced },
+        cell.gx,
+        cell.gy,
+        region.id,
+        'retail'
+      );
+      if (!conn.ok) {
+        nextRegions[region.id] = {
+          ...rs,
+          autoProgress: Math.min(updatedProgress, 99),
+        };
+        continue;
+      }
+
+      // Charge 65% of regular build cost as franchise share
+      const terrainInfo = getCellTerrainInfo(cellTerrain);
+      const regularCost = computeEffectiveBuildCost(
+        state,
+        tierObj,
+        cellTerrain,
+        'retail',
+        region.id,
+        terrainInfo.buildCostMult
+      );
+      const franchiseCost = Math.max(100, Math.round(regularCost * AUTO_FRANCHISE_COST_MULT));
+      if (workingEur < franchiseCost) {
+        nextRegions[region.id] = {
+          ...rs,
+          autoProgress: Math.min(updatedProgress, 99),
+        };
+        continue;
+      }
+
       const fromId = isActive
         ? rs.connectedFromId ?? state.hqRegionId
         : findNearestActiveRegion(region.id, { ...state, regions: nextRegions });
@@ -1124,14 +1249,7 @@ export function runAutoExpansion(state: GameState): {
           ? { routeType: 'land' as RouteType, deliveryDays: 0.5 }
           : chooseBestRoute(fromId, region.id, state.unlockedNodes, state.mods, state.physics);
 
-      const tierToSpawn = isActive ? autoTierKey : 'stand';
-      const cell = findBestBuildCellInRegion(
-        region.id,
-        workingPlaced,
-        'retail',
-        state.unlockedNodes
-      );
-
+      workingEur = round2(workingEur - franchiseCost);
       workingPlaced.push({
         id: `fac_${nextSeq}`,
         tierKey: tierToSpawn,
@@ -1141,7 +1259,7 @@ export function runAutoExpansion(state: GameState): {
         regionId: region.id,
         builtDay: state.day,
         isAuto: true,
-        hubId: null,
+        hubId: conn.hubId,
         supplyRatio: 1,
         utilization: 0.7,
         cannibalizationPct: 0,
@@ -1150,6 +1268,20 @@ export function runAutoExpansion(state: GameState): {
         dailySpoilageRate: 0,
         deliveryDays: route.deliveryDays,
         sightingScore: 0,
+        transportClass: conn.transportClass,
+        hubDistanceDeg: conn.distanceDeg,
+      });
+      autoBuildEntries.push({
+        day: state.day,
+        tierKey: tierToSpawn,
+        regionId: region.id,
+        gx: cell.gx,
+        gy: cell.gy,
+        costEur: franchiseCost,
+        isAuto: true,
+        hubId: conn.hubId,
+        distanceDeg: conn.distanceDeg,
+        transportType: conn.transportClass,
       });
       nextSeq += 1;
 
@@ -1181,6 +1313,13 @@ export function runAutoExpansion(state: GameState): {
     };
   }
 
+  const nextTelemetry = state.telemetry
+    ? {
+        ...state.telemetry,
+        buildTimeline: autoBuildEntries,
+      }
+    : state.telemetry;
+
   return {
     state: {
       ...state,
@@ -1188,6 +1327,7 @@ export function runAutoExpansion(state: GameState): {
       regions: nextRegions,
       placedFacilities: workingPlaced,
       nextFacilitySeq: nextSeq,
+      telemetry: nextTelemetry,
       stats: {
         ...state.stats,
         totalFacilitiesBuilt: state.stats.totalFacilitiesBuilt + newSatelliteCount,
