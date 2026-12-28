@@ -161,7 +161,6 @@ export function enqueueStoryItems(state: GameState, items: StoryModalItem[]): Ga
     ...state,
     storyQueue: nextQueue,
     activeEvent: frontEvent,
-    speed: nextQueue.length > 0 ? 0 : state.speed,
   };
 }
 
@@ -177,13 +176,10 @@ export function dismissStoryModal(state: GameState): GameState {
   }
   const nextQueue = queue.slice(1);
   const nextActiveEvent = nextQueue[0]?.event ?? null;
-  const nextSpeed =
-    nextQueue.length === 0 && state.phase === 'playing' ? 1 : state.speed;
   return {
     ...state,
     storyQueue: nextQueue,
     activeEvent: nextActiveEvent,
-    speed: nextSpeed,
   };
 }
 
@@ -321,12 +317,13 @@ export function createNewGameState(
     facilityGimmicks: {},
     secretMilestonesShown: [],
     globalVictoryReached: false,
+    pressureSignalStage: {},
 
     news: [
       {
         id: 'news_init_0',
         day: 0,
-        headline: `${cleanName} gegründet (v3.0): Wähle einen Land-Standort für den ersten Suppenstand.`,
+        headline: `${cleanName} gegründet: Wähle einen Land-Standort für den ersten Suppenstand.`,
         category: 'info',
       },
     ],
@@ -827,6 +824,11 @@ export function advanceDay(state: GameState): GameState {
     }
   }
 
+  // Enqueue diegetic pressure warning signals (stage 65 / 85)
+  if (evResult.newStoryItems.length > 0) {
+    newStoryItems.push(...evResult.newStoryItems);
+  }
+
   // Enqueue triggered events via the parametric event composer
   for (const ev of evResult.triggeredEvents) {
     newStoryItems.push(eventToStoryItem(current, ev));
@@ -835,16 +837,15 @@ export function advanceDay(state: GameState): GameState {
   const nextStoryQueue = enqueueStoryItemsArray(current.storyQueue ?? [], newStoryItems);
   if (nextStoryQueue.length > 0) {
     nextActiveEvent = nextStoryQueue[0].event ?? null;
-    nextSpeed = 0;
   } else if (!nextActiveEvent && nextPendingEvents.length > 0) {
     nextActiveEvent = nextPendingEvents[0];
     nextPendingEvents = nextPendingEvents.slice(1);
-    nextSpeed = 0;
   }
 
   current = {
     ...current,
     pressures: evResult.pressures,
+    pressureSignalStage: evResult.pressureSignalStage,
     authoritiesLevel: round2(nextAuthorities),
     unlockedEventGates: nextGates,
     causalQueue: evResult.updatedQueue,
@@ -963,16 +964,11 @@ export function resolveActiveEvent(state: GameState, optionId: string): GameStat
 
   if (nextStoryQueue.length > 0) {
     nextActiveEvent = nextStoryQueue[0].event ?? null;
-    nextSpeed = 0;
   } else if (nextPending.length > 0) {
     nextActiveEvent = nextPending[0];
     nextPending = nextPending.slice(1);
-    nextSpeed = 0;
   } else {
     nextActiveEvent = null;
-    if (afterOption.phase === 'playing' && nextSpeed === 0) {
-      nextSpeed = 1;
-    }
   }
 
   const baseState: GameState = {

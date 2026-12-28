@@ -8,9 +8,11 @@ import {
   Home,
   Map as MapIcon,
   Newspaper,
-  Pause,
   Save,
+  Soup,
+  Sparkles,
   Terminal,
+  Truck,
   Volume2,
   VolumeX,
   X,
@@ -18,6 +20,7 @@ import {
 import { TREES_BY_TAB } from './data';
 import { checkNodePurchase } from './engine/gearEngine';
 import { buildFacilityAtCell, buildFacilityInRegion } from './engine/expansion';
+import { computeEffectivePaused, type ActiveView } from './engine/pauseState';
 import {
   advanceDay,
   claimRegionMilestone,
@@ -55,16 +58,12 @@ import { applyCharacterChoice, pickCharacterEpisode } from './engine/characterEn
 import type {
   CharacterDialogEpisode,
   CharacterId,
-  DifficultyId,
   GameSettings,
   GameState,
   PersistentMeta,
-  SandboxMood,
   SaveSlotMeta,
-  StartScenarioId,
   StoryModalItem,
   TabId,
-  ViewTab,
 } from './types/game';
 import { AlmanacModal } from './components/AlmanacModal';
 import { AnalyticsPanel } from './components/AnalyticsPanel';
@@ -104,17 +103,15 @@ const BASE_TICK_MS: Record<1 | 2 | 4, number> = {
   4: 240,
 };
 
-function isUpgradeTab(tab: ViewTab): tab is TabId {
-  return tab === 'rezept' || tab === 'infrastruktur' || tab === 'specials';
-}
-
 export function App() {
   const [meta, setMeta] = useState<PersistentMeta>(() => loadPersistentMeta());
   const [saveSlots, setSaveSlots] = useState<SaveSlotMeta[]>(() => getSaveSlots());
   const [gameState, setGameState] = useState<GameState | null>(null);
 
-  const [activeTab, setActiveTab] = useState<ViewTab>('map');
-  const [autoPauseActive, setAutoPauseActive] = useState(false);
+  const [activeView, setActiveView] = useState<ActiveView>('map');
+  const [upgradeSubTab, setUpgradeSubTab] = useState<TabId>('rezept');
+  const [userPaused, setUserPaused] = useState<boolean>(false);
+  const [userSpeed, setUserSpeed] = useState<1 | 2 | 4>(1);
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
 
@@ -124,6 +121,8 @@ export function App() {
   const [missionBoardOpen, setMissionBoardOpen] = useState(false);
   const [comboLabOpen, setComboLabOpen] = useState(false);
   const [almanacOpen, setAlmanacOpen] = useState(false);
+  const [newsArchiveOpen, setNewsArchiveOpen] = useState(false);
+  const [newsArchiveTab, setNewsArchiveTab] = useState<'press' | 'reviews'>('press');
   const [activeCharacterEp, setActiveCharacterEp] = useState<CharacterDialogEpisode | null>(null);
   const [characterReply, setCharacterReply] = useState<string | null>(null);
   const [creditsOpen, setCreditsOpen] = useState(false);
@@ -132,7 +131,6 @@ export function App() {
   const [logCopied, setLogCopied] = useState(false);
   const [toast, setToast] = useState<{ text: string; kind: 'ok' | 'warn' } | null>(null);
 
-  const speedBeforeAutoPauseRef = useRef<0 | 1 | 2 | 4 | null>(null);
   const lastSavedDayRef = useRef<number>(-1);
   const lastPhaseRef = useRef<GameState['phase'] | null>(null);
   const lastStoryIdRef = useRef<string | null>(null);
@@ -283,8 +281,9 @@ export function App() {
       (id) => !meta.unlockedAchievements.includes(id)
     );
     const wonNow = prevPhase === 'playing' && gameState.phase === 'victory';
+    const newRecordDay = gameState.day > (meta.longestRunDays ?? 0);
 
-    if (newSyns.length > 0 || newAchs.length > 0 || wonNow) {
+    if (newSyns.length > 0 || newAchs.length > 0 || wonNow || newRecordDay) {
       updateMeta((prev) => ({
         ...prev,
         discoveredSynergies: Array.from(
@@ -294,6 +293,7 @@ export function App() {
           new Set([...prev.unlockedAchievements, ...gameState.unlockedAchievements])
         ),
         wins: wonNow ? prev.wins + 1 : prev.wins,
+        longestRunDays: Math.max(prev.longestRunDays ?? 0, gameState.day),
       }));
     }
   }, [
@@ -301,34 +301,45 @@ export function App() {
     effectiveStoryQueue,
     meta.discoveredSynergies,
     meta.unlockedAchievements,
+    meta.longestRunDays,
     updateMeta,
     refreshSlots,
   ]);
 
-  // Main simulation tick loop
-  const speed = gameState?.speed ?? 0;
+  // Centralized Pause State Machine (Single Source of Truth)
   const phase = gameState?.phase ?? 'menu';
-  const hasStoryModal = effectiveStoryQueue.length > 0;
-  const isOverlayPaused =
-    hasStoryModal || menuOpen || analyticsOpen || codexOpen || creditsOpen || saveModalOpen;
+  const hasActiveModal =
+    menuOpen ||
+    analyticsOpen ||
+    codexOpen ||
+    creditsOpen ||
+    saveModalOpen ||
+    missionBoardOpen ||
+    comboLabOpen ||
+    almanacOpen ||
+    newsArchiveOpen;
+
+  const isSimulationEffectivelyPaused = computeEffectivePaused({
+    userPaused,
+    activeView,
+    hasActiveEvent: Boolean(gameState?.activeEvent),
+    hasActiveChaosArc: Boolean(gameState?.activeChaosArc),
+    hasActiveCharacterDialog: Boolean(activeCharacterEp),
+    hasActiveStoryPopup: effectiveStoryQueue.length > 0,
+    hasActiveModal,
+  });
 
   useEffect(() => {
-    if (phase !== 'playing' || speed === 0 || isOverlayPaused) {
+    if (phase !== 'playing' || isSimulationEffectivelyPaused) {
       return;
     }
 
-    const baseMs = BASE_TICK_MS[speed as 1 | 2 | 4] ?? 1100;
+    const baseMs = BASE_TICK_MS[userSpeed] ?? 1100;
     const intervalMs = Math.max(120, Math.round(baseMs * ANIM_SPEED_MULT[meta.settings.animSpeed]));
 
     const id = window.setInterval(() => {
       setGameState((prev) => {
-        if (
-          !prev ||
-          prev.phase !== 'playing' ||
-          prev.speed === 0 ||
-          prev.activeEvent ||
-          (prev.storyQueue && prev.storyQueue.length > 0)
-        ) {
+        if (!prev || prev.phase !== 'playing') {
           return prev;
         }
         return advanceDay(prev);
@@ -336,76 +347,32 @@ export function App() {
     }, intervalMs);
 
     return () => window.clearInterval(id);
-  }, [phase, speed, isOverlayPaused, meta.settings.animSpeed]);
+  }, [phase, userSpeed, isSimulationEffectivelyPaused, meta.settings.animSpeed]);
 
-  const handleChangeSpeed = useCallback(
-    (nextSpeed: 0 | 1 | 2 | 4) => {
-      if (isUpgradeTab(activeTab)) {
-        if (nextSpeed === 0) {
-          // Explicit pause inside an upgrade tab keeps the game paused on return to map
-          setAutoPauseActive(false);
-          speedBeforeAutoPauseRef.current = 0;
-        } else {
-          // Explicit play/fast-forward inside an upgrade tab overrides auto-pause for this visit
-          setAutoPauseActive(false);
-          speedBeforeAutoPauseRef.current = null;
-        }
-      }
-      setGameState((prev) => (prev ? { ...prev, speed: nextSpeed } : prev));
-    },
-    [activeTab]
-  );
+  const handleTogglePause = useCallback(() => {
+    if (activeView === 'upgrades') {
+      // Clicking pause inside upgrades keeps userPaused toggled explicitly
+      setUserPaused((p) => !p);
+      return;
+    }
+    setUserPaused((p) => !p);
+  }, [activeView]);
 
-  const handleChangeTab = useCallback(
-    (nextTab: ViewTab) => {
-      if (nextTab === 'analytics') {
-        setAnalyticsOpen(true);
-        return;
-      }
-      if (nextTab === activeTab) {
-        return;
-      }
+  const handleSetUserSpeed = useCallback((nextSpeed: 1 | 2 | 4) => {
+    setUserSpeed(nextSpeed);
+    setUserPaused(false);
+  }, []);
 
-      const wasUpgrade = isUpgradeTab(activeTab);
-      const willBeUpgrade = isUpgradeTab(nextTab);
+  const handleToggleUpgradesView = useCallback(() => {
+    setActiveView((prev) => (prev === 'map' ? 'upgrades' : 'map'));
+  }, []);
 
-      if (!wasUpgrade && willBeUpgrade) {
-        const autoPauseEnabled = meta.settings.autoPauseInUpgradeTabs !== false;
-        if (autoPauseEnabled && gameState?.phase === 'playing') {
-          if (gameState.speed > 0) {
-            speedBeforeAutoPauseRef.current = gameState.speed;
-            setAutoPauseActive(true);
-            setGameState((prev) =>
-              prev && prev.phase === 'playing' ? { ...prev, speed: 0 } : prev
-            );
-          } else {
-            // Already manually paused before opening upgrade tab: keep paused on return
-            speedBeforeAutoPauseRef.current = 0;
-            setAutoPauseActive(false);
-          }
-        } else {
-          speedBeforeAutoPauseRef.current = null;
-          setAutoPauseActive(false);
-        }
-      } else if (wasUpgrade && nextTab === 'map') {
-        const savedSpeed = speedBeforeAutoPauseRef.current;
-        if (autoPauseActive && savedSpeed !== null && savedSpeed > 0) {
-          setGameState((prev) =>
-            prev && prev.phase === 'playing' && prev.speed === 0
-              ? { ...prev, speed: savedSpeed }
-              : prev
-          );
-        }
-        setAutoPauseActive(false);
-        speedBeforeAutoPauseRef.current = null;
-      }
+  const handleOpenUpgradeTab = useCallback((tab: TabId) => {
+    setUpgradeSubTab(tab);
+    setActiveView('upgrades');
+  }, []);
 
-      setActiveTab(nextTab);
-    },
-    [activeTab, autoPauseActive, gameState, meta.settings.autoPauseInUpgradeTabs]
-  );
-
-  // Spacebar pause/resume, F9 TelemetryDrawer, Escape top-layer close
+  // Spacebar pause/resume, U/Tab upgrades toggle, F9 TelemetryDrawer, Escape top-layer close
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'F9') {
@@ -414,10 +381,24 @@ export function App() {
         setTelemetryOpen((prev) => !prev);
         return;
       }
+
+      const target = e.target as HTMLElement | null;
+      const isTyping = Boolean(
+        target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT')
+      );
+
       if (e.key === 'Escape') {
         if (telemetryOpen) {
           e.preventDefault();
           setTelemetryOpen(false);
+          return;
+        }
+        if (newsArchiveOpen) {
+          e.preventDefault();
+          setNewsArchiveOpen(false);
           return;
         }
         if (analyticsOpen) {
@@ -435,6 +416,21 @@ export function App() {
           setCodexOpen(false);
           return;
         }
+        if (missionBoardOpen) {
+          e.preventDefault();
+          setMissionBoardOpen(false);
+          return;
+        }
+        if (comboLabOpen) {
+          e.preventDefault();
+          setComboLabOpen(false);
+          return;
+        }
+        if (almanacOpen) {
+          e.preventDefault();
+          setAlmanacOpen(false);
+          return;
+        }
         if (saveModalOpen) {
           e.preventDefault();
           setSaveModalOpen(false);
@@ -445,35 +441,60 @@ export function App() {
           setMenuOpen(false);
           return;
         }
+        if (activeView === 'upgrades' && effectiveStoryQueue.length === 0 && !activeCharacterEp) {
+          e.preventDefault();
+          soundEngine.playClick();
+          setActiveView('map');
+          return;
+        }
       }
-      if (e.code !== 'Space') return;
-      const target = e.target as HTMLElement | null;
+
       if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.tagName === 'BUTTON')
+        !isTyping &&
+        gameState?.phase === 'playing' &&
+        !hasActiveModal &&
+        effectiveStoryQueue.length === 0 &&
+        !activeCharacterEp &&
+        !gameState.activeChaosArc
       ) {
+        if (e.key === 'u' || e.key === 'U' || e.key === 'Tab') {
+          e.preventDefault();
+          soundEngine.playClick();
+          setActiveView((prev) => (prev === 'map' ? 'upgrades' : 'map'));
+          return;
+        }
+      }
+
+      if (e.code !== 'Space') return;
+      if (isTyping || target?.tagName === 'BUTTON') {
         return;
       }
-      if (!gameState || gameState.phase !== 'playing' || isOverlayPaused) return;
+      if (!gameState || gameState.phase !== 'playing' || activeView !== 'map' || hasActiveModal) {
+        return;
+      }
+      if (effectiveStoryQueue.length > 0 || activeCharacterEp || gameState.activeChaosArc) return;
       e.preventDefault();
       soundEngine.playClick();
-      handleChangeSpeed(gameState.speed === 0 ? 1 : 0);
+      setUserPaused((p) => !p);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     gameState,
+    activeView,
     telemetryOpen,
+    newsArchiveOpen,
     analyticsOpen,
     creditsOpen,
     codexOpen,
+    missionBoardOpen,
+    comboLabOpen,
+    almanacOpen,
     saveModalOpen,
     menuOpen,
-    isOverlayPaused,
-    handleChangeSpeed,
+    hasActiveModal,
+    effectiveStoryQueue.length,
+    activeCharacterEp,
   ]);
 
   // Compute buyable counts per tree tab for HudBar badges
@@ -493,17 +514,13 @@ export function App() {
 
   // Actions
   const handleStartNewGame = useCallback(
-    (
-      companyName: string,
-      difficulty: DifficultyId,
-      sandboxMood: SandboxMood = 'freies_imperium',
-      startScenario: StartScenarioId = 'bodenstaendig'
-    ) => {
-      const next = createNewGameState(companyName, difficulty, sandboxMood, startScenario);
+    (companyName: string) => {
+      const next = createNewGameState(companyName);
       setGameState(next);
-      setActiveTab('map');
-      setAutoPauseActive(false);
-      speedBeforeAutoPauseRef.current = null;
+      setActiveView('map');
+      setUpgradeSubTab('rezept');
+      setUserPaused(false);
+      setUserSpeed(1);
       setSelectedRegionId(null);
       setFocusNodeId(null);
       setMenuOpen(false);
@@ -512,6 +529,7 @@ export function App() {
       setMissionBoardOpen(false);
       setComboLabOpen(false);
       setAlmanacOpen(false);
+      setNewsArchiveOpen(false);
       setActiveCharacterEp(null);
       lastSavedDayRef.current = -1;
       updateMeta((prev) => ({ ...prev, gamesPlayed: prev.gamesPlayed + 1 }));
@@ -625,10 +643,10 @@ export function App() {
 
   const handleJumpToNode = useCallback(
     (tab: TabId, nodeId: string) => {
-      handleChangeTab(tab);
+      handleOpenUpgradeTab(tab);
       setFocusNodeId(nodeId);
     },
-    [handleChangeTab]
+    [handleOpenUpgradeTab]
   );
 
   const handleResolveEvent = useCallback((optionId: string) => {
@@ -664,21 +682,22 @@ export function App() {
       if (loaded.version !== SUPPORTED_SAVE_VERSION) {
         soundEngine.playWarning();
         showToast(
-          'Dieser Spielstand stammt aus einer älteren Kartenversion und ist mit v4.0 nicht kompatibel.',
+          'Dieser Spielstand stammt aus einer älteren Kartenversion und ist mit v4.1 nicht kompatibel.',
           'warn'
         );
         return;
       }
-      setGameState({ ...loaded, speed: loaded.phase === 'playing' ? 0 : loaded.speed });
-      setActiveTab('map');
-      setAutoPauseActive(false);
-      speedBeforeAutoPauseRef.current = null;
+      setGameState(loaded);
+      setActiveView('map');
+      setUserPaused(loaded.phase === 'playing');
+      setUserSpeed(1);
       setSelectedRegionId(loaded.hqRegionId);
       setFocusNodeId(null);
       setMenuOpen(false);
       setAnalyticsOpen(false);
       setCreditsOpen(false);
       setTelemetryOpen(false);
+      setNewsArchiveOpen(false);
       lastSavedDayRef.current = loaded.day;
       showToast(`Spielstand geladen (Tag ${loaded.day}).`);
     },
@@ -716,14 +735,15 @@ export function App() {
       refreshSlots();
     }
     setGameState(null);
-    setAutoPauseActive(false);
-    speedBeforeAutoPauseRef.current = null;
+    setActiveView('map');
+    setUserPaused(false);
     setMenuOpen(false);
     setAnalyticsOpen(false);
     setSaveModalOpen(false);
     setCodexOpen(false);
     setCreditsOpen(false);
     setTelemetryOpen(false);
+    setNewsArchiveOpen(false);
   }, [gameState, refreshSlots]);
 
   const handleUpdateSettings = useCallback(
@@ -737,17 +757,6 @@ export function App() {
     updateMeta((prev) => ({
       ...prev,
       settings: { ...prev.settings, muted: !prev.settings.muted },
-    }));
-  }, [updateMeta]);
-
-  const handleToggleAutoPause = useCallback(() => {
-    soundEngine.playClick();
-    updateMeta((prev) => ({
-      ...prev,
-      settings: {
-        ...prev.settings,
-        autoPauseInUpgradeTabs: prev.settings.autoPauseInUpgradeTabs === false,
-      },
     }));
   }, [updateMeta]);
 
@@ -877,84 +886,164 @@ export function App() {
   }
 
   const milestonePopupsOn = gameState.milestonePopupsEnabled !== false;
+  const UPGRADE_SUBTABS: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
+    { id: 'rezept', label: 'Rezept', icon: <Soup className="h-3.5 w-3.5 shrink-0" /> },
+    { id: 'infrastruktur', label: 'Infrastruktur', icon: <Truck className="h-3.5 w-3.5 shrink-0" /> },
+    { id: 'specials', label: 'Specials', icon: <Sparkles className="h-3.5 w-3.5 shrink-0" /> },
+  ];
 
   return (
     <div
       className={`flex h-screen w-screen flex-col overflow-hidden overscroll-none bg-slate-950 text-slate-100 ${highContrastClass}`}
     >
-      {/* Top Minimalist Bar (~44px) */}
+      {/* Top Dual-UI HUD Bar */}
       <HudBar
         state={gameState}
-        activeTab={activeTab}
+        activeView={activeView}
         buyableCounts={buyableCounts}
-        isAutoPaused={autoPauseActive && isUpgradeTab(activeTab) && gameState.speed === 0}
-        onChangeTab={handleChangeTab}
-        onChangeSpeed={handleChangeSpeed}
+        isEffectivelyPaused={isSimulationEffectivelyPaused}
+        userSpeed={userSpeed}
+        onToggleUpgradesView={handleToggleUpgradesView}
+        onTogglePause={handleTogglePause}
+        onSetUserSpeed={handleSetUserSpeed}
         onOpenMenu={() => setMenuOpen(true)}
         onOpenComboLab={() => setComboLabOpen(true)}
         onOpenAlmanac={() => setAlmanacOpen(true)}
       />
 
-      {/* Main Content Area (80%+ Canvas) */}
+      {/* Main Content Area: Live WorldMap is ALWAYS the primary stage */}
       <main className="relative min-h-0 flex-1 overflow-hidden">
-        {activeTab === 'map' && (
-          <>
-            <WorldMap
-              state={gameState}
-              selectedRegionId={selectedRegionId}
-              onSelectRegion={setSelectedRegionId}
-              onBuildFacility={handleBuildFacility}
-              onSelectTier={handleSelectTier}
-              onSetRegionPrice={handleSetRegionPrice}
-              onExecuteCoup={handleExecuteCoup}
-              onClaimMilestone={handleClaimMilestone}
-            />
-            <MissionDock
-              state={gameState}
-              onOpenBoard={() => setMissionBoardOpen(true)}
-              onCancelMission={(defId) =>
-                setGameState((prev) => (prev ? cancelMission(prev, defId) : prev))
-              }
-              onTogglePause={(defId) =>
-                setGameState((prev) => (prev ? togglePauseMission(prev, defId) : prev))
-              }
-              onToggleChecklist={(defId, idx) =>
-                setGameState((prev) => (prev ? toggleRocketChecklistItem(prev, defId, idx) : prev))
-              }
-              onLaunchRocket={(defId) => {
-                setGameState((prev) => {
-                  if (!prev) return prev;
-                  const res = launchMissionRocket(prev, defId);
-                  soundEngine.playVictory();
-                  showToast('Rakete gestartet! Ein kleiner Löffel für die Menschheit.');
-                  return res.news
-                    ? { ...res.state, news: [res.news, ...res.state.news].slice(0, 120) }
-                    : res.state;
-                });
-              }}
-            />
-          </>
+        <WorldMap
+          state={gameState}
+          selectedRegionId={selectedRegionId}
+          onSelectRegion={setSelectedRegionId}
+          onBuildFacility={handleBuildFacility}
+          onSelectTier={handleSelectTier}
+          onSetRegionPrice={handleSetRegionPrice}
+          onExecuteCoup={handleExecuteCoup}
+          onClaimMilestone={handleClaimMilestone}
+        />
+
+        {activeView === 'map' && (
+          <MissionDock
+            state={gameState}
+            onOpenBoard={() => setMissionBoardOpen(true)}
+            onCancelMission={(defId) =>
+              setGameState((prev) => (prev ? cancelMission(prev, defId) : prev))
+            }
+            onTogglePause={(defId) =>
+              setGameState((prev) => (prev ? togglePauseMission(prev, defId) : prev))
+            }
+            onToggleChecklist={(defId, idx) =>
+              setGameState((prev) => (prev ? toggleRocketChecklistItem(prev, defId, idx) : prev))
+            }
+            onLaunchRocket={(defId) => {
+              setGameState((prev) => {
+                if (!prev) return prev;
+                const res = launchMissionRocket(prev, defId);
+                soundEngine.playVictory();
+                showToast('Rakete gestartet! Ein kleiner Löffel für die Menschheit.');
+                return res.news
+                  ? { ...res.state, news: [res.news, ...res.state.news].slice(0, 120) }
+                  : res.state;
+              });
+            }}
+          />
         )}
 
-        {(activeTab === 'rezept' ||
-          activeTab === 'infrastruktur' ||
-          activeTab === 'specials') && (
-          <HexSkillTree
-            state={gameState}
-            tab={activeTab}
-            focusNodeId={focusNodeId}
-            onFocusConsumed={() => setFocusNodeId(null)}
-            onBuyNode={handleBuyNode}
-            onJumpToNode={handleJumpToNode}
-          />
+        {/* Hauptansicht 2: Semi-transparent blurred Upgrades Overlay (Plague Inc. style) */}
+        {activeView === 'upgrades' && (
+          <div
+            className="absolute inset-0 z-20 flex flex-col bg-slate-950/72 backdrop-blur-[3px]"
+            role="region"
+            aria-label="Entwicklung und Upgrades"
+          >
+            {/* Segmented Sub-Tab Bar + Close (✕) */}
+            <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-slate-700/70 bg-slate-950/88 px-3 backdrop-blur-md">
+              <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-0.5">
+                {UPGRADE_SUBTABS.map((t) => {
+                  const active = upgradeSubTab === t.id;
+                  const count = buyableCounts[t.id] ?? 0;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        setUpgradeSubTab(t.id);
+                      }}
+                      className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
+                        active
+                          ? 'bg-amber-500 text-slate-950 shadow-sm'
+                          : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                      }`}
+                    >
+                      {t.icon}
+                      <span>{t.label}</span>
+                      {count > 0 && (
+                        <span
+                          className={`inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-[10px] font-bold tabular-nums ${
+                            active
+                              ? 'bg-slate-950/25 text-slate-950'
+                              : 'bg-amber-500/25 text-amber-300 ring-1 ring-amber-400/50'
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setActiveView('map');
+                }}
+                aria-label="Zurück zur Karte"
+                title="Zurück zur Weltkarte (ESC oder U)"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-600/80 bg-slate-900/95 px-3 text-xs font-bold text-slate-100 transition hover:border-amber-400 hover:bg-slate-800 hover:text-amber-200"
+              >
+                <X className="h-4 w-4" />
+                <span className="hidden sm:inline">Zurück zur Karte</span>
+              </button>
+            </div>
+
+            {/* Airy Hex-Tree Canvas over shimmering WorldMap */}
+            <div className="relative min-h-0 flex-1 overflow-hidden">
+              <HexSkillTree
+                state={gameState}
+                tab={upgradeSubTab}
+                focusNodeId={focusNodeId}
+                onFocusConsumed={() => setFocusNodeId(null)}
+                onBuyNode={handleBuyNode}
+                onJumpToNode={handleJumpToNode}
+              />
+            </div>
+          </div>
         )}
       </main>
 
-      {/* Subtle Floating Auto-Fading News Toast + Archive + Gäste-Stimmen */}
-      <NewsTicker news={gameState.news} reviews={gameState.reviews} />
+      {/* Controlled Archive Modal for Suopdeutsche Zeitung / Gäste-Stimmen */}
+      <NewsTicker
+        news={gameState.news}
+        reviews={gameState.reviews}
+        controlledOpen={newsArchiveOpen}
+        controlledTab={newsArchiveTab}
+        onCloseControlled={() => setNewsArchiveOpen(false)}
+        hideFloatingToast
+      />
 
-      {/* Bottom Minimalist Status Bar (~40px) */}
-      <BottomStatusBar state={gameState} />
+      {/* Bottom Minimalist Resource + Diegetic Story Bar */}
+      <BottomStatusBar
+        state={gameState}
+        onOpenNewsArchive={(tab) => {
+          setNewsArchiveTab(tab);
+          setNewsArchiveOpen(true);
+        }}
+      />
 
       {/* Slide-Over Menü Drawer */}
       {menuOpen && (
@@ -1112,35 +1201,6 @@ export function App() {
                 </span>
               </button>
 
-              {/* Auto-Pause in Upgrade-Tabs Toggle */}
-              <button
-                type="button"
-                role="switch"
-                aria-checked={meta.settings.autoPauseInUpgradeTabs !== false}
-                onClick={handleToggleAutoPause}
-                className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2.5 text-left text-sm font-medium text-slate-200 transition hover:border-slate-700"
-              >
-                <span className="flex items-center gap-3">
-                  <Pause
-                    className={`h-4 w-4 shrink-0 ${
-                      meta.settings.autoPauseInUpgradeTabs !== false
-                        ? 'text-amber-400'
-                        : 'text-slate-500'
-                    }`}
-                  />
-                  <span>In Upgrade-Tabs pausieren</span>
-                </span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                    meta.settings.autoPauseInUpgradeTabs !== false
-                      ? 'bg-amber-500/20 text-amber-200'
-                      : 'bg-slate-800 text-slate-400'
-                  }`}
-                >
-                  {meta.settings.autoPauseInUpgradeTabs !== false ? 'An' : 'Aus'}
-                </span>
-              </button>
-
               <div className="my-2 border-t border-slate-800/80" />
 
               {/* Balancing Exports */}
@@ -1228,7 +1288,13 @@ export function App() {
           onResolveEvent={handleResolveEvent}
           onDismiss={handleDismissStory}
           onJumpToTab={(tab) => {
-            handleChangeTab(tab);
+            if (tab === 'analytics') {
+              setAnalyticsOpen(true);
+            } else if (tab === 'map') {
+              setActiveView('map');
+            } else {
+              handleOpenUpgradeTab(tab);
+            }
             handleDismissStory();
           }}
         />
@@ -1402,10 +1468,11 @@ export function App() {
         <EndScreenModal
           state={gameState}
           onNewGame={() => {
-            setGameState(createNewGameState(gameState.companyName, gameState.difficulty));
-            setActiveTab('map');
-            setAutoPauseActive(false);
-            speedBeforeAutoPauseRef.current = null;
+            setGameState(createNewGameState(gameState.companyName));
+            setActiveView('map');
+            setUpgradeSubTab('rezept');
+            setUserPaused(false);
+            setUserSpeed(1);
             setSelectedRegionId(null);
             setFocusNodeId(null);
           }}

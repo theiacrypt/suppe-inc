@@ -59,13 +59,19 @@ import {
   TEX_W,
   WORLD_H,
   WORLD_W,
+  computeMinMapScale,
+  computeVisibleWorldCopies,
+  computeWrappedRouteTargetX,
   greatCircleSegments,
   gridToLonLat,
   haversineKm,
   lonLatToGrid,
   lonLatToWorldPx,
   worldPxToLonLat,
+  wrapWorldX,
 } from '../engine/mapProjection';
+export { computeMinMapScale, computeWrappedRouteTargetX };
+
 import {
   canBuildOnCell,
   getCellIndex,
@@ -81,6 +87,32 @@ import {
   type LoadedWorldAssets,
   type TransportHubPoint,
 } from '../engine/worldGrid';
+
+const REGION_DISPLAY_SHORT: Record<string, string> = {
+  reg_me: 'Nahost',
+  reg_wafr: 'Westafrika',
+  reg_eafr: 'Ostafrika',
+  reg_nafr: 'Nordafrika',
+  reg_weu: 'Westeuropa',
+  reg_eeu: 'Osteuropa',
+  reg_neu: 'Nordeuropa',
+  reg_seu: 'Südeuropa',
+  reg_ca: 'Zentralasien',
+  reg_sea: 'Südostasien',
+  reg_sa_n: 'Nord-Südamerika',
+  reg_sa_s: 'Süd-Südamerika',
+  reg_us_e: 'US-Ostküste',
+  reg_us_w: 'US-Westküste',
+  reg_au: 'Australien',
+  reg_car: 'Karibik',
+};
+
+function getRegionShortLabel(regionId: string, fullName: string): string {
+  if (REGION_DISPLAY_SHORT[regionId]) return REGION_DISPLAY_SHORT[regionId];
+  if (fullName.length <= 16) return fullName;
+  const cleaned = fullName.replace(/\s*&\s*.*$/, '').replace(/-$/, '');
+  return cleaned || fullName;
+}
 import {
   HEATMAP_META,
   type BuildPreview,
@@ -153,7 +185,6 @@ type LandTopology = Topology<{
 
 type MapLayerMode = HeatmapId | 'clean';
 
-const MIN_ZOOM = MAP_ZOOM_CONFIG.min;
 const MAX_ZOOM = MAP_ZOOM_CONFIG.max;
 const DRAG_THRESHOLD_PX = 5;
 const MINIMAP_W = 176;
@@ -740,14 +771,20 @@ function findClosestPair<T extends { lon: number; lat: number }>(
 }
 
 function segmentsToSvgPath(segments: Array<Array<{ lon: number; lat: number }>>): string[] {
-  return segments.map((seg) =>
-    seg
-      .map((pt, idx) => {
-        const { wx, wy } = lonLatToWorldPx(pt.lon, pt.lat, WORLD_W, WORLD_H);
-        return `${idx === 0 ? 'M' : 'L'} ${wx.toFixed(1)} ${wy.toFixed(1)}`;
-      })
-      .join(' ')
-  );
+  const flat: Array<{ lon: number; lat: number }> = [];
+  for (const seg of segments) {
+    for (const pt of seg) flat.push(pt);
+  }
+  if (flat.length < 2) return [];
+  let prevWx = lonLatToWorldPx(flat[0].lon, flat[0].lat, WORLD_W, WORLD_H).wx;
+  const parts: string[] = [];
+  for (let idx = 0; idx < flat.length; idx++) {
+    const raw = lonLatToWorldPx(flat[idx].lon, flat[idx].lat, WORLD_W, WORLD_H);
+    const wx = idx === 0 ? raw.wx : computeWrappedRouteTargetX(prevWx, raw.wx, WORLD_W);
+    prevWx = wx;
+    parts.push(`${idx === 0 ? 'M' : 'L'} ${wx.toFixed(1)} ${raw.wy.toFixed(1)}`);
+  }
+  return [parts.join(' ')];
 }
 
 /** Distinct crisp geometric pin markers per FacilityRole */
@@ -1091,11 +1128,24 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     0.01,
     Math.min(viewportSize.w / WORLD_W, viewportSize.h / WORLD_H)
   );
+  const minPxPerSvg = computeMinMapScale(viewportSize.h, WORLD_H);
+  const minCameraScale = Math.max(0.01, minPxPerSvg / fitScale);
+  const effectiveMaxZoom = Math.max(MAX_ZOOM, minCameraScale * 2);
+
   const ox = (viewportSize.w - WORLD_W * fitScale) / 2;
   const oy = (viewportSize.h - WORLD_H * fitScale) / 2;
-  const pxPerSvg = camera.scale * fitScale;
-  const worldLeftPx = ox + camera.tx * fitScale;
-  const worldTopPx = oy + camera.ty * fitScale;
+  const effectiveScale = Math.max(camera.scale, minCameraScale);
+  const pxPerSvg = effectiveScale * fitScale;
+  const rawWorldLeftPx = ox + camera.tx * fitScale;
+  const copyWidthPx = Math.max(1, WORLD_W * pxPerSvg);
+  const worldLeftPx = ((rawWorldLeftPx % copyWidthPx) + copyWidthPx) % copyWidthPx;
+  const worldHeightPx = WORLD_H * pxPerSvg;
+  const worldTopPx = clamp(oy + camera.ty * fitScale, viewportSize.h - worldHeightPx, 0);
+
+  const visibleCopies = useMemo(
+    () => computeVisibleWorldCopies(viewportSize.w, worldLeftPx, pxPerSvg, WORLD_W),
+    [viewportSize.w, worldLeftPx, pxPerSvg]
+  );
 
   // Dynamic viewBox covers the full container at native resolution (razor sharp at 10.0x!)
   const viewBoxStr = useMemo(() => {
@@ -1106,30 +1156,54 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return `${vx.toFixed(2)} ${vy.toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}`;
   }, [worldLeftPx, worldTopPx, pxPerSvg, viewportSize.w, viewportSize.h]);
 
-  const projRef = useRef({ fitScale, ox, oy, camera });
-  projRef.current = { fitScale, ox, oy, camera };
+  const projRef = useRef({ fitScale, ox, oy, camera, viewportSize, minCameraScale, effectiveMaxZoom });
+  projRef.current = { fitScale, ox, oy, camera, viewportSize, minCameraScale, effectiveMaxZoom };
 
   const clampCamera = useCallback((scale: number, tx: number, ty: number): CameraState => {
-    const clampedScale = clamp(scale, MIN_ZOOM, MAX_ZOOM);
-    const minTx = 140 - WORLD_W * clampedScale;
-    const maxTx = WORLD_W - 140;
-    const minTy = 70 - WORLD_H * clampedScale;
-    const maxTy = WORLD_H - 70;
+    const {
+      fitScale: fs,
+      ox: curOx,
+      oy: curOy,
+      viewportSize: vs,
+      minCameraScale: minCs,
+      effectiveMaxZoom: maxCs,
+    } = projRef.current;
+    const clampedScale = clamp(scale, minCs, maxCs);
+    const curPxPerSvg = clampedScale * fs;
+    const wrapWidthPx = Math.max(1, WORLD_W * curPxPerSvg);
+    const rawLeft = curOx + tx * fs;
+    const wrappedLeft = ((rawLeft % wrapWidthPx) + wrapWidthPx) % wrapWidthPx;
+    const wrappedTx = (wrappedLeft - curOx) / fs;
+
+    const minTop = vs.h - WORLD_H * curPxPerSvg;
+    const maxTop = 0;
+    const rawTop = curOy + ty * fs;
+    const clampedTop = clamp(rawTop, minTop, maxTop);
+    const clampedTy = (clampedTop - curOy) / fs;
+
     return {
       scale: clampedScale,
-      tx: clamp(tx, minTx, maxTx),
-      ty: clamp(ty, minTy, maxTy),
+      tx: wrappedTx,
+      ty: clampedTy,
     };
   }, []);
+
+  // Re-clamp camera whenever viewport resizes so vertical edges always stay locked
+  useEffect(() => {
+    setCamera((prev) => clampCamera(prev.scale, prev.tx, prev.ty));
+  }, [viewportSize.w, viewportSize.h, clampCamera]);
 
   const clientToWorld = useCallback((clientX: number, clientY: number): { wx: number; wy: number } => {
     const el = viewportRef.current;
     if (!el) return { wx: WORLD_W / 2, wy: WORLD_H / 2 };
     const rect = el.getBoundingClientRect();
-    const { fitScale: fs, ox: curOx, oy: curOy, camera: cam } = projRef.current;
-    const curPxPerSvg = cam.scale * fs;
-    const left = curOx + cam.tx * fs;
-    const top = curOy + cam.ty * fs;
+    const { fitScale: fs, ox: curOx, oy: curOy, camera: cam, minCameraScale: minCs, viewportSize: vs } =
+      projRef.current;
+    const curScale = Math.max(cam.scale, minCs);
+    const curPxPerSvg = curScale * fs;
+    const copyW = Math.max(1, WORLD_W * curPxPerSvg);
+    const left = (((curOx + cam.tx * fs) % copyW) + copyW) % copyW;
+    const top = clamp(curOy + cam.ty * fs, vs.h - WORLD_H * curPxPerSvg, 0);
     return {
       wx: (clientX - rect.left - left) / curPxPerSvg,
       wy: (clientY - rect.top - top) / curPxPerSvg,
@@ -1139,9 +1213,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const zoomAtWorldPoint = useCallback(
     (factor: number, worldX: number, worldY: number) => {
       setCamera((prev) => {
-        const nextScale = clamp(prev.scale * factor, MIN_ZOOM, MAX_ZOOM);
-        const nextTx = prev.tx + worldX * (prev.scale - nextScale);
-        const nextTy = prev.ty + worldY * (prev.scale - nextScale);
+        const { minCameraScale: minCs, effectiveMaxZoom: maxCs } = projRef.current;
+        const curScale = Math.max(prev.scale, minCs);
+        const nextScale = clamp(curScale * factor, minCs, maxCs);
+        const nextTx = prev.tx + worldX * (curScale - nextScale);
+        const nextTy = prev.ty + worldY * (curScale - nextScale);
         return clampCamera(nextScale, nextTx, nextTy);
       });
     },
@@ -1149,15 +1225,17 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   );
 
   const resetCamera = useCallback(() => {
-    setCamera({ tx: 0, ty: 0, scale: 1 });
-  }, []);
+    const { minCameraScale: minCs } = projRef.current;
+    setCamera(clampCamera(minCs, 0, 0));
+  }, [clampCamera]);
 
   const centerCameraOnWorld = useCallback(
     (worldX: number, worldY: number) => {
       setCamera((prev) => {
-        const nextTx = WORLD_W / 2 - worldX * prev.scale;
-        const nextTy = WORLD_H / 2 - worldY * prev.scale;
-        return clampCamera(prev.scale, nextTx, nextTy);
+        const curScale = Math.max(prev.scale, projRef.current.minCameraScale);
+        const nextTx = WORLD_W / 2 - worldX * curScale;
+        const nextTy = WORLD_H / 2 - worldY * curScale;
+        return clampCamera(curScale, nextTx, nextTy);
       });
     },
     [clampCamera]
@@ -1630,128 +1708,132 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     ctx.scale(pxPerSvg, pxPerSvg);
 
     const invPx = 1 / Math.max(0.01, pxPerSvg);
-
-    // ─── LAYER 1: Real 2:1 EPSG:4326 Base Map (0.00° deviation under d3-geo vectors) ───
     const baseImg = baseMapImgsRef.current[baseMapStyle];
-    if (baseImg && baseImg.complete && baseImg.naturalWidth > 0) {
-      ctx.save();
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.globalAlpha = baseMapStyle === 'relief' ? 0.88 : 0.96;
-      ctx.drawImage(baseImg, 0, 0, WORLD_W, WORLD_H);
-      ctx.restore();
-    }
-
-    // Layer 1b: Subtle Graticule & Equator
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
-    ctx.lineWidth = clamp(0.6 * invPx, 0.04, 1.2);
-    ctx.stroke(mapBundle.graticulePath2D);
-
-    ctx.save();
-    ctx.strokeStyle =
-      activeHeatmap === 'orbital' ? 'rgba(103, 232, 249, 0.55)' : 'rgba(251, 191, 36, 0.24)';
-    ctx.lineWidth = clamp((activeHeatmap === 'orbital' ? 1.1 : 0.8) * invPx, 0.06, 1.6);
-    ctx.setLineDash([4 * invPx, 4 * invPx]);
-    ctx.stroke(mapBundle.equatorPath2D);
-    ctx.restore();
-
-    // ─── LAYER 2: Smooth Bilinear 720x360 Heatmap (strictly clipped to land-50m.json!) ───
     const heatmapCanvas = heatmapCanvasRef.current;
-    if (heatmapCanvas && activeHeatmap !== 'clean') {
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
 
-      // Ocean-visible exception layers (orbital cones & maritime chokepoints) draw softly outside land clip
-      if (activeHeatmap === 'orbital') {
+    for (const k of visibleCopies) {
+      ctx.save();
+      ctx.translate(k * WORLD_W, 0);
+
+      // ─── LAYER 1: Real 2:1 EPSG:4326 Base Map (0.00° deviation under d3-geo vectors) ───
+      if (baseImg && baseImg.complete && baseImg.naturalWidth > 0) {
         ctx.save();
-        ctx.globalAlpha = 0.52 * heatmapOpacity;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.globalAlpha = baseMapStyle === 'relief' ? 0.88 : 0.96;
+        ctx.drawImage(baseImg, 0, 0, WORLD_W, WORLD_H);
+        ctx.restore();
+      }
+
+      // Layer 1b: Subtle Graticule & Equator
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+      ctx.lineWidth = clamp(0.6 * invPx, 0.04, 1.2);
+      ctx.stroke(mapBundle.graticulePath2D);
+
+      ctx.save();
+      ctx.strokeStyle =
+        activeHeatmap === 'orbital' ? 'rgba(103, 232, 249, 0.55)' : 'rgba(251, 191, 36, 0.24)';
+      ctx.lineWidth = clamp((activeHeatmap === 'orbital' ? 1.1 : 0.8) * invPx, 0.06, 1.6);
+      ctx.setLineDash([4 * invPx, 4 * invPx]);
+      ctx.stroke(mapBundle.equatorPath2D);
+      ctx.restore();
+
+      // ─── LAYER 2: Smooth Bilinear 720x360 Heatmap (strictly clipped to land-50m.json!) ───
+      if (heatmapCanvas && activeHeatmap !== 'clean') {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        // Ocean-visible exception layers (orbital cones & maritime chokepoints) draw softly outside land clip
+        if (activeHeatmap === 'orbital') {
+          ctx.save();
+          ctx.globalAlpha = 0.52 * heatmapOpacity;
+          ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
+          ctx.restore();
+        } else if (activeHeatmap === 'underworld' || activeHeatmap === 'military') {
+          ctx.save();
+          ctx.globalAlpha = 0.34 * heatmapOpacity;
+          ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
+          ctx.restore();
+        }
+
+        // STRICT LAND CLIP: ZERO heatmap pixels ever bleed into the ocean!
+        ctx.save();
+        ctx.clip(mapBundle.landPath2D);
+        ctx.globalAlpha = heatmapOpacity;
         ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
         ctx.restore();
-      } else if (activeHeatmap === 'underworld' || activeHeatmap === 'military') {
+      } else if (heatmapCanvas && !baseImg?.complete) {
         ctx.save();
-        ctx.globalAlpha = 0.34 * heatmapOpacity;
+        ctx.clip(mapBundle.landPath2D);
         ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
         ctx.restore();
       }
 
-      // STRICT LAND CLIP: ZERO heatmap pixels ever bleed into the ocean!
-      ctx.save();
-      ctx.clip(mapBundle.landPath2D);
-      ctx.globalAlpha = heatmapOpacity;
-      ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
+      // Muted Antarctica (non-playable polar landmass)
+      if (activeHeatmap !== 'climate' && activeHeatmap !== 'orbital') {
+        ctx.fillStyle = activeHeatmap === 'clean' ? '#131d2d' : 'rgba(15, 23, 42, 0.65)';
+        ctx.fill(mapBundle.antarcticaPath2D);
+      }
+
+      // ─── LAYER 3: Crisp d3-geo Vectors & Country-to-Region Highlight ───
+      if (state.hqRegionId) {
+        const hqPath = mapBundle.regionPathsMap.get(state.hqRegionId);
+        if (hqPath) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
+          ctx.fill(hqPath);
+          ctx.restore();
+        }
+      }
+
+      if (hoveredRegionId && hoveredRegionId !== selectedRegionId) {
+        const hPath = mapBundle.regionPathsMap.get(hoveredRegionId);
+        if (hPath) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.11)';
+          ctx.fill(hPath);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+          ctx.lineWidth = clamp(1.0 * invPx, 0.06, 1.5);
+          ctx.lineJoin = 'round';
+          ctx.stroke(hPath);
+          ctx.restore();
+        }
+      }
+
+      if (selectedRegionId) {
+        const sPath = mapBundle.regionPathsMap.get(selectedRegionId);
+        if (sPath) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+          ctx.fill(sPath);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
+          ctx.lineWidth = clamp(1.25 * invPx, 0.08, 1.9);
+          ctx.lineJoin = 'round';
+          ctx.stroke(sPath);
+          ctx.restore();
+        }
+      }
+
+      // Razor-sharp internal country borders
+      ctx.strokeStyle =
+        activeHeatmap === 'clean' ? 'rgba(100, 116, 139, 0.42)' : 'rgba(226, 232, 240, 0.25)';
+      ctx.lineWidth = clamp(0.7 / Math.max(0.5, effectiveScale) / fitScale, 0.04, 0.85);
+      ctx.lineJoin = 'round';
+      ctx.stroke(mapBundle.bordersPath2D);
+
+      // Crisp outer coastlines (land-50m.json)
+      ctx.strokeStyle = activeHeatmap === 'clean' ? '#5e738c' : '#475569';
+      ctx.lineWidth = clamp(0.95 * invPx, 0.06, 1.25);
+      ctx.lineJoin = 'round';
+      ctx.stroke(mapBundle.landPath2D);
+
+      // Soft outline around Antarctica
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+      ctx.lineWidth = clamp(0.6 * invPx, 0.04, 0.9);
+      ctx.stroke(mapBundle.antarcticaPath2D);
+
       ctx.restore();
-    } else if (heatmapCanvas && !baseImg?.complete) {
-      ctx.save();
-      ctx.clip(mapBundle.landPath2D);
-      ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
-      ctx.restore();
     }
-
-    // Muted Antarctica (non-playable polar landmass)
-    if (activeHeatmap !== 'climate' && activeHeatmap !== 'orbital') {
-      ctx.fillStyle = activeHeatmap === 'clean' ? '#131d2d' : 'rgba(15, 23, 42, 0.65)';
-      ctx.fill(mapBundle.antarcticaPath2D);
-    }
-
-    // ─── LAYER 3: Crisp d3-geo Vectors & Country-to-Region Highlight ───
-    // Subtle HQ tint
-    if (state.hqRegionId) {
-      const hqPath = mapBundle.regionPathsMap.get(state.hqRegionId);
-      if (hqPath) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
-        ctx.fill(hqPath);
-        ctx.restore();
-      }
-    }
-
-    // Hover region highlight (all countries belonging to hovered reg_* region)
-    if (hoveredRegionId && hoveredRegionId !== selectedRegionId) {
-      const hPath = mapBundle.regionPathsMap.get(hoveredRegionId);
-      if (hPath) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.11)';
-        ctx.fill(hPath);
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
-        ctx.lineWidth = clamp(1.0 * invPx, 0.06, 1.5);
-        ctx.lineJoin = 'round';
-        ctx.stroke(hPath);
-        ctx.restore();
-      }
-    }
-
-    // Selected region highlight (all countries belonging to selected reg_* region)
-    if (selectedRegionId) {
-      const sPath = mapBundle.regionPathsMap.get(selectedRegionId);
-      if (sPath) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
-        ctx.fill(sPath);
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
-        ctx.lineWidth = clamp(1.25 * invPx, 0.08, 1.9);
-        ctx.lineJoin = 'round';
-        ctx.stroke(sPath);
-        ctx.restore();
-      }
-    }
-
-    // Razor-sharp internal country borders (scaled inversely with zoom: ~0.7px on screen!)
-    ctx.strokeStyle =
-      activeHeatmap === 'clean' ? 'rgba(100, 116, 139, 0.42)' : 'rgba(226, 232, 240, 0.25)';
-    ctx.lineWidth = clamp(0.7 / Math.max(0.5, camera.scale) / fitScale, 0.04, 0.85);
-    ctx.lineJoin = 'round';
-    ctx.stroke(mapBundle.bordersPath2D);
-
-    // Crisp outer coastlines (land-50m.json)
-    ctx.strokeStyle = activeHeatmap === 'clean' ? '#5e738c' : '#475569';
-    ctx.lineWidth = clamp(0.95 * invPx, 0.06, 1.25);
-    ctx.lineJoin = 'round';
-    ctx.stroke(mapBundle.landPath2D);
-
-    // Soft outline around Antarctica
-    ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
-    ctx.lineWidth = clamp(0.6 * invPx, 0.04, 0.9);
-    ctx.stroke(mapBundle.antarcticaPath2D);
 
     ctx.restore();
   }, [
@@ -1762,7 +1844,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     worldLeftPx,
     worldTopPx,
     pxPerSvg,
-    camera.scale,
+    effectiveScale,
+    visibleCopies,
     fitScale,
     activeHeatmap,
     hoveredRegionId,
@@ -1791,7 +1874,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   // Resolve region ID accurately from real Natural Earth region_mask.bin, falling back to grid
   const resolveRegionAtWorld = useCallback(
     (wx: number, wy: number, allowNearestFallback: boolean): string | null => {
-      const { lon, lat } = worldPxToLonLat(wx, wy, WORLD_W, WORLD_H);
+      const wrappedWx = wrapWorldX(wx, WORLD_W);
+      const { lon, lat } = worldPxToLonLat(wrappedWx, wy, WORLD_W, WORLD_H);
       if (mapBundle) {
         const { idx } = getTexIndexFromLonLat(lon, lat);
         const ri = mapBundle.assets.region720[idx];
@@ -1800,9 +1884,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         if (!allowNearestFallback) return null;
       }
       const { gx, gy } = lonLatToGrid(lon, lat, gridW, gridH);
-      const exact = getRegionIdAtCell(gx, gy);
+      const wrappedGx = ((gx % gridW) + gridW) % gridW;
+      const exact = getRegionIdAtCell(wrappedGx, gy);
       if (exact) return exact;
-      return allowNearestFallback ? getNearestRegionId(gx, gy) : null;
+      return allowNearestFallback ? getNearestRegionId(wrappedGx, gy) : null;
     },
     [mapBundle, gridW, gridH]
   );
@@ -1824,7 +1909,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       pinchRef.current = {
         active: true,
         initialDist: dist,
-        initialScale: camera.scale,
+        initialScale: effectiveScale,
         initialTx: camera.tx,
         initialTy: camera.ty,
         anchorWorldX: midWorld.wx,
@@ -1855,7 +1940,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const pts = Array.from(pointersRef.current.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
       const factor = dist / pinchRef.current.initialDist;
-      const nextScale = clamp(pinchRef.current.initialScale * factor, MIN_ZOOM, MAX_ZOOM);
+      const nextScale = clamp(
+        pinchRef.current.initialScale * factor,
+        projRef.current.minCameraScale,
+        projRef.current.effectiveMaxZoom
+      );
       const { anchorWorldX, anchorWorldY, initialScale, initialTx, initialTy } = pinchRef.current;
       const nextTx = initialTx + anchorWorldX * (initialScale - nextScale);
       const nextTy = initialTy + anchorWorldY * (initialScale - nextScale);
@@ -1863,11 +1952,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       return;
     }
 
-    // Hover coordinate & country-to-region highlight
+    // Hover coordinate & country-to-region highlight (works across every horizontal copy!)
     const { wx, wy } = clientToWorld(e.clientX, e.clientY);
-    if (wx >= 0 && wx <= WORLD_W && wy >= 0 && wy <= WORLD_H) {
-      const { lon, lat } = worldPxToLonLat(wx, wy, WORLD_W, WORLD_H);
-      const { gx, gy } = lonLatToGrid(lon, lat, gridW, gridH);
+    if (wy >= 0 && wy <= WORLD_H) {
+      const wrappedWx = wrapWorldX(wx, WORLD_W);
+      const { lon, lat } = worldPxToLonLat(wrappedWx, wy, WORLD_W, WORLD_H);
+      const rawCell = lonLatToGrid(lon, lat, gridW, gridH);
+      const gx = ((rawCell.gx % gridW) + gridW) % gridW;
+      const gy = rawCell.gy;
       if (e.pointerType !== 'touch') {
         setHoverCoord((prev) =>
           prev &&
@@ -1879,7 +1971,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             : { gx, gy, lon, lat, clientX: e.clientX, clientY: e.clientY }
         );
       }
-      const hovReg = resolveRegionAtWorld(wx, wy, false);
+      const hovReg = resolveRegionAtWorld(wrappedWx, wy, false);
       setHoveredRegionId((prev) => (prev === hovReg ? prev : hovReg));
     } else {
       setHoverCoord(null);
@@ -1927,15 +2019,18 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       setIsDragging(false);
     }
 
-    // Crisp click selection if below drag threshold
+    // Crisp click selection if below drag threshold (maps seamlessly across every copy!)
     if (wasActive && !wasMoved && e.type === 'pointerup') {
       const { wx, wy } = clientToWorld(e.clientX, e.clientY);
-      if (wx < 0 || wx > WORLD_W || wy < 0 || wy > WORLD_H) return;
-      const { lon, lat } = worldPxToLonLat(wx, wy, WORLD_W, WORLD_H);
-      const { gx, gy } = lonLatToGrid(lon, lat, gridW, gridH);
+      if (wy < 0 || wy > WORLD_H) return;
+      const wrappedWx = wrapWorldX(wx, WORLD_W);
+      const { lon, lat } = worldPxToLonLat(wrappedWx, wy, WORLD_W, WORLD_H);
+      const rawCell = lonLatToGrid(lon, lat, gridW, gridH);
+      const gx = ((rawCell.gx % gridW) + gridW) % gridW;
+      const gy = rawCell.gy;
       setSelectedCell({ gx, gy });
       setHeatmapOpen(false);
-      const resolvedRegion = resolveRegionAtWorld(wx, wy, !isHqSelection);
+      const resolvedRegion = resolveRegionAtWorld(wrappedWx, wy, !isHqSelection);
       lastClickedRegionRef.current = resolvedRegion;
       onSelectRegion(resolvedRegion);
     }
@@ -1943,7 +2038,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
   const handleDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const { wx, wy } = clientToWorld(e.clientX, e.clientY);
-    if (wx < 0 || wx > WORLD_W || wy < 0 || wy > WORLD_H) return;
+    if (wy < 0 || wy > WORLD_H) return;
     zoomAtWorldPoint(1.8, wx, wy);
   };
 
@@ -2188,35 +2283,38 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     const boxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
     const placed: Array<{ name: string; sx: number; sy: number; tier: 1 | 2 }> = [];
 
-    for (const city of mapBundle.cities) {
-      if (city.tier > maxTier) continue;
-      const sx = worldLeftPx + city.wx * pxPerSvg;
-      const sy = worldTopPx + city.wy * pxPerSvg;
-      // Viewport frustum cull
-      if (sx < -60 || sx > viewportSize.w + 60 || sy < -24 || sy > viewportSize.h + 24) continue;
+    for (const k of visibleCopies) {
+      const kOffsetPx = k * WORLD_W * pxPerSvg;
+      for (const city of mapBundle.cities) {
+        if (city.tier > maxTier) continue;
+        const sx = worldLeftPx + kOffsetPx + city.wx * pxPerSvg;
+        const sy = worldTopPx + city.wy * pxPerSvg;
+        // Viewport frustum cull
+        if (sx < -60 || sx > viewportSize.w + 60 || sy < -24 || sy > viewportSize.h + 24) continue;
 
-      const labelW = Math.max(28, city.name.length * (city.tier === 1 ? 6.2 : 5.5) + 12);
-      const labelH = city.tier === 1 ? 16 : 14;
-      const x1 = sx - labelW / 2 - 4;
-      const x2 = sx + labelW / 2 + 4;
-      const y1 = sy - labelH - 4;
-      const y2 = sy + 6;
+        const labelW = Math.max(28, city.name.length * (city.tier === 1 ? 6.2 : 5.5) + 12);
+        const labelH = city.tier === 1 ? 16 : 14;
+        const x1 = sx - labelW / 2 - 4;
+        const x2 = sx + labelW / 2 + 4;
+        const y1 = sy - labelH - 4;
+        const y2 = sy + 6;
 
-      let collides = false;
-      for (let i = 0; i < boxes.length; i++) {
-        const b = boxes[i];
-        if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) {
-          collides = true;
-          break;
+        let collides = false;
+        for (let i = 0; i < boxes.length; i++) {
+          const b = boxes[i];
+          if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) {
+            collides = true;
+            break;
+          }
         }
-      }
-      if (collides) continue;
+        if (collides) continue;
 
-      boxes.push({ x1, y1, x2, y2 });
-      placed.push({ name: city.name, sx, sy, tier: city.tier });
+        boxes.push({ x1, y1, x2, y2 });
+        placed.push({ name: `${city.name}`, sx, sy, tier: city.tier });
+      }
     }
     return placed;
-  }, [mapBundle, camera.scale, worldLeftPx, worldTopPx, pxPerSvg, viewportSize.w, viewportSize.h]);
+  }, [mapBundle, camera.scale, worldLeftPx, worldTopPx, pxPerSvg, viewportSize.w, viewportSize.h, visibleCopies]);
 
   // Active heatmap metadata (null when on clean default map)
   const activeHeatmapMeta =
@@ -2231,14 +2329,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         activeHeatmapMeta?.short ??
         'Ebenen';
 
-  // Minimap live viewport rect
+  // Minimap live viewport rect (wrapped seamlessly)
   const minimapViewport = useMemo(() => {
-    const vx = ((-worldLeftPx / pxPerSvg) / WORLD_W) * MINIMAP_W;
+    const rawVx = ((-worldLeftPx / pxPerSvg) / WORLD_W) * MINIMAP_W;
+    const vx = wrapWorldX(rawVx, MINIMAP_W);
     const vy = ((-worldTopPx / pxPerSvg) / WORLD_H) * MINIMAP_H;
     const vw = ((viewportSize.w / pxPerSvg) / WORLD_W) * MINIMAP_W;
     const vh = ((viewportSize.h / pxPerSvg) / WORLD_H) * MINIMAP_H;
     return {
-      x: clamp(vx, 0, MINIMAP_W),
+      x: vx,
       y: clamp(vy, 0, MINIMAP_H),
       w: clamp(vw, 4, MINIMAP_W),
       h: clamp(vh, 3, MINIMAP_H),
@@ -2316,345 +2415,388 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             </radialGradient>
           </defs>
 
-          {/* Subtle Equator Label */}
-          <text
-            x={10}
-            y={WORLD_H / 2 - 4}
-            fill={activeHeatmap === 'orbital' ? '#67e8f9' : '#fbbf24'}
-            fillOpacity={activeHeatmap === 'orbital' ? 0.72 : 0.42}
-            fontSize={clamp(6.8 / Math.pow(camera.scale, 0.35), 2.5, 6.8)}
-            letterSpacing="0.14em"
-            fontWeight={600}
-            className="uppercase"
-          >
-            Äquator
-          </text>
+          {visibleCopies.map((k) => (
+            <g key={`copy-${k}`} transform={`translate(${k * WORLD_W}, 0)`}>
+              {/* Subtle Equator Label */}
+              <text
+                x={10}
+                y={WORLD_H / 2 - 4}
+                fill={activeHeatmap === 'orbital' ? '#67e8f9' : '#fbbf24'}
+                fillOpacity={activeHeatmap === 'orbital' ? 0.72 : 0.42}
+                fontSize={clamp(6.8 / Math.pow(effectiveScale, 0.35), 2.5, 6.8)}
+                letterSpacing="0.14em"
+                fontWeight={600}
+                className="uppercase"
+              >
+                Äquator
+              </text>
 
-          {/* Satellite Coverage Cones */}
-          {placedFacilities
-            .filter((f) => f.role === 'satellite')
-            .map((sat) => {
-              const ll = gridToLonLat(sat.gx, sat.gy, gridW, gridH);
-              const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
-              const rad = (12 / 240) * WORLD_W;
-              return (
-                <g key={`cone-${sat.id}`}>
-                  <circle cx={p.wx} cy={p.wy} r={rad} fill="url(#wm4-sat-cone)" />
-                  <circle
-                    cx={p.wx}
-                    cy={p.wy}
-                    r={rad}
-                    fill="none"
-                    stroke="#22d3ee"
-                    strokeOpacity={lod === 'detail' ? 0.65 : 0.32}
-                    strokeWidth={0.9}
-                    strokeDasharray="4 3"
-                    vectorEffect="non-scaling-stroke"
-                  />
+              {/* Satellite Coverage Cones */}
+              {placedFacilities
+                .filter((f) => f.role === 'satellite')
+                .map((sat) => {
+                  const ll = gridToLonLat(sat.gx, sat.gy, gridW, gridH);
+                  const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+                  const rad = (12 / 240) * WORLD_W;
+                  return (
+                    <g key={`cone-${sat.id}`}>
+                      <circle cx={p.wx} cy={p.wy} r={rad} fill="url(#wm4-sat-cone)" />
+                      <circle
+                        cx={p.wx}
+                        cy={p.wy}
+                        r={rad}
+                        fill="none"
+                        stroke="#22d3ee"
+                        strokeOpacity={lod === 'detail' ? 0.65 : 0.32}
+                        strokeWidth={0.9}
+                        strokeDasharray="4 3"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    </g>
+                  );
+                })}
+
+              {/* Detail LOD: Catchment Footprint Rings & Rat Sighting Alerts */}
+              {lod === 'detail' &&
+                placedFacilities.map((fac) => {
+                  if (fac.role === 'satellite') return null;
+                  const ll = gridToLonLat(fac.gx, fac.gy, gridW, gridH);
+                  const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+                  const tier = FACILITY_TIER_MAP[fac.tierKey];
+                  const rad = ((tier?.reachRadius ?? 2) / gridW) * WORLD_W;
+                  const roleMeta = ROLE_META[fac.role] ?? ROLE_META.retail;
+                  const highOverlap = fac.cannibalizationPct > 25;
+                  return (
+                    <g key={`fp-${fac.id}`}>
+                      <circle
+                        cx={p.wx}
+                        cy={p.wy}
+                        r={rad}
+                        fill={highOverlap ? '#ef4444' : roleMeta.color}
+                        fillOpacity={highOverlap ? 0.14 : 0.08}
+                        stroke={highOverlap ? '#ef4444' : roleMeta.color}
+                        strokeOpacity={highOverlap ? 0.72 : 0.44}
+                        strokeWidth={highOverlap ? 1.15 : 0.8}
+                        strokeDasharray={highOverlap ? '3 2' : undefined}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                      {fac.sightingScore > 0 && (
+                        <circle
+                          cx={p.wx}
+                          cy={p.wy}
+                          r={rad * (0.55 + clamp(fac.sightingScore / 100, 0, 1) * 0.9)}
+                          fill="none"
+                          stroke={fac.sightingScore > 45 ? '#ef4444' : '#84cc16'}
+                          strokeWidth={1.3}
+                          strokeOpacity={0.78}
+                          vectorEffect="non-scaling-stroke"
+                          className="animate-pulse"
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+
+              {/* Animated Great-Circle Trade Routes anchored to real ports/airports (wrapped seamlessly!) */}
+              {showRoutes && lod === 'macro' && (
+                <g>
+                  {regionRoutes.map((route) => {
+                    const st = ROUTE_STYLE[route.routeType];
+                    return route.paths.map((d, segIdx) => (
+                      <path
+                        key={`${route.id}-${segIdx}`}
+                        d={d}
+                        fill="none"
+                        stroke={route.isBlocked ? '#38bdf8' : st.color}
+                        strokeOpacity={0.62}
+                        strokeWidth={st.strokeWidth}
+                        strokeDasharray={st.dashArray}
+                        className={st.animClass}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ));
+                  })}
                 </g>
-              );
-            })}
+              )}
 
-          {/* Detail LOD: Catchment Footprint Rings & Rat Sighting Alerts */}
-          {lod === 'detail' &&
-            placedFacilities.map((fac) => {
-              if (fac.role === 'satellite') return null;
-              const ll = gridToLonLat(fac.gx, fac.gy, gridW, gridH);
-              const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
-              const tier = FACILITY_TIER_MAP[fac.tierKey];
-              const rad = ((tier?.reachRadius ?? 2) / gridW) * WORLD_W;
-              const roleMeta = ROLE_META[fac.role] ?? ROLE_META.retail;
-              const highOverlap = fac.cannibalizationPct > 25;
-              return (
-                <g key={`fp-${fac.id}`}>
-                  <circle
-                    cx={p.wx}
-                    cy={p.wy}
-                    r={rad}
-                    fill={highOverlap ? '#ef4444' : roleMeta.color}
-                    fillOpacity={highOverlap ? 0.14 : 0.08}
-                    stroke={highOverlap ? '#ef4444' : roleMeta.color}
-                    strokeOpacity={highOverlap ? 0.72 : 0.44}
-                    strokeWidth={highOverlap ? 1.15 : 0.8}
-                    strokeDasharray={highOverlap ? '3 2' : undefined}
-                    vectorEffect="non-scaling-stroke"
-                  />
-                  {fac.sightingScore > 0 && (
-                    <circle
-                      cx={p.wx}
-                      cy={p.wy}
-                      r={rad * (0.55 + clamp(fac.sightingScore / 100, 0, 1) * 0.9)}
-                      fill="none"
-                      stroke={fac.sightingScore > 45 ? '#ef4444' : '#84cc16'}
-                      strokeWidth={1.3}
-                      strokeOpacity={0.78}
-                      vectorEffect="non-scaling-stroke"
-                      className="animate-pulse"
-                    />
+              {/* Hub-to-Retail Supply Lines (Cities & Detail LOD) */}
+              {showRoutes && lod !== 'macro' && (
+                <g>
+                  {facilitySupplyLines.map((line) =>
+                    line.paths.map((d, segIdx) => (
+                      <path
+                        key={`${line.id}-${segIdx}`}
+                        d={d}
+                        fill="none"
+                        stroke={line.undersupplied ? '#ef4444' : '#f59e0b'}
+                        strokeOpacity={lod === 'detail' ? (line.undersupplied ? 0.9 : 0.65) : 0.48}
+                        strokeWidth={line.undersupplied ? 1.55 : 1.05}
+                        strokeDasharray={line.undersupplied ? '5 3' : '3 3'}
+                        className={line.undersupplied ? 'route-flow-fast' : 'route-flow'}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ))
                   )}
                 </g>
-              );
-            })}
-
-          {/* Animated Great-Circle Trade Routes anchored to real ports/airports */}
-          {showRoutes && lod === 'macro' && (
-            <g>
-              {regionRoutes.map((route) => {
-                const st = ROUTE_STYLE[route.routeType];
-                return route.paths.map((d, segIdx) => (
-                  <path
-                    key={`${route.id}-${segIdx}`}
-                    d={d}
-                    fill="none"
-                    stroke={route.isBlocked ? '#38bdf8' : st.color}
-                    strokeOpacity={0.62}
-                    strokeWidth={st.strokeWidth}
-                    strokeDasharray={st.dashArray}
-                    className={st.animClass}
-                    vectorEffect="non-scaling-stroke"
-                  />
-                ));
-              })}
-            </g>
-          )}
-
-          {/* Hub-to-Retail Supply Lines (Cities & Detail LOD) */}
-          {showRoutes && lod !== 'macro' && (
-            <g>
-              {facilitySupplyLines.map((line) =>
-                line.paths.map((d, segIdx) => (
-                  <path
-                    key={`${line.id}-${segIdx}`}
-                    d={d}
-                    fill="none"
-                    stroke={line.undersupplied ? '#ef4444' : '#f59e0b'}
-                    strokeOpacity={lod === 'detail' ? (line.undersupplied ? 0.9 : 0.65) : 0.48}
-                    strokeWidth={line.undersupplied ? 1.55 : 1.05}
-                    strokeDasharray={line.undersupplied ? '5 3' : '3 3'}
-                    className={line.undersupplied ? 'route-flow-fast' : 'route-flow'}
-                    vectorEffect="non-scaling-stroke"
-                  />
-                ))
               )}
-            </g>
-          )}
 
-          {/* Macro LOD: HQ Ring, Blockade Ring & Cluster Badges */}
-          {lod === 'macro' && mapBundle && (
-            <g>
-              {REGIONS.map((region) => {
-                const rs = state.regions[region.id];
-                const isHq = state.hqRegionId === region.id;
-                const isBlocked = Boolean(rs?.isBlocked);
-                if (!isHq && !isBlocked) return null;
-                const anchor = getRegionWorldAnchor(region.id);
-                return (
-                  <g key={`ring-${region.id}`}>
-                    {isHq && (
-                      <circle
-                        cx={anchor.wx}
-                        cy={anchor.wy}
-                        r={clamp(8.5 / Math.pow(camera.scale, 0.4), 5, 10)}
-                        fill="rgba(245,158,11,0.18)"
-                        stroke="#fbbf24"
-                        strokeWidth={1.35}
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    )}
-                    {isBlocked && (
-                      <circle
-                        cx={anchor.wx}
-                        cy={anchor.wy}
-                        r={clamp(10.5 / Math.pow(camera.scale, 0.4), 6, 12)}
-                        fill="rgba(56,189,248,0.14)"
-                        stroke="#38bdf8"
-                        strokeWidth={1.25}
-                        strokeDasharray="2 2"
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    )}
-                  </g>
-                );
-              })}
+              {/* Macro LOD: HQ Ring, Blockade Ring & Cluster Badges */}
+              {lod === 'macro' && mapBundle && (
+                <g>
+                  {REGIONS.map((region) => {
+                    const rs = state.regions[region.id];
+                    const isHq = state.hqRegionId === region.id;
+                    const isBlocked = Boolean(rs?.isBlocked);
+                    if (!isHq && !isBlocked) return null;
+                    const anchor = getRegionWorldAnchor(region.id);
+                    return (
+                      <g key={`ring-${region.id}`}>
+                        {isHq && (
+                          <circle
+                            cx={anchor.wx}
+                            cy={anchor.wy}
+                            r={clamp(8.5 / Math.pow(effectiveScale, 0.4), 5, 10)}
+                            fill="rgba(245,158,11,0.18)"
+                            stroke="#fbbf24"
+                            strokeWidth={1.35}
+                            vectorEffect="non-scaling-stroke"
+                          />
+                        )}
+                        {isBlocked && (
+                          <circle
+                            cx={anchor.wx}
+                            cy={anchor.wy}
+                            r={clamp(10.5 / Math.pow(effectiveScale, 0.4), 6, 12)}
+                            fill="rgba(56,189,248,0.14)"
+                            stroke="#38bdf8"
+                            strokeWidth={1.25}
+                            strokeDasharray="2 2"
+                            vectorEffect="non-scaling-stroke"
+                          />
+                        )}
+                      </g>
+                    );
+                  })}
 
-              {regionClusters.map((c) => {
-                const r = clamp(4.2 + Math.sqrt(c.count) * 1.4, 4.6, 8.8) / Math.pow(camera.scale, 0.45);
+                  {regionClusters.map((c) => {
+                    const r = clamp(4.2 + Math.sqrt(c.count) * 1.4, 4.6, 8.8) / Math.pow(effectiveScale, 0.45);
+                    return (
+                      <g key={`cl-${c.regionId}`}>
+                        <circle
+                          cx={c.wx}
+                          cy={c.wy}
+                          r={r}
+                          fill={c.hubs > 0 ? '#ea580c' : '#f59e0b'}
+                          fillOpacity={0.94}
+                          stroke="#fef3c7"
+                          strokeWidth={1.05}
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      </g>
+                    );
+                  })}
+                </g>
+              )}
+
+              {/* Individual Facility Pins (Cities & Detail LOD) */}
+              {lod !== 'macro' && (
+                <g>
+                  {placedFacilities.map((fac) => {
+                    const ll = gridToLonLat(fac.gx, fac.gy, gridW, gridH);
+                    const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+                    const isAlert = fac.supplyRatio < 0.9 || fac.dailySpoilageRate > 0.25;
+                    const isSelectedFac =
+                      selectedCell !== null &&
+                      selectedCell.gx === fac.gx &&
+                      selectedCell.gy === fac.gy;
+                    return (
+                      <FacilityPinSvg
+                        key={fac.id}
+                        x={p.wx}
+                        y={p.wy}
+                        role={fac.role}
+                        size={pinSizeSvg}
+                        selected={isSelectedFac}
+                        alert={isAlert}
+                      />
+                    );
+                  })}
+                </g>
+              )}
+
+              {/* Selected Cell Crosshair Marker */}
+              {activeCell && (() => {
+                const ll = gridToLonLat(activeCell.gx, activeCell.gy, gridW, gridH);
+                const sp = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+                const r = clamp(7 / Math.pow(effectiveScale, 0.72), 1.6, 7.5);
                 return (
-                  <g key={`cl-${c.regionId}`}>
+                  <g>
                     <circle
-                      cx={c.wx}
-                      cy={c.wy}
+                      cx={sp.wx}
+                      cy={sp.wy}
                       r={r}
-                      fill={c.hubs > 0 ? '#ea580c' : '#f59e0b'}
-                      fillOpacity={0.94}
+                      fill="rgba(245, 158, 11, 0.14)"
+                      stroke="#fbbf24"
+                      strokeWidth={1.65}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <line
+                      x1={sp.wx - r * 1.45}
+                      y1={sp.wy}
+                      x2={sp.wx + r * 1.45}
+                      y2={sp.wy}
+                      stroke="#fef3c7"
+                      strokeWidth={1.05}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <line
+                      x1={sp.wx}
+                      y1={sp.wy - r * 1.45}
+                      x2={sp.wx}
+                      y2={sp.wy + r * 1.45}
                       stroke="#fef3c7"
                       strokeWidth={1.05}
                       vectorEffect="non-scaling-stroke"
                     />
                   </g>
                 );
-              })}
-            </g>
-          )}
+              })()}
 
-          {/* Individual Facility Pins (Cities & Detail LOD) */}
-          {lod !== 'macro' && (
-            <g>
-              {placedFacilities.map((fac) => {
-                const ll = gridToLonLat(fac.gx, fac.gy, gridW, gridH);
-                const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
-                const isAlert = fac.supplyRatio < 0.9 || fac.dailySpoilageRate > 0.25;
-                const isSelectedFac =
-                  selectedCell !== null &&
-                  selectedCell.gx === fac.gx &&
-                  selectedCell.gy === fac.gy;
-                return (
-                  <FacilityPinSvg
-                    key={fac.id}
-                    x={p.wx}
-                    y={p.wy}
-                    role={fac.role}
-                    size={pinSizeSvg}
-                    selected={isSelectedFac}
-                    alert={isAlert}
+              {/* Hover Reticle & Tier Catchment Preview Circle */}
+              {hoverDetails && (
+                <g>
+                  <circle
+                    cx={hoverDetails.wx}
+                    cy={hoverDetails.wy}
+                    r={catchmentRadiusSvg}
+                    fill={hoverDetails.valid ? '#10b981' : '#ef4444'}
+                    fillOpacity={0.12}
+                    stroke={hoverDetails.valid ? '#34d399' : '#f87171'}
+                    strokeWidth={1.25}
+                    strokeDasharray="4 3"
+                    vectorEffect="non-scaling-stroke"
                   />
-                );
-              })}
+                  <circle
+                    cx={hoverDetails.wx}
+                    cy={hoverDetails.wy}
+                    r={clamp(2.4 / Math.pow(effectiveScale, 0.65), 0.7, 2.8)}
+                    fill={hoverDetails.valid ? '#fef08a' : '#fca5a5'}
+                    fillOpacity={0.9}
+                  />
+                </g>
+              )}
             </g>
-          )}
-
-          {/* Selected Cell Crosshair Marker */}
-          {activeCell && (() => {
-            const ll = gridToLonLat(activeCell.gx, activeCell.gy, gridW, gridH);
-            const sp = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
-            const r = clamp(7 / Math.pow(camera.scale, 0.72), 1.6, 7.5);
-            return (
-              <g>
-                <circle
-                  cx={sp.wx}
-                  cy={sp.wy}
-                  r={r}
-                  fill="rgba(245, 158, 11, 0.14)"
-                  stroke="#fbbf24"
-                  strokeWidth={1.65}
-                  vectorEffect="non-scaling-stroke"
-                />
-                <line
-                  x1={sp.wx - r * 1.45}
-                  y1={sp.wy}
-                  x2={sp.wx + r * 1.45}
-                  y2={sp.wy}
-                  stroke="#fef3c7"
-                  strokeWidth={1.05}
-                  vectorEffect="non-scaling-stroke"
-                />
-                <line
-                  x1={sp.wx}
-                  y1={sp.wy - r * 1.45}
-                  x2={sp.wx}
-                  y2={sp.wy + r * 1.45}
-                  stroke="#fef3c7"
-                  strokeWidth={1.05}
-                  vectorEffect="non-scaling-stroke"
-                />
-              </g>
-            );
-          })()}
-
-          {/* Hover Reticle & Tier Catchment Preview Circle */}
-          {hoverDetails && (
-            <g>
-              <circle
-                cx={hoverDetails.wx}
-                cy={hoverDetails.wy}
-                r={catchmentRadiusSvg}
-                fill={hoverDetails.valid ? '#10b981' : '#ef4444'}
-                fillOpacity={0.12}
-                stroke={hoverDetails.valid ? '#34d399' : '#f87171'}
-                strokeWidth={1.25}
-                strokeDasharray="4 3"
-                vectorEffect="non-scaling-stroke"
-              />
-              <circle
-                cx={hoverDetails.wx}
-                cy={hoverDetails.wy}
-                r={clamp(2.4 / Math.pow(camera.scale, 0.65), 0.7, 2.8)}
-                fill={hoverDetails.valid ? '#fef08a' : '#fca5a5'}
-                fillOpacity={0.9}
-              />
-            </g>
-          )}
+          ))}
         </svg>
 
         {/* Crisp Screen-Space HTML Label Layer (Macro Regions / Cluster Counts / Collision-Culled Cities) */}
         {mapBundle && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            {/* Macro Region Labels & Cluster Counts */}
-            {lod === 'macro' &&
-              REGIONS.map((region) => {
-                const rs = state.regions[region.id];
-                const share = rs?.marketShare ?? 0;
-                const isHq = state.hqRegionId === region.id;
-                const isSel = selectedRegionId === region.id;
-                const isHov = hoveredRegionId === region.id;
-                const anchor = getRegionWorldAnchor(region.id);
-                const sx = worldLeftPx + anchor.wx * pxPerSvg;
-                const sy = worldTopPx + anchor.wy * pxPerSvg;
-                if (sx < -60 || sx > viewportSize.w + 60 || sy < -30 || sy > viewportSize.h + 30) {
-                  return null;
-                }
-                // Keep macro view super calm: show labels for active/hovered/selected regions + major names
-                const showShare = share > 0;
-                const shortName =
-                  region.name.length > 15 ? region.name.split(' ')[0] : region.name;
-                return (
-                  <div
-                    key={`mlbl-${region.id}`}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 text-center leading-none"
-                    style={{ left: `${sx}px`, top: `${sy - (showShare ? 11 : 2)}px` }}
-                  >
-                    <span
-                      className={`text-[10px] font-bold whitespace-nowrap drop-shadow-[0_1px_3px_rgba(2,6,23,0.98)] ${
-                        isSel
-                          ? 'text-amber-100'
-                          : isHq || showShare || isHov
-                          ? 'text-amber-200/95'
-                          : 'text-slate-200/65'
-                      }`}
+            {/* Macro Region Labels (collision-culled, non-truncated, tiled across copies) */}
+            {lod === 'macro' && (() => {
+              const placedBoxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+              const nodes: React.ReactNode[] = [];
+              // Prioritize selected, HQ, hovered, and active regions so they never get culled
+              const orderedRegions = REGIONS.slice().sort((a, b) => {
+                const score = (rId: string) =>
+                  (rId === selectedRegionId ? 100 : 0) +
+                  (rId === state.hqRegionId ? 80 : 0) +
+                  (rId === hoveredRegionId ? 60 : 0) +
+                  ((state.regions[rId]?.marketShare ?? 0) > 0 ? 40 : 0);
+                return score(b.id) - score(a.id);
+              });
+              for (const k of visibleCopies) {
+                const kOffsetPx = k * WORLD_W * pxPerSvg;
+                for (const region of orderedRegions) {
+                  const rs = state.regions[region.id];
+                  const share = rs?.marketShare ?? 0;
+                  const isHq = state.hqRegionId === region.id;
+                  const isSel = selectedRegionId === region.id;
+                  const isHov = hoveredRegionId === region.id;
+                  const anchor = getRegionWorldAnchor(region.id);
+                  const sx = worldLeftPx + kOffsetPx + anchor.wx * pxPerSvg;
+                  const sy = worldTopPx + anchor.wy * pxPerSvg;
+                  if (sx < -60 || sx > viewportSize.w + 60 || sy < -30 || sy > viewportSize.h + 30) {
+                    continue;
+                  }
+                  const showShare = share > 0;
+                  const shortName = getRegionShortLabel(region.id, region.name);
+                  const labelW = Math.max(36, shortName.length * 5.8 + 8);
+                  const labelH = showShare ? 22 : 12;
+                  const topY = sy - (showShare ? 11 : 2);
+                  const x1 = sx - labelW / 2 - 2;
+                  const x2 = sx + labelW / 2 + 2;
+                  const y1 = topY - labelH / 2 - 1;
+                  const y2 = topY + labelH / 2 + 1;
+
+                  const isPriority = isSel || isHq || isHov;
+                  let collides = false;
+                  if (!isPriority) {
+                    for (let i = 0; i < placedBoxes.length; i++) {
+                      const b = placedBoxes[i];
+                      if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) {
+                        collides = true;
+                        break;
+                      }
+                    }
+                  }
+                  if (collides) continue;
+                  placedBoxes.push({ x1, y1, x2, y2 });
+
+                  nodes.push(
+                    <div
+                      key={`mlbl-${k}-${region.id}`}
+                      className="absolute -translate-x-1/2 -translate-y-1/2 text-center leading-none"
+                      style={{ left: `${sx}px`, top: `${topY}px` }}
                     >
-                      {shortName}
-                    </span>
-                    {showShare && (
-                      <div className="mt-0.5 text-[9px] font-extrabold text-amber-400 drop-shadow-[0_1px_2px_rgba(2,6,23,1)]">
-                        {Math.round(share)}%
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                      <span
+                        className={`text-[10px] font-bold whitespace-nowrap drop-shadow-[0_1px_3px_rgba(2,6,23,0.98)] ${
+                          isSel
+                            ? 'text-amber-100'
+                            : isHq || showShare || isHov
+                            ? 'text-amber-200/95'
+                            : 'text-slate-200/72'
+                        }`}
+                      >
+                        {shortName}
+                      </span>
+                      {showShare && (
+                        <div className="mt-0.5 text-[9px] font-extrabold text-amber-400 drop-shadow-[0_1px_2px_rgba(2,6,23,1)]">
+                          {Math.round(share)}%
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+              }
+              return nodes;
+            })()}
 
             {lod === 'macro' &&
-              regionClusters.map((c) => {
-                const sx = worldLeftPx + c.wx * pxPerSvg;
-                const sy = worldTopPx + c.wy * pxPerSvg;
-                if (sx < -20 || sx > viewportSize.w + 20 || sy < -20 || sy > viewportSize.h + 20) {
-                  return null;
-                }
-                return (
-                  <div
-                    key={`mcl-${c.regionId}`}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 text-[9px] font-black text-slate-950"
-                    style={{ left: `${sx}px`, top: `${sy + 0.5}px` }}
-                  >
-                    {c.count}
-                  </div>
-                );
+              visibleCopies.map((k) => {
+                const kOffsetPx = k * WORLD_W * pxPerSvg;
+                return regionClusters.map((c) => {
+                  const sx = worldLeftPx + kOffsetPx + c.wx * pxPerSvg;
+                  const sy = worldTopPx + c.wy * pxPerSvg;
+                  if (sx < -20 || sx > viewportSize.w + 20 || sy < -20 || sy > viewportSize.h + 20) {
+                    return null;
+                  }
+                  return (
+                    <div
+                      key={`mcl-${k}-${c.regionId}`}
+                      className="absolute -translate-x-1/2 -translate-y-1/2 text-[9px] font-black text-slate-950"
+                      style={{ left: `${sx}px`, top: `${sy + 0.5}px` }}
+                    >
+                      {c.count}
+                    </div>
+                  );
+                });
               })}
 
             {/* Zoom-dependent Cities LOD (Tier 1 >= 1.8x, Tier 1+2 >= 3.0x, zero overlap) */}
-            {visibleCities.map((city) => (
+            {visibleCities.map((city, idx) => (
               <div
-                key={`city-${city.name}`}
+                key={`city-${idx}-${city.name}`}
                 className="absolute -translate-x-1/2 -translate-y-full flex flex-col items-center"
                 style={{ left: `${city.sx}px`, top: `${city.sy}px` }}
               >

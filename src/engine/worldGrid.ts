@@ -837,9 +837,10 @@ export function canBuildOnCell(
 }
 
 export function gridDistance(ax: number, ay: number, bx: number, by: number): number {
-  const dx = ax - bx;
+  const rawDx = Math.abs(ax - bx);
+  const dx = Math.min(rawDx, GRID_W - rawDx);
   const dy = ay - by;
-  return Math.sqrt(dx * dx + dy * dy);
+  return Math.hypot(dx, dy);
 }
 
 /**

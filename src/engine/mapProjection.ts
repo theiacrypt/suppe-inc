@@ -158,3 +158,57 @@ export function greatCircleSegments(
 
   return segments.filter((s) => s.length >= 2);
 }
+
+/**
+ * Dynamic vertical-fill minimum scale so the world map ALWAYS fills at least
+ * 100% of the viewport height (zero black space above Arctic / below Antarctica).
+ */
+export function computeMinMapScale(
+  viewportHeight: number,
+  mapWorldHeight: number = WORLD_H
+): number {
+  return Math.max(0.01, viewportHeight) / Math.max(1, mapWorldHeight);
+}
+
+/** Wrap any world X coordinate seamlessly into [0, worldWidth). */
+export function wrapWorldX(wx: number, worldWidth: number = WORLD_W): number {
+  return ((wx % worldWidth) + worldWidth) % worldWidth;
+}
+
+/**
+ * Computes the shortest horizontal destination X for a route from x1 to x2
+ * on a horizontally wrapped cylindrical world (e.g. Japan <-> US West Coast).
+ */
+export function computeWrappedRouteTargetX(
+  x1: number,
+  x2: number,
+  worldWidth: number = WORLD_W
+): number {
+  let dx = x2 - x1;
+  if (dx > worldWidth / 2) dx -= worldWidth;
+  if (dx < -worldWidth / 2) dx += worldWidth;
+  return x1 + dx;
+}
+
+/**
+ * Returns all integer horizontal copy indices k covering [0, viewportWidth],
+ * always including at least -1, 0, +1 (and widening automatically on ultrawide).
+ */
+export function computeVisibleWorldCopies(
+  viewportWidth: number,
+  worldLeftPx: number,
+  pxPerWorldUnit: number,
+  worldWidth: number = WORLD_W
+): number[] {
+  const copyWidthPx = Math.max(1, worldWidth * pxPerWorldUnit);
+  const rawMin = Math.floor(-worldLeftPx / copyWidthPx);
+  const rawMax = Math.floor((viewportWidth - worldLeftPx) / copyWidthPx);
+  const minK = Math.min(-1, rawMin - 1);
+  const maxK = Math.max(1, rawMax + 1);
+  const out: number[] = [];
+  for (let k = minK; k <= maxK; k++) {
+    out.push(k);
+  }
+  return out;
+}
+

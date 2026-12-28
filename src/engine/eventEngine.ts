@@ -20,6 +20,7 @@ import {
   type PressureCause,
   type PressureId,
   type PressureState,
+  type StoryModalItem,
 } from '../types/game';
 
 const CRISIS_PRESSURE_IDS: PressureId[] = [
@@ -388,7 +389,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     title: 'Unangekündigte Hygiene-Razzia',
     category: 'crisis',
     pressureId: 'hygieneDruck',
-    triggerReason: 'Hygiene-Druck hat 100 % erreicht.',
+    triggerReason: 'Anhaltende Beanstandungen aus der Lebensmittelaufsicht.',
     body: 'Drei Beamte in weißen Schutzanzügen betreten zeitgleich deine geschäftigste Küche. Ein Prüfer klopft gegen ein Fass mit der Notiz „rustikal gereift“ und verlangt lückenlose Kühlprotokolle der letzten zwölf Monate.',
     options: [
       {
@@ -454,7 +455,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     title: 'Internationale Ermittlungsakte',
     category: 'crisis',
     pressureId: 'fahndungsDruck',
-    triggerReason: 'Fahndungs-Druck hat 100 % erreicht.',
+    triggerReason: 'Verdächtige Kassenströme wecken überregionale Neugier.',
     body: 'Ein Koordinator aus Lyon legt eine erstaunlich dicke Mappe vor: auffällige Wiederkaufsraten, nächtliche Lieferwagen und Kontobewegungen mit dem Verwendungszweck „Petersilien-Sonderfonds“.',
     options: [
       {
@@ -520,7 +521,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     title: 'Großoffensive der Festkost-Allianz',
     category: 'crisis',
     pressureId: 'konkurrenzDruck',
-    triggerReason: 'Konkurrenz- & Kartell-Druck hat 100 % erreicht.',
+    triggerReason: 'Die Festkost-Konkurrenz schließt sich zur Gegenoffensive zusammen.',
     body: 'Burger-Ketten, Tiefkühl-Konzerne und der Bundesverband des knusprigen Brötchens schließen ein Zweckbündnis. Plakatwände in ganz Europa fragen: „Wollen Sie wirklich kauen verlernen?“',
     options: [
       {
@@ -588,7 +589,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     title: 'Akuter Liquiditätsengpass',
     category: 'crisis',
     pressureId: 'kostenDruck',
-    triggerReason: 'Kosten- & Liquiditätsdruck hat 100 % erreicht.',
+    triggerReason: 'Steigende Fixkosten und knappe Rücklagen setzen die Kasse unter Spannung.',
     body: 'Die Controller-Abteilung legt eine rote Excel-Tabelle ohne Kommentar auf den Tisch. Vermieter, Großhändler und Kühlstrom-Anbieter wünschen sich ihre Überweisungen zunehmend in der Gegenwart.',
     options: [
       {
@@ -663,7 +664,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     title: 'Anfrage vom Beschaffungsamt',
     category: 'domain_gate',
     pressureId: 'militaerInteresse',
-    triggerReason: 'Militär-Interesse hat 100 % erreicht.',
+    triggerReason: 'Ungewöhnliche Haltbarkeit weckt Interesse im Beschaffungsamt.',
     body: 'Ein Oberst in tadelloser Uniform bestellt zwei Becher und misst ihre Kerntemperatur mit einem geeichten Thermometer. „Haltbar, nahrhaft, stoßfest. Wir suchen einen neuen Standard für Übungsplätze und Notreserven.“',
     options: [
       {
@@ -709,7 +710,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     title: 'Einladung ins Orbital-Zentrum',
     category: 'domain_gate',
     pressureId: 'raumfahrtInteresse',
-    triggerReason: 'Raumfahrt-Interesse hat 100 % erreicht.',
+    triggerReason: 'Deine Rezeptur übersteht selbst extreme Transporttests klaglos.',
     body: 'Eine europäische Raumfahrtagentur gratuliert per Einschreiben: Deine Rezeptur schwappt selbst bei 4 g Querbeschleunigung nicht. Man möchte über Verpflegung, Vakuum-Beutel und „orbitales Scaling“ sprechen.',
     options: [
       {
@@ -754,7 +755,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     title: 'Diskretes Abendessen im Hinterzimmer',
     category: 'domain_gate',
     pressureId: 'unterweltAngebot',
-    triggerReason: 'Unterwelt-Annäherung hat 100 % erreicht.',
+    triggerReason: 'Schattenhafte Geschäftspartner bemerken deinen regen Nachtbetrieb.',
     body: 'Ein älterer Herr im maßgeschneiderten Mantel lobt deinen Fond und schiebt eine Serviette über den Tisch. Darauf stehen drei Hafen-Codes, ein Name für „Sondergewürze“ und der Hinweis, dass Zölle verhandelbare Richtwerte sind.',
     options: [
       {
@@ -799,7 +800,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     title: 'Der Erwachte am Suppenstand',
     category: 'domain_gate',
     pressureId: 'guruResonanz',
-    triggerReason: 'Wellness- & Guru-Resonanz hat 100 % erreicht.',
+    triggerReason: 'Dein natürlicher Sud hat eine treue Wellness-Anhängerschaft angezogen.',
     body: 'Ein barfüßiger Podcast-Coach mit Leinenhemd und 1,4 Millionen Followern weint gerührt über deinem Ingwer-Sud. „Das ist kein Mittagessen. Das ist flüssige Zentrierung. Lass uns eine Bewegung gründen.“',
     options: [
       {
@@ -2742,9 +2743,101 @@ export interface EvaluatePressuresResult {
   authoritiesDelta: number;
   triggeredEvents: GameEvent[];
   newNews: NewsItem[];
+  newStoryItems: StoryModalItem[];
+  pressureSignalStage: Record<string, 0 | 1 | 2 | 3>;
   updatedQueue: CausalQueueItem[];
   unlockedGates: string[];
 }
+
+const DIEGETIC_PRESSURE_SIGNALS: Partial<
+  Record<
+    PressureId,
+    {
+      stage35News?: string;
+      stage65Title?: string;
+      stage65Subtitle?: string;
+      stage65Body?: string;
+      stage65Accent?: string;
+      stage85News?: string;
+      stage85Title?: string;
+      stage85Body?: string;
+      domainHintNews?: string;
+    }
+  >
+> = {
+  hygieneDruck: {
+    stage35News:
+      'Suopdeutsche Zeitung: Stammgäste wundern sich über leicht wechselhaften Geruch im Hinterhof einiger Filialen.',
+    stage65Title: 'Vorankündigung einer routinemäßigen Geruchsprobe',
+    stage65Subtitle: 'Oberamtsrat Dr. Bernd Bedenklich · Lebensmittelaufsicht',
+    stage65Body:
+      '„Einige Ihrer Filialen weisen eine olfaktorische Eigenständigkeit auf, die im Lebensmittelgesetzbuch so nicht vorgesehen ist. Ich habe mir den kommenden Dienstag mit Klemmbrett und weißem Kittel vorgemerkt.“',
+    stage65Accent: '#f59e0b',
+    stage85News:
+      'Eilmeldung aus der Nachbarschaft: Zwei weiße Dienstwagen mit Gesundheitsamts-Logo kreisen bereits um die Zentralküche.',
+    stage85Title: 'Drei Dienstwagen lassen den Motor laufen',
+    stage85Body:
+      'Die Prüfer von Dr. Bedenklich stehen bereits vor dem Lieferanteneingang und vergleichen ihre Thermometerskalen. Eine rasche Kühlketten- oder Qualitätsverbesserung wäre jetzt äußerst ratsam.',
+  },
+  fahndungsDruck: {
+    stage35News:
+      'Suopdeutsche Zeitung: Anwohner wundern sich über verdächtig viele weiße Lieferwagen ohne Kennzeichen hinter dem Eck-Bistro.',
+    stage65Title: 'Ein diskreter Hinweis aus dem Hinterzimmer',
+    stage65Subtitle: 'Don Alfredo · Vertrauliche Notiz',
+    stage65Body:
+      '„Die Buchhalter in den grauen Anzügen zählen deine Kassenbons zweimal, Freundchen. Vielleicht wird es Zeit für etwas ruhigere Zahlen – oder ein paar sehr saubere Waschmaschinen.“',
+    stage65Accent: '#ef4444',
+    stage85News:
+      'Gerüchteküche: Im Rathaus wird plötzlich auffällig oft nach den Nacht-Lieferscheinen deines Unternehmens gefragt.',
+    stage85Title: 'Die grauen Anzüge parken gegenüber',
+    stage85Body:
+      'Drei Herren mit Aktenkoffern notieren seit dem Morgen jeden Karton, der durch deine Seitentür getragen wird. Lange bleibt diese Neugier nicht mehr unbemerkt.',
+  },
+  konkurrenzDruck: {
+    stage35News:
+      'Gäste-Stimmen: Vor der benachbarten Burger-Bude hängen plötzlich auffällig viele Rabatt-Plakate mit Seitenhieben auf Löffelgerichte.',
+    stage65Title: 'Krisensitzung der Festkost-Innung',
+    stage65Subtitle: 'Branchen-Flurfunk · Marktbeobachtung',
+    stage65Body:
+      '„Der Bundesverband des knusprigen Brötchens hat das Hinterzimmer eines Steakhouse angemietet. Man munkelt von abgestimmten Gegenkampagnen und aggressiven Mittagstisch-Aktionen in deinen Kerngebieten.“',
+    stage65Accent: '#f97316',
+    stage85News:
+      'Suopdeutsche Zeitung: Überdimensionale Plakatwände der Festkost-Allianz tauchen über Nacht an allen wichtigen Bahnhöfen auf.',
+    stage85Title: 'Die Gegenoffensive steht bereit',
+    stage85Body:
+      'Burger- und Pizza-Ketten fahren ihre Marketing-Geschütze sichtbar in Stellung. Ein überzeugendes Marken- oder Produkt-Konzept könnte dir jetzt den Rücken freihalten.',
+  },
+  kostenDruck: {
+    stage35News:
+      'Suopdeutsche Zeitung: Immobilienmakler und Großhändler schicken dieser Tage auffällig höfliche, aber bestimmte Erinnerungsschreiben.',
+    stage65Title: 'Ein trockener Brief deiner Hausbank',
+    stage65Subtitle: 'Kreditabteilung · Sachliche Rückfrage',
+    stage65Body:
+      '„Bei der routinemäßigen Durchsicht Ihrer monatlichen Miet- und Lieferkonten ist uns ein spürbarer Schwund Ihrer Rücklagen aufgefallen. Wir empfehlen zeitnahe Kostendisziplin oder frische Umsatzquellen.“',
+    stage65Accent: '#eab308',
+    stage85News:
+      'Branchen-Ticker: Lieferanten verlangen zunehmend Vorkasse für Gewürz- und Gemüse-Großlieferungen.',
+    stage85Title: 'Rote Ziffern auf dem Schreibtisch',
+    stage85Body:
+      'Der Controller legt dir wortlos einen frisch gespitzten roten Stift auf die Quartalsabrechnung. Ohne spürbare Entlastung auf der Kostenseite droht bald ein unangenehmer Engpass.',
+  },
+  militaerInteresse: {
+    domainHintNews:
+      'Flurfunk: Ein unscheinbarer Geländewagen mit Behördenkennzeichen holt regelmäßig Probebecher an der Rampe ab.',
+  },
+  raumfahrtInteresse: {
+    domainHintNews:
+      'Branchen-Notiz: Ingenieure einer Luft- und Raumfahrtagentur bestellen auffällig viele Vakuum-Proben.',
+  },
+  unterweltAngebot: {
+    domainHintNews:
+      'Nachtgeflüster: Ein älterer Herr in Nadelstreifen soll sich diskret nach deinen Lieferzeiten erkundigt haben.',
+  },
+  guruResonanz: {
+    domainHintNews:
+      'Szene-Echo: Erste Barfuß-Influencer bezeichnen deinen Fond in Podcasts als „flüssige Erleuchtung“.',
+  },
+};
 
 function getSynergyPressureMod(state: GameState, id: PressureId): { total: number; labels: string[] } {
   let total = 0;
@@ -2802,6 +2895,10 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
   const nextPressures = {} as Record<PressureId, PressureState>;
   const triggeredEvents: GameEvent[] = [];
   const newNews: NewsItem[] = [];
+  const newStoryItems: StoryModalItem[] = [];
+  const nextSignalStage: Record<string, 0 | 1 | 2 | 3> = {
+    ...(state.pressureSignalStage ?? {}),
+  };
   const unlockedGates: string[] = [];
 
   let authoritiesDelta = 0;
@@ -3248,21 +3345,63 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
     let nextCooldown = cooldownDays;
 
     if (def.type === 'crisis') {
-      if (nextValue < 50 && warnedAt65) {
+      const prevStage = nextSignalStage[id] ?? 0;
+      const sig = DIEGETIC_PRESSURE_SIGNALS[id];
+      let nextStage: 0 | 1 | 2 | 3 = prevStage;
+
+      // Hysteresis resets so warnings never spam
+      if (prevStage >= 3 && nextValue < 70) nextStage = 2;
+      if (nextStage >= 2 && nextValue < 45) nextStage = 1;
+      if (nextStage >= 1 && nextValue < 22) nextStage = 0;
+
+      if (nextValue < 45 && warnedAt65) {
         warnedAt65 = false;
       }
 
-      if (!warnedAt65 && nextValue >= def.warningThreshold) {
-        warnedAt65 = true;
-        newNews.push(
-          makeNews(
-            state.day,
-            `warn_${id}`,
-            `WARNUNG: ${def.name} steigt auf ${Math.round(nextValue)} % – Gegenmaßnahmen prüfen.`,
-            'warning'
-          )
-        );
+      if (nextValue >= 35 && nextStage < 1) {
+        nextStage = 1;
+        if (sig?.stage35News) {
+          newNews.push(makeNews(state.day, `whisper_${id}_${triggeredCount}`, sig.stage35News, 'info'));
+        }
       }
+
+      if (nextValue >= 65 && nextStage < 2) {
+        nextStage = 2;
+        warnedAt65 = true;
+        if (sig?.stage65Title && sig.stage65Body) {
+          newStoryItems.push({
+            kind: 'milestone',
+            id: `sig65_${id}_${triggeredCount}_${state.day}`,
+            day: state.day,
+            title: sig.stage65Title,
+            subtitle: sig.stage65Subtitle,
+            body: sig.stage65Body,
+            accentColor: sig.stage65Accent ?? '#f59e0b',
+            dismissLabel: 'Zur Kenntnis nehmen',
+          });
+        }
+      }
+
+      if (nextValue >= 85 && nextStage < 3) {
+        nextStage = 3;
+        if (sig?.stage85News) {
+          newNews.push(makeNews(state.day, `urgent_${id}_${triggeredCount}`, sig.stage85News, 'warning'));
+        }
+        if (sig?.stage85Title && sig.stage85Body) {
+          newStoryItems.push({
+            kind: 'milestone',
+            id: `sig85_${id}_${triggeredCount}_${state.day}`,
+            day: state.day,
+            title: sig.stage85Title,
+            subtitle: 'Dringende Entwicklung',
+            body: sig.stage85Body,
+            accentColor: '#ef4444',
+            dismissLabel: 'Verstanden',
+          });
+        }
+      }
+
+      nextSignalStage[id] = nextStage;
 
       if (nextValue > 58) {
         const pressureScale = nextValue > 75 ? 1.8 : 1.0;
@@ -3277,7 +3416,7 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
             makeNews(
               state.day,
               `crisis_${id}_${triggeredCount}`,
-              `EILMELDUNG: ${tpl.title} – ${def.name} eskaliert!`,
+              `EILMELDUNG: ${tpl.title}!`,
               'crisis'
             )
           );
@@ -3286,6 +3425,7 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
         nextValue = 54;
         nextCooldown = 18;
         warnedAt65 = false;
+        nextSignalStage[id] = 1;
         triggeredCount += 1;
       }
     } else {
@@ -3293,6 +3433,7 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
       const gateId = def.unlocksEventGate ?? def.triggerEventId;
       const alreadyUnlocked = state.unlockedEventGates.includes(gateId);
       const alreadyResolved = isEventAlreadyQueuedOrSeen(state, def.triggerEventId);
+      const sig = DIEGETIC_PRESSURE_SIGNALS[id];
 
       if (!alreadyUnlocked && !alreadyResolved) {
         if (!warnedAt65 && nextValue >= def.warningThreshold) {
@@ -3301,7 +3442,7 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
             makeNews(
               state.day,
               `gate_warn_${id}`,
-              `Interesse wächst: ${def.name} erreicht ${Math.round(nextValue)} %.`,
+              sig?.domainHintNews ?? 'Flurfunk: Ungewöhnliche Interessenten erkundigen sich nach deiner Rezeptur.',
               'domain'
             )
           );
@@ -3457,6 +3598,8 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
     authoritiesDelta: round2(authoritiesDelta),
     triggeredEvents,
     newNews,
+    newStoryItems,
+    pressureSignalStage: nextSignalStage,
     updatedQueue,
     unlockedGates,
   };

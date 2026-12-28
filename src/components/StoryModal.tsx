@@ -186,7 +186,7 @@ function getEffectChips(opt: EventOption): Array<{ label: string; tone: 'pos' | 
   }
   if (eff.authoritiesDelta) {
     chips.push({
-      label: `Behörden ${eff.authoritiesDelta > 0 ? '+' : ''}${Math.round(eff.authoritiesDelta)}%`,
+      label: eff.authoritiesDelta < 0 ? 'Beruhigt Ämter' : 'Weckt Neugier der Ämter',
       tone: eff.authoritiesDelta < 0 ? 'pos' : 'neg',
     });
   }
@@ -196,7 +196,7 @@ function getEffectChips(opt: EventOption): Array<{ label: string; tone: 'pos' | 
         if (!val) return;
         const pName = PRESSURE_MAP[pid]?.name ?? pid;
         chips.push({
-          label: `${pName} ${val > 0 ? '+' : ''}${Math.round(val)}%`,
+          label: val < 0 ? `Entspannt ${pName}` : `Schürt ${pName}`,
           tone: val < 0 ? 'pos' : 'neg',
         });
       }

@@ -1,46 +1,29 @@
 import React, { useState } from 'react';
 import {
   BookOpen,
-  Building2,
+  CalendarClock,
   FolderOpen,
   Play,
   RotateCcw,
   Settings,
   Soup,
+  Sparkles,
   Trash2,
   Trophy,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
-import { DIFFICULTY_CONFIG } from '../types/game';
-import type {
-  DifficultyId,
-  GameMode,
-  GameSettings,
-  PersistentMeta,
-  SandboxMood,
-  SaveSlotMeta,
-  StartScenarioId,
-} from '../types/game';
+import type { GameSettings, PersistentMeta, SaveSlotMeta } from '../types/game';
 import { soundEngine } from '../engine/sound';
 
-// Aligned with v4.0 save schema (mirror of storage.ts SUPPORTED_SAVE_VERSION)
+// Aligned with v4.x save schema (mirror of storage.ts SUPPORTED_SAVE_VERSION)
 const SUPPORTED_SAVE_VERSION = 4;
-
-const GAME_MODE_LABELS: Record<GameMode, string> = {
-  standard: 'Standard',
-};
 
 interface MainMenuProps {
   saveSlots: SaveSlotMeta[];
   meta: PersistentMeta;
-  onStartNewGame: (
-    companyName: string,
-    difficulty: DifficultyId,
-    sandboxMood?: SandboxMood,
-    startScenario?: StartScenarioId
-  ) => void;
+  onStartNewGame: (companyName: string) => void;
   onLoadSlot: (slot: string) => void;
   onDeleteSlot: (slot: string) => void;
   onOpenCodex: () => void;
@@ -55,12 +38,6 @@ const SLOT_LABELS: Record<string, string> = {
   slot_3: 'Spielstand 3',
 };
 
-const SCENARIO_OPTIONS: Array<{ id: StartScenarioId; label: string; desc: string }> = [
-  { id: 'bodenstaendig', label: 'Bodenständiger Traum', desc: 'Klassischer Start mit einem ehrlichen Suppenstand.' },
-  { id: 'groenland', label: 'Projekt Grönland', desc: 'Pyro bereits entdeckt + 6.000 € Heiz-Zuschuss.' },
-  { id: 'kellerkueche', label: 'Kellerküche', desc: 'Biologie entdeckt + Remington IV. ist schon dein Fan.' },
-];
-
 export const MainMenu: React.FC<MainMenuProps> = ({
   saveSlots,
   meta,
@@ -71,30 +48,31 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onUpdateSettings,
   onResetAll,
 }) => {
-  const [panel, setPanel] = useState<'none' | 'new' | 'load' | 'settings'>('none');
+  const [panel, setPanel] = useState<'none' | 'load' | 'settings'>('none');
   const [companyName, setCompanyName] = useState('Suppe Inc.');
-  const [difficulty, setDifficulty] = useState<DifficultyId>('standard');
-  const [sandboxMood, setSandboxMood] = useState<SandboxMood>('freies_imperium');
-  const [startScenario, setStartScenario] = useState<StartScenarioId>('bodenstaendig');
   const [confirmReset, setConfirmReset] = useState(false);
 
+  const compatibleSaves = saveSlots.filter((s) => s.exists && s.version === SUPPORTED_SAVE_VERSION);
+  const latestSave = compatibleSaves
+    .slice()
+    .sort((a, b) => (b.savedAt ?? '').localeCompare(a.savedAt ?? ''))[0];
   const hasAnySave = saveSlots.some((s) => s.exists);
 
   const handleStart = (e: React.FormEvent) => {
     e.preventDefault();
     soundEngine.playBubble();
     const cleaned = companyName.trim() || 'Suppe Inc.';
-    onStartNewGame(cleaned, difficulty, sandboxMood, startScenario);
+    onStartNewGame(cleaned);
   };
 
   return (
     <div className="relative flex h-full w-full items-center justify-center overflow-y-auto bg-slate-950 p-4 text-slate-100">
       {/* Subtle architectural background */}
       <div
-        className="pointer-events-none fixed inset-0 opacity-30"
+        className="pointer-events-none fixed inset-0 opacity-35"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 20% 15%, rgba(245, 158, 11, 0.22), transparent 42%), radial-gradient(circle at 82% 85%, rgba(234, 88, 12, 0.16), transparent 45%), linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px)',
+            'radial-gradient(circle at 20% 18%, rgba(245, 158, 11, 0.24), transparent 44%), radial-gradient(circle at 82% 82%, rgba(234, 88, 12, 0.18), transparent 46%), linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px)',
           backgroundSize: '100% 100%, 100% 100%, 48px 48px, 48px 48px',
         }}
       />
@@ -105,71 +83,116 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
               <Soup className="h-3.5 w-3.5" />
-              Suppenstudios v4.0 Sandbox
+              Suppenstudios v4.1
             </div>
 
             <h1 className="mt-5 text-5xl font-black tracking-tight text-white sm:text-6xl">
               SUPPE <span className="text-amber-400">INC.</span>
             </h1>
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-300 sm:text-base">
-              Die offene Comedy-Sandbox für angehende Brühen-Barone. Kein Game Over, kein Stress –
-              stattdessen <strong className="text-amber-200">459 Hex-Knoten</strong> in 12 Domänen,{' '}
-              <strong className="text-amber-200">129 Synergien & Reibungen</strong>, 6 wiederkehrende
-              Charaktere, 32 Projekte und spielbare Chaos-Episoden.
+              Offene Suppen-Wirtschafts-Sandbox ohne Game Over. Echte globale Lieferketten,{' '}
+              <strong className="text-amber-200">459 Hex-Knoten</strong>,{' '}
+              <strong className="text-amber-200">129 Synergien</strong>, geheime Branchen,
+              wiederkehrende Charaktere und spielbare Chaos-Episoden.
             </p>
           </div>
 
           <div className="mt-8 grid grid-cols-3 gap-3">
             <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
-              <div className="text-[11px] uppercase tracking-wider text-slate-400">Siege</div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Entdeckte Synergien
+              </div>
+              <div className="mt-1 flex items-center gap-1.5 font-mono text-2xl font-bold text-emerald-300">
+                <Sparkles className="h-4 w-4 shrink-0" />
+                <span>
+                  {meta.discoveredSynergies.length}
+                  <span className="text-sm text-slate-500">/129</span>
+                </span>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Projekte & Erfolge
+              </div>
+              <div className="mt-1 flex items-center gap-1.5 font-mono text-2xl font-bold text-cyan-300">
+                <Trophy className="h-4 w-4 shrink-0" />
+                <span>
+                  {meta.unlockedAchievements.length}
+                  <span className="text-sm text-slate-500">/30</span>
+                </span>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Längster Run
+              </div>
               <div className="mt-1 flex items-center gap-1.5 font-mono text-2xl font-bold text-amber-300">
-                <Trophy className="h-5 w-5" />
-                {meta.wins}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
-              <div className="text-[11px] uppercase tracking-wider text-slate-400">
-                Synergien
-              </div>
-              <div className="mt-1 font-mono text-2xl font-bold text-emerald-300">
-                {meta.discoveredSynergies.length}
-                <span className="text-sm text-slate-500">/129</span>
-              </div>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
-              <div className="text-[11px] uppercase tracking-wider text-slate-400">
-                Erfolge
-              </div>
-              <div className="mt-1 font-mono text-2xl font-bold text-cyan-300">
-                {meta.unlockedAchievements.length}
-                <span className="text-sm text-slate-500">/30</span>
+                <CalendarClock className="h-4 w-4 shrink-0" />
+                <span>
+                  {meta.longestRunDays ?? 0}
+                  <span className="ml-1 text-xs font-medium text-slate-500">Tage</span>
+                </span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Right Actions Panel */}
+        {/* Right Streamlined Actions Panel */}
         <section className="flex flex-col justify-center gap-3 rounded-3xl border border-slate-800/90 bg-slate-900/85 p-6 shadow-2xl backdrop-blur-md sm:p-7">
           {panel === 'none' && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playClick();
-                  setPanel('new');
-                }}
-                className="group flex w-full items-center justify-between rounded-2xl border border-amber-400/70 bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-4 text-left text-slate-950 shadow-lg shadow-amber-500/20 transition hover:from-amber-400 hover:to-orange-400"
-              >
+            <div className="space-y-3">
+              <form onSubmit={handleStart} className="space-y-3">
                 <div>
-                  <div className="text-lg font-black tracking-tight">
-                    Neues Imperium starten
-                  </div>
-                  <div className="text-xs font-medium text-slate-900/80">
-                    Firma gründen & Schwierigkeitsgrad wählen
-                  </div>
+                  <label
+                    htmlFor="company-name-input"
+                    className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400"
+                  >
+                    Firmenname
+                  </label>
+                  <input
+                    id="company-name-input"
+                    type="text"
+                    maxLength={32}
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    placeholder="Suppe Inc."
+                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm font-semibold text-slate-100 outline-none transition focus:border-amber-500"
+                  />
                 </div>
-                <Play className="h-6 w-6 shrink-0 transition group-hover:translate-x-0.5" />
-              </button>
+
+                <button
+                  type="submit"
+                  className="group flex w-full items-center justify-between rounded-2xl border border-amber-400/70 bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-4 text-left text-slate-950 shadow-lg shadow-amber-500/20 transition hover:from-amber-400 hover:to-orange-400"
+                >
+                  <div>
+                    <div className="text-lg font-black tracking-tight">Imperium gründen</div>
+                    <div className="text-xs font-medium text-slate-900/80">
+                      Direkt zur Standortwahl auf der Weltkarte
+                    </div>
+                  </div>
+                  <Play className="h-6 w-6 shrink-0 transition group-hover:translate-x-0.5" />
+                </button>
+              </form>
+
+              {latestSave && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playBubble();
+                    onLoadSlot(latestSave.slot);
+                  }}
+                  className="flex w-full items-center justify-between rounded-2xl border border-emerald-500/45 bg-emerald-500/12 px-5 py-3 text-left transition hover:border-emerald-400 hover:bg-emerald-500/20"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-emerald-200">Fortsetzen</div>
+                    <div className="truncate text-xs text-slate-300">
+                      {latestSave.companyName ?? 'Suppe Inc.'} · Tag {latestSave.day ?? 1} (
+                      {SLOT_LABELS[latestSave.slot] ?? latestSave.slot})
+                    </div>
+                  </div>
+                  <Play className="h-4 w-4 shrink-0 text-emerald-300" />
+                </button>
+              )}
 
               <button
                 type="button"
@@ -177,10 +200,10 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   soundEngine.playClick();
                   setPanel('load');
                 }}
-                className="flex w-full items-center justify-between rounded-2xl border border-slate-700 bg-slate-800/80 px-5 py-3.5 text-left transition hover:border-amber-500/60 hover:bg-slate-800"
+                className="flex w-full items-center justify-between rounded-2xl border border-slate-700 bg-slate-800/80 px-5 py-3 text-left transition hover:border-amber-500/60 hover:bg-slate-800"
               >
                 <div>
-                  <div className="text-base font-bold text-slate-100">Spielstand laden</div>
+                  <div className="text-sm font-bold text-slate-100">Spielstände verwalten</div>
                   <div className="text-xs text-slate-400">
                     {hasAnySave
                       ? 'Autosave & manuelle Slots verfügbar'
@@ -190,191 +213,32 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 <FolderOpen className="h-5 w-5 text-amber-400" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playClick();
-                  onOpenCodex();
-                }}
-                className="flex w-full items-center justify-between rounded-2xl border border-slate-700 bg-slate-800/80 px-5 py-3.5 text-left transition hover:border-amber-500/60 hover:bg-slate-800"
-              >
-                <div>
-                  <div className="text-base font-bold text-slate-100">
-                    Synergie-Codex & Erfolge
-                  </div>
-                  <div className="text-xs text-slate-400">
-                    45 Kombinationen, 30 Erfolge & 24 System-Tags
-                  </div>
-                </div>
-                <BookOpen className="h-5 w-5 text-emerald-400" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playClick();
-                  setPanel('settings');
-                }}
-                className="flex w-full items-center justify-between rounded-2xl border border-slate-700 bg-slate-800/80 px-5 py-3.5 text-left transition hover:border-amber-500/60 hover:bg-slate-800"
-              >
-                <div>
-                  <div className="text-base font-bold text-slate-100">Einstellungen</div>
-                  <div className="text-xs text-slate-400">
-                    Audio, Animationstempo, Kontrast & Speicher
-                  </div>
-                </div>
-                <Settings className="h-5 w-5 text-slate-300" />
-              </button>
-            </>
-          )}
-
-          {panel === 'new' && (
-            <form onSubmit={handleStart} className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-amber-300">
-                  <Building2 className="h-5 w-5" />
-                  Neuer Konzern
-                </h2>
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     soundEngine.playClick();
-                    setPanel('none');
+                    onOpenCodex();
                   }}
-                  className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-300 hover:text-white"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-xs font-bold text-slate-100 transition hover:border-emerald-500/60 hover:bg-slate-800"
                 >
-                  <X className="h-4 w-4" />
+                  <BookOpen className="h-4 w-4 text-emerald-400" />
+                  <span>Synergie-Codex</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setPanel('settings');
+                  }}
+                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-xs font-bold text-slate-100 transition hover:border-amber-500/60 hover:bg-slate-800"
+                >
+                  <Settings className="h-4 w-4 text-slate-300" />
+                  <span>Einstellungen</span>
                 </button>
               </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Firmenname
-                </label>
-                <input
-                  type="text"
-                  maxLength={32}
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                  placeholder="Suppe Inc."
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm font-medium text-slate-100 outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Spielstimmung (Open-Ended)
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      ['freies_imperium', 'Freies Imperium', 'Echte Wirtschaft, kein Game Over, voller Anti-Spoiler.'],
-                      ['chaos_kessel', 'Chaos-Kessel', '+35k €, +60 F&E, alle Pfade direkt offen zum Tüfteln.'],
-                    ] as const
-                  ).map(([id, label, desc]) => {
-                    const active = sandboxMood === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => {
-                          soundEngine.playClick();
-                          setSandboxMood(id);
-                        }}
-                        className={`rounded-xl border p-2.5 text-left transition ${
-                          active
-                            ? 'border-cyan-400 bg-cyan-500/15'
-                            : 'border-slate-700/80 bg-slate-950/60 hover:border-slate-600'
-                        }`}
-                      >
-                        <div className={`text-xs font-bold ${active ? 'text-cyan-200' : 'text-slate-200'}`}>
-                          {label}
-                        </div>
-                        <p className="mt-0.5 text-[10.5px] leading-snug text-slate-400">{desc}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Start-Szenario
-                </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {SCENARIO_OPTIONS.map((sc) => {
-                    const active = startScenario === sc.id;
-                    return (
-                      <button
-                        key={sc.id}
-                        type="button"
-                        onClick={() => {
-                          soundEngine.playClick();
-                          setStartScenario(sc.id);
-                        }}
-                        className={`rounded-xl border p-2 text-left transition ${
-                          active
-                            ? 'border-amber-400 bg-amber-500/15'
-                            : 'border-slate-700/80 bg-slate-950/60 hover:border-slate-600'
-                        }`}
-                        title={sc.desc}
-                      >
-                        <div className={`text-[11px] font-bold leading-tight ${active ? 'text-amber-200' : 'text-slate-200'}`}>
-                          {sc.label}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Wirtschafts-Profil
-                </div>
-                {(['relaxed', 'standard', 'crisis'] as DifficultyId[]).map((diff) => {
-                  const cfg = DIFFICULTY_CONFIG[diff];
-                  const active = difficulty === diff;
-                  return (
-                    <button
-                      key={diff}
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playClick();
-                        setDifficulty(diff);
-                      }}
-                      className={`w-full rounded-xl border p-3 text-left transition ${
-                        active
-                          ? 'border-amber-500 bg-amber-500/15'
-                          : 'border-slate-700/80 bg-slate-950/60 hover:border-slate-600'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`text-sm font-bold ${
-                            active ? 'text-amber-300' : 'text-slate-200'
-                          }`}
-                        >
-                          {cfg.label}
-                        </span>
-                        <span className="font-mono text-[11px] text-slate-400">
-                          {cfg.startEur} € · {cfg.startRnd} F&E · {cfg.startInf} INF
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-slate-400">{cfg.desc}</p>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-400/70 bg-amber-500 px-5 py-3 text-sm font-black text-slate-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400"
-              >
-                <Play className="h-4 w-4" />
-                Hauptquartier wählen
-              </button>
-            </form>
+            </div>
           )}
 
           {panel === 'load' && (
@@ -382,7 +246,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-amber-300">
                   <FolderOpen className="h-5 w-5" />
-                  Spielstand laden
+                  Spielstände
                 </h2>
                 <button
                   type="button"
@@ -418,25 +282,11 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                             {versionLabel} (inkompatibel)
                           </span>
                         )}
-                        {slot.exists && !isIncompatible && slot.difficulty && (
-                          <span className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
-                            {DIFFICULTY_CONFIG[slot.difficulty]?.label ?? slot.difficulty}
-                          </span>
-                        )}
-                        {slot.exists && !isIncompatible && slot.gameMode && (
-                          <span className="rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-200/90">
-                            {GAME_MODE_LABELS[slot.gameMode] ?? slot.gameMode}
-                          </span>
-                        )}
                       </div>
                       {slot.exists ? (
                         <div className="mt-1 space-y-0.5 text-xs text-slate-300">
                           <div className="truncate font-semibold text-slate-100">
                             {slot.companyName ?? 'Unbenannt'} · Tag {slot.day ?? 1}
-                          </div>
-                          <div className="font-mono text-[11px] text-slate-400">
-                            Markt {(slot.globalMarketShare ?? 0).toFixed(1)}% · Behörden{' '}
-                            {(slot.authoritiesLevel ?? 0).toFixed(1)}%
                           </div>
                         </div>
                       ) : (
@@ -456,7 +306,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                           }}
                           title={
                             isIncompatible
-                              ? `Alter Spielstand (${versionLabel}) ist mit v4.0 nicht kompatibel`
+                              ? `Alter Spielstand (${versionLabel}) ist mit v4.1 nicht kompatibel`
                               : 'Spielstand laden'
                           }
                           className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
@@ -608,43 +458,6 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   <span
                     className={`block h-4.5 w-4.5 rounded-full bg-white shadow transition-transform ${
                       meta.settings.highContrast ? 'translate-x-5' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-              </div>
-
-              {/* Auto-Pause in Upgrade-Tabs */}
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-                <div>
-                  <div className="text-sm font-medium text-slate-200">
-                    In Upgrade-Tabs automatisch pausieren
-                  </div>
-                  <div className="text-xs text-slate-400">
-                    Pausiert die Zeit in Rezept, Infrastruktur & Specials und setzt sie auf der Karte fort
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={meta.settings.autoPauseInUpgradeTabs !== false}
-                  onClick={() => {
-                    soundEngine.playClick();
-                    onUpdateSettings({
-                      ...meta.settings,
-                      autoPauseInUpgradeTabs: meta.settings.autoPauseInUpgradeTabs === false,
-                    });
-                  }}
-                  className={`h-6 w-11 shrink-0 rounded-full border p-0.5 transition ${
-                    meta.settings.autoPauseInUpgradeTabs !== false
-                      ? 'border-amber-400 bg-amber-500'
-                      : 'border-slate-600 bg-slate-800'
-                  }`}
-                >
-                  <span
-                    className={`block h-4.5 w-4.5 rounded-full bg-white shadow transition-transform ${
-                      meta.settings.autoPauseInUpgradeTabs !== false
-                        ? 'translate-x-5'
-                        : 'translate-x-0'
                     }`}
                   />
                 </button>

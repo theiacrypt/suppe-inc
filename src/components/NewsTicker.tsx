@@ -15,6 +15,10 @@ import type { CustomerReview, NewsItem } from '../types/game';
 export interface NewsTickerProps {
   news: NewsItem[];
   reviews?: CustomerReview[];
+  controlledOpen?: boolean;
+  controlledTab?: 'press' | 'reviews';
+  onCloseControlled?: () => void;
+  hideFloatingToast?: boolean;
 }
 
 const CATEGORY_META: Record<
@@ -61,13 +65,34 @@ const CATEGORY_META: Record<
 
 const AUTO_HIDE_MS = 5500;
 
-export const NewsTicker: React.FC<NewsTickerProps> = ({ news, reviews = [] }) => {
-  const [open, setOpen] = useState(false);
-  const [feedTab, setFeedTab] = useState<'press' | 'reviews'>('press');
+export const NewsTicker: React.FC<NewsTickerProps> = ({
+  news,
+  reviews = [],
+  controlledOpen,
+  controlledTab,
+  onCloseControlled,
+  hideFloatingToast = false,
+}) => {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const [feedTab, setFeedTab] = useState<'press' | 'reviews'>(controlledTab ?? 'press');
   const [filter, setFilter] = useState<'all' | NewsItem['category']>('all');
   const [toastVisible, setToastVisible] = useState(false);
   const lastHeadlineIdRef = useRef<string | null>(null);
   const hideTimerRef = useRef<number | null>(null);
+
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean) => {
+    if (!next && onCloseControlled) {
+      onCloseControlled();
+    }
+    setInternalOpen(next);
+  };
+
+  useEffect(() => {
+    if (controlledTab) {
+      setFeedTab(controlledTab);
+    }
+  }, [controlledTab, controlledOpen]);
 
   const latest = news[0] ?? null;
 
@@ -112,7 +137,7 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({ news, reviews = [] }) =>
   return (
     <>
       {/* Subtle auto-fading single-line toast floating above BottomStatusBar */}
-      {latest && (
+      {!hideFloatingToast && latest && (
         <div
           className={`pointer-events-none fixed inset-x-0 bottom-12 z-20 flex justify-center px-3 transition-all duration-300 ${
             toastVisible && !open

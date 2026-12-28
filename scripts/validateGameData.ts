@@ -24,7 +24,16 @@ import { ACHIEVEMENTS, evaluatePressuresAndEvents, EVENT_TEMPLATES, NEWS_TEMPLAT
 import { buildFacilityInRegion } from '../src/engine/expansion';
 import { checkNodePurchase } from '../src/engine/gearEngine';
 import { loadWorldMapAssetsSync } from '../src/engine/loadWorldMapNode';
-import { lonLatToGrid, TEX_H, TEX_W } from '../src/engine/mapProjection';
+import {
+  computeMinMapScale,
+  computeWrappedRouteTargetX,
+  lonLatToGrid,
+  TEX_H,
+  TEX_W,
+  WORLD_H,
+  WORLD_W,
+} from '../src/engine/mapProjection';
+import { computeEffectivePaused } from '../src/engine/pauseState';
 import {
   advanceDay,
   claimRegionMilestone,
@@ -37,12 +46,14 @@ import {
 import { exportTelemetryJson, formatTelemetryMarkdown } from '../src/engine/telemetryLogger';
 import {
   canBuildOnCell,
+  getCellDistanceDeg,
   getCellIndex,
   getCellSeasonalTempC,
   getTexSeasonalTempC,
   getWorldGrid,
   GRID_H,
   GRID_SIZE,
+  gridDistance,
   GRID_W,
 } from '../src/engine/worldGrid';
 import type { DomainId, GameState, TabId } from '../src/types/game';
@@ -101,25 +112,54 @@ function validateStaticData() {
     `used=${usedDomains.size}/12, ghost=${ghostDomains.length}, missing=${missingDomains.length}`
   );
 
-  // v3.0 Strict Hex Adjacency Law
+  // v4.1 Airy Cluster Geometry & 0-Crossing Check (hexDist <= 2, 0 edge crossings)
   const nonAdjEdges: string[] = [];
+  let crossingCount = 0;
+  const axialToXY = (q: number, r: number): [number, number] => [q + r * 0.5, (r * Math.sqrt(3)) / 2];
+  const orient2d = (a: [number, number], b: [number, number], c: [number, number]): number =>
+    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+
   (['rezept', 'infrastruktur', 'specials'] as TabId[]).forEach((tab) => {
-    const byId = new Map(TREES_BY_TAB[tab].nodes.map((n) => [n.id, n]));
-    for (const n of TREES_BY_TAB[tab].nodes) {
+    const nodes = TREES_BY_TAB[tab].nodes;
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const edges: Array<{ fromId: string; toId: string; p1: [number, number]; p2: [number, number] }> = [];
+    for (const n of nodes) {
       for (const pId of [...(n.prereq ?? []), ...(n.unlockAnyOf ?? [])]) {
         const p = byId.get(pId);
         if (!p) continue;
         const dq = n.q - p.q;
         const dr = n.r - p.r;
         const dist = (Math.abs(dq) + Math.abs(dq + dr) + Math.abs(dr)) / 2;
-        if (dist !== 1) nonAdjEdges.push(`${tab}:${n.id}->${pId}(d=${dist})`);
+        if (dist < 1 || dist > 2) nonAdjEdges.push(`${tab}:${n.id}->${pId}(d=${dist})`);
+        edges.push({ fromId: p.id, toId: n.id, p1: axialToXY(p.q, p.r), p2: axialToXY(n.q, n.r) });
+      }
+    }
+    for (let i = 0; i < edges.length; i++) {
+      for (let j = i + 1; j < edges.length; j++) {
+        const e1 = edges[i];
+        const e2 = edges[j];
+        if (e1.fromId === e2.fromId || e1.fromId === e2.toId || e1.toId === e2.fromId || e1.toId === e2.toId) {
+          continue;
+        }
+        const o1 = orient2d(e1.p1, e1.p2, e2.p1);
+        const o2 = orient2d(e1.p1, e1.p2, e2.p2);
+        const o3 = orient2d(e2.p1, e2.p2, e1.p1);
+        const o4 = orient2d(e2.p1, e2.p2, e1.p2);
+        if (
+          ((o1 > 1e-6 && o2 < -1e-6) || (o1 < -1e-6 && o2 > 1e-6)) &&
+          ((o3 > 1e-6 && o4 < -1e-6) || (o3 < -1e-6 && o4 > 1e-6))
+        ) {
+          crossingCount++;
+        }
       }
     }
   });
   assertCheck(
-    'Striktes Adjazenz-Gesetz (hexDist === 1)',
-    nonAdjEdges.length === 0,
-    nonAdjEdges.length === 0 ? '0 lange Diagonal-Linien in allen 3 Tabs' : nonAdjEdges.slice(0, 5).join('; ')
+    'v4.1 Hex-Geometrie & 0-Kreuzungs-Check (hexDist <= 2)',
+    nonAdjEdges.length === 0 && crossingCount === 0,
+    nonAdjEdges.length === 0 && crossingCount === 0
+      ? '0 lange Sprünge (maxDist=2) & 0 Kanten-Kreuzungen in allen 3 Tabs'
+      : `nonAdj=${nonAdjEdges.slice(0, 3).join('; ')}, crossings=${crossingCount}`
   );
 
   // v3.0 Zero Spoiler Leaks in Core Gastro/Industrie
@@ -945,6 +985,136 @@ async function main() {
     'v3.1 buildTimeline-Check (Auto-Expansion protokolliert)',
     autoTimelineEntries.length > 0,
     `autoEntries=${autoTimelineEntries.length}, totalBuildTimeline=${(autoState.telemetry?.buildTimeline ?? []).length}`
+  );
+
+  // =========================================================================
+  // v4.1 VALIDIERUNGS-CHECKS
+  // =========================================================================
+  console.log('\n=== Suppe Inc. v4.1 Checks ===\n');
+
+  // v4.1.1 Einheits-Modus-Check
+  const singleModeState = createNewGameState('Suppe Inc.');
+  assertCheck(
+    'v4.1 Einheits-Modus-Check',
+    singleModeState.gameMode === 'standard' &&
+      singleModeState.difficulty === 'standard' &&
+      singleModeState.sandboxMood === 'freies_imperium' &&
+      singleModeState.discoveredSecrets.length === 0 &&
+      singleModeState.pressureSignalStage !== undefined,
+    `mode=${singleModeState.gameMode}, diff=${singleModeState.difficulty}, secrets=${singleModeState.discoveredSecrets.length}`
+  );
+
+  // v4.1.2 Pause-Zustandsmaschinen-Check (Regression: Popup im Upgrade-Tab darf Sim nicht starten)
+  const pausedOnMapRunning = computeEffectivePaused({
+    userPaused: false,
+    activeView: 'map',
+    hasActiveEvent: false,
+    hasActiveChaosArc: false,
+    hasActiveCharacterDialog: false,
+    hasActiveStoryPopup: false,
+    hasActiveModal: false,
+  });
+  const pausedInUpgrades = computeEffectivePaused({
+    userPaused: false,
+    activeView: 'upgrades',
+    hasActiveEvent: false,
+    hasActiveChaosArc: false,
+    hasActiveCharacterDialog: false,
+    hasActiveStoryPopup: false,
+    hasActiveModal: false,
+  });
+  const pausedWithPopupInUpgrades = computeEffectivePaused({
+    userPaused: false,
+    activeView: 'upgrades',
+    hasActiveEvent: false,
+    hasActiveChaosArc: false,
+    hasActiveCharacterDialog: false,
+    hasActiveStoryPopup: true,
+    hasActiveModal: false,
+  });
+  // Simulate dismissing a story popup while staying in upgrades view
+  let pauseSimState = selectHqRegion(createNewGameState('PauseTest'), 'reg_weu');
+  pauseSimState = {
+    ...pauseSimState,
+    eur: 50_000,
+    rnd: 50,
+    inf: 50,
+    speed: 0,
+    storyQueue: [
+      {
+        kind: 'synergy',
+        id: 'test_syn_popup',
+        day: pauseSimState.day,
+        title: 'Test-Synergie',
+        body: 'Test',
+        accentColor: '#10b981',
+      },
+    ],
+  };
+  const dayBeforeDismiss = pauseSimState.day;
+  const afterDismiss = dismissStoryModal(pauseSimState);
+  const pausedAfterPopupClosedInUpgrades = computeEffectivePaused({
+    userPaused: false,
+    activeView: 'upgrades',
+    hasActiveEvent: Boolean(afterDismiss.activeEvent),
+    hasActiveChaosArc: Boolean(afterDismiss.activeChaosArc),
+    hasActiveCharacterDialog: false,
+    hasActiveStoryPopup: (afterDismiss.storyQueue ?? []).length > 0,
+    hasActiveModal: false,
+  });
+  const resumedOnMapReturn = computeEffectivePaused({
+    userPaused: false,
+    activeView: 'map',
+    hasActiveEvent: Boolean(afterDismiss.activeEvent),
+    hasActiveChaosArc: Boolean(afterDismiss.activeChaosArc),
+    hasActiveCharacterDialog: false,
+    hasActiveStoryPopup: (afterDismiss.storyQueue ?? []).length > 0,
+    hasActiveModal: false,
+  });
+  assertCheck(
+    'v4.1 Pause-Zustandsmaschinen-Check',
+    !pausedOnMapRunning &&
+      pausedInUpgrades &&
+      pausedWithPopupInUpgrades &&
+      pausedAfterPopupClosedInUpgrades &&
+      afterDismiss.day === dayBeforeDismiss &&
+      afterDismiss.speed === 0 &&
+      !resumedOnMapReturn,
+    `map=${pausedOnMapRunning}, upg=${pausedInUpgrades}, popup=${pausedWithPopupInUpgrades}, afterCloseInUpg=${pausedAfterPopupClosedInUpgrades}, speedAfterDismiss=${afterDismiss.speed}, returnMap=${resumedOnMapReturn}`
+  );
+
+  // v4.1.3 Wrap-Around-Mathematik-Check
+  const degWrap = getCellDistanceDeg(355, 50, 5, 50);
+  const gridWrap = gridDistance(355, 50, 5, 50);
+  // Japan (x ~ 883) -> US West Coast (x ~ 161): shortest delta across dateline should go RIGHT (+278 -> ~1161)
+  const jpX = (138 / 360 + 0.5) * WORLD_W;
+  const usWestX = (-122 / 360 + 0.5) * WORLD_W;
+  const wrappedTargetX = computeWrappedRouteTargetX(jpX, usWestX, WORLD_W);
+  const routeDx = Math.abs(wrappedTargetX - jpX);
+  const minScale1080 = computeMinMapScale(1080, WORLD_H);
+  assertCheck(
+    'v4.1 Wrap-Around-Mathematik-Check',
+    Math.abs(degWrap - 10) < 1e-6 &&
+      Math.abs(gridWrap - 10) < 1e-6 &&
+      wrappedTargetX > WORLD_W &&
+      routeDx < WORLD_W / 2 &&
+      minScale1080 >= 1080 / WORLD_H,
+    `deg=${degWrap}, grid=${gridWrap}, jp->usTargetX=${wrappedTargetX.toFixed(1)} (dx=${routeDx.toFixed(1)}), minScale=${minScale1080.toFixed(3)}`
+  );
+
+  // v4.1.4 Diegetic-Text-Check
+  const rawLeakRx = /(Druck hat 100\s*%|Interesse hat 100\s*%|Annäherung hat 100\s*%|Resonanz hat 100\s*%|steigt auf \$\{Math\.round|erreicht \$\{Math\.round)/i;
+  const leakedTemplates = Object.values(EVENT_TEMPLATES)
+    .filter((ev) => rawLeakRx.test(ev.triggerReason))
+    .map((ev) => ev.id);
+  const eventEngineSrc = fs.readFileSync(path.resolve('src/engine/eventEngine.ts'), 'utf8');
+  const sourceLeaks = rawLeakRx.test(eventEngineSrc);
+  assertCheck(
+    'v4.1 Diegetic-Text-Check (0 rohe Prozent-Warnungen)',
+    leakedTemplates.length === 0 && !sourceLeaks,
+    leakedTemplates.length === 0 && !sourceLeaks
+      ? 'Alle Druck-Auslöser & Warnungen sind diegetisch formuliert'
+      : `leaks=${leakedTemplates.join(',')}, srcLeak=${sourceLeaks}`
   );
 
   const failed = results.filter((r) => !r.ok);

@@ -845,6 +845,8 @@ export interface GameState {
   facilityGimmicks?: Record<string, { kind: string; expiresDay: number }>;
   secretMilestonesShown?: string[];
   globalVictoryReached?: boolean;
+  // --- v4.1 Diegetic Pressure Hysteresis (hidden internal stages 0..3) ---
+  pressureSignalStage?: Record<string, 0 | 1 | 2 | 3>;
 }
 
 export type SandboxMood = 'freies_imperium' | 'chaos_kessel';
@@ -1054,6 +1056,7 @@ export interface PersistentMeta {
   unlockedAchievements: string[];
   wins: number;
   gamesPlayed: number;
+  longestRunDays: number;
   settings: GameSettings;
 }
 

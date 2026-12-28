@@ -30,6 +30,7 @@ export function createDefaultPersistentMeta(): PersistentMeta {
     unlockedAchievements: [],
     wins: 0,
     gamesPlayed: 0,
+    longestRunDays: 0,
     settings: {
       volume: 0.65,
       muted: false,
@@ -135,6 +136,7 @@ export function loadPersistentMeta(): PersistentMeta {
         : [],
       wins: typeof parsed.wins === 'number' ? parsed.wins : 0,
       gamesPlayed: typeof parsed.gamesPlayed === 'number' ? parsed.gamesPlayed : 0,
+      longestRunDays: typeof parsed.longestRunDays === 'number' ? parsed.longestRunDays : 0,
       settings: {
         ...defaults.settings,
         ...(parsed.settings ?? {}),

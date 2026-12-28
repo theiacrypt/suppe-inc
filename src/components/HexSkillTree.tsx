@@ -126,7 +126,7 @@ interface CameraState {
 }
 
 const HEX_SIZE = 42;
-const HEX_SPACING = 1.16;
+const HEX_SPACING = 1.28;
 const SQRT3 = Math.sqrt(3);
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 4.0;
@@ -1474,7 +1474,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   };
 
   return (
-    <div className="relative flex h-full min-h-0 w-full overflow-hidden bg-[#0b111c] text-slate-100">
+    <div className="relative flex h-full min-h-0 w-full overflow-hidden bg-transparent text-slate-100">
       <style>{`
         @keyframes hexFogReveal {
           from { opacity: 0; }
@@ -1485,15 +1485,15 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
         }
       `}</style>
 
-      {/* Main Full-Height Spacious Hex Canvas */}
+      {/* Main Full-Height Spacious Hex Canvas over shimmering live WorldMap */}
       <div
         ref={svgWrapRef}
         className="canvas-zoom-surface relative min-h-0 flex-1 cursor-grab select-none overflow-hidden active:cursor-grabbing"
         style={{
-          backgroundColor: '#0b111c',
+          backgroundColor: 'rgba(8, 13, 24, 0.22)',
           backgroundImage:
-            'radial-gradient(ellipse at 50% 48%, rgba(30,41,59,0.52) 0%, rgba(11,17,28,0.96) 72%), radial-gradient(rgba(148,163,184,0.11) 1px, transparent 1px)',
-          backgroundSize: '100% 100%, 34px 34px',
+            'radial-gradient(ellipse at 50% 48%, rgba(30,41,59,0.22) 0%, rgba(2,6,23,0.48) 80%), linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px)',
+          backgroundSize: '100% 100%, 48px 48px, 48px 48px',
         }}
       >
         <svg
@@ -2099,9 +2099,9 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
         )}
       </div>
 
-      {/* Landscape Fixed 280px Right Detail Sidebar (only shown when a node is selected) */}
+      {/* Landscape Fixed 300px Right Dark-Glass Inspector Panel */}
       {selectedNode && (
-        <aside className="hidden w-[280px] shrink-0 flex-col border-l border-slate-800/90 bg-slate-900/95 shadow-2xl md:flex">
+        <aside className="hidden w-[300px] shrink-0 flex-col border-l border-slate-700/80 bg-slate-950/86 shadow-2xl backdrop-blur-md md:flex">
           {renderDetailBody()}
         </aside>
       )}
