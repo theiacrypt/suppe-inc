@@ -2929,6 +2929,9 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
   const totalFacilities = state.placedFacilities.length || state.finance.totalFacilities;
   const activeRegionsCount =
     state.finance.activeRegions || Object.values(state.regions).filter(hasAnyFacility).length;
+  const prCenterCount = state.placedFacilities.filter(
+    (f) => f.specialization === 'pr_zentrale'
+  ).length;
 
   const dirtyEur = mafiaActive ? (state.domainSystems?.mafia?.dirtyEur ?? 0) : 0;
   const maxLocalSighting = bioActive ? (state.domainSystems?.biology?.maxLocalSighting ?? 0) : 0;
@@ -3055,6 +3058,15 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
             kind: 'increase',
           });
         }
+        if (prCenterCount > 0) {
+          const d = Math.min(1.4, prCenterCount * 0.35);
+          rawDelta -= d;
+          causes.push({
+            label: `PR- & Medien-Zentralen (${prCenterCount})`,
+            deltaPerDay: -round2(d),
+            kind: 'mitigation',
+          });
+        }
         break;
       }
 
@@ -3093,6 +3105,15 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
             label: `Globale Marktdominanz (${round2(state.globalMarketShare)} %)`,
             deltaPerDay: round2(d),
             kind: 'increase',
+          });
+        }
+        if (prCenterCount > 0) {
+          const d = Math.min(1.4, prCenterCount * 0.35);
+          rawDelta -= d;
+          causes.push({
+            label: `PR- & Medien-Zentralen (${prCenterCount})`,
+            deltaPerDay: -round2(d),
+            kind: 'mitigation',
           });
         }
         break;
@@ -3328,7 +3349,7 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
     if (def.type === 'crisis') {
       if (finalDelta > 0) {
         finalDelta *= diffMult;
-      } else if (rawDelta <= 0.05 && prev.value > 0) {
+      } else if (rawDelta <= 0.05 && prev.value > 0 && finalDelta > -0.35) {
         finalDelta = -0.35;
         causes.push({
           label: 'Stabile Betriebslage (Abbau)',
@@ -3423,7 +3444,7 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
         }
         authoritiesDelta += Math.round((def.authoritiesImpact ?? 0.35) * 17 * diffMult);
         nextValue = 54;
-        nextCooldown = 18;
+        nextCooldown = Math.min(60, 18 + triggeredCount * 10);
         warnedAt65 = false;
         nextSignalStage[id] = 1;
         triggeredCount += 1;
@@ -3609,13 +3630,36 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
 // 6. APPLY EVENT OPTION
 // ============================================================================
 
+export function getScaledEventOptionCost(
+  baseCostEur: number | undefined,
+  state: GameState
+): number {
+  if (!baseCostEur || baseCostEur <= 0) return 0;
+  const cap = Math.max(baseCostEur, 60000);
+  return Math.min(
+    cap,
+    Math.max(baseCostEur, Math.round(Math.max(0, state.finance.netRevenueEur) * 0.14))
+  );
+}
+
 export function applyEventOption(state: GameState, event: GameEvent, optionId: string): GameState {
   const option: EventOption | undefined = event.options.find((o) => o.id === optionId);
   if (!option) return state;
 
   const eff = option.effects;
 
-  const eurDelta = eff.eurDelta !== undefined ? eff.eurDelta : -(option.costEur ?? 0);
+  const isGear = Boolean(option.isGearCounter);
+  let eurDelta = 0;
+  if (isGear) {
+    eurDelta = eff.eurDelta !== undefined ? Math.max(0, eff.eurDelta) : 0;
+  } else if (eff.eurDelta !== undefined) {
+    eurDelta =
+      eff.eurDelta < 0
+        ? -getScaledEventOptionCost(-eff.eurDelta, state)
+        : eff.eurDelta;
+  } else if (option.costEur && option.costEur > 0) {
+    eurDelta = -getScaledEventOptionCost(option.costEur, state);
+  }
   const dirtyEurDelta = eff.dirtyEurDelta ?? 0;
   const rndDelta = eff.rndDelta !== undefined ? eff.rndDelta : -(option.costRnd ?? 0);
   const infDelta = eff.infDelta !== undefined ? eff.infDelta : -(option.costInf ?? 0);

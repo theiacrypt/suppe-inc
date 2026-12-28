@@ -181,7 +181,7 @@ export const MissionDock: React.FC<MissionDockProps> = ({
 
   if (collapsed) {
     return (
-      <div className="pointer-events-auto fixed left-3 top-20 z-20 flex flex-col gap-2">
+      <div className="pointer-events-auto fixed left-3 top-[104px] z-20 flex flex-col gap-2">
         <button
           type="button"
           onClick={() => setCollapsed(false)}
@@ -197,7 +197,7 @@ export const MissionDock: React.FC<MissionDockProps> = ({
   }
 
   return (
-    <aside className="pointer-events-auto fixed left-3 top-20 z-20 hidden w-[258px] flex-col gap-2 md:flex">
+    <aside className="pointer-events-auto fixed left-3 top-[104px] z-20 hidden w-[258px] flex-col gap-2 md:flex">
       <div className="flex items-center justify-between rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 shadow-lg backdrop-blur-md">
         <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-200">
           <Flame className="h-3.5 w-3.5 text-amber-400" />

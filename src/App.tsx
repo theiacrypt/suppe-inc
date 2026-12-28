@@ -3,12 +3,14 @@ import {
   Activity,
   BookOpen,
   Check,
+  Compass,
   Copy,
   Download,
   Home,
   Map as MapIcon,
   Newspaper,
   Save,
+  Scale,
   Soup,
   Sparkles,
   Terminal,
@@ -18,21 +20,29 @@ import {
   X,
 } from 'lucide-react';
 import { TREES_BY_TAB } from './data';
+import { TOUR_MAP } from './data/tourSteps';
 import { checkNodePurchase } from './engine/gearEngine';
-import { buildFacilityAtCell, buildFacilityInRegion } from './engine/expansion';
+import { buildFacilityAtCell } from './engine/expansion';
 import { computeEffectivePaused, type ActiveView } from './engine/pauseState';
 import {
   advanceDay,
+  assignFacilitySpecialization,
   claimRegionMilestone,
   createNewGameState,
+  demolishFacility,
   dismissStoryModal,
+  executeInfLobbying,
   executeRegionalCoup,
+  installFacilityModule,
   purchaseNode,
+  removeFacilityModule,
+  renameFacility,
   resolveActiveEvent,
   selectHqAtCell,
-  selectHqRegion,
   setRegionPrice,
+  toggleAutoExpansionPaused,
   toggleMilestonePopups,
+  upgradeFacilityTier,
 } from './engine/simulation';
 import { soundEngine } from './engine/sound';
 import {
@@ -44,7 +54,14 @@ import {
   saveGame,
   savePersistentMeta,
 } from './engine/storage';
-import { exportTelemetryJson, formatTelemetryMarkdown } from './engine/telemetryLogger';
+import {
+  exportTelemetryJson,
+  formatTelemetryMarkdown,
+  recordTelemetryAction,
+  recordTelemetryPopup,
+} from './engine/telemetryLogger';
+import { ensureRunId, uploadTelemetry } from './engine/telemetrySync';
+import { getNearestRegionId } from './engine/worldGrid';
 import {
   acceptMission,
   cancelMission,
@@ -55,15 +72,19 @@ import {
 import { renameComboSoup, rerollComboSoupName } from './engine/comboLabEngine';
 import { resolveChaosArcChoice } from './engine/chaosEngine';
 import { applyCharacterChoice, pickCharacterEpisode } from './engine/characterEngine';
-import type {
-  CharacterDialogEpisode,
-  CharacterId,
-  GameSettings,
-  GameState,
-  PersistentMeta,
-  SaveSlotMeta,
-  StoryModalItem,
-  TabId,
+import {
+  AGB_VERSION,
+  APP_VERSION,
+  type CharacterDialogEpisode,
+  type CharacterId,
+  type FacilityModuleId,
+  type FacilitySpecializationId,
+  type GameSettings,
+  type GameState,
+  type PersistentMeta,
+  type SaveSlotMeta,
+  type StoryModalItem,
+  type TabId,
 } from './types/game';
 import { AlmanacModal } from './components/AlmanacModal';
 import { AnalyticsPanel } from './components/AnalyticsPanel';
@@ -73,6 +94,7 @@ import { ComboLabModal } from './components/ComboLabModal';
 import { EndScreenModal } from './components/EndScreenModal';
 import { HexSkillTree } from './components/HexSkillTree';
 import { BottomStatusBar, HudBar } from './components/HudBar';
+import { LegalModal, type LegalTab } from './components/LegalModal';
 import { MainMenu } from './components/MainMenu';
 import { MapCreditsModal } from './components/MapCreditsModal';
 import { MissionBoardModal } from './components/MissionBoardModal';
@@ -80,10 +102,12 @@ import { MissionDock } from './components/MissionDock';
 import { NewsTicker } from './components/NewsTicker';
 import { StoryModal } from './components/StoryModal';
 import { TelemetryDrawer } from './components/TelemetryDrawer';
+import { TourMenuModal } from './components/TourMenuModal';
+import { TourSpotlight } from './components/TourSpotlight';
 import { WorldMap } from './components/WorldMap';
 
-// Aligned with v4.0 save schema (mirror of storage.ts SUPPORTED_SAVE_VERSION)
-const SUPPORTED_SAVE_VERSION = 4;
+// Aligned with v5 save schema (mirror of storage.ts SUPPORTED_SAVE_VERSION)
+const SUPPORTED_SAVE_VERSION = 5;
 
 const MANUAL_SAVE_SLOTS = [
   { slot: 'slot_1', label: 'Spielstand 1' },
@@ -113,6 +137,7 @@ export function App() {
   const [userPaused, setUserPaused] = useState<boolean>(false);
   const [userSpeed, setUserSpeed] = useState<1 | 2 | 4>(1);
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
+  const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(null);
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -128,12 +153,33 @@ export function App() {
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [telemetryOpen, setTelemetryOpen] = useState(false);
+  const [tourMenuOpen, setTourMenuOpen] = useState(false);
+  const [activeTourId, setActiveTourId] = useState<string | null>(null);
+  const [legalOpen, setLegalOpen] = useState(false);
+  const [legalInitialTab, setLegalInitialTab] = useState<LegalTab>('impressum');
+  const [legalRequireAcceptance, setLegalRequireAcceptance] = useState(false);
+  const [pendingNewGameName, setPendingNewGameName] = useState<string | null>(null);
+  const [telemetrySyncStatus, setTelemetrySyncStatus] = useState<{
+    lastSyncedAt: string | null;
+    syncing: boolean;
+    lastError: string | null;
+  }>({ lastSyncedAt: null, syncing: false, lastError: null });
   const [logCopied, setLogCopied] = useState(false);
   const [toast, setToast] = useState<{ text: string; kind: 'ok' | 'warn' } | null>(null);
 
+  const gameStateRef = useRef<GameState | null>(null);
+  gameStateRef.current = gameState;
+  const metaRef = useRef<PersistentMeta>(meta);
+  metaRef.current = meta;
+
   const lastSavedDayRef = useRef<number>(-1);
+  const lastSyncedDayRef = useRef<number>(-1);
+  const lastSyncedChaosIdRef = useRef<string | null>(null);
+  const lastSyncedVictoryRef = useRef<boolean>(false);
+  const autoStartedQuickstartRef = useRef<boolean>(false);
   const lastPhaseRef = useRef<GameState['phase'] | null>(null);
   const lastStoryIdRef = useRef<string | null>(null);
+  const popupOpenedAtRef = useRef<Record<string, number>>({});
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((text: string, kind: 'ok' | 'warn' = 'ok') => {
@@ -231,7 +277,121 @@ export function App() {
     return [];
   }, [gameState]);
 
-  // Sync discovered synergies, achievements, story chimes & win counters into PersistentMeta
+  // Helper to upload telemetry to Cloudflare D1 without blocking gameplay
+  const runTelemetrySync = useCallback(
+    async (
+      targetState: GameState,
+      reason: string,
+      opts?: { manual?: boolean; useBeacon?: boolean }
+    ) => {
+      const currentMeta = metaRef.current;
+      if (currentMeta.acceptedAgbVersion !== AGB_VERSION || currentMeta.telemetryOptOut === true) {
+        if (opts?.manual) {
+          showToast('Telemetrie ist deaktiviert (Opt-Out oder AGB ausstehend).', 'warn');
+        }
+        return;
+      }
+      if (!opts?.useBeacon) {
+        setTelemetrySyncStatus((prev) => ({ ...prev, syncing: true, lastError: null }));
+      }
+      const res = await uploadTelemetry(
+        targetState,
+        currentMeta,
+        reason,
+        Boolean(opts?.useBeacon)
+      );
+      if (opts?.useBeacon) return;
+      if (res.ok) {
+        setTelemetrySyncStatus({
+          lastSyncedAt: new Date().toISOString(),
+          syncing: false,
+          lastError: null,
+        });
+        if (opts?.manual) {
+          showToast('Telemetrie an Suppenstudios gesendet.');
+        }
+      } else {
+        setTelemetrySyncStatus((prev) => ({
+          ...prev,
+          syncing: false,
+          lastError: res.error ?? 'sync_failed',
+        }));
+        if (opts?.manual) {
+          showToast(`Sync fehlgeschlagen: ${res.error ?? 'Netzwerkfehler'}`, 'warn');
+        }
+      }
+    },
+    [showToast]
+  );
+
+  // Best-effort beacon upload when closing or hiding the page
+  useEffect(() => {
+    const onPageHide = () => {
+      const gs = gameStateRef.current;
+      if (!gs || gs.phase !== 'playing') return;
+      void uploadTelemetry(gs, metaRef.current, 'pagehide', true);
+    };
+    window.addEventListener('pagehide', onPageHide);
+    return () => window.removeEventListener('pagehide', onPageHide);
+  }, []);
+
+  // Track open timestamps for popup dwellMs telemetry
+  useEffect(() => {
+    const now = Date.now();
+    const topStory = effectiveStoryQueue[0] ?? null;
+    if (topStory) {
+      const key = `story:${topStory.id}`;
+      if (!popupOpenedAtRef.current[key]) {
+        popupOpenedAtRef.current[key] = now;
+      }
+    }
+    if (gameState?.activeEvent) {
+      const key = `event:${gameState.activeEvent.id}`;
+      if (!popupOpenedAtRef.current[key]) {
+        popupOpenedAtRef.current[key] = now;
+      }
+    }
+    if (activeCharacterEp) {
+      const key = `char:${activeCharacterEp.id}`;
+      if (!popupOpenedAtRef.current[key]) {
+        popupOpenedAtRef.current[key] = now;
+      }
+    }
+    if (gameState?.activeChaosArc) {
+      const key = `chaos:${gameState.activeChaosArc.id}`;
+      if (!popupOpenedAtRef.current[key]) {
+        popupOpenedAtRef.current[key] = now;
+      }
+    }
+  }, [effectiveStoryQueue, gameState?.activeEvent, gameState?.activeChaosArc, activeCharacterEp]);
+
+  const consumeDwellMs = useCallback((key: string): number | undefined => {
+    const started = popupOpenedAtRef.current[key];
+    if (!started) return undefined;
+    delete popupOpenedAtRef.current[key];
+    return Math.max(0, Date.now() - started);
+  }, []);
+
+  // Auto-start quickstart spotlight tour once on first gameplay entry
+  useEffect(() => {
+    if (!gameState || gameState.phase !== 'playing') return;
+    if (autoStartedQuickstartRef.current) return;
+    if (meta.completedTours?.includes('quickstart')) return;
+    if (legalOpen || activeTourId) return;
+    if (effectiveStoryQueue.length > 0 || gameState.activeChaosArc || activeCharacterEp) return;
+
+    autoStartedQuickstartRef.current = true;
+    setActiveTourId('quickstart');
+  }, [
+    gameState,
+    meta.completedTours,
+    legalOpen,
+    activeTourId,
+    effectiveStoryQueue.length,
+    activeCharacterEp,
+  ]);
+
+  // Sync discovered synergies, achievements, story chimes, autosave, D1 telemetry & win counters
   useEffect(() => {
     if (!gameState) return;
     const prevPhase = lastPhaseRef.current;
@@ -273,6 +433,34 @@ export function App() {
       refreshSlots();
     }
 
+    // D1 auto-sync every 25 days, on Chaos Arc start, and on globalVictoryReached
+    if (gameState.phase === 'playing') {
+      if (
+        gameState.day > 0 &&
+        gameState.day % 25 === 0 &&
+        gameState.day !== lastSyncedDayRef.current
+      ) {
+        lastSyncedDayRef.current = gameState.day;
+        void runTelemetrySync(gameState, `day_${gameState.day}`);
+      }
+
+      const chaosId = gameState.activeChaosArc?.id ?? null;
+      if (chaosId && chaosId !== lastSyncedChaosIdRef.current) {
+        lastSyncedChaosIdRef.current = chaosId;
+        void runTelemetrySync(gameState, `chaos_${chaosId}`);
+      } else if (!chaosId) {
+        lastSyncedChaosIdRef.current = null;
+      }
+
+      const victoryNow = Boolean(gameState.globalVictoryReached);
+      if (victoryNow && !lastSyncedVictoryRef.current) {
+        lastSyncedVictoryRef.current = true;
+        void runTelemetrySync(gameState, 'global_victory');
+      } else if (!victoryNow) {
+        lastSyncedVictoryRef.current = false;
+      }
+    }
+
     // Sync meta discoveries
     const newSyns = gameState.activeSynergies.filter(
       (id) => !meta.discoveredSynergies.includes(id)
@@ -304,6 +492,7 @@ export function App() {
     meta.longestRunDays,
     updateMeta,
     refreshSlots,
+    runTelemetrySync,
   ]);
 
   // Centralized Pause State Machine (Single Source of Truth)
@@ -317,7 +506,8 @@ export function App() {
     missionBoardOpen ||
     comboLabOpen ||
     almanacOpen ||
-    newsArchiveOpen;
+    newsArchiveOpen ||
+    tourMenuOpen;
 
   const isSimulationEffectivelyPaused = computeEffectivePaused({
     userPaused,
@@ -327,6 +517,8 @@ export function App() {
     hasActiveCharacterDialog: Boolean(activeCharacterEp),
     hasActiveStoryPopup: effectiveStoryQueue.length > 0,
     hasActiveModal,
+    tourActive: Boolean(activeTourId),
+    legalOpen,
   });
 
   useEffect(() => {
@@ -391,6 +583,18 @@ export function App() {
       );
 
       if (e.key === 'Escape') {
+        if (legalOpen) {
+          if (!legalRequireAcceptance) {
+            e.preventDefault();
+            setLegalOpen(false);
+          }
+          return;
+        }
+        if (tourMenuOpen) {
+          e.preventDefault();
+          setTourMenuOpen(false);
+          return;
+        }
         if (telemetryOpen) {
           e.preventDefault();
           setTelemetryOpen(false);
@@ -453,6 +657,8 @@ export function App() {
         !isTyping &&
         gameState?.phase === 'playing' &&
         !hasActiveModal &&
+        !activeTourId &&
+        !legalOpen &&
         effectiveStoryQueue.length === 0 &&
         !activeCharacterEp &&
         !gameState.activeChaosArc
@@ -469,7 +675,14 @@ export function App() {
       if (isTyping || target?.tagName === 'BUTTON') {
         return;
       }
-      if (!gameState || gameState.phase !== 'playing' || activeView !== 'map' || hasActiveModal) {
+      if (
+        !gameState ||
+        gameState.phase !== 'playing' ||
+        activeView !== 'map' ||
+        hasActiveModal ||
+        activeTourId ||
+        legalOpen
+      ) {
         return;
       }
       if (effectiveStoryQueue.length > 0 || activeCharacterEp || gameState.activeChaosArc) return;
@@ -492,6 +705,10 @@ export function App() {
     almanacOpen,
     saveModalOpen,
     menuOpen,
+    tourMenuOpen,
+    legalOpen,
+    legalRequireAcceptance,
+    activeTourId,
     hasActiveModal,
     effectiveStoryQueue.length,
     activeCharacterEp,
@@ -512,16 +729,43 @@ export function App() {
     };
   }, [gameState]);
 
-  // Actions
-  const handleStartNewGame = useCallback(
-    (companyName: string) => {
-      const next = createNewGameState(companyName);
+  // Internal helper to initialize a fresh game with guaranteed runId
+  const launchFreshGame = useCallback(
+    (companyName: string, logAgbAccepted = false) => {
+      const created = createNewGameState(companyName);
+      const runId = ensureRunId(created);
+      let next: GameState = {
+        ...created,
+        runId,
+        telemetry: {
+          ...created.telemetry,
+          runId,
+        },
+      };
+      if (logAgbAccepted) {
+        const telWithAction = recordTelemetryAction(
+          next,
+          'LEGAL',
+          `AGB v${AGB_VERSION} akzeptiert.`
+        );
+        next = { ...next, telemetry: telWithAction };
+        next = {
+          ...next,
+          telemetry: recordTelemetryPopup(next, {
+            category: 'legal',
+            popupId: `agb_v${AGB_VERSION}`,
+            title: `AGB v${AGB_VERSION} akzeptiert`,
+            chosenOptionId: 'accept',
+          }),
+        };
+      }
       setGameState(next);
       setActiveView('map');
       setUpgradeSubTab('rezept');
       setUserPaused(false);
       setUserSpeed(1);
       setSelectedRegionId(null);
+      setSelectedFacilityId(null);
       setFocusNodeId(null);
       setMenuOpen(false);
       setAnalyticsOpen(false);
@@ -530,25 +774,86 @@ export function App() {
       setComboLabOpen(false);
       setAlmanacOpen(false);
       setNewsArchiveOpen(false);
+      setTourMenuOpen(false);
+      setActiveTourId(null);
       setActiveCharacterEp(null);
       lastSavedDayRef.current = -1;
+      lastSyncedDayRef.current = -1;
+      lastSyncedChaosIdRef.current = null;
+      lastSyncedVictoryRef.current = false;
+      autoStartedQuickstartRef.current = false;
       updateMeta((prev) => ({ ...prev, gamesPlayed: prev.gamesPlayed + 1 }));
     },
     [updateMeta]
   );
 
+  // Actions
+  const handleStartNewGame = useCallback(
+    (companyName: string) => {
+      if (metaRef.current.acceptedAgbVersion !== AGB_VERSION) {
+        setPendingNewGameName(companyName);
+        setLegalInitialTab('agb');
+        setLegalRequireAcceptance(true);
+        setLegalOpen(true);
+        return;
+      }
+      launchFreshGame(companyName, false);
+    },
+    [launchFreshGame]
+  );
+
+  const handleOpenLegal = useCallback((tab: LegalTab) => {
+    setLegalInitialTab(tab);
+    setLegalRequireAcceptance(false);
+    setLegalOpen(true);
+  }, []);
+
+  const handleAcceptAgb = useCallback(() => {
+    const acceptedAt = new Date().toISOString();
+    updateMeta((prev) => ({
+      ...prev,
+      acceptedAgbVersion: AGB_VERSION,
+      acceptedAgbAt: acceptedAt,
+    }));
+    setLegalOpen(false);
+    setLegalRequireAcceptance(false);
+    const pending = pendingNewGameName;
+    setPendingNewGameName(null);
+    if (pending !== null) {
+      launchFreshGame(pending, true);
+      showToast(`AGB v${AGB_VERSION} akzeptiert – los geht’s!`);
+      return;
+    }
+    setGameState((prev) => {
+      if (!prev) return prev;
+      const withAct = recordTelemetryAction(prev, 'LEGAL', `AGB v${AGB_VERSION} akzeptiert.`);
+      return {
+        ...prev,
+        telemetry: recordTelemetryPopup(
+          { ...prev, telemetry: withAct },
+          {
+            category: 'legal',
+            popupId: `agb_v${AGB_VERSION}`,
+            title: `AGB v${AGB_VERSION} akzeptiert`,
+            chosenOptionId: 'accept',
+          }
+        ),
+      };
+    });
+    showToast(`AGB v${AGB_VERSION} akzeptiert.`);
+  }, [updateMeta, pendingNewGameName, launchFreshGame, showToast]);
+
   const handleConfirmHq = useCallback(
-    (regionId: string, gx?: number, gy?: number) => {
+    (gx: number, gy: number, exactLonLat?: { lon: number; lat: number }) => {
+      const regionId = getNearestRegionId(gx, gy);
       setGameState((prev) => {
         if (!prev) return prev;
-        const next =
-          typeof gx === 'number' && typeof gy === 'number'
-            ? selectHqAtCell(prev, gx, gy)
-            : selectHqRegion(prev, regionId);
+        const next = selectHqAtCell(prev, gx, gy, exactLonLat);
         saveGame('autosave', next);
         return next;
       });
       setSelectedRegionId(regionId);
+      setSelectedFacilityId(null);
       soundEngine.playCash();
       refreshSlots();
       showToast('Hauptquartier eröffnet! Der erste Kessel dampft.');
@@ -557,13 +862,15 @@ export function App() {
   );
 
   const handleBuildFacility = useCallback(
-    (regionId: string, tierKey: string, gx?: number, gy?: number) => {
+    (
+      gx: number,
+      gy: number,
+      tierKey: string,
+      exactLonLat?: { lon: number; lat: number }
+    ) => {
       setGameState((prev) => {
         if (!prev) return prev;
-        const res =
-          typeof gx === 'number' && typeof gy === 'number'
-            ? buildFacilityAtCell(prev, gx, gy, tierKey)
-            : buildFacilityInRegion(prev, regionId, tierKey);
+        const res = buildFacilityAtCell(prev, gx, gy, tierKey, false, exactLonLat);
         if (!res.ok) {
           soundEngine.playWarning();
           showToast(res.error ?? 'Bau nicht möglich.', 'warn');
@@ -575,6 +882,214 @@ export function App() {
       });
     },
     [showToast]
+  );
+
+  const handleUpgradeFacility = useCallback(
+    (facilityId: string) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const res = upgradeFacilityTier(prev, facilityId);
+        if (!res.ok) {
+          soundEngine.playWarning();
+          showToast(res.error ?? 'Upgrade nicht möglich.', 'warn');
+          return prev;
+        }
+        soundEngine.playCash();
+        showToast('Filiale aufgewertet!');
+        return res.state;
+      });
+    },
+    [showToast]
+  );
+
+  const handleDemolishFacility = useCallback(
+    (facilityId: string) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const res = demolishFacility(prev, facilityId);
+        if (!res.ok) {
+          soundEngine.playWarning();
+          showToast(res.error ?? 'Abriss nicht möglich.', 'warn');
+          return prev;
+        }
+        setSelectedFacilityId((cur) => (cur === facilityId ? null : cur));
+        soundEngine.playClick();
+        showToast('Filiale abgerissen (Rückerstattung gutgeschrieben).');
+        return res.state;
+      });
+    },
+    [showToast]
+  );
+
+  const handleRenameFacility = useCallback(
+    (facilityId: string, name: string) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const res = renameFacility(prev, facilityId, name);
+        if (!res.ok) {
+          showToast(res.error ?? 'Umbenennen fehlgeschlagen.', 'warn');
+          return prev;
+        }
+        return res.state;
+      });
+    },
+    [showToast]
+  );
+
+  const handleAssignSpecialization = useCallback(
+    (facilityId: string, specId: FacilitySpecializationId) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const res = assignFacilitySpecialization(prev, facilityId, specId);
+        if (!res.ok) {
+          soundEngine.playWarning();
+          showToast(res.error ?? 'Spezialrolle nicht verfügbar.', 'warn');
+          return prev;
+        }
+        soundEngine.playSynergy();
+        showToast('Spezialrolle zugewiesen!');
+        return res.state;
+      });
+    },
+    [showToast]
+  );
+
+  const handleInstallModule = useCallback(
+    (facilityId: string, moduleId: FacilityModuleId) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const res = installFacilityModule(prev, facilityId, moduleId);
+        if (!res.ok) {
+          soundEngine.playWarning();
+          showToast(res.error ?? 'Modul kann nicht eingebaut werden.', 'warn');
+          return prev;
+        }
+        soundEngine.playCash();
+        showToast('Modul installiert!');
+        return res.state;
+      });
+    },
+    [showToast]
+  );
+
+  const handleRemoveModule = useCallback(
+    (facilityId: string, moduleId: FacilityModuleId) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const res = removeFacilityModule(prev, facilityId, moduleId);
+        if (!res.ok) {
+          soundEngine.playWarning();
+          showToast(res.error ?? 'Modul kann nicht entfernt werden.', 'warn');
+          return prev;
+        }
+        soundEngine.playClick();
+        showToast('Modul ausgebaut (Teil-Rückerstattung).');
+        return res.state;
+      });
+    },
+    [showToast]
+  );
+
+  const handleToggleAutoExpansion = useCallback(() => {
+    setGameState((prev) => {
+      if (!prev) return prev;
+      const res = toggleAutoExpansionPaused(prev);
+      showToast(
+        res.state.autoExpansionPaused
+          ? 'Auto-Expansion pausiert.'
+          : 'Auto-Expansion fortgesetzt.'
+      );
+      return res.state;
+    });
+  }, [showToast]);
+
+  const handleExecuteLobbying = useCallback(() => {
+    setGameState((prev) => {
+      if (!prev) return prev;
+      const res = executeInfLobbying(prev);
+      if (!res.ok) {
+        soundEngine.playWarning();
+        showToast(res.error ?? 'Lobbying derzeit nicht möglich.', 'warn');
+        return prev;
+      }
+      soundEngine.playBubble();
+      showToast('Krisen-PR & Lobbying gestartet!');
+      return res.state;
+    });
+  }, [showToast]);
+
+  const handleOpenRegionPriceHint = useCallback(() => {
+    setActiveView('map');
+    const gs = gameStateRef.current;
+    if (!gs) return;
+    let targetRegionId = gs.hqRegionId;
+    let bestRevenue = -1;
+    for (const rs of Object.values(gs.regions)) {
+      if (rs.dailyRevenueEur > bestRevenue) {
+        bestRevenue = rs.dailyRevenueEur;
+        targetRegionId = rs.id;
+      }
+    }
+    if (targetRegionId) {
+      setSelectedRegionId(targetRegionId);
+    }
+  }, []);
+
+  const handleTourChangeView = useCallback((view: 'map' | 'upgrades', subTab?: TabId) => {
+    setActiveView(view);
+    if (subTab) {
+      setUpgradeSubTab(subTab);
+    }
+  }, []);
+
+  const handleCompleteTour = useCallback(
+    (tourId: string) => {
+      setActiveTourId(null);
+      updateMeta((prev) => ({
+        ...prev,
+        completedTours: Array.from(new Set([...(prev.completedTours ?? []), tourId])),
+      }));
+      const tourTitle = TOUR_MAP[tourId]?.title ?? tourId;
+      setGameState((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          telemetry: recordTelemetryPopup(prev, {
+            category: 'tour',
+            popupId: tourId,
+            title: tourTitle,
+            chosenOptionId: 'completed',
+          }),
+        };
+      });
+      showToast(`Tour „${tourTitle}“ abgeschlossen!`);
+    },
+    [updateMeta, showToast]
+  );
+
+  const handleSkipTour = useCallback(
+    (tourId: string, stepIndex: number) => {
+      setActiveTourId(null);
+      updateMeta((prev) => ({
+        ...prev,
+        completedTours: Array.from(new Set([...(prev.completedTours ?? []), tourId])),
+      }));
+      const tourTitle = TOUR_MAP[tourId]?.title ?? tourId;
+      setGameState((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          telemetry: recordTelemetryPopup(prev, {
+            category: 'tour',
+            popupId: tourId,
+            title: tourTitle,
+            chosenOptionId: 'skipped',
+            outcomeSummary: `Übersprungen bei Schritt ${stepIndex + 1}`,
+          }),
+        };
+      });
+    },
+    [updateMeta]
   );
 
   const handleSetRegionPrice = useCallback(
@@ -604,7 +1119,7 @@ export function App() {
     [showToast]
   );
 
-  const handleSelectTier = useCallback((tierKey: string) => {
+  const handleSelectTier = useCallback((tierKey: string | null) => {
     setGameState((prev) => (prev ? { ...prev, selectedFacilityTierKey: tierKey } : prev));
   }, []);
 
@@ -649,19 +1164,58 @@ export function App() {
     [handleOpenUpgradeTab]
   );
 
-  const handleResolveEvent = useCallback((optionId: string) => {
-    setGameState((prev) => {
-      if (!prev) return prev;
-      return resolveActiveEvent(prev, optionId);
-    });
-  }, []);
+  const handleResolveEvent = useCallback(
+    (optionId: string) => {
+      setGameState((prev) => {
+        if (!prev || !prev.activeEvent) return prev;
+        const ev = prev.activeEvent;
+        const chosenOpt = ev.options.find((o) => o.id === optionId);
+        const dwellMs = consumeDwellMs(`event:${ev.id}`);
+        const resolved = resolveActiveEvent(prev, optionId);
+        return {
+          ...resolved,
+          telemetry: recordTelemetryPopup(resolved, {
+            category: 'event',
+            popupId: ev.id,
+            title: ev.title,
+            optionsOffered: ev.options.map((o) => o.id),
+            chosenOptionId: optionId,
+            chosenOptionLabel: chosenOpt?.label,
+            dwellMs,
+          }),
+        };
+      });
+    },
+    [consumeDwellMs]
+  );
 
   const handleDismissStory = useCallback(() => {
     setGameState((prev) => {
       if (!prev) return prev;
-      return dismissStoryModal(prev);
+      const front = prev.storyQueue?.[0];
+      const dismissed = dismissStoryModal(prev);
+      if (!front || front.event) return dismissed;
+      const dwellMs = consumeDwellMs(`story:${front.id}`);
+      const category =
+        front.kind === 'synergy'
+          ? 'synergy'
+          : front.kind === 'milestone'
+          ? front.id.startsWith('sig')
+            ? 'pressure'
+            : 'milestone'
+          : 'story';
+      return {
+        ...dismissed,
+        telemetry: recordTelemetryPopup(dismissed, {
+          category,
+          popupId: front.id,
+          title: front.title,
+          chosenOptionId: 'dismiss',
+          dwellMs,
+        }),
+      };
     });
-  }, []);
+  }, [consumeDwellMs]);
 
   const handleToggleMilestonePopups = useCallback(() => {
     soundEngine.playClick();
@@ -682,24 +1236,39 @@ export function App() {
       if (loaded.version !== SUPPORTED_SAVE_VERSION) {
         soundEngine.playWarning();
         showToast(
-          'Dieser Spielstand stammt aus einer älteren Kartenversion und ist mit v4.1 nicht kompatibel.',
+          `Dieser Spielstand stammt aus einer älteren Kartenversion und ist mit v${APP_VERSION} nicht kompatibel.`,
           'warn'
         );
         return;
       }
-      setGameState(loaded);
+      const runId = ensureRunId(loaded);
+      const hydrated: GameState = {
+        ...loaded,
+        runId,
+        telemetry: {
+          ...loaded.telemetry,
+          runId,
+        },
+      };
+      setGameState(hydrated);
       setActiveView('map');
-      setUserPaused(loaded.phase === 'playing');
+      setUserPaused(hydrated.phase === 'playing');
       setUserSpeed(1);
-      setSelectedRegionId(loaded.hqRegionId);
+      setSelectedRegionId(hydrated.hqRegionId);
+      setSelectedFacilityId(null);
       setFocusNodeId(null);
       setMenuOpen(false);
       setAnalyticsOpen(false);
       setCreditsOpen(false);
       setTelemetryOpen(false);
       setNewsArchiveOpen(false);
-      lastSavedDayRef.current = loaded.day;
-      showToast(`Spielstand geladen (Tag ${loaded.day}).`);
+      setTourMenuOpen(false);
+      setActiveTourId(null);
+      lastSavedDayRef.current = hydrated.day;
+      lastSyncedDayRef.current = -1;
+      lastSyncedChaosIdRef.current = hydrated.activeChaosArc?.id ?? null;
+      lastSyncedVictoryRef.current = Boolean(hydrated.globalVictoryReached);
+      showToast(`Spielstand geladen (Tag ${hydrated.day}).`);
     },
     [showToast]
   );
@@ -737,6 +1306,7 @@ export function App() {
     setGameState(null);
     setActiveView('map');
     setUserPaused(false);
+    setSelectedFacilityId(null);
     setMenuOpen(false);
     setAnalyticsOpen(false);
     setSaveModalOpen(false);
@@ -744,7 +1314,16 @@ export function App() {
     setCreditsOpen(false);
     setTelemetryOpen(false);
     setNewsArchiveOpen(false);
+    setTourMenuOpen(false);
+    setActiveTourId(null);
   }, [gameState, refreshSlots]);
+
+  const handleToggleTelemetryOptOut = useCallback(() => {
+    updateMeta((prev) => ({
+      ...prev,
+      telemetryOptOut: !(prev.telemetryOptOut === true),
+    }));
+  }, [updateMeta]);
 
   const handleUpdateSettings = useCallback(
     (settings: GameSettings) => {
@@ -818,6 +1397,9 @@ export function App() {
           onDeleteSlot={handleDeleteSlot}
           onOpenCodex={() => setCodexOpen(true)}
           onUpdateSettings={handleUpdateSettings}
+          acceptedAgbVersion={meta.acceptedAgbVersion ?? null}
+          onOpenLegal={handleOpenLegal}
+          onAcceptAgb={handleAcceptAgb}
           onResetAll={handleResetAll}
         />
 
@@ -829,6 +1411,18 @@ export function App() {
             onClose={() => setCodexOpen(false)}
           />
         )}
+
+        <LegalModal
+          open={legalOpen}
+          initialTab={legalInitialTab}
+          requireAcceptance={legalRequireAcceptance}
+          onAcceptAgb={handleAcceptAgb}
+          onClose={() => {
+            if (!legalRequireAcceptance) {
+              setLegalOpen(false);
+            }
+          }}
+        />
 
         {toast && (
           <div className="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
@@ -909,6 +1503,10 @@ export function App() {
         onOpenMenu={() => setMenuOpen(true)}
         onOpenComboLab={() => setComboLabOpen(true)}
         onOpenAlmanac={() => setAlmanacOpen(true)}
+        onToggleAutoExpansion={handleToggleAutoExpansion}
+        onExecuteLobbying={handleExecuteLobbying}
+        onOpenTours={() => setTourMenuOpen(true)}
+        onOpenRegionPriceHint={handleOpenRegionPriceHint}
       />
 
       {/* Main Content Area: Live WorldMap is ALWAYS the primary stage */}
@@ -916,12 +1514,20 @@ export function App() {
         <WorldMap
           state={gameState}
           selectedRegionId={selectedRegionId}
+          selectedFacilityId={selectedFacilityId}
           onSelectRegion={setSelectedRegionId}
+          onSelectFacility={setSelectedFacilityId}
           onBuildFacility={handleBuildFacility}
           onSelectTier={handleSelectTier}
           onSetRegionPrice={handleSetRegionPrice}
           onExecuteCoup={handleExecuteCoup}
           onClaimMilestone={handleClaimMilestone}
+          onUpgradeFacility={handleUpgradeFacility}
+          onDemolishFacility={handleDemolishFacility}
+          onRenameFacility={handleRenameFacility}
+          onAssignSpecialization={handleAssignSpecialization}
+          onInstallModule={handleInstallModule}
+          onRemoveModule={handleRemoveModule}
         />
 
         {activeView === 'map' && (
@@ -943,9 +1549,18 @@ export function App() {
                 const res = launchMissionRocket(prev, defId);
                 soundEngine.playVictory();
                 showToast('Rakete gestartet! Ein kleiner Löffel für die Menschheit.');
-                return res.news
+                const nextState = res.news
                   ? { ...res.state, news: [res.news, ...res.state.news].slice(0, 120) }
                   : res.state;
+                return {
+                  ...nextState,
+                  telemetry: recordTelemetryPopup(nextState, {
+                    category: 'mission',
+                    popupId: defId,
+                    title: res.news?.headline ?? `Rakete gestartet (${defId})`,
+                    chosenOptionId: 'launch_rocket',
+                  }),
+                };
               });
             }}
           />
@@ -954,7 +1569,7 @@ export function App() {
         {/* Hauptansicht 2: Semi-transparent blurred Upgrades Overlay (Plague Inc. style) */}
         {activeView === 'upgrades' && (
           <div
-            className="absolute inset-0 z-20 flex flex-col bg-slate-950/72 backdrop-blur-[3px]"
+            className="absolute inset-0 z-[35] flex flex-col bg-slate-950/72 backdrop-blur-[3px]"
             role="region"
             aria-label="Entwicklung und Upgrades"
           >
@@ -1125,12 +1740,38 @@ export function App() {
                 onClick={() => {
                   soundEngine.playClick();
                   setMenuOpen(false);
+                  setTourMenuOpen(true);
+                }}
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+              >
+                <Compass className="h-4 w-4 shrink-0 text-amber-300" />
+                <span>Hilfe &amp; Touren</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setMenuOpen(false);
                   setCreditsOpen(true);
                 }}
                 className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
               >
                 <MapIcon className="h-4 w-4 shrink-0 text-sky-400" />
                 <span>Karten- & Datenquellen</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setMenuOpen(false);
+                  handleOpenLegal('impressum');
+                }}
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+              >
+                <Scale className="h-4 w-4 shrink-0 text-slate-300" />
+                <span>Impressum, AGB &amp; Datenschutz</span>
               </button>
 
               <button
@@ -1381,7 +2022,19 @@ export function App() {
           state={gameState}
           onClose={() => setMissionBoardOpen(false)}
           onAcceptMission={(defId) => {
-            setGameState((prev) => (prev ? acceptMission(prev, defId) : prev));
+            setGameState((prev) => {
+              if (!prev) return prev;
+              const next = acceptMission(prev, defId);
+              return {
+                ...next,
+                telemetry: recordTelemetryPopup(next, {
+                  category: 'mission',
+                  popupId: defId,
+                  title: `Projekt angenommen (${defId})`,
+                  chosenOptionId: 'accept_mission',
+                }),
+              };
+            });
             setMissionBoardOpen(false);
             showToast('Neues Projekt angenommen!');
           }}
@@ -1424,6 +2077,7 @@ export function App() {
           onChoose={(choiceId) => {
             setGameState((prev) => {
               if (!prev) return prev;
+              // chaosEngine.resolveChaosArcChoice already logs actions, eventLedger & popupLog
               const res = resolveChaosArcChoice(prev, choiceId);
               soundEngine.playSynergy();
               showToast('Chaos überstanden – weiter kochen!');
@@ -1443,10 +2097,25 @@ export function App() {
           onChoose={(choiceId) => {
             setGameState((prev) => {
               if (!prev) return prev;
-              const res = applyCharacterChoice(prev, activeCharacterEp, choiceId);
+              const ep = activeCharacterEp;
+              const chosen = ep.choices.find((c) => c.id === choiceId);
+              const dwellMs = consumeDwellMs(`char:${ep.id}`);
+              const res = applyCharacterChoice(prev, ep, choiceId);
               setCharacterReply(res.responseLine);
               soundEngine.playBubble();
-              return res.state;
+              return {
+                ...res.state,
+                telemetry: recordTelemetryPopup(res.state, {
+                  category: 'character',
+                  popupId: ep.id,
+                  title: ep.title,
+                  optionsOffered: ep.choices.map((c) => c.id),
+                  chosenOptionId: choiceId,
+                  chosenOptionLabel: chosen?.label,
+                  outcomeSummary: res.responseLine,
+                  dwellMs,
+                }),
+              };
             });
           }}
           onClose={() => {
@@ -1456,11 +2125,48 @@ export function App() {
         />
       )}
 
+      {/* Tour Menu & Spotlight Tutorial */}
+      <TourMenuModal
+        open={tourMenuOpen}
+        completedTours={meta.completedTours ?? []}
+        onClose={() => setTourMenuOpen(false)}
+        onStartTour={(tourId) => {
+          setTourMenuOpen(false);
+          setActiveTourId(tourId);
+        }}
+      />
+
+      <TourSpotlight
+        tour={activeTourId ? TOUR_MAP[activeTourId] ?? null : null}
+        onChangeView={handleTourChangeView}
+        onComplete={handleCompleteTour}
+        onSkip={handleSkipTour}
+      />
+
+      {/* Legal Modal (Impressum, AGB, Datenschutz) */}
+      <LegalModal
+        open={legalOpen}
+        initialTab={legalInitialTab}
+        requireAcceptance={legalRequireAcceptance}
+        onAcceptAgb={handleAcceptAgb}
+        onClose={() => {
+          if (!legalRequireAcceptance) {
+            setLegalOpen(false);
+          }
+        }}
+      />
+
       {/* Live Telemetry Drawer (F9) */}
       <TelemetryDrawer
         open={telemetryOpen}
         state={gameState}
         onClose={() => setTelemetryOpen(false)}
+        telemetrySyncStatus={telemetrySyncStatus}
+        onSyncTelemetryNow={() => {
+          void runTelemetrySync(gameState, 'manual', { manual: true });
+        }}
+        telemetryOptOut={Boolean(meta.telemetryOptOut)}
+        onToggleTelemetryOptOut={handleToggleTelemetryOptOut}
       />
 
       {/* Victory / Defeat Modal */}
@@ -1468,13 +2174,7 @@ export function App() {
         <EndScreenModal
           state={gameState}
           onNewGame={() => {
-            setGameState(createNewGameState(gameState.companyName));
-            setActiveView('map');
-            setUpgradeSubTab('rezept');
-            setUserPaused(false);
-            setUserSpeed(1);
-            setSelectedRegionId(null);
-            setFocusNodeId(null);
+            launchFreshGame(gameState.companyName, false);
           }}
           onMainMenu={handleReturnMenu}
         />

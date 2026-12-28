@@ -76,6 +76,10 @@ import {
 } from 'lucide-react';
 import { NODE_MAP, TREES_BY_TAB } from '../data';
 import {
+  FACILITY_MODULES,
+  FACILITY_SPECIALIZATIONS,
+} from '../data/facilityUpgrades';
+import {
   checkNodePurchase,
   getDiscoveredDomains,
   isNodeVisibleInFog,
@@ -94,6 +98,28 @@ import type {
   TabId,
   TileKind,
 } from '../types/game';
+
+interface NodeFacilityUnlockInfo {
+  specs: string[];
+  modules: string[];
+}
+
+const NODE_FACILITY_UNLOCK_MAP: Record<string, NodeFacilityUnlockInfo> = (() => {
+  const map: Record<string, NodeFacilityUnlockInfo> = {};
+  for (const spec of FACILITY_SPECIALIZATIONS) {
+    for (const nodeId of spec.unlockNodeIds ?? []) {
+      if (!map[nodeId]) map[nodeId] = { specs: [], modules: [] };
+      map[nodeId].specs.push(spec.shortLabel);
+    }
+  }
+  for (const mod of FACILITY_MODULES) {
+    for (const nodeId of mod.unlockNodeIds ?? []) {
+      if (!map[nodeId]) map[nodeId] = { specs: [], modules: [] };
+      map[nodeId].modules.push(mod.shortLabel);
+    }
+  }
+  return map;
+})();
 
 export interface HexSkillTreeProps {
   state: GameState;
@@ -1156,6 +1182,34 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </ul>
           )}
 
+          {/* Unlocked Facility Modules / Specializations */}
+          {NODE_FACILITY_UNLOCK_MAP[selectedNode.id] && (
+            <div className="space-y-1 rounded-lg border border-sky-500/30 bg-sky-950/20 px-2.5 py-2 text-[11px]">
+              <div className="flex items-center gap-1.5 font-semibold text-sky-200">
+                <Package className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                <span>Schaltet Filial-Upgrade frei</span>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {NODE_FACILITY_UNLOCK_MAP[selectedNode.id].specs.map((label) => (
+                  <span
+                    key={`spec_${label}`}
+                    className="rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200"
+                  >
+                    Rolle: {label}
+                  </span>
+                ))}
+                {NODE_FACILITY_UNLOCK_MAP[selectedNode.id].modules.map((label) => (
+                  <span
+                    key={`mod_${label}`}
+                    className="rounded border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-200"
+                  >
+                    Modul: {label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Active Synergy Bonus (never spoils undiscovered ones) */}
           {selectedPositiveSynergies.length > 0 && (
             <div className="space-y-1">
@@ -1488,6 +1542,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
       {/* Main Full-Height Spacious Hex Canvas over shimmering live WorldMap */}
       <div
         ref={svgWrapRef}
+        data-tour="skill-tree-canvas"
         className="canvas-zoom-surface relative min-h-0 flex-1 cursor-grab select-none overflow-hidden active:cursor-grabbing"
         style={{
           backgroundColor: 'rgba(8, 13, 24, 0.22)',
@@ -1807,6 +1862,49 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                         pointerEvents="none"
                       />
                     )}
+
+                    {/* Subtle top-left badge for nodes unlocking Facility Modules or Specializations */}
+                    {NODE_FACILITY_UNLOCK_MAP[node.id] && (() => {
+                      const unlockInfo = NODE_FACILITY_UNLOCK_MAP[node.id];
+                      const hasSpec = unlockInfo.specs.length > 0;
+                      const tooltipParts: string[] = [];
+                      if (unlockInfo.specs.length > 0) {
+                        tooltipParts.push(`Rolle: ${unlockInfo.specs.join(', ')}`);
+                      }
+                      if (unlockInfo.modules.length > 0) {
+                        tooltipParts.push(`Modul: ${unlockInfo.modules.join(', ')}`);
+                      }
+                      return (
+                        <g transform="translate(-22, -22)" pointerEvents="none">
+                          <title>{tooltipParts.join(' · ')}</title>
+                          <circle
+                            r={6.5}
+                            fill={hasSpec ? '#b45309' : '#0369a1'}
+                            stroke="#0b111c"
+                            strokeWidth={1.6}
+                          />
+                          {hasSpec ? (
+                            <Award
+                              className="h-3 w-3"
+                              x={-4.2}
+                              y={-4.2}
+                              width={8.4}
+                              height={8.4}
+                              color="#fef3c7"
+                            />
+                          ) : (
+                            <Package
+                              className="h-3 w-3"
+                              x={-4.2}
+                              y={-4.2}
+                              width={8.4}
+                              height={8.4}
+                              color="#e0f2fe"
+                            />
+                          )}
+                        </g>
+                      );
+                    })()}
 
                     {/* Text Label ONLY when zoomed in (scale >= 1.6) */}
                     {showLabels && (

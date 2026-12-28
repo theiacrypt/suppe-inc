@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   geoCentroid,
   geoEquirectangular,
@@ -26,6 +26,7 @@ import {
   Loader2,
   MapPin,
   Minus,
+  MousePointer,
   Navigation,
   Plus,
   Radio,
@@ -49,7 +50,13 @@ import {
   REGION_MAP,
   getFacilityRoleForTierKey,
 } from '../data';
+import { FACILITY_SPEC_MAP } from '../data/facilityUpgrades';
 import { REGION_LON_LAT, getRegionIdForIso, padIsoCode } from '../data/regionIsoMap';
+import {
+  getFacilityCatchmentKm,
+  getFacilityLonLat,
+  isHubRole,
+} from '../engine/economy';
 import { computeBuildPreviewAtCell } from '../engine/expansion';
 import { getDiscoveredDomains } from '../engine/gearEngine';
 import {
@@ -87,6 +94,7 @@ import {
   type LoadedWorldAssets,
   type TransportHubPoint,
 } from '../engine/worldGrid';
+import { FacilityInspectorDrawer } from './FacilityInspectorDrawer';
 
 const REGION_DISPLAY_SHORT: Record<string, string> = {
   reg_me: 'Nahost',
@@ -117,7 +125,9 @@ import {
   HEATMAP_META,
   type BuildPreview,
   type DomainId,
+  type FacilityModuleId,
   type FacilityRole,
+  type FacilitySpecializationId,
   type FacilityTier,
   type GameState,
   type HeatmapId,
@@ -132,24 +142,43 @@ export interface WorldMapProps {
   state: GameState;
   selectedRegionId: string | null;
   onSelectRegion: (regionId: string | null) => void;
-  onBuildFacility: (regionId: string, tierKey: string, gx?: number, gy?: number) => void;
-  onSelectTier: (tierKey: string) => void;
+  onBuildFacility: (
+    gx: number,
+    gy: number,
+    tierKey: string,
+    exactLonLat?: { lon: number; lat: number }
+  ) => void;
+  onSelectTier: (tierKey: string | null) => void;
   onSetRegionPrice?: (regionId: string, multiplier: number, commit?: boolean) => void;
   onClaimMilestone: (regionId: string) => void;
-  onConfirmHq?: (regionId: string, gx?: number, gy?: number) => void;
+  onConfirmHq?: (
+    gx: number,
+    gy: number,
+    exactLonLat?: { lon: number; lat: number }
+  ) => void;
   onExecuteCoup?: (regionId: string) => void;
   isHqSelection?: boolean;
+  selectedFacilityId?: string | null;
+  onSelectFacility?: (facilityId: string | null) => void;
+  onUpgradeFacility?: (facilityId: string) => void;
+  onDemolishFacility?: (facilityId: string) => void;
+  onRenameFacility?: (facilityId: string, name: string) => void;
+  onAssignSpecialization?: (facilityId: string, specId: FacilitySpecializationId) => void;
+  onInstallModule?: (facilityId: string, moduleId: FacilityModuleId) => void;
+  onRemoveModule?: (facilityId: string, moduleId: FacilityModuleId) => void;
 }
 
 interface CameraState {
-  tx: number;
-  ty: number;
-  scale: number;
+  centerWx: number;
+  centerWy: number;
+  pxPerWorld: number;
 }
 
 interface GridCoord {
   gx: number;
   gy: number;
+  lon: number;
+  lat: number;
 }
 
 interface CityLodEntry extends CityPoint {
@@ -185,18 +214,31 @@ type LandTopology = Topology<{
 
 type MapLayerMode = HeatmapId | 'clean';
 
-const MAX_ZOOM = MAP_ZOOM_CONFIG.max;
 const DRAG_THRESHOLD_PX = 5;
+const PIN_HIT_RADIUS_PX = 14;
 const MINIMAP_W = 176;
 const MINIMAP_H = 88;
 const ANTARCTICA_ISO = '010';
+const MAX_ZOOM_MULT = 40;
 
 const NUM_INT = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
 const NUM_DEC1 = new Intl.NumberFormat('de-DE', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
+const NUM_DEC2 = new Intl.NumberFormat('de-DE', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 const EUR_FMT = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function kmToWorldPx(km: number): number {
+  return (km / 111.32) * (WORLD_W / 360);
+}
 
 function formatEur(value: number): string {
   return `${EUR_FMT.format(Math.round(value))} €`;
@@ -209,8 +251,8 @@ function formatSignedEur(value: number): string {
 }
 
 function formatLonLat(lon: number, lat: number): string {
-  const latStr = `${NUM_DEC1.format(Math.abs(lat))}° ${lat >= 0 ? 'N' : 'S'}`;
-  const lonStr = `${NUM_DEC1.format(Math.abs(lon))}° ${lon >= 0 ? 'O' : 'W'}`;
+  const latStr = `${NUM_DEC2.format(Math.abs(lat))}° ${lat >= 0 ? 'N' : 'S'}`;
+  const lonStr = `${NUM_DEC2.format(Math.abs(lon))}° ${lon >= 0 ? 'O' : 'W'}`;
   return `${latStr} · ${lonStr}`;
 }
 
@@ -946,6 +988,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   onConfirmHq,
   onExecuteCoup,
   isHqSelection = false,
+  selectedFacilityId,
+  onSelectFacility,
+  onUpgradeFacility,
+  onDemolishFacility,
+  onRenameFacility,
+  onAssignSpecialization,
+  onInstallModule,
+  onRemoveModule,
 }) => {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -963,12 +1013,16 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({ w: 1000, h: 500 });
-  const [camera, setCamera] = useState<CameraState>({ tx: 0, ty: 0, scale: 1 });
+  const [camera, setCamera] = useState<CameraState>({
+    centerWx: WORLD_W / 2,
+    centerWy: WORLD_H / 2,
+    pxPerWorld: 0,
+  });
   const [isDragging, setIsDragging] = useState(false);
 
   // Clean v3.0 EPSG:4326 base map + single top-left "Ebenen" popover
-  const [baseMapStyle, setBaseMapStyle] = useState<'relief' | 'satellite' | 'night'>('relief');
-  const [heatmapOpacity, setHeatmapOpacity] = useState(0.68);
+  const [baseMapStyle] = useState<'relief' | 'satellite' | 'night'>('relief');
+  const [heatmapOpacity] = useState(0.68);
   const [activeHeatmap, setActiveHeatmap] = useState<MapLayerMode>('clean');
   const [heatmapOpen, setHeatmapOpen] = useState(false);
   const [showRoutes, setShowRoutes] = useState(true);
@@ -984,7 +1038,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     });
   }, []);
 
-  // Spatial cursor & selection
+  // Spatial cursor & selection (with ~0.01° fine lon/lat precision)
   const [hoverCoord, setHoverCoord] = useState<{
     gx: number;
     gy: number;
@@ -994,35 +1048,55 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     clientY: number;
   } | null>(null);
   const [hoveredRegionId, setHoveredRegionId] = useState<string | null>(null);
+  const [hoveredFacilityId, setHoveredFacilityId] = useState<string | null>(null);
   const [selectedCell, setSelectedCell] = useState<GridCoord | null>(null);
+  const [internalSelectedFacilityId, setInternalSelectedFacilityId] = useState<string | null>(null);
+
+  const effectiveSelectedFacilityId =
+    selectedFacilityId !== undefined ? selectedFacilityId : internalSelectedFacilityId;
+
+  const setSelectedFacility = useCallback(
+    (facilityId: string | null) => {
+      if (onSelectFacility) onSelectFacility(facilityId);
+      setInternalSelectedFacilityId(facilityId);
+    },
+    [onSelectFacility]
+  );
 
   const dragRef = useRef<{
     active: boolean;
     moved: boolean;
     startX: number;
     startY: number;
-    startTx: number;
-    startTy: number;
-  }>({ active: false, moved: false, startX: 0, startY: 0, startTx: 0, startTy: 0 });
+    startCenterWx: number;
+    startCenterWy: number;
+  }>({
+    active: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+    startCenterWx: WORLD_W / 2,
+    startCenterWy: WORLD_H / 2,
+  });
 
   const minimapDragRef = useRef(false);
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchRef = useRef<{
     active: boolean;
     initialDist: number;
-    initialScale: number;
-    initialTx: number;
-    initialTy: number;
+    initialPxPerWorld: number;
     anchorWorldX: number;
     anchorWorldY: number;
+    anchorScreenOffsetX: number;
+    anchorScreenOffsetY: number;
   }>({
     active: false,
     initialDist: 1,
-    initialScale: 1,
-    initialTx: 0,
-    initialTy: 0,
+    initialPxPerWorld: 1,
     anchorWorldX: WORLD_W / 2,
     anchorWorldY: WORLD_H / 2,
+    anchorScreenOffsetX: 0,
+    anchorScreenOffsetY: 0,
   });
 
   // Load Natural Earth TopoJSON + 720x360 binary layers asynchronously once
@@ -1061,9 +1135,16 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return map;
   }, [placedFacilities]);
 
+  const selectedFacility = effectiveSelectedFacilityId
+    ? facilityById.get(effectiveSelectedFacilityId) ?? null
+    : null;
+
   const seasonInfo = useMemo(() => getSeasonInfo(state.day), [state.day]);
   // Quantize climate updates to ~5 game days so 4x speed stays buttery smooth
-  const climateDayBucket = useMemo(() => Math.floor(((Math.max(1, state.day) - 1) % 365) / 5) * 5 + 1, [state.day]);
+  const climateDayBucket = useMemo(
+    () => Math.floor(((Math.max(1, state.day) - 1) % 365) / 5) * 5 + 1,
+    [state.day]
+  );
 
   const discoveredDomains = useMemo(() => getDiscoveredDomains(state), [state]);
   const visibleDomainLayers = useMemo(
@@ -1080,15 +1161,19 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   }, [activeHeatmap, discoveredDomains]);
 
   const unlockedTiers: FacilityTier[] = state.mods.unlockedFacilityTiers;
+  const isSelectMode = !isHqSelection && state.selectedFacilityTierKey === null;
 
-  const activeTierKey = useMemo(() => {
+  const activeTierKey: string | null = useMemo(() => {
+    if (isHqSelection) return unlockedTiers[0]?.key ?? 'stand';
+    if (state.selectedFacilityTierKey === null) return null;
     if (unlockedTiers.some((t) => t.key === state.selectedFacilityTierKey)) {
       return state.selectedFacilityTierKey;
     }
-    return unlockedTiers[0]?.key ?? 'stand';
-  }, [state.selectedFacilityTierKey, unlockedTiers]);
+    return unlockedTiers[0]?.key ?? null;
+  }, [isHqSelection, state.selectedFacilityTierKey, unlockedTiers]);
 
-  const activeTier: FacilityTier = useMemo(() => {
+  const activeTier: FacilityTier | null = useMemo(() => {
+    if (!activeTierKey) return null;
     return (
       unlockedTiers.find((t) => t.key === activeTierKey) ??
       FACILITY_TIER_MAP[activeTierKey] ??
@@ -1105,16 +1190,44 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
   const activeRole: FacilityRole = isHqSelection
     ? 'retail'
-    : activeTier.role ?? getFacilityRoleForTierKey(activeTier.key);
+    : activeTier
+    ? activeTier.role ?? getFacilityRoleForTierKey(activeTier.key)
+    : 'retail';
+
+  // Escape returns to Select/Inspect mode (or closes inspector)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (!isHqSelection && state.selectedFacilityTierKey !== null) {
+        onSelectTier(null);
+      } else if (effectiveSelectedFacilityId) {
+        setSelectedFacility(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    isHqSelection,
+    state.selectedFacilityTierKey,
+    onSelectTier,
+    effectiveSelectedFacilityId,
+    setSelectedFacility,
+  ]);
 
   // Measure viewport via ResizeObserver
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
     const update = () => {
       const rect = el.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        setViewportSize({ w: rect.width, h: rect.height });
+        setViewportSize((prev) =>
+          Math.abs(prev.w - rect.width) < 0.5 && Math.abs(prev.h - rect.height) < 0.5
+            ? prev
+            : { w: rect.width, h: rect.height }
+        );
       }
     };
     update();
@@ -1123,122 +1236,173 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return () => ro.disconnect();
   }, []);
 
-  // Derived projection metrics (exact lockstep between Canvas, SVG overlay & HTML city labels)
-  const fitScale = Math.max(
-    0.01,
-    Math.min(viewportSize.w / WORLD_W, viewportSize.h / WORLD_H)
+  // Isotropic viewport-independent camera metrics (ZERO distortion on panel/window resize!)
+  const minPxPerWorld = computeMinMapScale(viewportSize.h, WORLD_H);
+  const maxPxPerWorld = minPxPerWorld * MAX_ZOOM_MULT;
+  const pxPerWorld = clamp(
+    camera.pxPerWorld > 0 ? camera.pxPerWorld : minPxPerWorld,
+    minPxPerWorld,
+    maxPxPerWorld
   );
-  const minPxPerSvg = computeMinMapScale(viewportSize.h, WORLD_H);
-  const minCameraScale = Math.max(0.01, minPxPerSvg / fitScale);
-  const effectiveMaxZoom = Math.max(MAX_ZOOM, minCameraScale * 36);
+  const zoomFactor = pxPerWorld / Math.max(0.0001, minPxPerWorld);
 
-  const ox = (viewportSize.w - WORLD_W * fitScale) / 2;
-  const oy = (viewportSize.h - WORLD_H * fitScale) / 2;
-  const effectiveScale = Math.max(camera.scale, minCameraScale);
-  const pxPerSvg = effectiveScale * fitScale;
-  const rawWorldLeftPx = ox + camera.tx * fitScale;
-  const copyWidthPx = Math.max(1, WORLD_W * pxPerSvg);
+  const copyWidthPx = Math.max(1, WORLD_W * pxPerWorld);
+  const rawWorldLeftPx = viewportSize.w / 2 - camera.centerWx * pxPerWorld;
   const worldLeftPx = ((rawWorldLeftPx % copyWidthPx) + copyWidthPx) % copyWidthPx;
-  const worldHeightPx = WORLD_H * pxPerSvg;
-  const worldTopPx = clamp(oy + camera.ty * fitScale, viewportSize.h - worldHeightPx, 0);
+  const worldHeightPx = WORLD_H * pxPerWorld;
+  const worldTopPx = clamp(
+    viewportSize.h / 2 - camera.centerWy * pxPerWorld,
+    viewportSize.h - worldHeightPx,
+    0
+  );
+  const effectiveCenterWy = (viewportSize.h / 2 - worldTopPx) / pxPerWorld;
 
   const visibleCopies = useMemo(
-    () => computeVisibleWorldCopies(viewportSize.w, worldLeftPx, pxPerSvg, WORLD_W),
-    [viewportSize.w, worldLeftPx, pxPerSvg]
+    () => computeVisibleWorldCopies(viewportSize.w, worldLeftPx, pxPerWorld, WORLD_W),
+    [viewportSize.w, worldLeftPx, pxPerWorld]
   );
 
-  // Dynamic viewBox covers the full container at native resolution (razor sharp at 10.0x!)
+  // Dynamic viewBox derived strictly from isotropic pxPerWorld (scaleX === scaleY === pxPerWorld)
   const viewBoxStr = useMemo(() => {
-    const vx = -worldLeftPx / pxPerSvg;
-    const vy = -worldTopPx / pxPerSvg;
-    const vw = viewportSize.w / pxPerSvg;
-    const vh = viewportSize.h / pxPerSvg;
-    return `${vx.toFixed(2)} ${vy.toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}`;
-  }, [worldLeftPx, worldTopPx, pxPerSvg, viewportSize.w, viewportSize.h]);
+    const vx = -worldLeftPx / pxPerWorld;
+    const vy = -worldTopPx / pxPerWorld;
+    const vw = viewportSize.w / pxPerWorld;
+    const vh = viewportSize.h / pxPerWorld;
+    return `${vx.toFixed(4)} ${vy.toFixed(4)} ${vw.toFixed(4)} ${vh.toFixed(4)}`;
+  }, [worldLeftPx, worldTopPx, pxPerWorld, viewportSize.w, viewportSize.h]);
 
-  const projRef = useRef({ fitScale, ox, oy, camera, viewportSize, minCameraScale, effectiveMaxZoom });
-  projRef.current = { fitScale, ox, oy, camera, viewportSize, minCameraScale, effectiveMaxZoom };
+  const projRef = useRef({
+    camera,
+    viewportSize,
+    minPxPerWorld,
+    maxPxPerWorld,
+    pxPerWorld,
+    worldLeftPx,
+    worldTopPx,
+    effectiveCenterWy,
+    visibleCopies,
+  });
+  projRef.current = {
+    camera,
+    viewportSize,
+    minPxPerWorld,
+    maxPxPerWorld,
+    pxPerWorld,
+    worldLeftPx,
+    worldTopPx,
+    effectiveCenterWy,
+    visibleCopies,
+  };
 
-  const clampCamera = useCallback((scale: number, tx: number, ty: number): CameraState => {
-    const {
-      fitScale: fs,
-      ox: curOx,
-      oy: curOy,
-      viewportSize: vs,
-      minCameraScale: minCs,
-      effectiveMaxZoom: maxCs,
-    } = projRef.current;
-    const clampedScale = clamp(scale, minCs, maxCs);
-    const curPxPerSvg = clampedScale * fs;
-    const wrapWidthPx = Math.max(1, WORLD_W * curPxPerSvg);
-    const rawLeft = curOx + tx * fs;
-    const wrappedLeft = ((rawLeft % wrapWidthPx) + wrapWidthPx) % wrapWidthPx;
-    const wrappedTx = (wrappedLeft - curOx) / fs;
+  const clampCamera = useCallback(
+    (centerWx: number, centerWy: number, nextPxRaw: number): CameraState => {
+      const { viewportSize: vs, minPxPerWorld: minPx, maxPxPerWorld: maxPx } = projRef.current;
+      const clampedPx = clamp(nextPxRaw > 0 ? nextPxRaw : minPx, minPx, maxPx);
+      const halfWorldH = vs.h / (2 * clampedPx);
+      const minCenterWy = Math.min(WORLD_H / 2, halfWorldH);
+      const maxCenterWy = Math.max(WORLD_H / 2, WORLD_H - halfWorldH);
+      return {
+        centerWx: wrapWorldX(centerWx, WORLD_W),
+        centerWy: clamp(centerWy, minCenterWy, maxCenterWy),
+        pxPerWorld: clampedPx,
+      };
+    },
+    []
+  );
 
-    const minTop = vs.h - WORLD_H * curPxPerSvg;
-    const maxTop = 0;
-    const rawTop = curOy + ty * fs;
-    const clampedTop = clamp(rawTop, minTop, maxTop);
-    const clampedTy = (clampedTop - curOy) / fs;
-
-    return {
-      scale: clampedScale,
-      tx: wrappedTx,
-      ty: clampedTy,
-    };
-  }, []);
-
-  // Re-clamp camera whenever viewport resizes so vertical edges always stay locked
-  useEffect(() => {
-    setCamera((prev) => clampCamera(prev.scale, prev.tx, prev.ty));
+  // Re-clamp camera whenever viewport resizes (preserves exact world center & scale!)
+  useLayoutEffect(() => {
+    setCamera((prev) => clampCamera(prev.centerWx, prev.centerWy, prev.pxPerWorld));
   }, [viewportSize.w, viewportSize.h, clampCamera]);
 
   const clientToWorld = useCallback((clientX: number, clientY: number): { wx: number; wy: number } => {
     const el = viewportRef.current;
     if (!el) return { wx: WORLD_W / 2, wy: WORLD_H / 2 };
     const rect = el.getBoundingClientRect();
-    const { fitScale: fs, ox: curOx, oy: curOy, camera: cam, minCameraScale: minCs, viewportSize: vs } =
-      projRef.current;
-    const curScale = Math.max(cam.scale, minCs);
-    const curPxPerSvg = curScale * fs;
-    const copyW = Math.max(1, WORLD_W * curPxPerSvg);
-    const left = (((curOx + cam.tx * fs) % copyW) + copyW) % copyW;
-    const top = clamp(curOy + cam.ty * fs, vs.h - WORLD_H * curPxPerSvg, 0);
+    const { pxPerWorld: p, worldLeftPx: left, worldTopPx: top } = projRef.current;
     return {
-      wx: (clientX - rect.left - left) / curPxPerSvg,
-      wy: (clientY - rect.top - top) / curPxPerSvg,
+      wx: (clientX - rect.left - left) / p,
+      wy: (clientY - rect.top - top) / p,
     };
   }, []);
 
   const zoomAtWorldPoint = useCallback(
     (factor: number, worldX: number, worldY: number) => {
       setCamera((prev) => {
-        const { minCameraScale: minCs, effectiveMaxZoom: maxCs } = projRef.current;
-        const curScale = Math.max(prev.scale, minCs);
-        const nextScale = clamp(curScale * factor, minCs, maxCs);
-        const nextTx = prev.tx + worldX * (curScale - nextScale);
-        const nextTy = prev.ty + worldY * (curScale - nextScale);
-        return clampCamera(nextScale, nextTx, nextTy);
+        const { minPxPerWorld: minPx, maxPxPerWorld: maxPx, effectiveCenterWy: curCy } =
+          projRef.current;
+        const curPx = clamp(prev.pxPerWorld > 0 ? prev.pxPerWorld : minPx, minPx, maxPx);
+        const dxWorld = computeWrappedRouteTargetX(prev.centerWx, worldX, WORLD_W) - prev.centerWx;
+        const screenOffsetX = dxWorld * curPx;
+        const screenOffsetY = (worldY - curCy) * curPx;
+        const nextPx = clamp(curPx * factor, minPx, maxPx);
+        const nextCenterWx = wrapWorldX(worldX - screenOffsetX / nextPx, WORLD_W);
+        const nextCenterWy = worldY - screenOffsetY / nextPx;
+        return clampCamera(nextCenterWx, nextCenterWy, nextPx);
       });
     },
     [clampCamera]
   );
 
   const resetCamera = useCallback(() => {
-    const { minCameraScale: minCs } = projRef.current;
-    setCamera(clampCamera(minCs, 0, 0));
+    const { minPxPerWorld: minPx } = projRef.current;
+    setCamera(clampCamera(WORLD_W / 2, WORLD_H / 2, minPx));
   }, [clampCamera]);
 
   const centerCameraOnWorld = useCallback(
-    (worldX: number, worldY: number) => {
+    (worldX: number, worldY: number, minZoomFactor?: number) => {
       setCamera((prev) => {
-        const curScale = Math.max(prev.scale, projRef.current.minCameraScale);
-        const nextTx = WORLD_W / 2 - worldX * curScale;
-        const nextTy = WORLD_H / 2 - worldY * curScale;
-        return clampCamera(curScale, nextTx, nextTy);
+        const { minPxPerWorld: minPx, maxPxPerWorld: maxPx } = projRef.current;
+        const curPx = clamp(prev.pxPerWorld > 0 ? prev.pxPerWorld : minPx, minPx, maxPx);
+        const nextPx = minZoomFactor ? Math.max(curPx, minPx * minZoomFactor) : curPx;
+        return clampCamera(worldX, worldY, nextPx);
       });
     },
     [clampCamera]
+  );
+
+  const findHitFacility = useCallback(
+    (clientX: number, clientY: number): PlacedFacility | null => {
+      const el = viewportRef.current;
+      if (!el || placedFacilities.length === 0) return null;
+      const rect = el.getBoundingClientRect();
+      const sxClick = clientX - rect.left;
+      const syClick = clientY - rect.top;
+      const { pxPerWorld: p, worldLeftPx: left, worldTopPx: top, visibleCopies: copies } =
+        projRef.current;
+
+      let best: PlacedFacility | null = null;
+      let bestDist = PIN_HIT_RADIUS_PX;
+
+      for (const fac of placedFacilities) {
+        const ll = getFacilityLonLat(fac);
+        const pt = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+        const sy = top + pt.wy * p;
+        if (Math.abs(sy - syClick) > bestDist) continue;
+        for (const k of copies) {
+          const sx = left + (k * WORLD_W + pt.wx) * p;
+          const dist = Math.hypot(sx - sxClick, sy - syClick);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = fac;
+          }
+        }
+      }
+      return best;
+    },
+    [placedFacilities]
+  );
+
+  const jumpToFacility = useCallback(
+    (facilityId: string) => {
+      const fac = facilityById.get(facilityId);
+      if (!fac) return;
+      setSelectedFacility(fac.id);
+      const ll = getFacilityLonLat(fac);
+      const pt = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+      centerCameraOnWorld(pt.wx, pt.wy, MAP_ZOOM_CONFIG.cityTier1 + 0.35);
+    },
+    [facilityById, setSelectedFacility, centerCameraOnWorld]
   );
 
   // Native non-passive wheel listener: strictly isolates zoom so browser tab NEVER zooms
@@ -1277,7 +1441,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     ) {
       return '';
     }
-    return placedFacilities.map((f) => `${f.role[0]}${f.tierKey}:${f.gx},${f.gy}`).join(';');
+    return placedFacilities
+      .map((f) => `${f.role[0]}${f.tierKey}:${f.lon ?? f.gx},${f.lat ?? f.gy}`)
+      .join(';');
   }, [activeHeatmap, placedFacilities]);
 
   const heatmapClimateDay =
@@ -1341,12 +1507,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
       for (const fac of placedFacilities) {
         if (fac.role === 'satellite') continue;
-        const { lon, lat } = gridToLonLat(fac.gx, fac.gy, gridW, gridH);
+        const { lon, lat } = getFacilityLonLat(fac);
         const ftx = ((lon + 180) / 360) * TEX_W;
         const fty = ((90 - lat) / 180) * TEX_H;
-        const tier = FACILITY_TIER_MAP[fac.tierKey];
-        // Scale reachRadius proportionally from sim grid to 720x360 texture
-        const radTex = Math.max(5.5, ((tier?.reachRadius ?? 2) / gridW) * TEX_W * 1.45);
+        // Scale catchment km proportionally to 720x360 texture (soft capped for visual clarity)
+        const radDeg = getFacilityCatchmentKm(fac.tierKey, fac.role) / 111.32;
+        const radTex = clamp((radDeg / 360) * TEX_W, 3.0, 26);
         const radCeil = Math.ceil(radTex);
         const r2 = radTex * radTex;
         const minY = Math.max(0, Math.floor(fty - radCeil));
@@ -1381,7 +1547,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         const radCeil = Math.ceil(radTex);
         const r2 = radTex * radTex;
         for (const sat of satellites) {
-          const { lon, lat } = gridToLonLat(sat.gx, sat.gy, gridW, gridH);
+          const { lon, lat } = getFacilityLonLat(sat);
           const ftx = ((lon + 180) / 360) * TEX_W;
           const fty = ((90 - lat) / 180) * TEX_H;
           const minY = Math.max(0, Math.floor(fty - radCeil));
@@ -1407,11 +1573,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     }
 
     // Prepare logistics source coordinates in degrees (fast nearest-source scan at 720x360)
-    const hubs = placedFacilities.filter(
-      (f) => f.role === 'hub' || f.role === 'carrier' || f.role === 'spaceport'
-    );
+    const hubs = placedFacilities.filter((f) => isHubRole(f.role));
     const logSources = (hubs.length > 0 ? hubs : placedFacilities).map((f) =>
-      gridToLonLat(f.gx, f.gy, gridW, gridH)
+      getFacilityLonLat(f)
     );
     const shelf = Math.max(1, state.physics.shelfLifeDays);
     const speedBonus = Math.max(0.45, 1 - Math.min(state.mods.expansionSpeed, 200) * 0.0022);
@@ -1676,8 +1840,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     gridH,
   ]);
 
-  // Unified High-DPI 3-Layer Map Sandwich Render (runs at 60 FPS on pan/zoom!)
-  useEffect(() => {
+  // Unified High-DPI 3-Layer Map Sandwich Render (useLayoutEffect = same-frame resize/redraw, zero stretch!)
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -1705,9 +1869,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
     ctx.save();
     ctx.translate(worldLeftPx, worldTopPx);
-    ctx.scale(pxPerSvg, pxPerSvg);
+    ctx.scale(pxPerWorld, pxPerWorld);
 
-    const invPx = 1 / Math.max(0.01, pxPerSvg);
+    const invPx = 1 / Math.max(0.01, pxPerWorld);
     const baseImg = baseMapImgsRef.current[baseMapStyle];
     const heatmapCanvas = heatmapCanvasRef.current;
 
@@ -1814,7 +1978,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         }
       }
 
-      // Razor-sharp internal country borders (1:1 screen-space crispness up to 36x!)
+      // Razor-sharp internal country borders (1:1 screen-space crispness up to 40x!)
       ctx.strokeStyle =
         activeHeatmap === 'clean' ? 'rgba(100, 116, 139, 0.44)' : 'rgba(226, 232, 240, 0.28)';
       ctx.lineWidth = clamp(0.75 * invPx, 0.008, 0.85);
@@ -1843,10 +2007,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     viewportSize.h,
     worldLeftPx,
     worldTopPx,
-    pxPerSvg,
-    effectiveScale,
+    pxPerWorld,
     visibleCopies,
-    fitScale,
     activeHeatmap,
     hoveredRegionId,
     selectedRegionId,
@@ -1867,9 +2029,18 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     lastClickedRegionRef.current = selectedRegionId;
     const ll = REGION_LON_LAT[selectedRegionId];
     if (ll) {
-      setSelectedCell(lonLatToGrid(ll.lon, ll.lat, gridW, gridH));
+      const g = lonLatToGrid(ll.lon, ll.lat, gridW, gridH);
+      setSelectedCell({ gx: g.gx, gy: g.gy, lon: round2(ll.lon), lat: round2(ll.lat) });
     }
   }, [selectedRegionId, gridW, gridH]);
+
+  // LOD tiers driven by viewport-independent zoomFactor
+  const lod =
+    zoomFactor < MAP_ZOOM_CONFIG.cityTier1
+      ? 'macro'
+      : zoomFactor < MAP_ZOOM_CONFIG.cityTier2
+      ? 'cities'
+      : 'detail';
 
   // Resolve region ID accurately from real Natural Earth region_mask.bin, falling back to grid
   const resolveRegionAtWorld = useCallback(
@@ -1903,17 +2074,20 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       } catch {
         // Ignore if unavailable
       }
+      const rect = e.currentTarget.getBoundingClientRect();
       const pts = Array.from(pointersRef.current.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
-      const midWorld = clientToWorld((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      const midWorld = clientToWorld(midX, midY);
       pinchRef.current = {
         active: true,
         initialDist: dist,
-        initialScale: effectiveScale,
-        initialTx: camera.tx,
-        initialTy: camera.ty,
+        initialPxPerWorld: pxPerWorld,
         anchorWorldX: midWorld.wx,
         anchorWorldY: midWorld.wy,
+        anchorScreenOffsetX: midX - rect.left - viewportSize.w / 2,
+        anchorScreenOffsetY: midY - rect.top - viewportSize.h / 2,
       };
       dragRef.current.active = false;
       setIsDragging(false);
@@ -1925,8 +2099,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       moved: false,
       startX: e.clientX,
       startY: e.clientY,
-      startTx: camera.tx,
-      startTy: camera.ty,
+      startCenterWx: camera.centerWx,
+      startCenterWy: effectiveCenterWy,
     };
   };
 
@@ -1935,47 +2109,62 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
 
-    // 2-finger pinch zoom
+    // 2-finger pinch zoom (strictly isotropic!)
     if (pinchRef.current.active && pointersRef.current.size >= 2) {
       const pts = Array.from(pointersRef.current.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
       const factor = dist / pinchRef.current.initialDist;
-      const nextScale = clamp(
-        pinchRef.current.initialScale * factor,
-        projRef.current.minCameraScale,
-        projRef.current.effectiveMaxZoom
+      const nextPx = clamp(
+        pinchRef.current.initialPxPerWorld * factor,
+        projRef.current.minPxPerWorld,
+        projRef.current.maxPxPerWorld
       );
-      const { anchorWorldX, anchorWorldY, initialScale, initialTx, initialTy } = pinchRef.current;
-      const nextTx = initialTx + anchorWorldX * (initialScale - nextScale);
-      const nextTy = initialTy + anchorWorldY * (initialScale - nextScale);
-      setCamera(clampCamera(nextScale, nextTx, nextTy));
+      const {
+        anchorWorldX,
+        anchorWorldY,
+        anchorScreenOffsetX,
+        anchorScreenOffsetY,
+      } = pinchRef.current;
+      const nextCenterWx = wrapWorldX(anchorWorldX - anchorScreenOffsetX / nextPx, WORLD_W);
+      const nextCenterWy = anchorWorldY - anchorScreenOffsetY / nextPx;
+      setCamera(clampCamera(nextCenterWx, nextCenterWy, nextPx));
       return;
     }
 
-    // Hover coordinate & country-to-region highlight (works across every horizontal copy!)
+    // Hover coordinate, country highlight & pin hit highlight
     const { wx, wy } = clientToWorld(e.clientX, e.clientY);
     if (wy >= 0 && wy <= WORLD_H) {
       const wrappedWx = wrapWorldX(wx, WORLD_W);
       const { lon, lat } = worldPxToLonLat(wrappedWx, wy, WORLD_W, WORLD_H);
-      const rawCell = lonLatToGrid(lon, lat, gridW, gridH);
+      const fineLon = round2(lon);
+      const fineLat = round2(lat);
+      const rawCell = lonLatToGrid(fineLon, fineLat, gridW, gridH);
       const gx = ((rawCell.gx % gridW) + gridW) % gridW;
       const gy = rawCell.gy;
       if (e.pointerType !== 'touch') {
         setHoverCoord((prev) =>
           prev &&
-          prev.gx === gx &&
-          prev.gy === gy &&
+          prev.lon === fineLon &&
+          prev.lat === fineLat &&
           Math.abs(prev.clientX - e.clientX) < 3 &&
           Math.abs(prev.clientY - e.clientY) < 3
             ? prev
-            : { gx, gy, lon, lat, clientX: e.clientX, clientY: e.clientY }
+            : { gx, gy, lon: fineLon, lat: fineLat, clientX: e.clientX, clientY: e.clientY }
         );
+        if (!isHqSelection && !dragRef.current.moved && lod !== 'macro') {
+          const hit = findHitFacility(e.clientX, e.clientY);
+          const nextId = hit?.id ?? null;
+          setHoveredFacilityId((prev) => (prev === nextId ? prev : nextId));
+        } else {
+          setHoveredFacilityId((prev) => (prev === null ? prev : null));
+        }
       }
       const hovReg = resolveRegionAtWorld(wrappedWx, wy, false);
       setHoveredRegionId((prev) => (prev === hovReg ? prev : hovReg));
     } else {
       setHoverCoord(null);
       setHoveredRegionId((prev) => (prev === null ? prev : null));
+      setHoveredFacilityId((prev) => (prev === null ? prev : null));
     }
 
     if (!dragRef.current.active) return;
@@ -1984,6 +2173,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     if (!dragRef.current.moved && Math.hypot(dxPx, dyPx) > DRAG_THRESHOLD_PX) {
       dragRef.current.moved = true;
       setIsDragging(true);
+      setHoveredFacilityId(null);
       try {
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch {
@@ -1992,9 +2182,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     }
 
     if (dragRef.current.moved) {
-      const nextTx = dragRef.current.startTx + dxPx / fitScale;
-      const nextTy = dragRef.current.startTy + dyPx / fitScale;
-      setCamera((prev) => clampCamera(prev.scale, nextTx, nextTy));
+      const curPx = projRef.current.pxPerWorld;
+      const nextCenterWx = wrapWorldX(dragRef.current.startCenterWx - dxPx / curPx, WORLD_W);
+      const nextCenterWy = dragRef.current.startCenterWy - dyPx / curPx;
+      setCamera((prev) => clampCamera(nextCenterWx, nextCenterWy, prev.pxPerWorld));
     }
   };
 
@@ -2023,13 +2214,31 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     if (wasActive && !wasMoved && e.type === 'pointerup') {
       const { wx, wy } = clientToWorld(e.clientX, e.clientY);
       if (wy < 0 || wy > WORLD_H) return;
+      setHeatmapOpen(false);
+
+      // Screen-space hit-test against ALL placed facilities first (never accidentally build on top of a pin!)
+      if (!isHqSelection) {
+        const hit = findHitFacility(e.clientX, e.clientY);
+        if (hit) {
+          setSelectedFacility(hit.id);
+          lastClickedRegionRef.current = hit.regionId;
+          onSelectRegion(hit.regionId);
+          return;
+        }
+      }
+
+      if (effectiveSelectedFacilityId) {
+        setSelectedFacility(null);
+      }
+
       const wrappedWx = wrapWorldX(wx, WORLD_W);
       const { lon, lat } = worldPxToLonLat(wrappedWx, wy, WORLD_W, WORLD_H);
-      const rawCell = lonLatToGrid(lon, lat, gridW, gridH);
+      const fineLon = round2(lon);
+      const fineLat = round2(lat);
+      const rawCell = lonLatToGrid(fineLon, fineLat, gridW, gridH);
       const gx = ((rawCell.gx % gridW) + gridW) % gridW;
       const gy = rawCell.gy;
-      setSelectedCell({ gx, gy });
-      setHeatmapOpen(false);
+      setSelectedCell({ gx, gy, lon: fineLon, lat: fineLat });
       const resolvedRegion = resolveRegionAtWorld(wrappedWx, wy, !isHqSelection);
       lastClickedRegionRef.current = resolvedRegion;
       onSelectRegion(resolvedRegion);
@@ -2057,8 +2266,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
   // Sample rich geographic stats from 720x360 texture when ready, falling back to sim grid
   const samplePointMetrics = useCallback(
-    (gx: number, gy: number) => {
-      const { lon, lat } = gridToLonLat(gx, gy, gridW, gridH);
+    (gx: number, gy: number, exactLonLat?: { lon: number; lat: number }) => {
+      const { lon, lat } = exactLonLat ?? gridToLonLat(gx, gy, gridW, gridH);
       const idx = getCellIndex(gx, gy);
       let terrain = grid.terrain[idx] as TerrainType;
       let tempC = getCellSeasonalTempC(idx, state.day);
@@ -2099,17 +2308,20 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const hoverDetails = useMemo(() => {
     if (!hoverCoord || isDragging) return null;
     const { wx, wy } = lonLatToWorldPx(hoverCoord.lon, hoverCoord.lat, WORLD_W, WORLD_H);
-    const metrics = samplePointMetrics(hoverCoord.gx, hoverCoord.gy);
+    const metrics = samplePointMetrics(hoverCoord.gx, hoverCoord.gy, {
+      lon: hoverCoord.lon,
+      lat: hoverCoord.lat,
+    });
     const regId = resolveRegionAtWorld(wx, wy, false);
     const regName = regId ? REGION_MAP[regId]?.name ?? regId : 'Offener Ozean';
     const check = canBuildOnCell(hoverCoord.gx, hoverCoord.gy, activeRole, state.unlockedNodes);
-    // Allow building on coast/land even if low-res sim grid lags; block open ocean for non-carriers
-    const terrainValid =
-      activeRole === 'satellite'
-        ? true
-        : activeRole === 'carrier'
-        ? metrics.terrain === 0 || metrics.terrain === 1
-        : check.valid && metrics.terrain !== 0;
+    const terrainValid = isSelectMode
+      ? true
+      : activeRole === 'satellite'
+      ? true
+      : activeRole === 'carrier'
+      ? metrics.terrain === 0 || metrics.terrain === 1
+      : check.valid && metrics.terrain !== 0;
     return {
       ...hoverCoord,
       wx,
@@ -2119,7 +2331,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       regName,
       valid: terrainValid,
     };
-  }, [hoverCoord, isDragging, samplePointMetrics, resolveRegionAtWorld, activeRole, state.unlockedNodes]);
+  }, [
+    hoverCoord,
+    isDragging,
+    samplePointMetrics,
+    resolveRegionAtWorld,
+    activeRole,
+    state.unlockedNodes,
+    isSelectMode,
+  ]);
 
   // Selected cell & region details
   const selectedRegion: RegionData | null = selectedRegionId
@@ -2133,14 +2353,20 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     if (selectedCell) return selectedCell;
     if (selectedRegion) {
       const ll = REGION_LON_LAT[selectedRegion.id];
-      if (ll) return lonLatToGrid(ll.lon, ll.lat, gridW, gridH);
+      if (ll) {
+        const g = lonLatToGrid(ll.lon, ll.lat, gridW, gridH);
+        return { gx: g.gx, gy: g.gy, lon: round2(ll.lon), lat: round2(ll.lat) };
+      }
     }
     return null;
   }, [selectedCell, selectedRegion, gridW, gridH]);
 
   const activeCellInfo = useMemo(() => {
     if (!activeCell) return null;
-    const metrics = samplePointMetrics(activeCell.gx, activeCell.gy);
+    const metrics = samplePointMetrics(activeCell.gx, activeCell.gy, {
+      lon: activeCell.lon,
+      lat: activeCell.lat,
+    });
     const hqCheck = canBuildOnCell(activeCell.gx, activeCell.gy, 'retail', state.unlockedNodes);
     const hqValid = hqCheck.valid && metrics.terrain !== 0;
     return {
@@ -2152,22 +2378,27 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     };
   }, [activeCell, samplePointMetrics, state.unlockedNodes]);
 
-  // Live cell-level build preview from expansion engine
+  // Live cell-level build preview from expansion engine (fine lon/lat!)
   const buildPreview: BuildPreview | null = useMemo(() => {
-    if (isHqSelection || !activeCell || unlockedTiers.length === 0) return null;
+    if (isHqSelection || isSelectMode || !activeCell || !activeTierKey || unlockedTiers.length === 0) {
+      return null;
+    }
     try {
-      return computeBuildPreviewAtCell(state, activeCell.gx, activeCell.gy, activeTierKey);
+      return computeBuildPreviewAtCell(state, activeCell.gx, activeCell.gy, activeTierKey, {
+        lon: activeCell.lon,
+        lat: activeCell.lat,
+      });
     } catch {
       return null;
     }
-  }, [isHqSelection, activeCell, state, activeTierKey, unlockedTiers.length]);
+  }, [isHqSelection, isSelectMode, activeCell, state, activeTierKey, unlockedTiers.length]);
 
   const activeRegionFacilities = useMemo(() => {
     if (!selectedRegionId) return [];
     return placedFacilities.filter((f) => f.regionId === selectedRegionId);
   }, [placedFacilities, selectedRegionId]);
 
-  // Real Great-Circle Trade Routes anchored to transport_hubs.json (ports/airports) & nearest facilities
+  // Real Great-Circle Trade Routes anchored to transport_hubs.json (ports/airports) & exact facility coordinates
   const regionRoutes = useMemo(() => {
     const out: Array<{ id: string; paths: string[]; routeType: RouteType; isBlocked: boolean }> = [];
     for (const r of REGIONS) {
@@ -2203,13 +2434,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           toLonLat = { lon: pair[1].lon, lat: pair[1].lat };
         }
       } else {
-        // land / ant / military: anchor to nearest placed facilities if available
+        // land / ant / military: anchor to nearest placed facilities at exact lon/lat
         const fromFacs = placedFacilities
           .filter((f) => f.regionId === fromId && f.role !== 'satellite')
-          .map((f) => gridToLonLat(f.gx, f.gy, gridW, gridH));
+          .map((f) => getFacilityLonLat(f));
         const toFacs = placedFacilities
           .filter((f) => f.regionId === toId && f.role !== 'satellite')
-          .map((f) => gridToLonLat(f.gx, f.gy, gridW, gridH));
+          .map((f) => getFacilityLonLat(f));
         const pair = findClosestPair(fromFacs, toFacs);
         if (pair) {
           fromLonLat = pair[0];
@@ -2226,17 +2457,17 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       });
     }
     return out;
-  }, [state.regions, mapBundle, placedFacilities, gridW, gridH]);
+  }, [state.regions, mapBundle, placedFacilities]);
 
-  // Hub-to-Retail supply lines (great-circle split cleanly across ±180°)
+  // Hub-to-Retail supply lines (exact facility lon/lat, split cleanly across ±180°)
   const facilitySupplyLines = useMemo(() => {
     const lines: Array<{ id: string; paths: string[]; undersupplied: boolean }> = [];
     for (const fac of placedFacilities) {
       if (!fac.hubId) continue;
       const hub = facilityById.get(fac.hubId);
       if (!hub) continue;
-      const p1 = gridToLonLat(hub.gx, hub.gy, gridW, gridH);
-      const p2 = gridToLonLat(fac.gx, fac.gy, gridW, gridH);
+      const p1 = getFacilityLonLat(hub);
+      const p2 = getFacilityLonLat(fac);
       const segs = greatCircleSegments(p1.lon, p1.lat, p2.lon, p2.lat, 12);
       lines.push({
         id: `${hub.id}->${fac.id}`,
@@ -2245,7 +2476,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       });
     }
     return lines;
-  }, [placedFacilities, facilityById, gridW, gridH]);
+  }, [placedFacilities, facilityById]);
 
   // Macro cluster badges positioned at real REGION_LON_LAT centers
   const regionClusters = useMemo(() => {
@@ -2254,12 +2485,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const existing = counts.get(f.regionId);
       if (existing) {
         existing.count += 1;
-        if (f.role === 'hub' || f.role === 'spaceport' || f.role === 'carrier') existing.hubs += 1;
+        if (isHubRole(f.role)) existing.hubs += 1;
       } else {
         const anchor = getRegionWorldAnchor(f.regionId);
         counts.set(f.regionId, {
           count: 1,
-          hubs: f.role === 'hub' || f.role === 'spaceport' || f.role === 'carrier' ? 1 : 0,
+          hubs: isHubRole(f.role) ? 1 : 0,
           wx: anchor.wx,
           wy: anchor.wy,
         });
@@ -2268,27 +2499,19 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return Array.from(counts.entries()).map(([regionId, data]) => ({ regionId, ...data }));
   }, [placedFacilities]);
 
-  // LOD tiers driven by MAP_ZOOM_CONFIG
-  const lod =
-    camera.scale < MAP_ZOOM_CONFIG.cityTier1
-      ? 'macro'
-      : camera.scale < MAP_ZOOM_CONFIG.cityTier2
-      ? 'cities'
-      : 'detail';
-
   // Zoom-dependent Cities LOD with screen-space bounding-box collision culling
   const visibleCities = useMemo(() => {
-    if (!mapBundle || camera.scale < MAP_ZOOM_CONFIG.cityTier1) return [];
-    const maxTier = camera.scale >= MAP_ZOOM_CONFIG.cityTier2 ? 2 : 1;
+    if (!mapBundle || zoomFactor < MAP_ZOOM_CONFIG.cityTier1) return [];
+    const maxTier = zoomFactor >= MAP_ZOOM_CONFIG.cityTier2 ? 2 : 1;
     const boxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
     const placed: Array<{ name: string; sx: number; sy: number; tier: 1 | 2 }> = [];
 
     for (const k of visibleCopies) {
-      const kOffsetPx = k * WORLD_W * pxPerSvg;
+      const kOffsetPx = k * WORLD_W * pxPerWorld;
       for (const city of mapBundle.cities) {
         if (city.tier > maxTier) continue;
-        const sx = worldLeftPx + kOffsetPx + city.wx * pxPerSvg;
-        const sy = worldTopPx + city.wy * pxPerSvg;
+        const sx = worldLeftPx + kOffsetPx + city.wx * pxPerWorld;
+        const sy = worldTopPx + city.wy * pxPerWorld;
         // Viewport frustum cull
         if (sx < -60 || sx > viewportSize.w + 60 || sy < -24 || sy > viewportSize.h + 24) continue;
 
@@ -2314,7 +2537,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       }
     }
     return placed;
-  }, [mapBundle, camera.scale, worldLeftPx, worldTopPx, pxPerSvg, viewportSize.w, viewportSize.h, visibleCopies]);
+  }, [mapBundle, zoomFactor, worldLeftPx, worldTopPx, pxPerWorld, viewportSize.w, viewportSize.h, visibleCopies]);
 
   // Active heatmap metadata (null when on clean default map)
   const activeHeatmapMeta =
@@ -2331,24 +2554,28 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
   // Minimap live viewport rect (wrapped seamlessly)
   const minimapViewport = useMemo(() => {
-    const rawVx = ((-worldLeftPx / pxPerSvg) / WORLD_W) * MINIMAP_W;
+    const rawVx = ((-worldLeftPx / pxPerWorld) / WORLD_W) * MINIMAP_W;
     const vx = wrapWorldX(rawVx, MINIMAP_W);
-    const vy = ((-worldTopPx / pxPerSvg) / WORLD_H) * MINIMAP_H;
-    const vw = ((viewportSize.w / pxPerSvg) / WORLD_W) * MINIMAP_W;
-    const vh = ((viewportSize.h / pxPerSvg) / WORLD_H) * MINIMAP_H;
+    const vy = ((-worldTopPx / pxPerWorld) / WORLD_H) * MINIMAP_H;
+    const vw = ((viewportSize.w / pxPerWorld) / WORLD_W) * MINIMAP_W;
+    const vh = ((viewportSize.h / pxPerWorld) / WORLD_H) * MINIMAP_H;
     return {
       x: vx,
       y: clamp(vy, 0, MINIMAP_H),
       w: clamp(vw, 4, MINIMAP_W),
       h: clamp(vh, 3, MINIMAP_H),
     };
-  }, [worldLeftPx, worldTopPx, pxPerSvg, viewportSize.w, viewportSize.h]);
+  }, [worldLeftPx, worldTopPx, pxPerWorld, viewportSize.w, viewportSize.h]);
 
-  const pinSizeSvg = clamp(4.2 / Math.pow(camera.scale, 0.72), 1.0, 4.4);
-  const catchmentRadiusSvg = ((activeTier.reachRadius ?? 2) / gridW) * WORLD_W;
+  const pinSizeSvg = clamp(4.2 / Math.pow(zoomFactor, 0.72), 0.7, 4.4);
+  const catchmentRadiusSvg = activeTier
+    ? kmToWorldPx(getFacilityCatchmentKm(activeTier.key, activeRole))
+    : 0;
 
   const canBuildAtSelected = Boolean(
     !isHqSelection &&
+      !isSelectMode &&
+      activeTierKey &&
       selectedRegionId &&
       activeCell &&
       buildPreview &&
@@ -2375,25 +2602,39 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return { left: clampedX, top: clampedY };
   }, [hoverDetails]);
 
-  const panelOpen = Boolean(activeCell || selectedRegion);
+  const panelOpen = Boolean(selectedFacility || activeCell || selectedRegion);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#060a12] text-slate-100 select-none">
       {/* Main Interactive Map Viewport (ALWAYS 100% width; floating inspector overlays it!) */}
       <div
         ref={viewportRef}
+        data-tour="world-map"
         className={`canvas-zoom-surface relative h-full w-full overflow-hidden bg-[#060d1a] ${
-          isDragging ? 'cursor-grabbing' : 'cursor-crosshair'
+          isDragging
+            ? 'cursor-grabbing'
+            : hoveredFacilityId && !isHqSelection
+            ? 'cursor-pointer'
+            : isSelectMode
+            ? 'cursor-grab'
+            : 'cursor-crosshair'
         }`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUpOrCancel}
         onPointerCancel={handlePointerUpOrCancel}
         onDoubleClick={handleDoubleClick}
+        onContextMenu={(e) => {
+          if (!isHqSelection && state.selectedFacilityTierKey !== null) {
+            e.preventDefault();
+            onSelectTier(null);
+          }
+        }}
         onPointerLeave={() => {
           if (!isDragging) {
             setHoverCoord(null);
             setHoveredRegionId(null);
+            setHoveredFacilityId(null);
           }
         }}
       >
@@ -2429,7 +2670,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 y={WORLD_H / 2 - 4}
                 fill={activeHeatmap === 'orbital' ? '#67e8f9' : '#fbbf24'}
                 fillOpacity={activeHeatmap === 'orbital' ? 0.72 : 0.42}
-                fontSize={clamp(6.8 / Math.pow(effectiveScale, 0.35), 2.5, 6.8)}
+                fontSize={clamp(6.8 / Math.pow(zoomFactor, 0.35), 2.5, 6.8)}
                 letterSpacing="0.14em"
                 fontWeight={600}
                 className="uppercase"
@@ -2441,9 +2682,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               {placedFacilities
                 .filter((f) => f.role === 'satellite')
                 .map((sat) => {
-                  const ll = gridToLonLat(sat.gx, sat.gy, gridW, gridH);
+                  const ll = getFacilityLonLat(sat);
                   const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
-                  const rad = (12 / 240) * WORLD_W;
+                  const rad = kmToWorldPx(getFacilityCatchmentKm(sat.tierKey, sat.role));
                   return (
                     <g key={`cone-${sat.id}`}>
                       <circle cx={p.wx} cy={p.wy} r={rad} fill="url(#wm4-sat-cone)" />
@@ -2462,46 +2703,71 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   );
                 })}
 
-              {/* Detail LOD: Catchment Footprint Rings & Rat Sighting Alerts */}
-              {lod === 'detail' &&
-                placedFacilities.map((fac) => {
-                  if (fac.role === 'satellite') return null;
-                  const ll = gridToLonLat(fac.gx, fac.gy, gridW, gridH);
-                  const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
-                  const tier = FACILITY_TIER_MAP[fac.tierKey];
-                  const rad = ((tier?.reachRadius ?? 2) / gridW) * WORLD_W;
-                  const roleMeta = ROLE_META[fac.role] ?? ROLE_META.retail;
-                  const highOverlap = fac.cannibalizationPct > 25;
+              {/* Catchment Footprint Rings (true km) & Hub Logistics Rings (dashed, ONLY on hover/select) */}
+              {placedFacilities.map((fac) => {
+                if (fac.role === 'satellite') return null;
+                const ll = getFacilityLonLat(fac);
+                const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+                const isHub = isHubRole(fac.role);
+                const isFocused =
+                  effectiveSelectedFacilityId === fac.id || hoveredFacilityId === fac.id;
+                const rad = kmToWorldPx(getFacilityCatchmentKm(fac.tierKey, fac.role));
+                const roleMeta = ROLE_META[fac.role] ?? ROLE_META.retail;
+                const highOverlap = fac.cannibalizationPct > 25;
+
+                // Show huge hub logistics reach rings ONLY when hovering or selecting that hub
+                if (isHub) {
+                  if (!isFocused) return null;
                   return (
-                    <g key={`fp-${fac.id}`}>
+                    <g key={`hub-reach-${fac.id}`}>
                       <circle
                         cx={p.wx}
                         cy={p.wy}
                         r={rad}
-                        fill={highOverlap ? '#ef4444' : roleMeta.color}
-                        fillOpacity={highOverlap ? 0.14 : 0.08}
-                        stroke={highOverlap ? '#ef4444' : roleMeta.color}
-                        strokeOpacity={highOverlap ? 0.72 : 0.44}
-                        strokeWidth={highOverlap ? 1.15 : 0.8}
-                        strokeDasharray={highOverlap ? '3 2' : undefined}
+                        fill={roleMeta.color}
+                        fillOpacity={0.05}
+                        stroke={roleMeta.color}
+                        strokeOpacity={0.72}
+                        strokeWidth={1.2}
+                        strokeDasharray="7 5"
                         vectorEffect="non-scaling-stroke"
                       />
-                      {fac.sightingScore > 0 && (
-                        <circle
-                          cx={p.wx}
-                          cy={p.wy}
-                          r={rad * (0.55 + clamp(fac.sightingScore / 100, 0, 1) * 0.9)}
-                          fill="none"
-                          stroke={fac.sightingScore > 45 ? '#ef4444' : '#84cc16'}
-                          strokeWidth={1.3}
-                          strokeOpacity={0.78}
-                          vectorEffect="non-scaling-stroke"
-                          className="animate-pulse"
-                        />
-                      )}
                     </g>
                   );
-                })}
+                }
+
+                // Retail catchment circles shown softly in detail LOD or when focused
+                if (lod !== 'detail' && !isFocused) return null;
+                return (
+                  <g key={`fp-${fac.id}`}>
+                    <circle
+                      cx={p.wx}
+                      cy={p.wy}
+                      r={rad}
+                      fill={highOverlap ? '#ef4444' : roleMeta.color}
+                      fillOpacity={isFocused ? 0.14 : highOverlap ? 0.1 : 0.06}
+                      stroke={highOverlap ? '#ef4444' : roleMeta.color}
+                      strokeOpacity={isFocused ? 0.85 : highOverlap ? 0.6 : 0.36}
+                      strokeWidth={isFocused ? 1.25 : highOverlap ? 1.05 : 0.75}
+                      strokeDasharray={highOverlap ? '3 2' : undefined}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    {fac.sightingScore > 0 && (
+                      <circle
+                        cx={p.wx}
+                        cy={p.wy}
+                        r={rad * (0.55 + clamp(fac.sightingScore / 100, 0, 1) * 0.9)}
+                        fill="none"
+                        stroke={fac.sightingScore > 45 ? '#ef4444' : '#84cc16'}
+                        strokeWidth={1.3}
+                        strokeOpacity={0.78}
+                        vectorEffect="non-scaling-stroke"
+                        className="animate-pulse"
+                      />
+                    )}
+                  </g>
+                );
+              })}
 
               {/* Animated Great-Circle Trade Routes anchored to real ports/airports (wrapped seamlessly!) */}
               {showRoutes && lod === 'macro' && (
@@ -2561,7 +2827,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                           <circle
                             cx={anchor.wx}
                             cy={anchor.wy}
-                            r={clamp(8.5 / Math.pow(effectiveScale, 0.4), 5, 10)}
+                            r={clamp(8.5 / Math.pow(zoomFactor, 0.4), 5, 10)}
                             fill="rgba(245,158,11,0.18)"
                             stroke="#fbbf24"
                             strokeWidth={1.35}
@@ -2572,7 +2838,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                           <circle
                             cx={anchor.wx}
                             cy={anchor.wy}
-                            r={clamp(10.5 / Math.pow(effectiveScale, 0.4), 6, 12)}
+                            r={clamp(10.5 / Math.pow(zoomFactor, 0.4), 6, 12)}
                             fill="rgba(56,189,248,0.14)"
                             stroke="#38bdf8"
                             strokeWidth={1.25}
@@ -2585,7 +2851,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   })}
 
                   {regionClusters.map((c) => {
-                    const r = clamp(4.2 + Math.sqrt(c.count) * 1.4, 4.6, 8.8) / Math.pow(effectiveScale, 0.45);
+                    const r = clamp(4.2 + Math.sqrt(c.count) * 1.4, 4.6, 8.8) / Math.pow(zoomFactor, 0.45);
                     return (
                       <g key={`cl-${c.regionId}`}>
                         <circle
@@ -2604,37 +2870,64 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 </g>
               )}
 
-              {/* Individual Facility Pins (Cities & Detail LOD) */}
+              {/* Individual Facility Pins (Cities & Detail LOD) with Specialization Halo Rings */}
               {lod !== 'macro' && (
                 <g>
                   {placedFacilities.map((fac) => {
-                    const ll = gridToLonLat(fac.gx, fac.gy, gridW, gridH);
+                    const ll = getFacilityLonLat(fac);
                     const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
                     const isAlert = fac.supplyRatio < 0.9 || fac.dailySpoilageRate > 0.25;
-                    const isSelectedFac =
-                      selectedCell !== null &&
-                      selectedCell.gx === fac.gx &&
-                      selectedCell.gy === fac.gy;
+                    const isSelectedFac = effectiveSelectedFacilityId === fac.id;
+                    const isHoveredFac = hoveredFacilityId === fac.id;
+                    const specDef =
+                      fac.specialization && fac.specialization !== 'none'
+                        ? FACILITY_SPEC_MAP[fac.specialization]
+                        : null;
                     return (
-                      <FacilityPinSvg
-                        key={fac.id}
-                        x={p.wx}
-                        y={p.wy}
-                        role={fac.role}
-                        size={pinSizeSvg}
-                        selected={isSelectedFac}
-                        alert={isAlert}
-                      />
+                      <g key={fac.id}>
+                        {specDef && (
+                          <circle
+                            cx={p.wx}
+                            cy={p.wy}
+                            r={pinSizeSvg * 1.75}
+                            fill={specDef.color}
+                            fillOpacity={0.18}
+                            stroke={specDef.color}
+                            strokeOpacity={0.85}
+                            strokeWidth={1.2}
+                            vectorEffect="non-scaling-stroke"
+                          />
+                        )}
+                        {(isSelectedFac || isHoveredFac) && (
+                          <circle
+                            cx={p.wx}
+                            cy={p.wy}
+                            r={pinSizeSvg * (isSelectedFac ? 2.2 : 1.9)}
+                            fill="none"
+                            stroke={isSelectedFac ? '#fbbf24' : '#fef3c7'}
+                            strokeOpacity={isSelectedFac ? 0.95 : 0.72}
+                            strokeWidth={isSelectedFac ? 1.8 : 1.25}
+                            vectorEffect="non-scaling-stroke"
+                          />
+                        )}
+                        <FacilityPinSvg
+                          x={p.wx}
+                          y={p.wy}
+                          role={fac.role}
+                          size={pinSizeSvg}
+                          selected={isSelectedFac}
+                          alert={isAlert}
+                        />
+                      </g>
                     );
                   })}
                 </g>
               )}
 
-              {/* Selected Cell Crosshair Marker */}
-              {activeCell && (() => {
-                const ll = gridToLonLat(activeCell.gx, activeCell.gy, gridW, gridH);
-                const sp = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
-                const r = clamp(7 / Math.pow(effectiveScale, 0.72), 1.6, 7.5);
+              {/* Selected Cell Crosshair Marker (hidden while inspecting a facility) */}
+              {!selectedFacility && activeCell && (() => {
+                const sp = lonLatToWorldPx(activeCell.lon, activeCell.lat, WORLD_W, WORLD_H);
+                const r = clamp(7 / Math.pow(zoomFactor, 0.72), 1.0, 7.5);
                 return (
                   <g>
                     <circle
@@ -2668,24 +2961,24 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 );
               })()}
 
-              {/* Hover Reticle & Tier Catchment Preview Circle */}
-              {hoverDetails && (
+              {/* Hover Reticle & Tier Catchment Preview Circle (build / HQ mode ONLY; hidden in Select mode!) */}
+              {!isSelectMode && !hoveredFacilityId && hoverDetails && activeTier && (
                 <g>
                   <circle
                     cx={hoverDetails.wx}
                     cy={hoverDetails.wy}
                     r={catchmentRadiusSvg}
-                    fill={hoverDetails.valid ? '#10b981' : '#ef4444'}
-                    fillOpacity={0.12}
-                    stroke={hoverDetails.valid ? '#34d399' : '#f87171'}
+                    fill={hoverDetails.valid ? (isHubRole(activeRole) ? '#ea580c' : '#10b981') : '#ef4444'}
+                    fillOpacity={isHubRole(activeRole) ? 0.06 : 0.12}
+                    stroke={hoverDetails.valid ? (isHubRole(activeRole) ? '#fb923c' : '#34d399') : '#f87171'}
                     strokeWidth={1.25}
-                    strokeDasharray="4 3"
+                    strokeDasharray={isHubRole(activeRole) ? '7 5' : '4 3'}
                     vectorEffect="non-scaling-stroke"
                   />
                   <circle
                     cx={hoverDetails.wx}
                     cy={hoverDetails.wy}
-                    r={clamp(2.4 / Math.pow(effectiveScale, 0.65), 0.7, 2.8)}
+                    r={clamp(2.4 / Math.pow(zoomFactor, 0.65), 0.4, 2.8)}
                     fill={hoverDetails.valid ? '#fef08a' : '#fca5a5'}
                     fillOpacity={0.9}
                   />
@@ -2712,7 +3005,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 return score(b.id) - score(a.id);
               });
               for (const k of visibleCopies) {
-                const kOffsetPx = k * WORLD_W * pxPerSvg;
+                const kOffsetPx = k * WORLD_W * pxPerWorld;
                 for (const region of orderedRegions) {
                   const rs = state.regions[region.id];
                   const share = rs?.marketShare ?? 0;
@@ -2720,8 +3013,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   const isSel = selectedRegionId === region.id;
                   const isHov = hoveredRegionId === region.id;
                   const anchor = getRegionWorldAnchor(region.id);
-                  const sx = worldLeftPx + kOffsetPx + anchor.wx * pxPerSvg;
-                  const sy = worldTopPx + anchor.wy * pxPerSvg;
+                  const sx = worldLeftPx + kOffsetPx + anchor.wx * pxPerWorld;
+                  const sy = worldTopPx + anchor.wy * pxPerWorld;
                   if (sx < -60 || sx > viewportSize.w + 60 || sy < -30 || sy > viewportSize.h + 30) {
                     continue;
                   }
@@ -2780,10 +3073,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
             {lod === 'macro' &&
               visibleCopies.map((k) => {
-                const kOffsetPx = k * WORLD_W * pxPerSvg;
+                const kOffsetPx = k * WORLD_W * pxPerWorld;
                 return regionClusters.map((c) => {
-                  const sx = worldLeftPx + kOffsetPx + c.wx * pxPerSvg;
-                  const sy = worldTopPx + c.wy * pxPerSvg;
+                  const sx = worldLeftPx + kOffsetPx + c.wx * pxPerWorld;
+                  const sy = worldTopPx + c.wy * pxPerWorld;
                   if (sx < -20 || sx > viewportSize.w + 20 || sy < -20 || sy > viewportSize.h + 20) {
                     return null;
                   }
@@ -2864,7 +3157,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
         {/* HQ Selection Top Banner */}
         {isHqSelection && (
-          <div className="pointer-events-none absolute top-14 left-1/2 z-30 w-[calc(100%-24px)] max-w-md -translate-x-1/2 md:top-3">
+          <div className="pointer-events-none absolute top-14 left-1/2 z-30 w-[calc(100%-24px)] max-w-sm -translate-x-1/2 md:top-3 md:left-[26%] md:max-w-xs md:translate-x-0">
             <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-amber-400/45 bg-[#0d121d]/92 px-3.5 py-2 shadow-[0_0_24px_rgba(245,158,11,0.18)] backdrop-blur-md">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-500/20 text-amber-300">
                 <Crown className="h-4 w-4" />
@@ -3049,7 +3342,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               <span className="text-slate-400">Dichte:</span>
               <span className="text-right font-medium">{hoverDetails.popPct} %</span>
             </div>
-            {!hoverDetails.valid && (
+            {!isSelectMode && !hoverDetails.valid && (
               <div className="mt-1.5 rounded border border-red-500/40 bg-red-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-red-300">
                 Gesperrt für {ROLE_META[activeRole].label}
               </div>
@@ -3127,7 +3420,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 strokeWidth={0.55}
               />
               {placedFacilities.map((f) => {
-                const ll = gridToLonLat(f.gx, f.gy, gridW, gridH);
+                const ll = getFacilityLonLat(f);
                 const pt = lonLatToWorldPx(ll.lon, ll.lat, MINIMAP_W, MINIMAP_H);
                 const roleMeta = ROLE_META[f.role] ?? ROLE_META.retail;
                 return (
@@ -3172,13 +3465,35 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         {/* Bottom-Left Horizontal Build Bar (Hidden in HQ Selection Mode) */}
         {!isHqSelection && unlockedTiers.length > 0 && (
           <div
+            data-tour="build-bar"
             className="absolute bottom-3 left-3 z-20 flex max-w-[calc(100%-24px)] items-stretch gap-1.5 overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0c111b]/92 p-1.5 shadow-2xl backdrop-blur-md md:max-w-[calc(100%-206px)]"
             onPointerDown={(e) => e.stopPropagation()}
           >
+            {/* Prominent Select / Inspect Mode Button */}
+            <button
+              type="button"
+              data-tour="build-bar-select"
+              onClick={() => onSelectTier(null)}
+              className={`flex min-w-[92px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-center transition cursor-pointer ${
+                isSelectMode
+                  ? 'border-amber-400/85 bg-amber-500/22 text-amber-100 shadow-[0_0_14px_rgba(245,158,11,0.25)]'
+                  : 'border-slate-700/90 bg-slate-900/80 text-slate-300 hover:border-slate-500 hover:text-white'
+              }`}
+              title="Auswählen & Inspizieren (Esc oder Rechtsklick)"
+            >
+              <MousePointer
+                className={`h-4 w-4 ${isSelectMode ? 'text-amber-300' : 'text-slate-400'}`}
+              />
+              <span className="text-[11px] font-bold leading-none">Auswählen</span>
+              <span className="text-[9px] text-slate-400 leading-none">Inspizieren</span>
+            </button>
+
+            <div className="my-1 w-px shrink-0 bg-slate-800" />
+
             {unlockedTiers.map((tier) => {
               const role: FacilityRole = tier.role ?? getFacilityRoleForTierKey(tier.key);
               const roleMeta = ROLE_META[role] ?? ROLE_META.retail;
-              const selected = tier.key === activeTierKey;
+              const selected = !isSelectMode && tier.key === activeTierKey;
               const isDirty = role === 'launder';
               const canAfford = isDirty
                 ? (state.domainSystems?.mafia?.dirtyEur ?? 0) >= tier.buildCostEur ||
@@ -3188,7 +3503,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 <button
                   key={tier.key}
                   type="button"
-                  onClick={() => onSelectTier(tier.key)}
+                  onClick={() => onSelectTier(selected ? null : tier.key)}
                   className={`flex min-w-[122px] shrink-0 flex-col justify-between rounded-lg border px-2.5 py-1.5 text-left transition cursor-pointer ${
                     selected
                       ? 'border-amber-400/80 bg-amber-500/20 shadow-[0_0_14px_rgba(245,158,11,0.22)]'
@@ -3236,8 +3551,27 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         )}
       </div>
 
-      {/* Floating Inspector Overlay (Portrait Bottom-Sheet <768px & Floating Glass Card md+) */}
-      {(activeCell || selectedRegion) && (
+      {/* Facility Inspector Drawer (replaces Region Panel cleanly when a pin is selected) */}
+      {selectedFacility && (
+        <FacilityInspectorDrawer
+          state={state}
+          facility={selectedFacility}
+          onClose={() => setSelectedFacility(null)}
+          onJumpToFacility={jumpToFacility}
+          onUpgradeFacility={onUpgradeFacility}
+          onDemolishFacility={(id) => {
+            onDemolishFacility?.(id);
+            setSelectedFacility(null);
+          }}
+          onRenameFacility={onRenameFacility}
+          onAssignSpecialization={onAssignSpecialization}
+          onInstallModule={onInstallModule}
+          onRemoveModule={onRemoveModule}
+        />
+      )}
+
+      {/* Floating Region Inspector Overlay (Portrait Bottom-Sheet <768px & Floating Glass Card md+) */}
+      {!selectedFacility && (activeCell || selectedRegion) && (
         <aside
           className="fixed inset-x-0 bottom-0 z-40 flex max-h-[58vh] flex-col overflow-hidden rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/94 shadow-2xl backdrop-blur-lg md:absolute md:inset-auto md:right-3 md:top-3 md:bottom-3 md:z-30 md:h-auto md:max-h-none md:w-[320px] md:rounded-2xl md:border md:border-slate-700/85"
           onPointerDown={(e) => e.stopPropagation()}
@@ -3379,8 +3713,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   type="button"
                   disabled={!canConfirmHqHere}
                   onClick={() => {
-                    if (selectedRegionId && activeCell && onConfirmHq) {
-                      onConfirmHq(selectedRegionId, activeCell.gx, activeCell.gy);
+                    if (activeCell && onConfirmHq) {
+                      onConfirmHq(activeCell.gx, activeCell.gy, {
+                        lon: activeCell.lon,
+                        lat: activeCell.lat,
+                      });
                     }
                   }}
                   className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
@@ -3485,7 +3822,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     const mult = selectedRegionState.priceMultiplier ?? 1.0;
                     const sentiment = getPriceSentiment(mult);
                     return (
-                      <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2">
+                      <div
+                        data-tour="region-price"
+                        className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2"
+                      >
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="flex items-center gap-1 font-semibold text-slate-300">
                             <Gauge className="h-3 w-3 text-amber-400" />
@@ -3717,13 +4057,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       type="button"
                       disabled={!canBuildAtSelected}
                       onClick={() => {
-                        if (selectedRegionId && activeCell) {
-                          onBuildFacility(
-                            selectedRegionId,
-                            activeTierKey,
-                            activeCell.gx,
-                            activeCell.gy
-                          );
+                        if (activeCell && activeTierKey) {
+                          onBuildFacility(activeCell.gx, activeCell.gy, activeTierKey, {
+                            lon: activeCell.lon,
+                            lat: activeCell.lat,
+                          });
                         }
                       }}
                       className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
@@ -3750,15 +4088,17 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     <div className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
                       {activeRegionFacilities.slice(0, 20).map((f) => {
                         const rm = ROLE_META[f.role] ?? ROLE_META.retail;
-                        const ll = gridToLonLat(f.gx, f.gy, gridW, gridH);
+                        const customName = state.facilityNames?.[f.id];
+                        const specDef =
+                          f.specialization && f.specialization !== 'none'
+                            ? FACILITY_SPEC_MAP[f.specialization]
+                            : null;
                         return (
                           <button
                             key={f.id}
                             type="button"
                             onClick={() => {
-                              setSelectedCell({ gx: f.gx, gy: f.gy });
-                              const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
-                              centerCameraOnWorld(p.wx, p.wy);
+                              jumpToFacility(f.id);
                             }}
                             className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2 py-1.5 text-left transition hover:border-amber-500/40 cursor-pointer"
                           >
@@ -3766,14 +4106,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                               <div className="flex items-center gap-1 text-[10px] font-bold text-slate-200">
                                 <span
                                   className="h-2 w-2 shrink-0 rounded-full"
-                                  style={{ backgroundColor: rm.color }}
+                                  style={{ backgroundColor: specDef?.color ?? rm.color }}
                                 />
                                 <span className="truncate">
-                                  {FACILITY_TIER_LABELS[f.tierKey] ?? f.tierKey}
+                                  {customName || FACILITY_TIER_LABELS[f.tierKey] || f.tierKey}
                                 </span>
                               </div>
                               <div className="text-[9px] text-slate-500">
                                 Vers. {Math.round(f.supplyRatio * 100)} %
+                                {specDef ? ` · ${specDef.shortLabel}` : ''}
                                 {f.sightingScore > 0
                                   ? ` · Ratten ${Math.round(f.sightingScore)}`
                                   : ''}

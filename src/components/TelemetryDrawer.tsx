@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Bug,
   Check,
+  CloudUpload,
   Copy,
   Crosshair,
   Download,
@@ -16,31 +17,71 @@ import {
   X,
 } from 'lucide-react';
 import { exportTelemetryJson, formatTelemetryMarkdown } from '../engine/telemetryLogger';
-import type {
-  BalanceFlag,
-  GameState,
-  TelemetryActionEntry,
-  TelemetrySnapshot,
+import {
+  APP_VERSION,
+  type BalanceFlag,
+  type GameState,
+  type TelemetryActionEntry,
+  type TelemetrySnapshot,
 } from '../types/game';
 import { soundEngine } from '../engine/sound';
+
+interface TelemetrySyncStatus {
+  lastSyncedAt: string | null;
+  syncing: boolean;
+  lastError: string | null;
+}
 
 interface TelemetryDrawerProps {
   open: boolean;
   state: GameState;
   onClose: () => void;
+  telemetrySyncStatus?: TelemetrySyncStatus;
+  onSyncTelemetryNow?: () => void;
+  telemetryOptOut?: boolean;
+  onToggleTelemetryOptOut?: () => void;
 }
 
-type ActionFilter = 'ALLE' | Exclude<TelemetryActionEntry['kind'], 'SYSTEM'>;
+type ActionFilter = 'ALLE' | TelemetryActionEntry['kind'];
 
 const ACTION_FILTERS: ActionFilter[] = [
   'ALLE',
   'BUILD',
+  'UPGRADE',
+  'DEMOLISH',
+  'ROLE',
+  'MODULE',
   'UNLOCK',
   'EVENT',
   'SYNERGY',
+  'CHAOS',
+  'LOBBY',
+  'AUTO_EXP',
   'PRICE',
   'GATE',
+  'POPUP',
+  'LEGAL',
+  'SYSTEM',
 ];
+
+const ACTION_LABELS: Record<TelemetryActionEntry['kind'], string> = {
+  BUILD: 'BAU',
+  UPGRADE: 'UPGR',
+  DEMOLISH: 'ABRISS',
+  ROLE: 'ROLLE',
+  MODULE: 'MODUL',
+  UNLOCK: 'UNLOCK',
+  PRICE: 'PREIS',
+  EVENT: 'EVENT',
+  SYNERGY: 'SYN',
+  GATE: 'GATE',
+  AUTO_EXP: 'AUTO',
+  LOBBY: 'LOBBY',
+  CHAOS: 'CHAOS',
+  POPUP: 'POPUP',
+  LEGAL: 'LEGAL',
+  SYSTEM: 'SYS',
+};
 
 const ACTION_BADGE_CLASS: Record<TelemetryActionEntry['kind'], string> = {
   BUILD: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
@@ -49,6 +90,15 @@ const ACTION_BADGE_CLASS: Record<TelemetryActionEntry['kind'], string> = {
   SYNERGY: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
   PRICE: 'border-purple-500/40 bg-purple-500/15 text-purple-300',
   GATE: 'border-orange-500/40 bg-orange-500/15 text-orange-300',
+  UPGRADE: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
+  DEMOLISH: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
+  ROLE: 'border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-300',
+  MODULE: 'border-teal-500/40 bg-teal-500/15 text-teal-300',
+  AUTO_EXP: 'border-lime-500/40 bg-lime-500/15 text-lime-300',
+  LOBBY: 'border-violet-500/40 bg-violet-500/15 text-violet-300',
+  CHAOS: 'border-pink-500/50 bg-pink-500/20 text-pink-200',
+  POPUP: 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300',
+  LEGAL: 'border-yellow-500/40 bg-yellow-500/15 text-yellow-200',
   SYSTEM: 'border-slate-600 bg-slate-800 text-slate-300',
 };
 
@@ -221,6 +271,10 @@ export const TelemetryDrawer: React.FC<TelemetryDrawerProps> = ({
   open,
   state,
   onClose,
+  telemetrySyncStatus,
+  onSyncTelemetryNow,
+  telemetryOptOut = false,
+  onToggleTelemetryOptOut,
 }) => {
   const [filter, setFilter] = useState<ActionFilter>('ALLE');
   const [copied, setCopied] = useState(false);
@@ -228,6 +282,7 @@ export const TelemetryDrawer: React.FC<TelemetryDrawerProps> = ({
 
   const snapshots: TelemetrySnapshot[] = state.telemetry?.snapshots ?? [];
   const actions: TelemetryActionEntry[] = state.telemetry?.actions ?? [];
+  const popupLog = state.telemetry?.popupLog ?? [];
   const flags: BalanceFlag[] = state.telemetry?.diagnostics?.flags ?? [];
 
   const filteredActions = useMemo(() => {
@@ -333,8 +388,8 @@ export const TelemetryDrawer: React.FC<TelemetryDrawerProps> = ({
               </span>
             </div>
             <div className="font-mono text-[10px] text-slate-400">
-              Tag {state.day} · {finance.seasonLabel || 'Frühling'} · {snapshots.length}{' '}
-              Snapshots · {actions.length} Events
+              v{APP_VERSION} · JSON v6 · {popupLog.length} Popups · Tag {state.day} ·{' '}
+              {snapshots.length} Snapshots · {actions.length} Events
             </div>
           </div>
         </div>
@@ -380,6 +435,66 @@ export const TelemetryDrawer: React.FC<TelemetryDrawerProps> = ({
             )}
             {downloaded ? 'Download gestartet' : 'Rohdaten (.json)'}
           </button>
+        </div>
+
+        {/* Cloudflare D1 Sync & Opt-Out */}
+        <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/75 p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="font-bold text-slate-200">Suppenstudios D1-Telemetrie</div>
+              <div className="mt-0.5 font-mono text-[10px] text-slate-400">
+                {telemetrySyncStatus?.syncing
+                  ? 'Übertragung läuft…'
+                  : telemetrySyncStatus?.lastError
+                  ? `Fehler: ${telemetrySyncStatus.lastError}`
+                  : telemetrySyncStatus?.lastSyncedAt
+                  ? `Letzter Sync: ${new Date(telemetrySyncStatus.lastSyncedAt).toLocaleTimeString('de-DE')}`
+                  : 'Letzter Sync: noch nicht gesendet'}
+              </div>
+            </div>
+
+            {onSyncTelemetryNow && (
+              <button
+                type="button"
+                disabled={telemetrySyncStatus?.syncing || telemetryOptOut}
+                onClick={() => {
+                  soundEngine.playClick();
+                  onSyncTelemetryNow();
+                }}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${
+                  telemetrySyncStatus?.syncing || telemetryOptOut
+                    ? 'cursor-not-allowed border-slate-700 bg-slate-800/60 text-slate-500'
+                    : 'border-cyan-500/55 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25'
+                }`}
+              >
+                <CloudUpload className="h-3.5 w-3.5" />
+                <span>Jetzt an Suppenstudios senden</span>
+              </button>
+            )}
+          </div>
+
+          {onToggleTelemetryOptOut && (
+            <div className="flex items-center justify-between border-t border-slate-800/80 pt-2">
+              <span className="text-[11px] text-slate-300">
+                Anonyme Telemetrie-Übertragung pausieren (Opt-Out)
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  onToggleTelemetryOptOut();
+                }}
+                aria-pressed={telemetryOptOut}
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                  telemetryOptOut
+                    ? 'border-amber-500/60 bg-amber-500/20 text-amber-200'
+                    : 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                }`}
+              >
+                {telemetryOptOut ? 'Opt-Out aktiv' : 'Sync aktiv'}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* 4 Inline SVG Sparklines */}
@@ -614,7 +729,7 @@ export const TelemetryDrawer: React.FC<TelemetryDrawerProps> = ({
                     : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
                 }`}
               >
-                {f}
+                {f === 'ALLE' ? 'ALLE' : ACTION_LABELS[f]}
               </button>
             ))}
           </div>
@@ -622,7 +737,7 @@ export const TelemetryDrawer: React.FC<TelemetryDrawerProps> = ({
           <div className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/90 p-2 font-mono text-[11px]">
             {filteredActions.length === 0 ? (
               <div className="py-4 text-center text-slate-500">
-                Keine Einträge für Filter „{filter}“.
+                Keine Einträge für Filter „{filter === 'ALLE' ? 'ALLE' : ACTION_LABELS[filter]}“.
               </div>
             ) : (
               filteredActions.map((entry, idx) => (
@@ -636,7 +751,7 @@ export const TelemetryDrawer: React.FC<TelemetryDrawerProps> = ({
                       ACTION_BADGE_CLASS[entry.kind]
                     }`}
                   >
-                    {entry.kind}
+                    {ACTION_LABELS[entry.kind]}
                   </span>
                   <span className="text-slate-200">{entry.summary}</span>
                 </div>

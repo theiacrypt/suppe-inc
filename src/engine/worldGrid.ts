@@ -941,7 +941,7 @@ export function findBestBuildCellInRegion(
     for (const fac of existingFacilities) {
       if (fac.role === 'satellite') continue;
       const tier = FACILITY_TIER_MAP[fac.tierKey];
-      const rad = Math.max(2, tier?.reachRadius ?? 2) * GRID_SCALE;
+      const rad = Math.max(0.4, tier?.reachRadius ?? 0.5) * GRID_SCALE;
       const d = gridDistance(gx, gy, fac.gx, fac.gy);
       if (d < rad * 1.8) {
         score -= (1 - d / (rad * 1.8)) * (role === 'hub' ? 40 : 62);
@@ -1017,7 +1017,9 @@ export function computeOperationalGridLayers(state: GameState): OperationalGridL
   for (const fac of state.placedFacilities) {
     if (fac.role === 'satellite') continue;
     const tier = FACILITY_TIER_MAP[fac.tierKey];
-    const r = Math.max(3, Math.round((tier?.reachRadius ?? 2) * GRID_SCALE) + 1);
+    const isHub = fac.role === 'hub' || fac.role === 'carrier' || fac.role === 'spaceport';
+    const baseR = Math.round(Math.max(0.4, tier?.reachRadius ?? (isHub ? 12 : 0.5)) * GRID_SCALE);
+    const r = isHub ? Math.max(3, baseR + 1) : Math.max(1, baseR);
     const r2 = r * r;
     const minY = Math.max(0, fac.gy - r);
     const maxY = Math.min(GRID_H - 1, fac.gy + r);

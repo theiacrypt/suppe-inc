@@ -21,7 +21,18 @@ import {
   getContextNewsForTick,
 } from './eventEngine';
 import { chooseBestRoute, runAutoExpansion, setRegionPriceMultiplier } from './expansion';
+import {
+  assignFacilitySpecialization,
+  demolishFacility,
+  executeInfLobbying,
+  installFacilityModule,
+  removeFacilityModule,
+  renameFacility,
+  toggleAutoExpansionPaused,
+  upgradeFacilityTier,
+} from './facilityManagement';
 import { aggregateModifiers, checkNodePurchase, getDominantDomain } from './gearEngine';
+import { gridToLonLat } from './mapProjection';
 import { computeSoupPhysics } from './physics';
 import { evaluateSynergies } from './synergyEngine';
 import { createInitialCharacters } from './characterEngine';
@@ -36,10 +47,13 @@ import {
 import {
   createInitialTelemetry,
   recordTelemetryAction,
+  recordTelemetryPopup,
   recordTelemetrySnapshotIfDue,
   updateTelemetryDiagnostics,
 } from './telemetryLogger';
 import {
+  GRID_H,
+  GRID_W,
   canBuildOnCell,
   findBestBuildCellInRegion,
   getNearestRegionId,
@@ -61,7 +75,18 @@ import {
   type SynergyDef,
 } from '../types/game';
 
-export { applyEventOption, setRegionPriceMultiplier };
+export {
+  applyEventOption,
+  assignFacilitySpecialization,
+  demolishFacility,
+  executeInfLobbying,
+  installFacilityModule,
+  removeFacilityModule,
+  renameFacility,
+  setRegionPriceMultiplier,
+  toggleAutoExpansionPaused,
+  upgradeFacilityTier,
+};
 export const setRegionPrice = setRegionPriceMultiplier;
 
 const STARTER_NODES = ['rez_gemuesebruehe', 'inf_stand', 'spc_start_flyer'];
@@ -327,7 +352,9 @@ export function createNewGameState(
         category: 'info',
       },
     ],
-    selectedFacilityTierKey: 'stand',
+    selectedFacilityTierKey: null,
+    autoExpansionPaused: false,
+    lastLobbyDay: undefined,
     stats: {
       peakDailyProfit: 0,
       peakDailyRevenue: 0,
@@ -343,7 +370,12 @@ export function createNewGameState(
   };
 }
 
-export function selectHqAtCell(state: GameState, gx: number, gy: number): GameState {
+export function selectHqAtCell(
+  state: GameState,
+  gx: number,
+  gy: number,
+  exactLonLat?: { lon: number; lat: number }
+): GameState {
   const cellValid = canBuildOnCell(gx, gy, 'retail', state.unlockedNodes);
   const regionId = getNearestRegionId(gx, gy);
   const region = REGION_MAP[regionId];
@@ -352,6 +384,10 @@ export function selectHqAtCell(state: GameState, gx: number, gy: number): GameSt
   const targetCell = cellValid.valid
     ? { gx, gy }
     : findBestBuildCellInRegion(regionId, [], 'retail', state.unlockedNodes);
+  const fallbackLL = gridToLonLat(targetCell.gx, targetCell.gy, GRID_W, GRID_H);
+  const resolvedLonLat = cellValid.valid && exactLonLat ? exactLonLat : fallbackLL;
+  const hqLon = round2(resolvedLonLat.lon);
+  const hqLat = round2(resolvedLonLat.lat);
 
   const prevRegion = state.regions[regionId];
   const hqFacility: PlacedFacility = {
@@ -360,6 +396,8 @@ export function selectHqAtCell(state: GameState, gx: number, gy: number): GameSt
     role: 'retail',
     gx: targetCell.gx,
     gy: targetCell.gy,
+    lon: hqLon,
+    lat: hqLat,
     regionId,
     builtDay: 1,
     isAuto: false,
@@ -395,7 +433,7 @@ export function selectHqAtCell(state: GameState, gx: number, gy: number): GameSt
     regions: updatedRegions,
     placedFacilities: [hqFacility],
     nextFacilitySeq: state.nextFacilitySeq + 1,
-    selectedFacilityTierKey: 'stand',
+    selectedFacilityTierKey: null,
     stats: {
       ...state.stats,
       totalFacilitiesBuilt: Math.max(1, state.stats.totalFacilitiesBuilt + 1),
@@ -580,6 +618,13 @@ export function purchaseNode(
 
   for (const syn of newSynergies) {
     nextTelemetry = recordTelemetryAction(tempState, 'SYNERGY', `Synergie: ${syn.name}`);
+    tempState = { ...tempState, telemetry: nextTelemetry };
+    nextTelemetry = recordTelemetryPopup(tempState, {
+      category: 'synergy',
+      popupId: syn.id,
+      title: syn.name,
+      outcomeSummary: syn.desc,
+    });
     tempState = { ...tempState, telemetry: nextTelemetry };
   }
 
@@ -834,12 +879,37 @@ export function advanceDay(state: GameState): GameState {
     newStoryItems.push(eventToStoryItem(current, ev));
   }
 
+  const existingStoryIds = new Set((current.storyQueue ?? []).map((item) => item.id));
   const nextStoryQueue = enqueueStoryItemsArray(current.storyQueue ?? [], newStoryItems);
+  const newlyQueuedStoryItems = nextStoryQueue.filter((item) => !existingStoryIds.has(item.id));
   if (nextStoryQueue.length > 0) {
     nextActiveEvent = nextStoryQueue[0].event ?? null;
   } else if (!nextActiveEvent && nextPendingEvents.length > 0) {
     nextActiveEvent = nextPendingEvents[0];
     nextPendingEvents = nextPendingEvents.slice(1);
+  }
+
+  let popupTelemetry = current.telemetry;
+  for (const item of newlyQueuedStoryItems) {
+    const category =
+      item.kind === 'event'
+        ? 'event'
+        : item.kind === 'synergy'
+        ? 'synergy'
+        : item.kind === 'milestone'
+        ? item.id.startsWith('sig')
+          ? 'pressure'
+          : 'milestone'
+        : 'story';
+    popupTelemetry = recordTelemetryPopup(
+      { ...current, telemetry: popupTelemetry },
+      {
+        category,
+        popupId: item.id,
+        title: item.title,
+        optionsOffered: item.event?.options.map((opt) => opt.id),
+      }
+    );
   }
 
   current = {
@@ -854,6 +924,7 @@ export function advanceDay(state: GameState): GameState {
     storyQueue: nextStoryQueue,
     revealedHiddenIslands: nextRevealedHiddenIslands,
     resolvedOneTimeEvents: nextResolvedOneTime,
+    telemetry: popupTelemetry,
     speed: nextSpeed,
   };
 
@@ -863,6 +934,21 @@ export function advanceDay(state: GameState): GameState {
   const nextAchievements = Array.from(
     new Set([...current.unlockedAchievements, ...achResult.newlyUnlocked.map((a) => a.id)])
   );
+  if (achResult.newlyUnlocked.length > 0) {
+    let achTelemetry = current.telemetry;
+    for (const ach of achResult.newlyUnlocked) {
+      achTelemetry = recordTelemetryPopup(
+        { ...current, telemetry: achTelemetry },
+        {
+          category: 'achievement',
+          popupId: ach.id,
+          title: ach.title,
+          outcomeSummary: ach.desc,
+        }
+      );
+    }
+    current = { ...current, telemetry: achTelemetry };
+  }
 
   const incomingNews = [
     ...hiddenRes.news,

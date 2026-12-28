@@ -1,3 +1,24 @@
+export const APP_VERSION = '4.2.0';
+export const AGB_VERSION = '1.0';
+
+export type FacilitySpecializationId =
+  | 'none'
+  | 'sekten_hq'
+  | 'schatten_waschkueche'
+  | 'gourmet_flaggschiff'
+  | 'versuchskueche'
+  | 'pr_zentrale'
+  | 'militaer_depot';
+
+export type FacilityModuleId =
+  | 'kuehl_puffer'
+  | 'allwetter_zelt'
+  | 'vip_terminal'
+  | 'solar_kessel'
+  | 'meditationsecke'
+  | 'hinterzimmer_safe'
+  | 'hub_turbo_flotte';
+
 export type DomainId =
   | 'gastro'
   | 'industrie'
@@ -315,6 +336,11 @@ export interface PlacedFacility {
   transportClass?: TransportClass;
   hubDistanceDeg?: number;
   supplyBlockedReason?: string;
+  // v4.2 fine placement (~0.01° ≈ 1 km) & facility upgrades
+  lon?: number;
+  lat?: number;
+  specialization?: FacilitySpecializationId;
+  installedModules?: FacilityModuleId[];
 }
 
 export interface DomainSubsystemsState {
@@ -697,9 +723,52 @@ export interface TelemetrySnapshot {
   authoritiesBreakdown?: AuthoritiesBreakdown;
 }
 
+export type TelemetryPopupCategory =
+  | 'event'
+  | 'story'
+  | 'milestone'
+  | 'pressure'
+  | 'chaos'
+  | 'character'
+  | 'mission'
+  | 'synergy'
+  | 'achievement'
+  | 'tour'
+  | 'tutorial_hint'
+  | 'legal';
+
+export interface TelemetryPopupEntry {
+  seq: number;
+  day: number;
+  category: TelemetryPopupCategory;
+  popupId: string;
+  title: string;
+  optionsOffered?: string[];
+  chosenOptionId?: string;
+  chosenOptionLabel?: string;
+  outcomeSummary?: string;
+  dwellMs?: number;
+}
+
 export interface TelemetryActionEntry {
   day: number;
-  kind: 'BUILD' | 'UNLOCK' | 'PRICE' | 'EVENT' | 'SYNERGY' | 'GATE' | 'SYSTEM';
+  kind:
+    | 'BUILD'
+    | 'UNLOCK'
+    | 'PRICE'
+    | 'EVENT'
+    | 'SYNERGY'
+    | 'GATE'
+    | 'SYSTEM'
+    | 'UPGRADE'
+    | 'DEMOLISH'
+    | 'ROLE'
+    | 'MODULE'
+    | 'AUTO_EXP'
+    | 'LOBBY'
+    | 'CHAOS'
+    | 'POPUP'
+    | 'LEGAL';
   summary: string;
 }
 
@@ -723,17 +792,22 @@ export interface TelemetryDiagnostics {
 }
 
 export interface TelemetryState {
-  schemaVersion?: number; // 5 in v3.0
+  schemaVersion?: number; // 6 in v4.2
+  appVersion?: string;
+  agbVersion?: string;
+  runId?: string;
   snapshots: TelemetrySnapshot[];
   last10DaysSnapshots?: TelemetrySnapshot[];
   actions: TelemetryActionEntry[];
-  // v3.0 separate unclipped event streams
+  // v3.0+ separate unclipped event streams
   unlockTimeline: TelemetryUnlockEntry[];
   buildTimeline: TelemetryBuildEntry[];
   eventLedger: TelemetryEventEntry[];
   priceChanges: TelemetryPriceChangeEntry[];
   secretDiscoveries: TelemetrySecretDiscoveryEntry[];
   regionMatrix: RegionMatrixSnapshot[];
+  popupLog?: TelemetryPopupEntry[];
+  nextPopupSeq?: number;
   authoritiesEventsLast10Days: Array<{ day: number; delta: number }>;
   currentLossStreakDays: number;
   diagnostics: TelemetryDiagnostics;
@@ -825,7 +899,7 @@ export interface GameState {
   resolvedOneTimeEvents: string[];
 
   news: NewsItem[];
-  selectedFacilityTierKey: string;
+  selectedFacilityTierKey: string | null;
   stats: GameStats;
   endReason?: string;
 
@@ -847,6 +921,10 @@ export interface GameState {
   globalVictoryReached?: boolean;
   // --- v4.1 Diegetic Pressure Hysteresis (hidden internal stages 0..3) ---
   pressureSignalStage?: Record<string, 0 | 1 | 2 | 3>;
+  // --- v4.2 Player control, INF lobbying & telemetry run identity ---
+  autoExpansionPaused?: boolean;
+  lastLobbyDay?: number;
+  runId?: string;
 }
 
 export type SandboxMood = 'freies_imperium' | 'chaos_kessel';
@@ -1058,6 +1136,11 @@ export interface PersistentMeta {
   gamesPlayed: number;
   longestRunDays: number;
   settings: GameSettings;
+  // v4.2 onboarding & legal metadata
+  completedTours?: string[];
+  acceptedAgbVersion?: string | null;
+  acceptedAgbAt?: string | null;
+  telemetryOptOut?: boolean;
 }
 
 export interface NodePurchaseCheck {
@@ -1225,7 +1308,7 @@ export const SPECIAL_MAP_TIERS: FacilityTier[] = [
     buildCostEur: 65000,
     capacity: 4200,
     upkeepEur: 1400,
-    reachRadius: 12,
+    reachRadius: 14,
     role: 'hub',
     unlockNodeId: 'inf_zentralkueche',
   },
@@ -1234,16 +1317,16 @@ export const SPECIAL_MAP_TIERS: FacilityTier[] = [
     buildCostEur: 420000,
     capacity: 14000,
     upkeepEur: 5800,
-    reachRadius: 25,
+    reachRadius: 26,
     role: 'hub',
     unlockNodeId: 'inf_ind_grosskueche',
   },
   {
     key: 'waschsalon',
-    buildCostEur: 120000,
+    buildCostEur: 75000,
     capacity: 600,
-    upkeepEur: 1800,
-    reachRadius: 3,
+    upkeepEur: 950,
+    reachRadius: 1.5,
     role: 'launder',
     unlockNodeId: 'inf_mafia_waschsalon',
   },

@@ -22,7 +22,7 @@ import {
 import { checkAndRevealHiddenIslands, enqueueStoryItems } from './eventComposer';
 import { recordTelemetryAction } from './telemetryLogger';
 import { REGION_LON_LAT } from '../data/regionIsoMap';
-import { haversineKm } from './mapProjection';
+import { gridToLonLat, haversineKm } from './mapProjection';
 import {
   canBuildOnCell,
   findBestBuildCellInRegion,
@@ -31,7 +31,9 @@ import {
   getCellTerrainInfo,
   getNearestRegionId,
   getWorldGrid,
+  GRID_H,
   GRID_SCALE,
+  GRID_W,
   gridDistance,
   svgToGrid,
 } from './worldGrid';
@@ -48,12 +50,48 @@ import {
   type TerrainType,
 } from '../types/game';
 
+const MIN_FACILITY_SPACING_KM = 15;
+
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
 function round2(v: number): number {
   return Math.round(v * 100) / 100;
+}
+
+function resolveLonLat(
+  gx: number,
+  gy: number,
+  exactLonLat?: { lon: number; lat: number }
+): { lon: number; lat: number } {
+  const base = exactLonLat ?? gridToLonLat(gx, gy, GRID_W, GRID_H);
+  return { lon: round2(base.lon), lat: round2(base.lat) };
+}
+
+function findTooCloseFacility(
+  lon: number,
+  lat: number,
+  role: string,
+  placed: PlacedFacility[]
+): { tooClose: boolean; distanceKm: number } {
+  if (role === 'satellite') {
+    return { tooClose: false, distanceKm: Infinity };
+  }
+  let minKm = Infinity;
+  for (const other of placed) {
+    if (other.role === 'satellite') continue;
+    const oLL =
+      other.lon !== undefined && other.lat !== undefined
+        ? { lon: other.lon, lat: other.lat }
+        : gridToLonLat(other.gx, other.gy, GRID_W, GRID_H);
+    const dKm = haversineKm(lon, lat, oLL.lon, oLL.lat);
+    if (dKm < minKm) minKm = dKm;
+    if (dKm < MIN_FACILITY_SPACING_KM) {
+      return { tooClose: true, distanceKm: dKm };
+    }
+  }
+  return { tooClose: false, distanceKm: minKm };
 }
 
 function coordDistance(a: { x: number; y: number }, b: { x: number; y: number }): number {
@@ -301,7 +339,8 @@ export function computeBuildPreviewAtCell(
   state: GameState,
   gx: number,
   gy: number,
-  tierKey: string
+  tierKey: string,
+  exactLonLat?: { lon: number; lat: number }
 ): BuildPreview {
   const grid = getWorldGrid();
   const tier = FACILITY_TIER_MAP[tierKey] ?? FACILITY_TIER_MAP['stand'];
@@ -518,6 +557,20 @@ export function computeBuildPreviewAtCell(
     warnings.push('Dieser Standort würde aktuell Verlust verursachen.');
   }
 
+  const targetLL = resolveLonLat(gx, gy, exactLonLat);
+  const spacingCheck = findTooCloseFacility(
+    targetLL.lon,
+    targetLL.lat,
+    role,
+    state.placedFacilities
+  );
+  const spacingWarning = spacingCheck.tooClose
+    ? `Zu nah an bestehender Filiale (< ${MIN_FACILITY_SPACING_KM} km)`
+    : undefined;
+  if (spacingWarning) {
+    warnings.unshift(spacingWarning);
+  }
+
   const connectivity = checkBuildConnectivity(state, gx, gy, region.id, role);
   if (!connectivity.ok && connectivity.reason) {
     warnings.unshift(connectivity.reason);
@@ -536,7 +589,7 @@ export function computeBuildPreviewAtCell(
     regionId: region.id,
     tier,
     buildCostEur: effectiveBuildCost,
-    canAfford: canAffordEff && connectivity.ok,
+    canAfford: canAffordEff && connectivity.ok && !spacingCheck.tooClose,
     climateFitLabel: tempEffect.label,
     climatePenaltyPct: Math.round(tempEffect.penalty * 100),
     effectiveResistance: Math.round(effRes),
@@ -550,7 +603,7 @@ export function computeBuildPreviewAtCell(
     gy,
     terrain,
     terrainLabel: terrainInfo.label,
-    terrainValid: cellCheck.valid && connectivity.ok,
+    terrainValid: cellCheck.valid && connectivity.ok && !spacingCheck.tooClose,
     cannibalizationPct: Math.round(cannibalizationPct),
     localTempC,
     localRentMult,
@@ -560,8 +613,8 @@ export function computeBuildPreviewAtCell(
     payWithDirtyCash,
     transportClass: connectivity.transportClass,
     hubDistanceDeg: connectivity.distanceDeg,
-    connectivityBlocked: !connectivity.ok,
-    blockedReason: connectivity.reason,
+    connectivityBlocked: !connectivity.ok || spacingCheck.tooClose,
+    blockedReason: !connectivity.ok ? connectivity.reason : spacingWarning,
   };
 }
 
@@ -690,7 +743,8 @@ export function buildFacilityAtCell(
   gx: number,
   gy: number,
   tierKey: string,
-  isAuto = false
+  isAuto = false,
+  exactLonLat?: { lon: number; lat: number }
 ): { ok: boolean; error?: string; state: GameState } {
   const unlockedTier = state.mods.unlockedFacilityTiers.find((t) => t.key === tierKey);
   if (!unlockedTier) {
@@ -701,6 +755,21 @@ export function buildFacilityAtCell(
   const cellCheck = canBuildOnCell(gx, gy, role, state.unlockedNodes);
   if (!cellCheck.valid) {
     return { ok: false, error: cellCheck.reason ?? 'Ungültiges Terrain.', state };
+  }
+
+  const targetLL = resolveLonLat(gx, gy, exactLonLat);
+  const spacingCheck = findTooCloseFacility(
+    targetLL.lon,
+    targetLL.lat,
+    role,
+    state.placedFacilities
+  );
+  if (spacingCheck.tooClose) {
+    return {
+      ok: false,
+      error: `Zu nah an bestehender Filiale (< ${MIN_FACILITY_SPACING_KM} km).`,
+      state,
+    };
   }
 
   const targetRegionId = getNearestRegionId(gx, gy);
@@ -793,6 +862,8 @@ export function buildFacilityAtCell(
     role,
     gx,
     gy,
+    lon: targetLL.lon,
+    lat: targetLL.lat,
     regionId,
     builtDay: state.day,
     isAuto,
@@ -991,7 +1062,10 @@ export function runAutoExpansion(state: GameState): {
   newSatelliteCount: number;
 } {
   const mode = state.mods.expansionMode;
-  if (mode === 'manual') {
+  if (mode === 'manual' || state.autoExpansionPaused === true) {
+    return { state, newRegionIds: [], newSatelliteCount: 0 };
+  }
+  if (state.finance.profitMarginPct < 8 && state.finance.totalFacilities >= 10) {
     return { state, newRegionIds: [], newSatelliteCount: 0 };
   }
 
@@ -1020,29 +1094,61 @@ export function runAutoExpansion(state: GameState): {
   const maxPerRegion = mode === 'full_auto' ? 7 : 4;
   const owned = new Set(state.unlockedNodes);
 
-  const hubTierKey = owned.has('inf_ind_grosskueche')
-    ? 'grosskueche'
-    : owned.has('inf_zentralkueche')
-    ? 'zentralkueche'
-    : null;
+  // Smart Auto-Hub: default to zentralkueche (65k); only upgrade to grosskueche (420k)
+  // when total overload deficit > 5,000 portions AND workingEur >= 750,000.
+  const existingHubs = workingPlaced.filter((f) => isHubRole(f.role));
+  const totalHubOverloadDeficit = existingHubs.reduce((sum, h) => {
+    const cap = FACILITY_TIER_MAP[h.tierKey]?.capacity ?? 0;
+    return sum + Math.max(0, h.utilization - 1) * cap;
+  }, 0);
 
-  // Automatic hub spawning if existing hubs exceed 85% utilization OR a region hits the 3-stand autarky limit without a hub
+  const hubTierKey =
+    owned.has('inf_ind_grosskueche') &&
+    totalHubOverloadDeficit > 5000 &&
+    workingEur >= 750000
+      ? 'grosskueche'
+      : owned.has('inf_zentralkueche')
+      ? 'zentralkueche'
+      : null;
+
   if (hubTierKey) {
     const hubTier = FACILITY_TIER_MAP[hubTierKey];
     if (hubTier) {
       let targetHubRegionId: string | null = null;
+
+      // Condition 1: existing hub > 90% utilization AND global avg hub utilization > 85%
       if (state.finance.avgHubUtilizationPct > 85) {
-        targetHubRegionId = activeRegionIds[0];
-      } else {
+        let worstHub: PlacedFacility | null = null;
+        for (const h of existingHubs) {
+          if (h.utilization > 0.9 && (!worstHub || h.utilization > worstHub.utilization)) {
+            worstHub = h;
+          }
+        }
+        if (worstHub) {
+          targetHubRegionId = worstHub.regionId;
+        }
+      }
+
+      // Condition 2: a region has >= 3 small retail stands AND NO reachable hub anywhere has utilization < 0.85
+      if (!targetHubRegionId) {
+        const underloadedHubs = existingHubs.filter((h) => h.utilization < 0.85);
         for (const rId of activeRegionIds) {
-          const hasHubInRegion = workingPlaced.some(
-            (f) => f.regionId === rId && isHubRole(f.role)
-          );
-          if (hasHubInRegion) continue;
-          const smallCount = workingPlaced.filter(
+          const smallStands = workingPlaced.filter(
             (f) => f.regionId === rId && SMALL_RETAIL_KEYS.has(f.tierKey)
-          ).length;
-          if (smallCount >= 3) {
+          );
+          if (smallStands.length < 3) continue;
+          const sampleStand = smallStands[0];
+          const hasReachableUnderloadedHub = underloadedHubs.some(
+            (h) =>
+              checkBuildConnectivity(
+                { ...state, placedFacilities: [h] },
+                sampleStand.gx,
+                sampleStand.gy,
+                rId,
+                'retail'
+              ).ok
+          );
+          if (!hasReachableUnderloadedHub) {
             targetHubRegionId = rId;
             break;
           }
@@ -1057,7 +1163,13 @@ export function runAutoExpansion(state: GameState): {
           'hub',
           state.unlockedNodes,
           MIN_AUTO_POP,
-          (gx, gy) => checkBuildConnectivity(workingHubState, gx, gy, targetHubRegionId!, 'hub').ok
+          (gx, gy) => {
+            const ll = resolveLonLat(gx, gy);
+            return (
+              checkBuildConnectivity(workingHubState, gx, gy, targetHubRegionId!, 'hub').ok &&
+              !findTooCloseFacility(ll.lon, ll.lat, 'hub', workingPlaced).tooClose
+            );
+          }
         );
         const idx = getCellIndex(cell.gx, cell.gy);
         const terrain = grid.terrain[idx] as TerrainType;
@@ -1070,6 +1182,8 @@ export function runAutoExpansion(state: GameState): {
           targetHubRegionId,
           terrainInfo.buildCostMult
         );
+        const hubLL = resolveLonLat(cell.gx, cell.gy);
+        const hubSpacing = findTooCloseFacility(hubLL.lon, hubLL.lat, 'hub', workingPlaced);
         const conn = checkBuildConnectivity(
           { ...state, placedFacilities: workingPlaced },
           cell.gx,
@@ -1081,6 +1195,7 @@ export function runAutoExpansion(state: GameState): {
           terrain !== 0 &&
           grid.population[idx] >= MIN_AUTO_POP &&
           conn.ok &&
+          !hubSpacing.tooClose &&
           workingEur >= hubCost * 1.1
         ) {
           workingEur = round2(workingEur - hubCost);
@@ -1090,6 +1205,8 @@ export function runAutoExpansion(state: GameState): {
             role: 'hub',
             gx: cell.gx,
             gy: cell.gy,
+            lon: hubLL.lon,
+            lat: hubLL.lat,
             regionId: targetHubRegionId,
             builtDay: state.day,
             isAuto: true,
@@ -1148,12 +1265,11 @@ export function runAutoExpansion(state: GameState): {
       owned.has('inf_bio_schwarm_drohnen') ||
       owned.has('inf_raum_raketen'));
 
-  const autoTierKey =
-    mode === 'full_auto' && owned.has('inf_foodtruck')
-      ? 'foodtruck'
-      : mode === 'full_auto' && owned.has('inf_dreirad')
-      ? 'dreirad'
-      : 'stand';
+  const pickSmartRetailTier = (availableEur: number): string => {
+    if (owned.has('inf_foodtruck') && availableEur >= 35000) return 'foodtruck';
+    if (owned.has('inf_dreirad') && availableEur >= 14000) return 'dreirad';
+    return 'stand';
+  };
 
   for (const region of REGIONS) {
     const rs = nextRegions[region.id];
@@ -1183,7 +1299,7 @@ export function runAutoExpansion(state: GameState): {
 
     const updatedProgress = rs.autoProgress + gain;
     if (updatedProgress >= 100) {
-      const tierToSpawn = isActive ? autoTierKey : 'stand';
+      const tierToSpawn = isActive ? pickSmartRetailTier(workingEur) : 'stand';
       const tierObj = FACILITY_TIER_MAP[tierToSpawn] ?? FACILITY_TIER_MAP['stand'];
       const workingRetailState = { ...state, placedFacilities: workingPlaced };
       const cell = findBestBuildCellInRegion(
@@ -1192,13 +1308,29 @@ export function runAutoExpansion(state: GameState): {
         'retail',
         state.unlockedNodes,
         MIN_AUTO_POP,
-        (gx, gy) => checkBuildConnectivity(workingRetailState, gx, gy, region.id, 'retail').ok
+        (gx, gy) => {
+          const ll = resolveLonLat(gx, gy);
+          return (
+            checkBuildConnectivity(workingRetailState, gx, gy, region.id, 'retail').ok &&
+            !findTooCloseFacility(ll.lon, ll.lat, 'retail', workingPlaced).tooClose
+          );
+        }
       );
       const cellIdx = getCellIndex(cell.gx, cell.gy);
       const cellTerrain = grid.terrain[cellIdx] as TerrainType;
 
       // Require real inhabitation (never Greenland North Pole)
       if (cellTerrain === 0 || grid.population[cellIdx] < MIN_AUTO_POP) {
+        nextRegions[region.id] = {
+          ...rs,
+          autoProgress: Math.min(updatedProgress, 99),
+        };
+        continue;
+      }
+
+      const retailLL = resolveLonLat(cell.gx, cell.gy);
+      const retailSpacing = findTooCloseFacility(retailLL.lon, retailLL.lat, 'retail', workingPlaced);
+      if (retailSpacing.tooClose) {
         nextRegions[region.id] = {
           ...rs,
           autoProgress: Math.min(updatedProgress, 99),
@@ -1256,6 +1388,8 @@ export function runAutoExpansion(state: GameState): {
         role: 'retail',
         gx: cell.gx,
         gy: cell.gy,
+        lon: retailLL.lon,
+        lat: retailLL.lat,
         regionId: region.id,
         builtDay: state.day,
         isAuto: true,

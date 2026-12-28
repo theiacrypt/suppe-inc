@@ -1,17 +1,21 @@
 import React, { useState } from 'react';
 import {
+  AlertTriangle,
   BookOpen,
   Euro,
   FastForward,
   FlaskConical,
+  HelpCircle,
   Megaphone,
   Menu,
   Newspaper,
   Pause,
   Play,
+  ShieldAlert,
   Skull,
   Sparkles,
   Star,
+  TrendingUp,
 } from 'lucide-react';
 import { getDisplaySoupName } from '../engine/comboLabEngine';
 import { getEmpireTitle } from '../engine/reviewPressEngine';
@@ -31,12 +35,19 @@ export interface HudBarProps {
   onOpenMenu: () => void;
   onOpenComboLab?: () => void;
   onOpenAlmanac?: () => void;
+  onToggleAutoExpansion?: () => void;
+  onExecuteLobbying?: () => void;
+  onOpenTours?: () => void;
+  onOpenRegionPriceHint?: () => void;
 }
 
 export interface BottomStatusBarProps {
   state: GameState;
   onOpenNewsArchive?: (tab: 'press' | 'reviews') => void;
 }
+
+const LOBBY_COST_INF = 120;
+const LOBBY_COOLDOWN_DAYS = 15;
 
 function fmtCompact(n: number): string {
   const abs = Math.abs(n);
@@ -57,6 +68,10 @@ export const HudBar: React.FC<HudBarProps> = ({
   onOpenMenu,
   onOpenComboLab,
   onOpenAlmanac,
+  onToggleAutoExpansion,
+  onExecuteLobbying,
+  onOpenTours,
+  onOpenRegionPriceHint,
 }) => {
   const isInUpgrades = activeView === 'upgrades';
   const totalBuyable =
@@ -68,6 +83,30 @@ export const HudBar: React.FC<HudBarProps> = ({
   const showPaused = isEffectivelyPaused;
   const showNormal = !isEffectivelyPaused && userSpeed === 1;
   const showFast = !isEffectivelyPaused && (userSpeed === 2 || userSpeed === 4);
+
+  const showAutoExpToggle = state.mods.expansionMode !== 'manual';
+  const autoPaused = Boolean(state.autoExpansionPaused);
+
+  const showLobbyButton = state.authoritiesLevel >= 20 || state.inf >= LOBBY_COST_INF;
+  const lobbyCooldownLeft =
+    state.lastLobbyDay !== undefined
+      ? Math.max(0, LOBBY_COOLDOWN_DAYS - (state.day - state.lastLobbyDay))
+      : 0;
+  const canLobby = lobbyCooldownLeft === 0 && state.inf >= LOBBY_COST_INF;
+
+  const showCapacityNudge =
+    state.finance.totalFacilities === 1 && state.day >= 45 && state.globalMarketShare < 0.6;
+  const showLowMarginNudge =
+    !showCapacityNudge &&
+    state.finance.totalFacilities >= 5 &&
+    state.finance.profitMarginPct < 10;
+
+  const authTone =
+    state.authoritiesLevel >= 70
+      ? 'border-rose-500/55 bg-rose-950/70 text-rose-200'
+      : state.authoritiesLevel >= 40
+      ? 'border-amber-500/50 bg-amber-950/55 text-amber-200'
+      : 'border-slate-800 bg-slate-900/90 text-slate-300';
 
   const handleFastClick = () => {
     soundEngine.playClick();
@@ -81,24 +120,27 @@ export const HudBar: React.FC<HudBarProps> = ({
   return (
     <header className="relative z-30 flex h-12 max-h-12 w-full shrink-0 items-center justify-between gap-2 border-b border-slate-800/90 bg-slate-950/95 px-2.5 backdrop-blur-md sm:px-3.5">
       {/* Left: Company Name + Dynamic Title, Day/Season, Speed Controls */}
-      <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-        <div className="hidden min-w-0 flex-col leading-tight md:flex">
-          <span className="max-w-[150px] truncate text-xs font-extrabold tracking-tight text-slate-100">
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+        <div className="hidden min-w-0 flex-col leading-tight 2xl:flex">
+          <span className="max-w-[140px] truncate text-xs font-extrabold tracking-tight text-slate-100">
             {state.effectiveCompanyName ?? state.companyName}
           </span>
-          <span className="max-w-[150px] truncate text-[9.5px] font-medium text-amber-300/80">
+          <span className="max-w-[140px] truncate text-[9.5px] font-medium text-amber-300/80">
             {getEmpireTitle(state)}
           </span>
         </div>
 
-        <span className="hidden h-5 w-px bg-slate-800 md:block" aria-hidden="true" />
+        <span className="hidden h-5 w-px bg-slate-800 2xl:block" aria-hidden="true" />
 
-        <div className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/90 px-1.5 sm:px-2">
+        <div
+          data-tour="hud-speed"
+          className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/90 px-1.5 sm:px-2"
+        >
           <div className="flex flex-col pr-1 leading-none">
             <span className="font-mono text-[11px] font-bold tabular-nums text-amber-200">
               Tag {state.day}
             </span>
-            <span className="hidden max-w-[92px] truncate text-[9px] text-slate-400 sm:block">
+            <span className="hidden max-w-[88px] truncate text-[9px] text-slate-400 sm:block">
               {state.finance.seasonLabel}
             </span>
           </div>
@@ -160,20 +202,79 @@ export const HudBar: React.FC<HudBarProps> = ({
           </button>
         </div>
 
+        {/* Compact Resources & Market Share Pill (data-tour="hud-resources") */}
+        <div
+          data-tour="hud-resources"
+          className="hidden h-8 shrink-0 items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 lg:flex"
+          title="Kasse (€), Forschung (F&E), Einfluss (INF) & globaler Marktanteil"
+        >
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums text-amber-200">
+            <Euro className="h-3 w-3 text-amber-400" />
+            {fmtCompact(state.eur)}
+          </span>
+          <span className="hidden h-3.5 w-px bg-slate-700/80 xl:block" aria-hidden="true" />
+          <span className="hidden items-center gap-1 font-mono text-[11px] font-bold tabular-nums text-cyan-200 xl:inline-flex">
+            <FlaskConical className="h-3 w-3 text-cyan-400" />
+            {fmtCompact(state.rnd)}
+          </span>
+          <span className="hidden items-center gap-1 font-mono text-[11px] font-bold tabular-nums text-purple-200 xl:inline-flex">
+            <Megaphone className="h-3 w-3 text-purple-400" />
+            {fmtCompact(state.inf)}
+          </span>
+          <span className="h-3.5 w-px bg-slate-700/80" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums text-emerald-300">
+            <TrendingUp className="h-3 w-3 text-emerald-400" />
+            {state.globalMarketShare.toFixed(1)}%
+          </span>
+        </div>
+
+        {/* Authorities Meter & Optional Auto-Expansion Toggle */}
+        <div
+          data-tour="hud-authorities"
+          className={`hidden h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2 font-mono text-[11px] font-bold tabular-nums md:inline-flex ${authTone}`}
+          title="Behörden-Aufmerksamkeit (ab 100 % startet ein Fail-Forward-Chaos-Arc)"
+        >
+          <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+          <span>{state.authoritiesLevel.toFixed(0)}%</span>
+        </div>
+
+        {showAutoExpToggle && (
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick();
+              onToggleAutoExpansion?.();
+            }}
+            title={
+              autoPaused
+                ? 'Auto-Expansion ist pausiert – klicken zum Fortsetzen'
+                : 'Auto-Expansion ist aktiv – klicken zum Pausieren'
+            }
+            className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-[10.5px] font-bold transition ${
+              autoPaused
+                ? 'border-amber-500/55 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                : 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+            }`}
+          >
+            <span>{autoPaused ? 'Auto: PAUSE' : 'Auto: AN'}</span>
+          </button>
+        )}
+
         {isInUpgrades && (
           <span
             title="Simulation pausiert, solange das Upgrade-Menü geöffnet ist"
-            className="hidden h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-rose-500/40 bg-rose-500/12 px-2 text-[10px] font-semibold tracking-tight text-rose-200 xl:inline-flex"
+            className="hidden h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-rose-500/40 bg-rose-500/12 px-2 text-[10px] font-semibold tracking-tight text-rose-200 2xl:inline-flex"
           >
             <Pause className="h-2.5 w-2.5" />
-            Pausiert im Upgrade-Menü
+            Pausiert
           </span>
         )}
       </div>
 
       {/* Center: Prominent Dual-UI Toggle (Entwicklung / Upgrades) */}
-      <div className="flex shrink-0 items-center">
+      <div className="flex shrink-0 items-center gap-1.5">
         <button
+          data-tour="hud-upgrades-btn"
           type="button"
           onClick={() => {
             soundEngine.playClick();
@@ -181,15 +282,14 @@ export const HudBar: React.FC<HudBarProps> = ({
           }}
           title="Entwicklung / Upgrades umschalten (Taste U oder Tab)"
           aria-pressed={isInUpgrades}
-          className={`inline-flex h-8 items-center gap-2 rounded-xl border px-3 text-xs font-extrabold tracking-tight shadow-sm transition sm:px-4 ${
+          className={`inline-flex h-8 items-center gap-2 rounded-xl border px-3 text-xs font-extrabold tracking-tight shadow-sm transition sm:px-3.5 ${
             isInUpgrades
               ? 'border-amber-400 bg-amber-500 text-slate-950 shadow-amber-500/25'
               : 'border-amber-500/55 bg-gradient-to-r from-amber-500/20 to-orange-500/15 text-amber-200 hover:border-amber-400 hover:from-amber-500/30 hover:to-orange-500/25'
           }`}
         >
           <Sparkles className="h-3.5 w-3.5 shrink-0" />
-          <span className="hidden sm:inline">Entwicklung / Upgrades</span>
-          <span className="sm:hidden">Upgrades</span>
+          <span className="hidden sm:inline">Upgrades</span>
           {totalBuyable > 0 && (
             <span
               className={`inline-flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 font-mono text-[10px] font-bold tabular-nums ${
@@ -211,9 +311,35 @@ export const HudBar: React.FC<HudBarProps> = ({
             U
           </kbd>
         </button>
+
+        {showLobbyButton && (
+          <button
+            type="button"
+            disabled={!canLobby}
+            onClick={() => {
+              soundEngine.playClick();
+              onExecuteLobbying?.();
+            }}
+            title={
+              lobbyCooldownLeft > 0
+                ? `Krisen-PR & Lobbying noch ${lobbyCooldownLeft} Tag(e) im Cooldown (120 INF)`
+                : 'Krisen-PR & Lobbying (-120 INF): -14 Behörden, -20 Fahndung'
+            }
+            className={`hidden h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-[10.5px] font-bold transition sm:inline-flex ${
+              canLobby
+                ? 'border-purple-500/55 bg-purple-500/15 text-purple-200 hover:border-purple-400 hover:bg-purple-500/25'
+                : 'cursor-not-allowed border-slate-800 bg-slate-900/60 text-slate-500'
+            }`}
+          >
+            <Megaphone className="h-3 w-3 shrink-0" />
+            <span>
+              {lobbyCooldownLeft > 0 ? `Lobby (${lobbyCooldownLeft}T)` : 'Lobby 120'}
+            </span>
+          </button>
+        )}
       </div>
 
-      {/* Right: Kombo-Kessel, Almanach, Menü */}
+      {/* Right: Kombo-Kessel, Almanach, Hilfe/Touren, Menü */}
       <div className="flex shrink-0 items-center gap-1.5">
         {onOpenComboLab && (
           <button
@@ -224,10 +350,10 @@ export const HudBar: React.FC<HudBarProps> = ({
             }}
             title={`Kombo-Kessel: ${getDisplaySoupName(state.comboLab)} (${getEmpireTitle(state)})`}
             aria-label="Kombo-Kessel öffnen"
-            className="hidden h-8 items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 text-[11px] font-bold text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/20 lg:inline-flex"
+            className="hidden h-8 items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 text-[11px] font-bold text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/20 xl:inline-flex"
           >
             <FlaskConical className="h-3.5 w-3.5 text-amber-400" />
-            <span className="max-w-[115px] truncate">{getDisplaySoupName(state.comboLab)}</span>
+            <span className="max-w-[96px] truncate">{getDisplaySoupName(state.comboLab)}</span>
           </button>
         )}
 
@@ -249,6 +375,21 @@ export const HudBar: React.FC<HudBarProps> = ({
           </button>
         )}
 
+        {onOpenTours && (
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick();
+              onOpenTours();
+            }}
+            title="Hilfe & interaktive Touren"
+            aria-label="Hilfe und Touren öffnen"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/90 text-slate-200 transition hover:border-amber-500/55 hover:text-amber-200"
+          >
+            <HelpCircle className="h-4 w-4" />
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => {
@@ -262,6 +403,32 @@ export const HudBar: React.FC<HudBarProps> = ({
           <Menu className="h-4 w-4" />
         </button>
       </div>
+
+      {/* Non-blocking contextual nudge banner */}
+      {showCapacityNudge && (
+        <div className="pointer-events-none absolute left-1/2 top-[54px] z-30 -translate-x-1/2">
+          <div className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-500/55 bg-amber-950/92 px-3 py-1 text-[11px] font-semibold text-amber-100 shadow-lg backdrop-blur-md">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <span>Kapazitäts-Limit erreicht: Baue eine 2. Filiale auf der Karte!</span>
+          </div>
+        </div>
+      )}
+
+      {showLowMarginNudge && (
+        <div className="absolute left-1/2 top-[54px] z-30 -translate-x-1/2">
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick();
+              onOpenRegionPriceHint?.();
+            }}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-500/55 bg-amber-950/92 px-3 py-1 text-[11px] font-semibold text-amber-100 shadow-lg backdrop-blur-md transition hover:border-amber-400 hover:bg-amber-900/95"
+          >
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <span>Marge unter 10 % – Preisregler anpassen oder Filialen aufwerten</span>
+          </button>
+        </div>
+      )}
     </header>
   );
 };

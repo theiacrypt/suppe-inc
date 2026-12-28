@@ -1,20 +1,25 @@
-import { FACILITY_TIER_LABELS, FACILITY_TIER_MAP, NODE_MAP, REGION_MAP, REGIONS } from '../data';
+import { FACILITY_TIER_LABELS, FACILITY_TIER_MAP, NODE_MAP, PRESSURE_MAP, REGION_MAP, REGIONS } from '../data';
 import { getActiveSpecialDomains } from './domainSystems';
 import { getSeasonInfo } from './worldGrid';
-import type {
-  AuthoritiesBreakdown,
-  BalanceFlag,
-  DomainId,
-  GameState,
-  PressureId,
-  RegionMatrixRow,
-  TelemetryActionEntry,
-  TelemetryDiagnostics,
-  TelemetrySnapshot,
-  TelemetryState,
+import {
+  AGB_VERSION,
+  APP_VERSION,
+  DIFFICULTY_CONFIG,
+  type AuthoritiesBreakdown,
+  type BalanceFlag,
+  type DomainId,
+  type GameState,
+  type PressureId,
+  type RegionMatrixRow,
+  type TelemetryActionEntry,
+  type TelemetryDiagnostics,
+  type TelemetryPopupEntry,
+  type TelemetrySnapshot,
+  type TelemetryState,
 } from '../types/game';
 
 const MAX_ACTION_ENTRIES = 250;
+const MAX_POPUP_ENTRIES = 500;
 const SNAPSHOT_INTERVAL_DAYS = 10;
 const REGION_MATRIX_INTERVAL_DAYS = 30;
 
@@ -66,7 +71,9 @@ function round2(n: number): number {
 
 export function createInitialTelemetry(): TelemetryState {
   return {
-    schemaVersion: 5,
+    schemaVersion: 6,
+    appVersion: APP_VERSION,
+    agbVersion: AGB_VERSION,
     snapshots: [],
     last10DaysSnapshots: [],
     actions: [],
@@ -76,6 +83,8 @@ export function createInitialTelemetry(): TelemetryState {
     priceChanges: [],
     secretDiscoveries: [],
     regionMatrix: [],
+    popupLog: [],
+    nextPopupSeq: 1,
     authoritiesEventsLast10Days: [],
     currentLossStreakDays: 0,
     diagnostics: {
@@ -133,11 +142,45 @@ export function recordTelemetryAction(
   };
 }
 
+export function recordTelemetryPopup(
+  state: GameState,
+  entry: Omit<TelemetryPopupEntry, 'seq' | 'day'> & { day?: number }
+): TelemetryState {
+  const prev = state.telemetry ?? createInitialTelemetry();
+  const seq = prev.nextPopupSeq ?? (prev.popupLog?.length ?? 0) + 1;
+  const fullEntry: TelemetryPopupEntry = {
+    ...entry,
+    seq,
+    day: entry.day ?? state.day,
+  };
+  const nextLog = [...(prev.popupLog ?? []), fullEntry];
+  const trimmed =
+    nextLog.length > MAX_POPUP_ENTRIES
+      ? nextLog.slice(nextLog.length - MAX_POPUP_ENTRIES)
+      : nextLog;
+
+  return {
+    ...prev,
+    popupLog: trimmed,
+    nextPopupSeq: seq + 1,
+  };
+}
+
 export function computeAuthoritiesBreakdown(state: GameState): AuthoritiesBreakdown {
-  const fromHygiene = round2(Math.max(0, (state.pressures.hygieneDruck?.dailyDelta ?? 0) * 0.25));
-  const fromFahndung = round2(Math.max(0, (state.pressures.fahndungsDruck?.dailyDelta ?? 0) * 0.35));
-  const fromKonkurrenz = round2(Math.max(0, (state.pressures.konkurrenzDruck?.dailyDelta ?? 0) * 0.15));
-  const fromKosten = round2(Math.max(0, (state.pressures.kostenDruck?.dailyDelta ?? 0) * 0.18));
+  const diffMult = DIFFICULTY_CONFIG[state.difficulty]?.pressureMult ?? 1.0;
+
+  const pressureContribution = (pid: PressureId): number => {
+    const ps = state.pressures[pid];
+    if (!ps || ps.value <= 58) return 0;
+    const impact = PRESSURE_MAP[pid]?.authoritiesImpact ?? 0.32;
+    const scale = ps.value > 75 ? 1.8 : 1.0;
+    return round2(impact * scale * diffMult);
+  };
+
+  const fromHygiene = pressureContribution('hygieneDruck');
+  const fromFahndung = pressureContribution('fahndungsDruck');
+  const fromKonkurrenz = pressureContribution('konkurrenzDruck');
+  const fromKosten = pressureContribution('kostenDruck');
   const coupCount = Object.values(state.regions).filter((r) => r.regimeStatus === 'coup').length;
   const fromCoups = round2(coupCount * 0.18);
 
@@ -611,7 +654,7 @@ export function formatTelemetryMarkdown(state: GameState): string {
   const declined = state.declinedSecrets ?? [];
 
   const lines: string[] = [];
-  lines.push(`# Suppe Inc. v3.0 Balancing-Report — ${state.companyName}`);
+  lines.push(`# Suppe Inc. v4.2 Balancing-Report — ${state.companyName}`);
   lines.push('');
   lines.push('## 1. Run-Überblick');
   lines.push(
@@ -717,9 +760,9 @@ export function formatTelemetryMarkdown(state: GameState): string {
   }
   lines.push('');
 
-  lines.push('## Chronik-Umfang (ungekürzt in JSON v5)');
+  lines.push('## Chronik-Umfang (ungekürzt in JSON v6)');
   lines.push(
-    `- Unlocks: **${(tel.unlockTimeline ?? []).length}** | Bauten: **${(tel.buildTimeline ?? []).length}** | Events: **${(tel.eventLedger ?? []).length}** | Preis-Commits: **${(tel.priceChanges ?? []).length}** | Secret-Events: **${(tel.secretDiscoveries ?? []).length}**`
+    `- Unlocks: **${(tel.unlockTimeline ?? []).length}** | Bauten: **${(tel.buildTimeline ?? []).length}** | Events: **${(tel.eventLedger ?? []).length}** | Preis-Commits: **${(tel.priceChanges ?? []).length}** | Secret-Events: **${(tel.secretDiscoveries ?? []).length}** | Popups: **${(tel.popupLog ?? []).length}**`
   );
 
   return lines.join('\n');
@@ -728,7 +771,10 @@ export function formatTelemetryMarkdown(state: GameState): string {
 export function exportTelemetryJson(state: GameState): string {
   const tel = state.telemetry ?? createInitialTelemetry();
   const payload = {
-    schemaVersion: 5,
+    schemaVersion: 6,
+    appVersion: tel.appVersion ?? APP_VERSION,
+    agbVersion: tel.agbVersion ?? AGB_VERSION,
+    runId: state.runId ?? tel.runId ?? null,
     version: state.version,
     exportedAt: `day_${state.day}`,
     companyName: state.companyName,
@@ -761,6 +807,7 @@ export function exportTelemetryJson(state: GameState): string {
     eventLedger: tel.eventLedger ?? [],
     priceChanges: tel.priceChanges ?? [],
     secretDiscoveries: tel.secretDiscoveries ?? [],
+    popupLog: tel.popupLog ?? [],
     actions: tel.actions,
     diagnostics: tel.diagnostics,
   };

@@ -4,7 +4,7 @@
     "systemTags": 47,
     "pressures": 8,
     "regions": 28,
-    "synergies": 129
+    "synergies": 138
   },
   "systemTags": [
     {
@@ -4203,6 +4203,209 @@
       "hint": "Weiche Reibung: Wurstketten-Attacke + Cinematic-Universe-Eintopf.",
       "newsHeadline": "Im eigenen Film-Eintopf taucht versehentlich ein Cameo der feindlichen Bratwurst auf.",
       "desc": "Widersprüchliche Markenbotschaften werden vom Publikum als mutige Selbstironie gefeiert."
+    },
+    {
+      "id": "syn_mid_wellness_curry",
+      "name": "Goldene Wohlfühl-Schale",
+      "kind": "cross_domain",
+      "comboName": "Ayurveda-Curry-Elixier",
+      "domains": [
+        "gastro",
+        "guru"
+      ],
+      "requiredNodes": [
+        "rez_kokos_curry",
+        "rez_ingwer"
+      ],
+      "effects": {
+        "prestige": 6,
+        "demand": 8
+      },
+      "pressureMod": {
+        "guruResonanz": 0.25
+      },
+      "hint": "Kombiniere Kokos-Curry-Suppe mit der Ingwer-Kurkuma-Basis.",
+      "newsHeadline": "Yoga-Studios empfehlen die goldene Suppe jetzt als „flüssige Erleuchtung zum Mittag“.",
+      "desc": "Steigert Prestige und Nachfrage spürbar und weckt früh das Interesse der Wellness-Szene."
+    },
+    {
+      "id": "syn_mid_zentrale_kuehlkette",
+      "name": "Getaktete Kühl-Achse",
+      "kind": "cross_domain",
+      "comboName": "Null-Verlust-Zentralversorgung",
+      "domains": [
+        "gastro",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "inf_zentralkueche",
+        "inf_kuehl_lkw"
+      ],
+      "effects": {
+        "spoilageReduction": 10,
+        "opCostMult": -6
+      },
+      "hint": "Regionale Zentralküche trifft eigene Kühl-LKW-Flotte.",
+      "newsHeadline": "Jeder Löffel kommt punktgenau gekühlt an: Die Logistik-Marge knackt den Branchenschnitt.",
+      "desc": "Senkt Verderb und laufende Betriebskosten durch eingespielte Hub-Lieferketten."
+    },
+    {
+      "id": "syn_mid_gulasch_kantine",
+      "name": "Beamten-Gulasch-Garantie",
+      "kind": "cross_domain",
+      "comboName": "Verwaltungs-Kraftsud",
+      "domains": [
+        "gastro",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "rez_gulasch",
+        "spc_kantine_deal"
+      ],
+      "effects": {
+        "demand": 10,
+        "infRate": 4
+      },
+      "hint": "Deftiger Gulasch-Sud in Behörden- & Schul-Kantinen.",
+      "newsHeadline": "Donnerstag ist offiziell Gulasch-Tag – selbst das Bauamt stellt pünktlich um 11:55 Uhr den Stempel ab.",
+      "desc": "Sichert planbare Großabnahmen, hohe Nachfrage und stetigen Einflussgewinn."
+    },
+    {
+      "id": "syn_mid_nacht_hinterhof",
+      "name": "Flüster-Großmarkt",
+      "kind": "cross_domain",
+      "comboName": "Hinterhof-Direktimport",
+      "domains": [
+        "gastro",
+        "mafia"
+      ],
+      "requiredNodes": [
+        "spc_nacht_kontakte",
+        "inf_hinterhof_lager"
+      ],
+      "effects": {
+        "opCostMult": -8,
+        "expansionSpeed": 6
+      },
+      "pressureMod": {
+        "hygieneDruck": -0.15,
+        "unterweltAngebot": 0.2
+      },
+      "hint": "Großmarkt-Nachtkontakte versorgen eigene Hinterhof-Depots.",
+      "newsHeadline": "Die Lieferwagen kommen ohne Schild, fahren aber mit den frischesten Suppenknochen der Stadt.",
+      "desc": "Drückt Einkaufs- und Betriebskosten und öffnet diskrete Wege in den Untergrund."
+    },
+    {
+      "id": "syn_mid_fasten_lounge",
+      "name": "Klare-Brühe-Retreat",
+      "kind": "cross_domain",
+      "comboName": "Stille-Kelle-Lounge",
+      "domains": [
+        "gastro",
+        "guru"
+      ],
+      "requiredNodes": [
+        "rez_guru_heilfasten",
+        "inf_tee_bar"
+      ],
+      "effects": {
+        "prestige": 10,
+        "infRate": 6
+      },
+      "pressureMod": {
+        "guruResonanz": 0.15
+      },
+      "hint": "Basische Heilfasten-Brühe in der Ruhe- & Brühen-Lounge.",
+      "newsHeadline": "Manager zahlen 19 € für eine Tasse klare Brühe und nennen es „mentalen Neustart“.",
+      "desc": "Verbindet asketisches Rezept mit Lounge-Ambiente für starkes Prestige und Einfluss."
+    },
+    {
+      "id": "syn_mid_keller_vakuum",
+      "name": "Keller-Tresor-Frische",
+      "kind": "cross_domain",
+      "comboName": "Vakuum-Gewölbe",
+      "domains": [
+        "gastro",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "inf_keller_lager",
+        "inf_vakuum_pack"
+      ],
+      "effects": {
+        "spoilageReduction": 15,
+        "revenueMult": 4
+      },
+      "hint": "Kühlkeller-Netz kombiniert mit der Vakuum-Abfüllstation.",
+      "newsHeadline": "Die Suppe hält im Gewölbe doppelt so lange – und schmeckt laut Jury noch besser als frisch gekocht.",
+      "desc": "Minimiert Verderb deutlich und hebt die Ausbeute pro verkauftem Kessel."
+    },
+    {
+      "id": "syn_mid_app_stempel",
+      "name": "Digitale Treue-Schleife",
+      "kind": "cross_domain",
+      "comboName": "Stempel-Hype-Ökosystem",
+      "domains": [
+        "gastro",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "spc_kunden_app",
+        "spc_stempelkarte"
+      ],
+      "effects": {
+        "demand": 9,
+        "revenueMult": 6
+      },
+      "hint": "Bonus- & Daten-App ergänzt die klassische 10er-Stempelkarte.",
+      "newsHeadline": "Stammgäste sammeln gleichzeitig Papp-Stempel und Push-Punkte – der elfte Teller läuft von allein.",
+      "desc": "Maximiert die Wiederkaufsrate durch analoge Nostalgie und digitale Erinnerungen."
+    },
+    {
+      "id": "syn_mid_krisen_achtsamkeit",
+      "name": "Zen-Schadensbegrenzung",
+      "kind": "cross_domain",
+      "comboName": "Weichspül-Pressearbeit",
+      "domains": [
+        "gastro",
+        "guru"
+      ],
+      "requiredNodes": [
+        "spc_krisen_pr",
+        "spc_lifestyle_mag"
+      ],
+      "effects": {
+        "prestige": 6,
+        "infRate": 4
+      },
+      "pressureMod": {
+        "konkurrenzDruck": -0.22,
+        "fahndungsDruck": -0.15
+      },
+      "hint": "Krisen-PR-Agentur arbeitet Hand in Hand mit der Achtsamkeits-Kolumne.",
+      "newsHeadline": "Kritische Presseartikel enden plötzlich als Rezept-Tipp für mehr innere Balance.",
+      "desc": "Dämpft Konkurrenz- und Fahndungsdruck durch souveräne Mediensteuerung."
+    },
+    {
+      "id": "syn_mid_kuehlhafen_grosskueche",
+      "name": "Kälte-Fabrik-Verbund",
+      "kind": "synergy",
+      "comboName": "Ozean-Kessel-Taktung",
+      "domains": [
+        "industrie",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "inf_ind_kuehlhafen",
+        "inf_ind_grosskueche"
+      ],
+      "effects": {
+        "expansionSpeed": 12,
+        "revenueMult": 8
+      },
+      "hint": "Kühl-Container-Terminals treffen die vollautomatische Großküche.",
+      "newsHeadline": "Container rollen direkt vom Fließband aufs Schiff – weltweite Expansion nimmt Fahrt auf.",
+      "desc": "Beschleunigt das Expansionstempo spürbar und skaliert den Großmengen-Umsatz."
     }
   ]
 }

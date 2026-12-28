@@ -1417,7 +1417,7 @@
       "r": -2,
       "name": "Schutzgebühren-Netzwerk",
       "cost": {
-        "eur": 680000,
+        "eur": 220000,
         "rnd": 15,
         "inf": 45
       },
@@ -1509,7 +1509,7 @@
       "r": -3,
       "name": "Geldwäsche-Kreislauf",
       "cost": {
-        "eur": 680000,
+        "eur": 210000,
         "rnd": 10,
         "inf": 44
       },
@@ -2425,7 +2425,7 @@
       "r": -1,
       "name": "Anerkannte Glaubensgemeinschaft",
       "cost": {
-        "eur": 1600000,
+        "eur": 520000,
         "rnd": 25,
         "inf": 86
       },

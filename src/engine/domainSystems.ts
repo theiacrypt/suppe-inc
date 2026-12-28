@@ -137,6 +137,12 @@ export function computeLaunderingCapacity(state: GameState): number {
       // Cross-domain synergy: Guru temples quietly launder cash through donations
       cap += 380;
     }
+    if (fac.specialization === 'schatten_waschkueche') {
+      cap += 380;
+    }
+    if (fac.installedModules?.includes('hinterzimmer_safe')) {
+      cap += 180;
+    }
   }
 
   if (owned.has('spc_mafia_geldwaesche')) cap += 900;
@@ -193,14 +199,24 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
   let dailyTributeEur = 0;
   let launderFacilityCount = 0;
   let templeFacilityCount = 0;
+  let sektenHqCount = 0;
+  let meditationModuleCount = 0;
   let underworldSkimEur = 0;
 
   for (const fac of state.placedFacilities) {
     if (mafiaActive && (fac.role === 'launder' || fac.tierKey === 'waschsalon')) {
       launderFacilityCount += 1;
     }
-    if (guruActive && (fac.role === 'temple' || fac.tierKey === 'tempel')) {
-      templeFacilityCount += 1;
+    if (guruActive) {
+      if (fac.role === 'temple' || fac.tierKey === 'tempel') {
+        templeFacilityCount += 1;
+      }
+      if (fac.specialization === 'sekten_hq') {
+        sektenHqCount += 1;
+      }
+      if (fac.installedModules?.includes('meditationsecke')) {
+        meditationModuleCount += 1;
+      }
     }
     if (fac.role === 'satellite' || !mafiaActive) continue;
 
@@ -354,6 +370,7 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
     for (const fac of updatedFacilities) {
       const tier = FACILITY_TIER_MAP[fac.tierKey];
       const cap = tier?.capacity ?? 0;
+      const isMilDepot = fac.specialization === 'militaer_depot';
       if (
         fac.role === 'military' ||
         fac.tierKey === 'kaserne' ||
@@ -361,7 +378,9 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
         fac.tierKey === 'bunker'
       ) {
         milFacilityCount += 1;
-        milCapacityLiters += cap;
+        milCapacityLiters += isMilDepot ? cap * 2 : cap;
+      } else if (isMilDepot) {
+        milCapacityLiters += cap * 2;
       } else if (fac.role === 'hub' || fac.role === 'carrier') {
         hubAndCarrierCapLiters += cap * 0.45;
       }
@@ -429,7 +448,8 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
       regionBurnoutCnt[fac.regionId] = (regionBurnoutCnt[fac.regionId] ?? 0) + 1;
     }
 
-    const conversionBase = 0.0028 + templeFacilityCount * 0.0012;
+    const conversionBase =
+      0.0028 + templeFacilityCount * 0.0012 + sektenHqCount * 0.0022;
     for (const [rId, rs] of Object.entries(state.regions)) {
       const prevCult = rs.cultFollowers ?? 0;
       const avgBurn =
@@ -444,18 +464,26 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
       totalFollowers += nextCult;
     }
 
-    const donationRate = 0.14 + (hasRelProtection ? 0.06 : 0) + Math.min(0.18, templeFacilityCount * 0.025);
+    const donationRate =
+      0.14 +
+      (hasRelProtection ? 0.06 : 0) +
+      Math.min(0.18, templeFacilityCount * 0.025) +
+      sektenHqCount * 0.05 +
+      Math.min(0.08, meditationModuleCount * 0.01);
     dailyDonationEur = round2(totalFollowers * donationRate);
     extraEurDelta += dailyDonationEur;
 
-    // Dropout pressure rises with large cult & authority scrutiny unless damped
+    // Dropout pressure rises with large cult & authority scrutiny, decays cleanly with investments
     let dpDelta =
-      (totalFollowers > 500 ? 0.9 : 0.25) +
-      (state.authoritiesLevel > 50 ? 0.65 : 0) +
-      (state.physics.naturalness < 50 ? 0.5 : 0);
-    if (hasMediaCtrl) dpDelta *= 0.5;
-    if (hasRelProtection) dpDelta *= 0.35;
-    if (templeFacilityCount > 0) dpDelta -= Math.min(0.8, templeFacilityCount * 0.15);
+      (totalFollowers > 800 ? 0.55 : 0.2) +
+      (state.authoritiesLevel > 55 ? 0.5 : 0) +
+      (state.physics.naturalness < 60 ? 0.45 : 0);
+    if (state.physics.naturalness >= 85) dpDelta -= 0.35;
+    if (hasMediaCtrl) dpDelta -= 0.45;
+    if (hasRelProtection) dpDelta -= 0.55;
+    if (templeFacilityCount > 0) dpDelta -= Math.min(0.9, templeFacilityCount * 0.25);
+    if (sektenHqCount > 0) dpDelta -= sektenHqCount * 0.95;
+    if (meditationModuleCount > 0) dpDelta -= Math.min(0.9, meditationModuleCount * 0.25);
     dropoutPressure = round2(clamp(dropoutPressure + dpDelta, 0, 100));
   } else {
     for (const rId of Object.keys(state.regions)) {

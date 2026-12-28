@@ -8,6 +8,8 @@ export interface PauseStateInput {
   hasActiveCharacterDialog: boolean;
   hasActiveStoryPopup: boolean;
   hasActiveModal: boolean;
+  tourActive?: boolean;
+  legalOpen?: boolean;
 }
 
 /**
@@ -23,6 +25,8 @@ export function computeEffectivePaused(input: PauseStateInput): boolean {
     input.hasActiveChaosArc ||
     input.hasActiveCharacterDialog ||
     input.hasActiveStoryPopup ||
-    input.hasActiveModal;
+    input.hasActiveModal ||
+    Boolean(input.tourActive) ||
+    Boolean(input.legalOpen);
   return input.userPaused || isInUpgradesView || hasBlockingOverlay;
 }

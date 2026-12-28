@@ -3,7 +3,7 @@ import type { GameState, PersistentMeta, SaveSlotMeta } from '../types/game';
 const SAVE_SLOTS = ['autosave', 'slot_1', 'slot_2', 'slot_3'] as const;
 const SAVE_PREFIX = 'suppe_inc_save_v1_';
 const META_KEY = 'suppe_inc_meta_v1';
-export const SUPPORTED_SAVE_VERSION = 4;
+export const SUPPORTED_SAVE_VERSION = 5;
 
 interface StoredSaveEnvelope {
   savedAt: string;
@@ -31,6 +31,10 @@ export function createDefaultPersistentMeta(): PersistentMeta {
     wins: 0,
     gamesPlayed: 0,
     longestRunDays: 0,
+    completedTours: [],
+    acceptedAgbVersion: null,
+    acceptedAgbAt: null,
+    telemetryOptOut: false,
     settings: {
       volume: 0.65,
       muted: false,
@@ -38,6 +42,72 @@ export function createDefaultPersistentMeta(): PersistentMeta {
       highContrast: false,
       autoPauseInUpgradeTabs: true,
     },
+  };
+}
+
+function migrateLoadedState(rawState: GameState): GameState {
+  const placedFacilities = Array.isArray(rawState.placedFacilities)
+    ? rawState.placedFacilities.map((facility) => {
+        const migrated = { ...facility };
+        if (typeof facility.lon === 'number' && Number.isFinite(facility.lon)) {
+          migrated.lon = facility.lon;
+        }
+        if (typeof facility.lat === 'number' && Number.isFinite(facility.lat)) {
+          migrated.lat = facility.lat;
+        }
+        if (facility.specialization !== undefined) {
+          migrated.specialization = facility.specialization;
+        }
+        if (Array.isArray(facility.installedModules)) {
+          migrated.installedModules = [...facility.installedModules];
+        }
+        return migrated;
+      })
+    : [];
+
+  const rawTelemetry = rawState.telemetry;
+  const popupLog = Array.isArray(rawTelemetry?.popupLog) ? rawTelemetry.popupLog : [];
+  const maxPopupSeq = popupLog.reduce(
+    (max, entry) => (typeof entry?.seq === 'number' && entry.seq > max ? entry.seq : max),
+    0
+  );
+  const nextPopupSeq =
+    typeof rawTelemetry?.nextPopupSeq === 'number' &&
+    Number.isFinite(rawTelemetry.nextPopupSeq) &&
+    rawTelemetry.nextPopupSeq > maxPopupSeq
+      ? rawTelemetry.nextPopupSeq
+      : maxPopupSeq + 1;
+
+  const resolvedRunId =
+    typeof rawState.runId === 'string' && rawState.runId.length > 0
+      ? rawState.runId
+      : typeof rawTelemetry?.runId === 'string' && rawTelemetry.runId.length > 0
+      ? rawTelemetry.runId
+      : undefined;
+
+  const telemetry = rawTelemetry
+    ? {
+        ...rawTelemetry,
+        popupLog,
+        nextPopupSeq,
+        ...(resolvedRunId ? { runId: resolvedRunId } : {}),
+      }
+    : rawTelemetry;
+
+  return {
+    ...rawState,
+    placedFacilities,
+    telemetry,
+    selectedFacilityTierKey:
+      rawState.selectedFacilityTierKey === null || rawState.selectedFacilityTierKey === undefined
+        ? null
+        : rawState.selectedFacilityTierKey,
+    autoExpansionPaused:
+      typeof rawState.autoExpansionPaused === 'boolean' ? rawState.autoExpansionPaused : false,
+    ...(typeof rawState.lastLobbyDay === 'number' && Number.isFinite(rawState.lastLobbyDay)
+      ? { lastLobbyDay: rawState.lastLobbyDay }
+      : {}),
+    ...(resolvedRunId ? { runId: resolvedRunId } : {}),
   };
 }
 
@@ -103,7 +173,7 @@ export function loadGame(slot: string): GameState | null {
     ) {
       return null;
     }
-    return parsed.state;
+    return migrateLoadedState(parsed.state);
   } catch {
     return null;
   }
@@ -137,6 +207,14 @@ export function loadPersistentMeta(): PersistentMeta {
       wins: typeof parsed.wins === 'number' ? parsed.wins : 0,
       gamesPlayed: typeof parsed.gamesPlayed === 'number' ? parsed.gamesPlayed : 0,
       longestRunDays: typeof parsed.longestRunDays === 'number' ? parsed.longestRunDays : 0,
+      completedTours: Array.isArray(parsed.completedTours)
+        ? parsed.completedTours.filter((id): id is string => typeof id === 'string')
+        : [],
+      acceptedAgbVersion:
+        typeof parsed.acceptedAgbVersion === 'string' ? parsed.acceptedAgbVersion : null,
+      acceptedAgbAt: typeof parsed.acceptedAgbAt === 'string' ? parsed.acceptedAgbAt : null,
+      telemetryOptOut:
+        typeof parsed.telemetryOptOut === 'boolean' ? parsed.telemetryOptOut : false,
       settings: {
         ...defaults.settings,
         ...(parsed.settings ?? {}),
@@ -155,7 +233,17 @@ export function savePersistentMeta(meta: PersistentMeta): void {
   const storage = getStorage();
   if (!storage) return;
   try {
-    storage.setItem(META_KEY, JSON.stringify(meta));
+    const normalized: PersistentMeta = {
+      ...meta,
+      completedTours: Array.isArray(meta.completedTours)
+        ? meta.completedTours.filter((id): id is string => typeof id === 'string')
+        : [],
+      acceptedAgbVersion:
+        typeof meta.acceptedAgbVersion === 'string' ? meta.acceptedAgbVersion : null,
+      acceptedAgbAt: typeof meta.acceptedAgbAt === 'string' ? meta.acceptedAgbAt : null,
+      telemetryOptOut: typeof meta.telemetryOptOut === 'boolean' ? meta.telemetryOptOut : false,
+    };
+    storage.setItem(META_KEY, JSON.stringify(normalized));
   } catch {
     // ignore storage errors
   }

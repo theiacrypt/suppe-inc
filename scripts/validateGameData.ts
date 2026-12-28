@@ -177,17 +177,17 @@ function validateStaticData() {
     leaks.length === 0 ? '0 Spoiler in Gastro/Industrie-Texten' : leaks.join(', ')
   );
 
-  // v3.0 Realistic Building Costs
+  // v4.2 Realistic Building Costs (Economies of Scale)
   const standTier = INFRASTRUKTUR_TREE.nodes.find((n) => n.facilityTier?.key === 'stand')?.facilityTier;
   const bistroTier = INFRASTRUKTUR_TREE.nodes.find((n) => n.facilityTier?.key === 'bistro')?.facilityTier;
   const flagshipTier = INFRASTRUKTUR_TREE.nodes.find((n) => n.facilityTier?.key === 'flagship')?.facilityTier;
   const megaTier = INFRASTRUKTUR_TREE.nodes.find((n) => n.facilityTier?.key === 'megakuppel')?.facilityTier;
   assertCheck(
-    'Realistische v3 Baukosten',
-    standTier?.buildCostEur === 1500 &&
-      bistroTier?.buildCostEur === 18000 &&
-      flagshipTier?.buildCostEur === 120000 &&
-      megaTier?.buildCostEur === 850000,
+    'Realistische v4.2 Baukosten',
+    standTier?.buildCostEur === 2200 &&
+      bistroTier?.buildCostEur === 22000 &&
+      flagshipTier?.buildCostEur === 115000 &&
+      megaTier?.buildCostEur === 680000,
     `stand=${standTier?.buildCostEur}, bistro=${bistroTier?.buildCostEur}, flagship=${flagshipTier?.buildCostEur}, megakuppel=${megaTier?.buildCostEur}`
   );
 
@@ -808,8 +808,10 @@ async function main() {
   const jsonStr = exportTelemetryJson(defeatRun.state);
   const parsedJson = JSON.parse(jsonStr);
   assertCheck(
-    'Telemetrie v3 (JSON v5 & Markdown-Report)',
-    parsedJson.schemaVersion === 5 &&
+    'Telemetrie v4.2 (JSON v6, popupLog & Markdown-Report)',
+    parsedJson.schemaVersion === 6 &&
+      Array.isArray(parsedJson.popupLog) &&
+      typeof parsedJson.appVersion === 'string' &&
       Array.isArray(parsedJson.unlockTimeline) &&
       Array.isArray(parsedJson.buildTimeline) &&
       Array.isArray(parsedJson.eventLedger) &&
@@ -818,7 +820,7 @@ async function main() {
       Array.isArray(parsedJson.regionMatrix) &&
       md.includes('Balancing-Report') &&
       md.includes('ROI-Audit'),
-    `schemaVersion=${parsedJson.schemaVersion}, md=${md.length}B, json=${jsonStr.length}B`
+    `schemaVersion=${parsedJson.schemaVersion}, appVersion=${parsedJson.appVersion}, popups=${parsedJson.popupLog?.length ?? 0}, md=${md.length}B, json=${jsonStr.length}B`
   );
 
   // =========================================================================

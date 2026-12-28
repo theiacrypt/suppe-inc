@@ -14,21 +14,30 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import type { GameSettings, PersistentMeta, SaveSlotMeta } from '../types/game';
+import {
+  AGB_VERSION,
+  APP_VERSION,
+  type GameSettings,
+  type PersistentMeta,
+  type SaveSlotMeta,
+} from '../types/game';
 import { soundEngine } from '../engine/sound';
 
-// Aligned with v4.x save schema (mirror of storage.ts SUPPORTED_SAVE_VERSION)
-const SUPPORTED_SAVE_VERSION = 4;
+// Aligned with v5 save schema (mirror of storage.ts SUPPORTED_SAVE_VERSION)
+const SUPPORTED_SAVE_VERSION = 5;
 
 interface MainMenuProps {
   saveSlots: SaveSlotMeta[];
   meta: PersistentMeta;
+  acceptedAgbVersion?: string | null;
   onStartNewGame: (companyName: string) => void;
   onLoadSlot: (slot: string) => void;
   onDeleteSlot: (slot: string) => void;
   onOpenCodex: () => void;
   onUpdateSettings: (settings: GameSettings) => void;
   onResetAll: () => void;
+  onOpenLegal?: (tab: 'impressum' | 'agb' | 'datenschutz') => void;
+  onAcceptAgb?: () => void;
 }
 
 const SLOT_LABELS: Record<string, string> = {
@@ -41,16 +50,22 @@ const SLOT_LABELS: Record<string, string> = {
 export const MainMenu: React.FC<MainMenuProps> = ({
   saveSlots,
   meta,
+  acceptedAgbVersion,
   onStartNewGame,
   onLoadSlot,
   onDeleteSlot,
   onOpenCodex,
   onUpdateSettings,
   onResetAll,
+  onOpenLegal,
+  onAcceptAgb,
 }) => {
   const [panel, setPanel] = useState<'none' | 'load' | 'settings'>('none');
   const [companyName, setCompanyName] = useState('Suppe Inc.');
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const effectiveAcceptedAgb = acceptedAgbVersion ?? meta.acceptedAgbVersion ?? null;
+  const needsAgbAcceptance = effectiveAcceptedAgb !== AGB_VERSION;
 
   const compatibleSaves = saveSlots.filter((s) => s.exists && s.version === SUPPORTED_SAVE_VERSION);
   const latestSave = compatibleSaves
@@ -83,7 +98,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
               <Soup className="h-3.5 w-3.5" />
-              Suppenstudios v4.1
+              Suppenstudios v4.2
             </div>
 
             <h1 className="mt-5 text-5xl font-black tracking-tight text-white sm:text-6xl">
@@ -172,6 +187,38 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   </div>
                   <Play className="h-6 w-6 shrink-0 transition group-hover:translate-x-0.5" />
                 </button>
+
+                {needsAgbAcceptance && (
+                  <p className="px-1 text-center text-[10.5px] leading-snug text-amber-200/80">
+                    Vor dem ersten Spielstart bitten wir um kurze Bestätigung der{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        onOpenLegal?.('agb');
+                      }}
+                      className="underline decoration-amber-400/60 underline-offset-2 transition hover:text-amber-100"
+                    >
+                      AGB (v{AGB_VERSION})
+                    </button>
+                    {onAcceptAgb && (
+                      <>
+                        {' · '}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playClick();
+                            onAcceptAgb();
+                          }}
+                          className="font-semibold text-amber-300 underline decoration-amber-400/60 underline-offset-2 transition hover:text-amber-100"
+                        >
+                          Direkt zustimmen
+                        </button>
+                      </>
+                    )}
+                    .
+                  </p>
+                )}
               </form>
 
               {latestSave && (
@@ -507,6 +554,50 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               </div>
             </div>
           )}
+
+          {/* Compact Legal Footer */}
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                onOpenLegal?.('impressum');
+              }}
+              className="transition hover:text-amber-300"
+            >
+              Impressum
+            </button>
+            <span className="text-slate-600" aria-hidden="true">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                onOpenLegal?.('agb');
+              }}
+              className="transition hover:text-amber-300"
+            >
+              AGB (v{AGB_VERSION})
+            </button>
+            <span className="text-slate-600" aria-hidden="true">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                onOpenLegal?.('datenschutz');
+              }}
+              className="transition hover:text-amber-300"
+            >
+              Datenschutz
+            </button>
+            <span className="text-slate-600" aria-hidden="true">
+              ·
+            </span>
+            <span className="font-mono text-[10.5px] text-slate-500">v{APP_VERSION}</span>
+          </div>
         </section>
       </div>
     </div>

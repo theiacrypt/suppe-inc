@@ -217,7 +217,7 @@ export const CHAOS_ARC_TEMPLATES: ChaosArcTemplate[] = [
 export function triggerFailForwardChaosArc(
   state: GameState,
   preferredId?: string
-): { state: GameState; news: NewsItem } {
+): { state: GameState; news: NewsItem; arc: ChaosArcState; telemetrySummary: string } {
   const tpl = preferredId
     ? CHAOS_ARC_TEMPLATES.find((t) => t.id === preferredId) ?? CHAOS_ARC_TEMPLATES[0]
     : CHAOS_ARC_TEMPLATES[Math.abs(state.day + (state.chaosHistory?.length ?? 0) * 3) % CHAOS_ARC_TEMPLATES.length];
@@ -238,6 +238,34 @@ export function triggerFailForwardChaosArc(
     characterId: tpl.characterId,
   };
 
+  const telemetrySummary = `Chaos-Arc ausgelöst: ${tpl.title} (Behörden 100 → 42 %)`;
+  const nextPopupSeq = (state.telemetry?.nextPopupSeq ?? 1) + 1;
+  const nextTelemetry = state.telemetry
+    ? {
+        ...state.telemetry,
+        nextPopupSeq,
+        actions: [
+          ...state.telemetry.actions,
+          {
+            day: state.day,
+            kind: 'CHAOS' as const,
+            summary: telemetrySummary,
+          },
+        ].slice(-250),
+        popupLog: [
+          ...(state.telemetry.popupLog ?? []),
+          {
+            seq: nextPopupSeq - 1,
+            day: state.day,
+            category: 'chaos' as const,
+            popupId: arc.id,
+            title: arc.title,
+            optionsOffered: arc.choices.map((c) => c.id),
+          },
+        ],
+      }
+    : state.telemetry;
+
   // Fail-Forward resets attention to a lively, playable 42% instead of killing the run!
   const nextState: GameState = {
     ...state,
@@ -246,6 +274,7 @@ export function triggerFailForwardChaosArc(
     authoritiesLevel: 42,
     activeChaosArc: arc,
     effectiveCompanyName: tpl.disguiseName ?? state.effectiveCompanyName,
+    telemetry: nextTelemetry,
     comedyDirector: {
       lastModalDay: state.day,
       lastReviewDay: state.comedyDirector?.lastReviewDay ?? 0,
@@ -263,15 +292,23 @@ export function triggerFailForwardChaosArc(
     category: 'crisis',
   };
 
-  return { state: nextState, news };
+  return { state: nextState, news, arc, telemetrySummary };
 }
 
 export function resolveChaosArcChoice(
   state: GameState,
   choiceId: string
-): { state: GameState; news: NewsItem | null } {
+): {
+  state: GameState;
+  news: NewsItem | null;
+  arc: ChaosArcState | null;
+  choice: ChaosArcState['choices'][number] | null;
+  telemetrySummary: string | null;
+} {
   const arc = state.activeChaosArc;
-  if (!arc) return { state, news: null };
+  if (!arc) {
+    return { state, news: null, arc: null, choice: null, telemetrySummary: null };
+  }
   const choice = arc.choices.find((c) => c.id === choiceId) ?? arc.choices[0];
   const characters = state.characters ?? createInitialCharacters();
   const nextChars = choice.relationCharacter
@@ -284,6 +321,11 @@ export function resolveChaosArcChoice(
     : characters;
 
   const eurCost = choice.eurCost ?? 0;
+  const nextEur = Math.max(0, state.eur - eurCost);
+  const actualCashDelta = Math.round((nextEur - state.eur) * 100) / 100;
+  const nextAuthorities = Math.max(15, state.authoritiesLevel - 18);
+  const actualAuthDelta = Math.round((nextAuthorities - state.authoritiesLevel) * 100) / 100;
+
   const nextHistory = [
     ...(state.chaosHistory ?? []),
     { day: state.day, arcId: arc.id, title: arc.title, outcome: choice.outcomeHeadline },
@@ -300,15 +342,60 @@ export function resolveChaosArcChoice(
     totalRocketsLaunched: 0,
   };
 
+  const telemetrySummary = `Chaos-Arc gelöst: ${arc.title} → ${choice.label}`;
+  const nextPopupSeq = (state.telemetry?.nextPopupSeq ?? 1) + 1;
+  const nextTelemetry = state.telemetry
+    ? {
+        ...state.telemetry,
+        nextPopupSeq,
+        actions: [
+          ...state.telemetry.actions,
+          {
+            day: state.day,
+            kind: 'CHAOS' as const,
+            summary: telemetrySummary,
+          },
+        ].slice(-250),
+        eventLedger: [
+          ...(state.telemetry.eventLedger ?? []),
+          {
+            day: state.day,
+            eventId: arc.id,
+            triggerCause: 'authorities_100_fail_forward',
+            optionsOffered: arc.choices.map((c) => c.id),
+            chosenOption: choice.id,
+            wasGearCounter: Boolean(choice.isCombo),
+            authoritiesDelta: actualAuthDelta,
+            cashDelta: actualCashDelta,
+          },
+        ],
+        popupLog: [
+          ...(state.telemetry.popupLog ?? []),
+          {
+            seq: nextPopupSeq - 1,
+            day: state.day,
+            category: 'chaos' as const,
+            popupId: arc.id,
+            title: arc.title,
+            optionsOffered: arc.choices.map((c) => c.id),
+            chosenOptionId: choice.id,
+            chosenOptionLabel: choice.label,
+            outcomeSummary: choice.outcomeHeadline,
+          },
+        ],
+      }
+    : state.telemetry;
+
   const nextState: GameState = {
     ...state,
     activeChaosArc: null,
     effectiveCompanyName: state.companyName,
-    eur: Math.max(0, state.eur - eurCost),
+    eur: nextEur,
     inf: state.inf + 8,
-    authoritiesLevel: Math.max(15, state.authoritiesLevel - 18),
+    authoritiesLevel: nextAuthorities,
     characters: nextChars,
     chaosHistory: nextHistory,
+    telemetry: nextTelemetry,
     speed: 1,
     almanac: {
       discoveredComboNames: state.almanac?.discoveredComboNames ?? [],
@@ -330,5 +417,5 @@ export function resolveChaosArcChoice(
     category: 'milestone',
   };
 
-  return { state: nextState, news };
+  return { state: nextState, news, arc, choice, telemetrySummary };
 }

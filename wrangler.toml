@@ -1,0 +1,12 @@
+# Suppe Inc. — Cloudflare Pages Konfiguration
+# Lokale Entwicklung: npx wrangler pages dev dist --d1 DB=suppe-inc-telemetry
+# Deployment: npx wrangler pages deploy dist (oder automatisch via GitHub main)
+
+name = "suppe-inc"
+compatibility_date = "2025-06-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "suppe-inc-telemetry"
+database_id = "52b378f9-1838-45ab-9a7e-622f3dc1fbae"
