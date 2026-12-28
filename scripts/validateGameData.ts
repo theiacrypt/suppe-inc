@@ -28,6 +28,7 @@ import {
   computeMinMapScale,
   computeWrappedRouteTargetX,
   lonLatToGrid,
+  MAP_ZOOM_CONFIG,
   TEX_H,
   TEX_W,
   WORLD_H,
@@ -1115,6 +1116,15 @@ async function main() {
     leakedTemplates.length === 0 && !sourceLeaks
       ? 'Alle Druck-Auslöser & Warnungen sind diegetisch formuliert'
       : `leaks=${leakedTemplates.join(',')}, srcLeak=${sourceLeaks}`
+  );
+
+  // v4.1.1 Deep-Zoom & 1:1 Isotropie-Check
+  const worldMapSrc = fs.readFileSync(path.resolve('src/components/WorldMap.tsx'), 'utf8');
+  const hasNonUniformPreserve = /preserveAspectRatio\s*=\s*["']none["']/.test(worldMapSrc);
+  assertCheck(
+    'v4.1.1 Deep-Zoom (>=32×) & 1:1-Skalierungs-Invariante',
+    MAP_ZOOM_CONFIG.max >= 32 && !hasNonUniformPreserve,
+    `maxZoom=${MAP_ZOOM_CONFIG.max}×, preserveAspectRatio="none"=${hasNonUniformPreserve}`
   );
 
   const failed = results.filter((r) => !r.ok);

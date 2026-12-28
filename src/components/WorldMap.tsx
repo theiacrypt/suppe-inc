@@ -1130,7 +1130,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   );
   const minPxPerSvg = computeMinMapScale(viewportSize.h, WORLD_H);
   const minCameraScale = Math.max(0.01, minPxPerSvg / fitScale);
-  const effectiveMaxZoom = Math.max(MAX_ZOOM, minCameraScale * 2);
+  const effectiveMaxZoom = Math.max(MAX_ZOOM, minCameraScale * 36);
 
   const ox = (viewportSize.w - WORLD_W * fitScale) / 2;
   const oy = (viewportSize.h - WORLD_H * fitScale) / 2;
@@ -1250,7 +1250,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       e.stopPropagation();
       const { wx, wy } = clientToWorld(e.clientX, e.clientY);
       const delta = clamp(e.deltaY, -120, 120);
-      const factor = Math.exp(-delta * (e.ctrlKey ? 0.0085 : 0.0022));
+      const factor = Math.exp(-delta * (e.ctrlKey ? 0.0085 : 0.0024));
       zoomAtWorldPoint(factor, wx, wy);
     };
     el.addEventListener('wheel', handleWheel, { passive: false });
@@ -1814,22 +1814,22 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         }
       }
 
-      // Razor-sharp internal country borders
+      // Razor-sharp internal country borders (1:1 screen-space crispness up to 36x!)
       ctx.strokeStyle =
-        activeHeatmap === 'clean' ? 'rgba(100, 116, 139, 0.42)' : 'rgba(226, 232, 240, 0.25)';
-      ctx.lineWidth = clamp(0.7 / Math.max(0.5, effectiveScale) / fitScale, 0.04, 0.85);
+        activeHeatmap === 'clean' ? 'rgba(100, 116, 139, 0.44)' : 'rgba(226, 232, 240, 0.28)';
+      ctx.lineWidth = clamp(0.75 * invPx, 0.008, 0.85);
       ctx.lineJoin = 'round';
       ctx.stroke(mapBundle.bordersPath2D);
 
       // Crisp outer coastlines (land-50m.json)
       ctx.strokeStyle = activeHeatmap === 'clean' ? '#5e738c' : '#475569';
-      ctx.lineWidth = clamp(0.95 * invPx, 0.06, 1.25);
+      ctx.lineWidth = clamp(1.0 * invPx, 0.012, 1.25);
       ctx.lineJoin = 'round';
       ctx.stroke(mapBundle.landPath2D);
 
       // Soft outline around Antarctica
       ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
-      ctx.lineWidth = clamp(0.6 * invPx, 0.04, 0.9);
+      ctx.lineWidth = clamp(0.65 * invPx, 0.01, 0.9);
       ctx.stroke(mapBundle.antarcticaPath2D);
 
       ctx.restore();
@@ -2375,12 +2375,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return { left: clampedX, top: clampedY };
   }, [hoverDetails]);
 
+  const panelOpen = Boolean(activeCell || selectedRegion);
+
   return (
-    <div className="relative flex h-full w-full overflow-hidden bg-[#060a12] text-slate-100 select-none">
-      {/* Main Interactive Map Viewport (Isolated Wheel/Pinch Zoom Surface) */}
+    <div className="relative h-full w-full overflow-hidden bg-[#060a12] text-slate-100 select-none">
+      {/* Main Interactive Map Viewport (ALWAYS 100% width; floating inspector overlays it!) */}
       <div
         ref={viewportRef}
-        className={`canvas-zoom-surface relative flex-1 min-w-0 h-full overflow-hidden bg-[#060d1a] ${
+        className={`canvas-zoom-surface relative h-full w-full overflow-hidden bg-[#060d1a] ${
           isDragging ? 'cursor-grabbing' : 'cursor-crosshair'
         }`}
         onPointerDown={handlePointerDown}
@@ -2395,17 +2397,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
         }}
       >
-        {/* 3-Layer Map Sandwich Canvas: Layer 1 (Ocean + Graticule) + Layer 2 (Clipped 720x360 Heatmap) + Layer 3 (Crisp d3-geo Vectors) */}
+        {/* 3-Layer Map Sandwich Canvas: explicit pixel sizing synced with backing store for strict 1:1 scaleX === scaleY */}
         <canvas
           ref={canvasRef}
-          className="pointer-events-none absolute inset-0 h-full w-full"
+          className="pointer-events-none absolute inset-0 block"
+          style={{ width: `${viewportSize.w}px`, height: `${viewportSize.h}px` }}
         />
 
-        {/* Crisp SVG Interactive Overlay (Routes, Cones, Catchments, Facility Pins, Reticle) */}
+        {/* Crisp SVG Interactive Overlay (Routes, Cones, Catchments, Facility Pins, Reticle) — strict 1:1 isotropic aspect */}
         <svg
+          width={viewportSize.w}
+          height={viewportSize.h}
           viewBox={viewBoxStr}
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-0 h-full w-full"
+          preserveAspectRatio="xMidYMid meet"
+          className="pointer-events-none absolute inset-0 block"
+          style={{ width: `${viewportSize.w}px`, height: `${viewportSize.h}px` }}
         >
           <defs>
             <radialGradient id="wm4-sat-cone" cx="50%" cy="50%" r="50%">
@@ -3051,9 +3057,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           </div>
         )}
 
-        {/* Top-Right Compact Zoom Controls */}
+        {/* Top-Right Compact Zoom Controls (smoothly clears floating inspector; no zoom % readout) */}
         <div
-          className="absolute top-3 right-3 z-20 flex items-center gap-1 rounded-xl border border-slate-700/80 bg-[#0c111b]/90 p-1 shadow-xl backdrop-blur-md"
+          className={`absolute top-3 z-20 flex items-center gap-1 rounded-xl border border-slate-700/80 bg-[#0c111b]/90 p-1 shadow-xl backdrop-blur-md transition-[right] duration-200 ${
+            panelOpen ? 'right-3 md:right-[348px]' : 'right-3'
+          }`}
           onPointerDown={(e) => e.stopPropagation()}
         >
           <button
@@ -3061,17 +3069,16 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             onClick={() => zoomAtWorldPoint(1 / 1.35, WORLD_W / 2, WORLD_H / 2)}
             className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-200 transition hover:bg-slate-800 hover:text-amber-300 cursor-pointer"
             title="Herauszoomen"
+            aria-label="Herauszoomen"
           >
             <Minus className="h-3.5 w-3.5" />
           </button>
-          <span className="min-w-[46px] text-center font-mono text-[11px] font-bold text-amber-300">
-            {Math.round(camera.scale * 100)} %
-          </span>
           <button
             type="button"
             onClick={() => zoomAtWorldPoint(1.35, WORLD_W / 2, WORLD_H / 2)}
             className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-200 transition hover:bg-slate-800 hover:text-amber-300 cursor-pointer"
             title="Hineinzoomen"
+            aria-label="Hineinzoomen"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>
@@ -3083,15 +3090,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           >
             Zentrieren
           </button>
-          <span className="hidden rounded bg-slate-800/90 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-slate-400 sm:inline-block">
-            {lod === 'macro' ? 'Übersicht' : lod === 'cities' ? 'Städte' : 'Detail'}
-          </span>
         </div>
 
-        {/* Bottom-Right Interactive Minimap (Real countries-110m.json silhouette, hidden on portrait mobile) */}
+        {/* Bottom-Right Interactive Minimap (smoothly clears floating inspector on md+) */}
         {mapBundle && (
           <div
-            className="absolute bottom-3 right-3 z-20 hidden overflow-hidden rounded-xl border border-slate-700/80 bg-[#090e17]/92 p-1 shadow-2xl backdrop-blur-md md:block"
+            className={`absolute bottom-3 z-20 hidden overflow-hidden rounded-xl border border-slate-700/80 bg-[#090e17]/92 p-1 shadow-2xl backdrop-blur-md transition-[right] duration-200 md:block ${
+              panelOpen ? 'right-[348px]' : 'right-3'
+            }`}
             onPointerDown={(e) => e.stopPropagation()}
           >
             <svg
@@ -3230,10 +3236,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         )}
       </div>
 
-      {/* Responsive Inspector: Portrait Bottom-Sheet (<768px) & Right Sidebar (md+) */}
+      {/* Floating Inspector Overlay (Portrait Bottom-Sheet <768px & Floating Glass Card md+) */}
       {(activeCell || selectedRegion) && (
         <aside
-          className="fixed inset-x-0 bottom-0 z-40 flex max-h-[58vh] flex-col rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/97 shadow-2xl backdrop-blur-lg md:static md:inset-auto md:z-auto md:h-full md:max-h-none md:w-[300px] md:shrink-0 md:rounded-none md:border-l md:border-t-0 md:border-slate-800/90 lg:w-[320px]"
+          className="fixed inset-x-0 bottom-0 z-40 flex max-h-[58vh] flex-col overflow-hidden rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/94 shadow-2xl backdrop-blur-lg md:absolute md:inset-auto md:right-3 md:top-3 md:bottom-3 md:z-30 md:h-auto md:max-h-none md:w-[320px] md:rounded-2xl md:border md:border-slate-700/85"
           onPointerDown={(e) => e.stopPropagation()}
         >
           <div className="flex justify-center pt-2 pb-0.5 md:hidden">
@@ -3330,13 +3336,25 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             {/* HQ SELECTION MODE */}
             {isHqSelection && activeCellInfo && (
               <div className="space-y-3 rounded-xl border border-amber-500/40 bg-amber-950/20 p-3.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-300">Behörden-Kontrolle</span>
-                  <span className="font-bold text-amber-200">{activeCellInfo.controlPct} %</span>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-slate-300">Aufsicht</span>
+                  <span className="text-right font-bold text-amber-200">
+                    {activeCellInfo.controlPct >= 75
+                      ? 'Streng (Aktenordner griffbereit)'
+                      : activeCellInfo.controlPct >= 45
+                      ? 'Moderat (routiniert)'
+                      : 'Locker (viel Freiraum)'}
+                  </span>
                 </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-300">Konkurrenz vor Ort</span>
-                  <span className="font-bold text-orange-300">{activeCellInfo.compPct} %</span>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-slate-300">Festkost-Szene</span>
+                  <span className="text-right font-bold text-orange-300">
+                    {activeCellInfo.compPct >= 65
+                      ? 'Hart umkämpft'
+                      : activeCellInfo.compPct >= 35
+                      ? 'Lebhaft'
+                      : 'Offenes Feld'}
+                  </span>
                 </div>
                 {selectedRegion && (
                   <div className="flex items-center justify-between text-xs">

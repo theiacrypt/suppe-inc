@@ -6,7 +6,7 @@
 
 export const MAP_ZOOM_CONFIG = {
   min: 0.5,
-  max: 10.0,
+  max: 36.0,
   cityTier1: 1.8,
   cityTier2: 3.0,
 } as const;
