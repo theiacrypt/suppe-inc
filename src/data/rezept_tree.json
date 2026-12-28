@@ -1,7 +1,7 @@
 {
   "tab": "rezept",
   "coordinateSystem": "axial-q-r-strict-adjacent-semantic-v3.1",
-  "totalNodes": 115,
+  "totalNodes": 153,
   "basePhysics": {
     "shelfLifeDays": 2,
     "temp": "hot",
@@ -39,7 +39,9 @@
       "tags": [
         "heiss_geeignet"
       ],
-      "desc": "Das solide Grundrezept jeder Suppenküche. Start-Wabe."
+      "desc": "Das solide Grundrezept jeder Suppenküche. Start-Wabe.",
+      "tileKind": "core",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_tomaten",
@@ -69,7 +71,9 @@
       "tags": [
         "heiss_geeignet"
       ],
-      "desc": "Klassische Tomatensuppe mit breiter Akzeptanz."
+      "desc": "Klassische Tomatensuppe mit breiter Akzeptanz.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_pilze",
@@ -100,7 +104,9 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Aromatische Pilzcreme für anspruchsvolle Gäste."
+      "desc": "Aromatische Pilzcreme für anspruchsvolle Gäste.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_kartoffeln",
@@ -130,7 +136,9 @@
       "tags": [
         "hochkalorisch"
       ],
-      "desc": "Günstig, dickflüssig und extrem sättigend."
+      "desc": "Günstig, dickflüssig und extrem sättigend.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_karotten",
@@ -159,7 +167,9 @@
       "tags": [
         "heiss_geeignet"
       ],
-      "desc": "Wurzelgemüse für ausgewogenen Geschmack und Farbe."
+      "desc": "Wurzelgemüse für ausgewogenen Geschmack und Farbe.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_zwiebeln",
@@ -188,7 +198,9 @@
       "tags": [
         "heiss_geeignet"
       ],
-      "desc": "Duftet bis auf die Straße und lockt Laufkundschaft an."
+      "desc": "Duftet bis auf die Straße und lockt Laufkundschaft an.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_huehnerbruehe",
@@ -219,7 +231,9 @@
         "heiss_geeignet",
         "hochkalorisch"
       ],
-      "desc": "Bewährtes Hausmittel mit starker Nachfrage im Winter."
+      "desc": "Bewährtes Hausmittel mit starker Nachfrage im Winter.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_salz_pfeffer",
@@ -247,7 +261,9 @@
       "tags": [
         "heiss_geeignet"
       ],
-      "desc": "Standardisierte Salz-Pfeffer-Mischung für konstanten Geschmack."
+      "desc": "Standardisierte Salz-Pfeffer-Mischung für konstanten Geschmack.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_nudeln",
@@ -276,7 +292,9 @@
       "tags": [
         "hochkalorisch"
       ],
-      "desc": "Macht aus einer Vorspeise eine vollwertige Mahlzeit."
+      "desc": "Macht aus einer Vorspeise eine vollwertige Mahlzeit.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_gulasch",
@@ -307,7 +325,9 @@
         "heiss_geeignet",
         "hochkalorisch"
       ],
-      "desc": "Schwere Fleischbrühe gegen kalte Winter und Burger-Konkurrenz."
+      "desc": "Schwere Fleischbrühe gegen kalte Winter und Burger-Konkurrenz.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_borscht",
@@ -336,7 +356,9 @@
       "tags": [
         "heiss_geeignet"
       ],
-      "desc": "Osteuropäischer Klassiker mit starkem Bonus in Kältezonen."
+      "desc": "Osteuropäischer Klassiker mit starkem Bonus in Kältezonen.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_knoblauch",
@@ -364,7 +386,9 @@
       "tags": [
         "heiss_geeignet"
       ],
-      "desc": "Natürlich keimhemmend und intensiv im Aroma."
+      "desc": "Natürlich keimhemmend und intensiv im Aroma.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_kraeuter",
@@ -391,7 +415,9 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Frische Petersilie, Thymian und Schnittlauch als Aushängeschild."
+      "desc": "Frische Petersilie, Thymian und Schnittlauch als Aushängeschild.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_truffel_basis",
@@ -419,7 +445,9 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Konzentrierte Waldnoten für das gehobene Segment."
+      "desc": "Konzentrierte Waldnoten für das gehobene Segment.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_kuerbis",
@@ -449,7 +477,9 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Saison-Bestseller mit hoher Marge und starker Optik."
+      "desc": "Saison-Bestseller mit hoher Marge und starker Optik.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_ingwer",
@@ -478,7 +508,9 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Spricht Gesundheitsbewusste an und ebnet den Wellness-Pfad."
+      "desc": "Spricht Gesundheitsbewusste an und ebnet den Wellness-Pfad.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_gazpacho",
@@ -507,7 +539,9 @@
       "tags": [
         "kalt_geeignet"
       ],
-      "desc": "Schaltet das Dual-Menü frei und knackt heiße Klimazonen."
+      "desc": "Schaltet das Dual-Menü frei und knackt heiße Klimazonen.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_ramen_tare",
@@ -538,7 +572,9 @@
         "gourmet_status",
         "heiss_geeignet"
       ],
-      "desc": "Tiefes Umami-Profil für asiatische und urbane Spitzenmärkte."
+      "desc": "Tiefes Umami-Profil für asiatische und urbane Spitzenmärkte.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_kokos_curry",
@@ -569,7 +605,9 @@
         "kalt_geeignet",
         "heiss_geeignet"
       ],
-      "desc": "Würzige Tropen-Rezeptur für globale Expansion."
+      "desc": "Würzige Tropen-Rezeptur für globale Expansion.",
+      "tileKind": "standard",
+      "clusterId": "rezept_gastro"
     },
     {
       "id": "rez_ind_hefeextrakt",
@@ -599,7 +637,9 @@
       "tags": [
         "chemie_zusatz"
       ],
-      "desc": "Maximiert Umami zu minimalen Zutatenkosten."
+      "desc": "Maximiert Umami zu minimalen Zutatenkosten.",
+      "tileKind": "core",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_ind_konservierung",
@@ -627,7 +667,9 @@
         "chemie_zusatz",
         "ultra_haltbar"
       ],
-      "desc": "Verlängert die Haltbarkeit deutlich für überregionale Routen."
+      "desc": "Verlängert die Haltbarkeit deutlich für überregionale Routen.",
+      "tileKind": "core",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_ind_verdicker",
@@ -656,7 +698,9 @@
         "chemie_zusatz",
         "gel_stabil"
       ],
-      "desc": "Stabilisiert die Viskosität für Tankzüge und Luftfracht."
+      "desc": "Stabilisiert die Viskosität für Tankzüge und Luftfracht.",
+      "tileKind": "core",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_ind_msg",
@@ -685,7 +729,9 @@
         "chemie_zusatz",
         "suchterzeugend"
       ],
-      "desc": "Erzeugt intensiven Nachbestell-Impuls auf Kosten der Natürlichkeit."
+      "desc": "Erzeugt intensiven Nachbestell-Impuls auf Kosten der Natürlichkeit.",
+      "tileKind": "standard",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_ind_ultrahoch",
@@ -714,7 +760,9 @@
         "ultra_haltbar",
         "chemie_zusatz"
       ],
-      "desc": "Macht Suppen monatelang ungekühlt lagerfähig."
+      "desc": "Macht Suppen monatelang ungekühlt lagerfähig.",
+      "tileKind": "standard",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_ind_roestaroma",
@@ -742,7 +790,9 @@
       "tags": [
         "chemie_zusatz"
       ],
-      "desc": "Ersetzt teures frisches Gemüse durch exakte Labor-Duftstoffe."
+      "desc": "Ersetzt teures frisches Gemüse durch exakte Labor-Duftstoffe.",
+      "tileKind": "standard",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_ind_pulver_konz",
@@ -776,7 +826,9 @@
         "effect": "opCostMult",
         "value": -8
       },
-      "desc": "Senkt Transportgewicht um 80 %; vor Ort nur Wasser zugeben."
+      "desc": "Senkt Transportgewicht um 80 %; vor Ort nur Wasser zugeben.",
+      "tileKind": "standard",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_ind_neon_optik",
@@ -804,7 +856,9 @@
       "tags": [
         "chemie_zusatz"
       ],
-      "desc": "Lässt jede Suppe auch nach Tagen wie frisch fotografiert wirken."
+      "desc": "Lässt jede Suppe auch nach Tagen wie frisch fotografiert wirken.",
+      "tileKind": "standard",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_ind_ewig_haltbar",
@@ -841,7 +895,9 @@
         "effect": "expansionSpeed",
         "value": 20
       },
-      "desc": "Schaltet Verderb weltweit praktisch vollständig aus."
+      "desc": "Schaltet Verderb weltweit praktisch vollständig aus.",
+      "tileKind": "standard",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_ind_appetit_trigger",
@@ -870,7 +926,9 @@
         "suchterzeugend",
         "festkost_sabotage"
       ],
-      "desc": "Verhindert Sättigungsgefühl und verdoppelt die Nachbestellrate."
+      "desc": "Verhindert Sättigungsgefühl und verdoppelt die Nachbestellrate.",
+      "tileKind": "standard",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_ind_selbstwaermer",
@@ -898,7 +956,9 @@
         "heiss_geeignet",
         "gel_stabil"
       ],
-      "desc": "Erhitzt sich auf Knopfdruck ohne Küche oder Stromnetz."
+      "desc": "Erhitzt sich auf Knopfdruck ohne Küche oder Stromnetz.",
+      "tileKind": "keystone",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_ind_geschmacks_ki",
@@ -927,7 +987,9 @@
         "chemie_zusatz",
         "suchterzeugend"
       ],
-      "desc": "Passt Aromen automatisch an regionale Geschmacksprofile an."
+      "desc": "Passt Aromen automatisch an regionale Geschmacksprofile an.",
+      "tileKind": "keystone",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_ind_nanobot_kraeuter",
@@ -959,7 +1021,9 @@
         "suchterzeugend",
         "gel_stabil"
       ],
-      "desc": "Mikroskopische Sensoren halten Temperatur und Geschmack konstant."
+      "desc": "Mikroskopische Sensoren halten Temperatur und Geschmack konstant.",
+      "tileKind": "keystone",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_ind_universal_fluessig",
@@ -988,7 +1052,9 @@
         "hochkalorisch",
         "festkost_sabotage"
       ],
-      "desc": "Ersetzt sämtliche feste Nahrung dauerhaft im Alltag."
+      "desc": "Ersetzt sämtliche feste Nahrung dauerhaft im Alltag.",
+      "tileKind": "keystone",
+      "clusterId": "rezept_industrie"
     },
     {
       "id": "rez_mil_marschbruehe",
@@ -1020,7 +1086,9 @@
       ],
       "desc": "Liefert 1.200 kcal pro Schüssel für Schwerarbeit und Märsche.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mil_elektrolyt",
@@ -1051,7 +1119,9 @@
       ],
       "desc": "Funktioniert in Wüsten- wie Wintereinsätzen zuverlässig.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mil_eisen_fond",
@@ -1082,7 +1152,9 @@
       ],
       "desc": "Robuste Basis für Großkantinen und Notlager.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "core",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mil_feldration",
@@ -1124,7 +1196,9 @@
       },
       "desc": "Standardisierte Armeeration; übersteht Abwürfe aus großer Höhe.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mil_tarn_spinat",
@@ -1159,7 +1233,9 @@
       ],
       "desc": "Unauffällige Gefechtsverpflegung mit überraschend hoher Akzeptanz.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mil_nachtwache",
@@ -1194,7 +1270,9 @@
       ],
       "desc": "Hält Schichtarbeiter und Soldaten 18 Stunden hellwach.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mil_bunker_konserve",
@@ -1224,7 +1302,9 @@
       ],
       "desc": "Speziell versiegelt für Jahrzehnte im unterirdischen Depot.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mil_notfall_gel",
@@ -1259,7 +1339,9 @@
       },
       "desc": "Übersteht Fallschirmabwürfe ohne Verpackungsschaden.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mil_druckdose",
@@ -1292,7 +1374,9 @@
       ],
       "desc": "Wärmt oder kühlt sich unabhängig vom Klima per Kapsel.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "keystone",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mil_adrenalin_bruehe",
@@ -1323,7 +1407,9 @@
       ],
       "desc": "Maximale Bindung bei extremer Einsatzbereitschaft.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mil_strahlen_jod",
@@ -1355,7 +1441,9 @@
       ],
       "desc": "Von Zivilschutzbehörden als Pflichtvorrat empfohlen.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mil_hyper_ration",
@@ -1388,7 +1476,9 @@
         "militaer_freigabe"
       ],
       "desc": "Wird weltweit als staatliche Standard-Notnahrung gelistet.",
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "keystone",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mil_moral_serum",
@@ -1418,7 +1508,9 @@
         "staatsgeheimnis"
       ],
       "desc": "Verschluss-Rezeptur für absolute Loyalität von Kunden und Personal.",
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "keystone",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mil_tarn_nebel",
@@ -1451,7 +1543,9 @@
         "factor": 0.25
       },
       "desc": "Geruchlose Spezialrezeptur für diskrete Versorgung in Sperrzonen.",
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "keystone",
+      "clusterId": "rezept_militaer"
     },
     {
       "id": "rez_mafia_espresso",
@@ -1488,7 +1582,9 @@
           "spc_nacht_kontakte"
         ]
       },
-      "secret": true
+      "secret": true,
+      "tileKind": "core",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_mafia_zucker_sirup",
@@ -1520,7 +1616,9 @@
       ],
       "desc": "Verzerrt den Geschmackssinn hin zu ständigem Nachkauf.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_mafia_schwarz_pfeffer",
@@ -1550,7 +1648,9 @@
       ],
       "desc": "Billig über Schattenhäfen importierte Gewürzchargen.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_mafia_taurin",
@@ -1581,7 +1681,9 @@
       ],
       "desc": "Sorgt für spürbare Entzugserscheinungen nach 24 Stunden.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_mafia_spezialgewuerz",
@@ -1616,7 +1718,9 @@
         "grenz_umgehung"
       ],
       "desc": "Satirische Untergrund-Zutat: extremer Umsatz, enormer Fahndungsdruck.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_mafia_hafen_pfeffer",
@@ -1650,7 +1754,9 @@
       ],
       "desc": "Unauffällige Gewürzpakete, die jeden Zolltest bestehen.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_mafia_verschnitt",
@@ -1680,7 +1786,9 @@
       ],
       "desc": "Halbiert den Materialeinsatz pro Liter auf Kosten der Qualität.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_mafia_gold_extrakt",
@@ -1715,7 +1823,9 @@
         "value": 15
       },
       "desc": "Verwandelt jede Eck-Filiale in eine hochprofitable Goldgrube.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_mafia_kauen_blocker",
@@ -1746,7 +1856,9 @@
         "suchterzeugend"
       ],
       "desc": "Gäste verlieren schlagartig jede Lust auf Burger, Pizza und Brot.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_mafia_mikro_dosis",
@@ -1783,7 +1895,9 @@
       },
       "desc": "Ultraleichte Kristalle – perfekt für diskrete Kurier- und Ameisenketten.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_mafia_spurlos",
@@ -1815,7 +1929,9 @@
       },
       "desc": "Zerfällt im Labor binnen Minuten in gewöhnliches Kochsalz.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_mafia_don_reserve",
@@ -1847,7 +1963,9 @@
         "suchterzeugend"
       ],
       "desc": "Luxus-Schmuggelbrühe für Politiker, Banker und Medienbosse.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_mafia_absolut_sucht",
@@ -1878,7 +1996,9 @@
         "festkost_sabotage"
       ],
       "desc": "Kunden akzeptieren keinerlei Ersatzprodukt mehr.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_mafia_phantom_stoff",
@@ -1911,7 +2031,9 @@
         "factor": 0.35
       },
       "desc": "Chemisch nicht nachweisbar – Zolltests laufen ins Leere.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "rezept_mafia"
     },
     {
       "id": "rez_bio_truffel_fond",
@@ -1943,7 +2065,9 @@
       ],
       "desc": "Hochfeiner Fond aus handverlesenen Untergrund-Trüffeln.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_bio_insekten_fond",
@@ -1975,7 +2099,9 @@
       ],
       "desc": "Extrem günstiges Eiweißkonzentrat mit hoher Sättigung.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_bio_ferment",
@@ -2007,7 +2133,9 @@
       ],
       "desc": "Nützliche Kulturen konservieren die Suppe ganz ohne Chemie.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "core",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_bio_ratten_abschmeck",
@@ -2042,7 +2170,9 @@
       ],
       "desc": "Durch tausende Geschmackstests perfektionierte Aromabalance.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_bio_ameisensaeure",
@@ -2077,7 +2207,9 @@
       ],
       "desc": "Natürliche Säure schützt vor Verderb und zieht Schwarm-Boten an.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_bio_granulat",
@@ -2107,7 +2239,9 @@
       ],
       "desc": "Exakt auf die Tragkraft von Blattschneider-Ameisen kalibriert.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_bio_myzel_bruehe",
@@ -2139,7 +2273,9 @@
       ],
       "desc": "Wächst kostengünstig in dunklen Kellern direkt neben der Küche.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_bio_gedaechtnis",
@@ -2171,7 +2307,9 @@
         "suchterzeugend"
       ],
       "desc": "Schmeckt durch gezielte Dufttrigger für jeden Gast wie bei Oma.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "keystone",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_bio_pheromon_dampf",
@@ -2209,7 +2347,9 @@
         "value": 25
       },
       "desc": "Leitet Passanten unbewusst über ganze Häuserblocks in deine Filialen.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_bio_symbiose_gel",
@@ -2241,7 +2381,9 @@
       ],
       "desc": "Regeneriert sich bei richtiger Feuchtigkeit selbstständig.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_bio_sporen_aroma",
@@ -2271,7 +2413,9 @@
       ],
       "desc": "Verbreitet Appetit auf deine Marke über Luftströmungen.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_bio_ratatouille_krone",
@@ -2302,7 +2446,9 @@
         "ratten_kueche"
       ],
       "desc": "Das absolut unerreichte Spitzenrezept – von winzigen Pfoten kreiert.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "keystone",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_bio_schwarm_nektar",
@@ -2335,7 +2481,9 @@
         "suchterzeugend"
       ],
       "desc": "Synchronisiert Kundenströme und Ameisen-Lieferketten weltweit.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "keystone",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_bio_welt_myzel",
@@ -2367,7 +2515,9 @@
         "untergrund_netz"
       ],
       "desc": "Die Suppe verdirbt nicht mehr – sie wächst im Vorratstank nach.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "keystone",
+      "clusterId": "rezept_biologie"
     },
     {
       "id": "rez_guru_heilfasten",
@@ -2399,7 +2549,9 @@
       ],
       "desc": "Wenig Zutaten, hoher Verkaufspreis – beliebt bei Großstädtern.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "core",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_guru_quellwasser",
@@ -2432,7 +2584,9 @@
       ],
       "desc": "Fast 0 € Materialkosten bei maximaler Zahlungsbereitschaft.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_guru_kraeuter_tee",
@@ -2464,7 +2618,9 @@
       ],
       "desc": "Sanfte Einstiegsrezeptur für Yoga-Studios und Büros.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_guru_detox",
@@ -2499,7 +2655,9 @@
       ],
       "desc": "Überzeugt Gäste, feste Nahrung als „innere Belastung“ zu meiden.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_guru_mondkraeuter",
@@ -2534,7 +2692,9 @@
       ],
       "desc": "Nur bei Vollmond gerührt – erzeugt fanatische Stammkunden.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_guru_kristall_salz",
@@ -2565,7 +2725,9 @@
       ],
       "desc": "Spirituell vermarktete Konservierung ohne Chemie-Stigma.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_guru_stille_bruehe",
@@ -2596,7 +2758,9 @@
       ],
       "desc": "Schlichtes Rezept für kostenarme Tempel- und Retreat-Küchen.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_guru_aura_elixier",
@@ -2627,7 +2791,9 @@
       ],
       "desc": "Exklusive Premium-Flasche für VIP-Seminare.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_guru_klarheit",
@@ -2666,7 +2832,9 @@
         "factor": 0.25
       },
       "desc": "Offizielles Sakrament der Gemeinschaft – rechtlich kaum antastbar.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_guru_pilz_elixier",
@@ -2702,7 +2870,9 @@
         "kult_hingabe"
       ],
       "desc": "Löst tiefe „Suppen-Erleuchtung“ und lebenslange Anhängerschaft aus.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_guru_fasten_geluebde",
@@ -2733,7 +2903,9 @@
       ],
       "desc": "Anhänger schwören fester Nahrung dauerhaft ab.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "keystone",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_guru_lichtnahrung",
@@ -2765,7 +2937,9 @@
         "religionsschutz"
       ],
       "desc": "Minimaler Wareneinsatz bei spiritueller Höchstbewertung.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "keystone",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_guru_ambrosia",
@@ -2799,7 +2973,9 @@
         "gourmet_status"
       ],
       "desc": "Das zentrale Heiligtum der weltweiten Suppen-Glaubensgemeinschaft.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "keystone",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_guru_ewiger_kreis",
@@ -2830,7 +3006,9 @@
         "orbital_logistik"
       ],
       "desc": "Verbindet spirituelle Rituale mit kosmischer Raumfahrt-Symbolik.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "keystone",
+      "clusterId": "rezept_guru"
     },
     {
       "id": "rez_raum_gefrier",
@@ -2867,7 +3045,9 @@
           "spc_tech_messe"
         ]
       },
-      "secret": true
+      "secret": true,
+      "tileKind": "core",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_raum_hydro_tomaten",
@@ -2898,7 +3078,9 @@
       ],
       "desc": "Wetterunabhängiger Anbau für sterile Hightech-Küchen.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_raum_tuben_paste",
@@ -2928,7 +3110,9 @@
       ],
       "desc": "Tropffreie Verpackung für extreme Transportbedingungen.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_raum_gel_bruehe",
@@ -2967,7 +3151,9 @@
       },
       "desc": "Schwebt nicht weg – offiziell zertifiziert für bemannte Missionen.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_raum_algen",
@@ -3003,7 +3189,9 @@
       ],
       "desc": "Geschlossener Biokreislauf für Raumstationen und Krisengebiete.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_raum_meteor_salz",
@@ -3035,7 +3223,9 @@
       ],
       "desc": "Seltene Mineralien sorgen für enormen Luxus-Status auf der Erde.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_raum_thermo_kapsel",
@@ -3066,7 +3256,9 @@
       ],
       "desc": "Nutzt Reibungshitze beim Raketenabwurf zum punktgenauen Aufwärmen.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_raum_kryo_aroma",
@@ -3099,7 +3291,9 @@
       ],
       "desc": "Schockgefroren im Weltraum-Vakuum bei maximaler Frische.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_raum_strahlenschutz",
@@ -3131,7 +3325,9 @@
       ],
       "desc": "Erzeugt weltweiten Wissenschafts-Hype und enorme Nachfrage.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_raum_mond_hefe",
@@ -3165,7 +3361,9 @@
         "bio_alchemie"
       ],
       "desc": "Im Orbit gezüchtete Kulturen jenseits irdischer Zulassungsbehörden.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_raum_plasma_gewuerz",
@@ -3196,7 +3394,9 @@
       ],
       "desc": "Sofortige Geschmacksexplosion bei jeder Umgebungstemperatur.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_raum_solar_fond",
@@ -3227,7 +3427,9 @@
         "orbital_logistik"
       ],
       "desc": "Direkte Synthese aus Sonnenenergie und orbitalen Algen.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_raum_quanten_suppe",
@@ -3263,7 +3465,9 @@
         "gel_stabil"
       ],
       "desc": "Besitzt in jeder Klimazone exakt die perfekte Wunschtemperatur.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_raum_dunkle_bruehe",
@@ -3294,7 +3498,9 @@
         "suchterzeugend"
       ],
       "desc": "Unendliche Geschmackstiefe – völlig außerhalb irdischer Gesetze.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "rezept_raumfahrt"
     },
     {
       "id": "rez_pyro_flambier",
@@ -3325,7 +3531,9 @@
       "tags": [
         "pyro_treibstoff"
       ],
-      "desc": "Hochprozentige Chili-Öl-Reduktion mit Flammpunkt unter 40 °C. Wärmt ohne externe Energiequelle."
+      "desc": "Hochprozentige Chili-Öl-Reduktion mit Flammpunkt unter 40 °C. Wärmt ohne externe Energiequelle.",
+      "tileKind": "core",
+      "clusterId": "rezept_pyro"
     },
     {
       "id": "rez_pyro_chili_oel",
@@ -3355,7 +3563,9 @@
       "tags": [
         "pyro_treibstoff"
       ],
-      "desc": "Konzentriertes Würzöl mit extremem Brennwert für polare Standorte und Thermoprozesse."
+      "desc": "Konzentriertes Würzöl mit extremem Brennwert für polare Standorte und Thermoprozesse.",
+      "tileKind": "secret",
+      "clusterId": "rezept_pyro"
     },
     {
       "id": "rez_pyro_katalysator",
@@ -3384,7 +3594,9 @@
       "tags": [
         "pyro_treibstoff"
       ],
-      "desc": "Stabilisiert die brennbare Emulsion für sicheren Tanktransport und industrielle Befeuerung."
+      "desc": "Stabilisiert die brennbare Emulsion für sicheren Tanktransport und industrielle Befeuerung.",
+      "tileKind": "secret",
+      "clusterId": "rezept_pyro"
     },
     {
       "id": "rez_pyro_brand_gulasch",
@@ -3413,7 +3625,9 @@
       "tags": [
         "pyro_treibstoff"
       ],
-      "desc": "Hochkalorische Spezialration mit extremer Heizleistung für Krisen- und Feldoperationen."
+      "desc": "Hochkalorische Spezialration mit extremer Heizleistung für Krisen- und Feldoperationen.",
+      "tileKind": "secret",
+      "clusterId": "rezept_pyro"
     },
     {
       "id": "rez_pyro_brennwert",
@@ -3443,7 +3657,9 @@
       "tags": [
         "pyro_treibstoff"
       ],
-      "desc": "Verwandelt überschüssige Restbrühen verlustfrei in energiedichten Bio-Kraftstoff."
+      "desc": "Verwandelt überschüssige Restbrühen verlustfrei in energiedichten Bio-Kraftstoff.",
+      "tileKind": "secret",
+      "clusterId": "rezept_pyro"
     },
     {
       "id": "rez_pyro_raketentreibstoff",
@@ -3473,7 +3689,9 @@
         "pyro_treibstoff",
         "raumfahrt_kompatibel"
       ],
-      "desc": "Hochdichter Flüssig-Treibstoff auf Brühenbasis. Senkt Bau- und Startkosten der Raumfahrt um 60 %."
+      "desc": "Hochdichter Flüssig-Treibstoff auf Brühenbasis. Senkt Bau- und Startkosten der Raumfahrt um 60 %.",
+      "tileKind": "keystone",
+      "clusterId": "rezept_pyro"
     },
     {
       "id": "rez_exp_ueberdruck",
@@ -3503,7 +3721,9 @@
       "tags": [
         "erz_abbau"
       ],
-      "desc": "Hermetisch versiegelte Druckdosen aus dem Vorfall in Lagerhalle 4. Überraschend wirkungsvoll gegen Gestein."
+      "desc": "Hermetisch versiegelte Druckdosen aus dem Vorfall in Lagerhalle 4. Überraschend wirkungsvoll gegen Gestein.",
+      "tileKind": "core",
+      "clusterId": "rezept_explosiv"
     },
     {
       "id": "rez_exp_spreng_bouillon",
@@ -3532,7 +3752,9 @@
       "tags": [
         "erz_abbau"
       ],
-      "desc": "Standardisierte Emulsions-Ladung für den Tagebau und den schnellen Vortrieb durch Gebirgspässe."
+      "desc": "Standardisierte Emulsions-Ladung für den Tagebau und den schnellen Vortrieb durch Gebirgspässe.",
+      "tileKind": "secret",
+      "clusterId": "rezept_explosiv"
     },
     {
       "id": "rez_exp_nitrat_reduktion",
@@ -3560,7 +3782,9 @@
       "tags": [
         "erz_abbau"
       ],
-      "desc": "Präzise Fermentation erhöht die Sprengenergie pro Liter und senkt den Materialverbrauch."
+      "desc": "Präzise Fermentation erhöht die Sprengenergie pro Liter und senkt den Materialverbrauch.",
+      "tileKind": "secret",
+      "clusterId": "rezept_explosiv"
     },
     {
       "id": "rez_exp_form_ladung",
@@ -3589,7 +3813,9 @@
         "erz_abbau",
         "ruestung"
       ],
-      "desc": "Gezielte Druckwellen ermöglichen präzises Schachtsprengen und robuste Metallbearbeitung."
+      "desc": "Gezielte Druckwellen ermöglichen präzises Schachtsprengen und robuste Metallbearbeitung.",
+      "tileKind": "secret",
+      "clusterId": "rezept_explosiv"
     },
     {
       "id": "rez_exp_schmelz_fluss",
@@ -3619,7 +3845,9 @@
         "erz_abbau",
         "robotik"
       ],
-      "desc": "Metallurgischer Flusszusatz für eigene Hochöfen und verlustfreie Stahlgewinnung."
+      "desc": "Metallurgischer Flusszusatz für eigene Hochöfen und verlustfreie Stahlgewinnung.",
+      "tileKind": "secret",
+      "clusterId": "rezept_explosiv"
     },
     {
       "id": "rez_exp_stahl_kapsel",
@@ -3650,7 +3878,1361 @@
         "ruestung",
         "robotik"
       ],
-      "desc": "Unzerstörbare Verpackung für Industrie-, Militär- und Exportprojekte unter Extremdruck."
+      "desc": "Unzerstörbare Verpackung für Industrie-, Militär- und Exportprojekte unter Extremdruck.",
+      "tileKind": "keystone",
+      "clusterId": "rezept_explosiv"
+    },
+    {
+      "id": "rez_br_pyro_raum",
+      "domain": "pyro",
+      "ring": 5,
+      "q": -1,
+      "r": 4,
+      "name": "Raketentreibstoff-Gulasch",
+      "cost": {
+        "eur": 68000,
+        "rnd": 95,
+        "inf": 22
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "rez_pyro_brand_gulasch",
+        "rez_raum_algen"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "bridge",
+      "clusterId": "rezept_pyro",
+      "branchId": "bridge_pyro_raumfahrt",
+      "tags": [
+        "pyro_treibstoff",
+        "raumfahrt_kompatibel"
+      ],
+      "mutatesTags": [
+        "pyro_treibstoff"
+      ],
+      "mods": {
+        "revenueMult": 14,
+        "prestige": 12
+      },
+      "desc": "Verbindet Thermochemie direkt mit Orbit-Tauglichkeit.",
+      "flavorText": "Schmeckt beim Abheben genauso intensiv wie beim Landen."
+    },
+    {
+      "id": "rez_br_pyro_ind",
+      "domain": "pyro",
+      "ring": 3,
+      "q": -3,
+      "r": 3,
+      "name": "Selbstzündungs-Konzentrat",
+      "cost": {
+        "eur": 42000,
+        "rnd": 58,
+        "inf": 14
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "rez_ind_verdicker",
+        "rez_pyro_flambier"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "bridge",
+      "clusterId": "rezept_pyro",
+      "branchId": "bridge_industrie_pyro",
+      "tags": [
+        "pyro_treibstoff",
+        "chemie_zusatz"
+      ],
+      "mods": {
+        "opCostMult": -6,
+        "demand": 10
+      },
+      "desc": "Verknüpft industrielle Massenherstellung mit Thermochemie.",
+      "flavorText": "Wird einfach mit einem Klaps auf den Dosendeckel erhitzt."
+    },
+    {
+      "id": "rez_br_exp_ind",
+      "domain": "explosiv",
+      "ring": 4,
+      "q": -4,
+      "r": 3,
+      "name": "Hochdruck-Schockbrühe",
+      "cost": {
+        "eur": 44000,
+        "rnd": 60,
+        "inf": 15
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "rez_ind_verdicker",
+        "rez_exp_nitrat_reduktion"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "bridge",
+      "clusterId": "rezept_explosiv",
+      "branchId": "bridge_industrie_explosiv",
+      "tags": [
+        "erz_abbau",
+        "chemie_zusatz"
+      ],
+      "mods": {
+        "opCostMult": -7,
+        "revenueMult": 9
+      },
+      "desc": "Direkte Brücke zwischen Industrie-Chemie und Bergbau-Rezeptur.",
+      "flavorText": "Spart fünf Minuten Garzeit und eine Menge Fensterscheiben."
+    },
+    {
+      "id": "rez_br_bio_mil",
+      "domain": "biologie",
+      "ring": 5,
+      "q": 4,
+      "r": -5,
+      "name": "Tarn-Schwarm-Ration",
+      "cost": {
+        "eur": 56000,
+        "rnd": 78,
+        "inf": 19
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "rez_bio_pheromon_dampf",
+        "rez_mil_marschbruehe"
+      ],
+      "secret": true,
+      "hiddenIslandId": "biologie",
+      "tileKind": "bridge",
+      "clusterId": "rezept_biologie",
+      "branchId": "bridge_biologie_militaer",
+      "tags": [
+        "schwarm_logistik",
+        "militaer_freigabe"
+      ],
+      "mods": {
+        "spoilageReduction": 12,
+        "demand": 10
+      },
+      "desc": "Verbindet Biologie-Zutaten mit militärischer Feldverpflegung.",
+      "flavorText": "Ameisen liefern nur bei perfekter Marschmusik."
+    },
+    {
+      "id": "rez_br_bio_guru",
+      "domain": "guru",
+      "ring": 3,
+      "q": 3,
+      "r": -1,
+      "name": "Erleuchtungs-Ferment",
+      "cost": {
+        "eur": 48000,
+        "rnd": 70,
+        "inf": 18
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "rez_bio_ferment",
+        "rez_guru_heilfasten"
+      ],
+      "secret": true,
+      "hiddenIslandId": "guru",
+      "tileKind": "bridge",
+      "clusterId": "rezept_guru",
+      "branchId": "bridge_biologie_guru",
+      "tags": [
+        "bio_alchemie",
+        "kult_hingabe"
+      ],
+      "mods": {
+        "prestige": 14,
+        "infRate": 10
+      },
+      "desc": "Lebendige Kulturen treffen spirituelles Coaching.",
+      "flavorText": "Die Hefe blubbert inzwischen in exaktem Meditationsrhythmus."
+    },
+    {
+      "id": "rez_br_guru_raum",
+      "domain": "raumfahrt",
+      "ring": 3,
+      "q": 2,
+      "r": 1,
+      "name": "Kosmische-Kelle-Elixier",
+      "cost": {
+        "eur": 72000,
+        "rnd": 98,
+        "inf": 24
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "rez_guru_heilfasten",
+        "rez_raum_gefrier"
+      ],
+      "secret": true,
+      "hiddenIslandId": "raumfahrt",
+      "tileKind": "bridge",
+      "clusterId": "rezept_raumfahrt",
+      "branchId": "bridge_guru_raumfahrt",
+      "tags": [
+        "kult_hingabe",
+        "orbital_logistik"
+      ],
+      "mods": {
+        "prestige": 18,
+        "revenueMult": 15
+      },
+      "desc": "Spiritueller Glaube kombiniert mit schwereloser Küche.",
+      "flavorText": "Im Orbit schmeckt Erleuchtung leicht nach Sellerie."
+    },
+    {
+      "id": "rez_pyro_thermit_bruhe",
+      "domain": "pyro",
+      "ring": 7,
+      "q": -4,
+      "r": 7,
+      "name": "Thermit-Pfeffer-Reduktion",
+      "cost": {
+        "eur": 34000,
+        "rnd": 65,
+        "inf": 12
+      },
+      "prereq": [
+        "rez_pyro_raketentreibstoff"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "secret",
+      "clusterId": "rezept_pyro",
+      "branchId": "pyro_v4",
+      "tags": [
+        "pyro_treibstoff",
+        "heiss_geeignet"
+      ],
+      "physics": {
+        "flammability": 18,
+        "addiction": 6
+      },
+      "mods": {
+        "demand": 12,
+        "revenueMult": 10
+      },
+      "desc": "Metallisch funkelnde Chili-Reduktion mit extremer Hitzefreisetzung.",
+      "flavorText": "Serviert auf einer feuerfesten Untertasse. Bitte kein Aluminiumbesteck verwenden."
+    },
+    {
+      "id": "rez_pyro_lava_fondu",
+      "domain": "pyro",
+      "ring": 8,
+      "q": -5,
+      "r": 8,
+      "name": "Vulkan-Käse-Consommé",
+      "cost": {
+        "eur": 58000,
+        "rnd": 88,
+        "inf": 18
+      },
+      "prereq": [
+        "rez_pyro_thermit_bruhe"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "secret",
+      "clusterId": "rezept_pyro",
+      "branchId": "pyro_v4",
+      "tags": [
+        "pyro_treibstoff",
+        "eis_schmelze"
+      ],
+      "physics": {
+        "flammability": 14,
+        "nutrition": 12
+      },
+      "mods": {
+        "prestige": 10,
+        "demand": 14
+      },
+      "desc": "Bleibt selbst bei minus 40 Grad zähflüssig dampfend.",
+      "flavorText": "Island hat sich beschwert, dass wir ihnen den Wettbewerbsvorteil abschmelzen."
+    },
+    {
+      "id": "rez_pyro_plasma_chili",
+      "domain": "pyro",
+      "ring": 8,
+      "q": -6,
+      "r": 9,
+      "name": "Ionisierter Carolina-Sud",
+      "cost": {
+        "eur": 92000,
+        "rnd": 118,
+        "inf": 24
+      },
+      "prereq": [
+        "rez_pyro_lava_fondu"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "secret",
+      "clusterId": "rezept_pyro",
+      "branchId": "pyro_v4",
+      "tags": [
+        "pyro_treibstoff",
+        "suchterzeugend"
+      ],
+      "mutatesTags": [
+        "pyro_treibstoff"
+      ],
+      "physics": {
+        "flammability": 22,
+        "addiction": 12,
+        "naturalness": -15
+      },
+      "mods": {
+        "revenueMult": 16,
+        "fastFoodBreak": 12
+      },
+      "desc": "Entzündet sich lautlos an der Zunge und hinterlässt leichtes Blauleuchten.",
+      "flavorText": "Die Feuerwehr schickt inzwischen einen Stammkunden-Rabattschein mit."
+    },
+    {
+      "id": "rez_pyro_sonnenkern",
+      "domain": "pyro",
+      "ring": 8,
+      "q": -7,
+      "r": 10,
+      "name": "Sonnenkern-Eintopf",
+      "cost": {
+        "eur": 145000,
+        "rnd": 160,
+        "inf": 34
+      },
+      "prereq": [
+        "rez_pyro_plasma_chili"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "keystone",
+      "clusterId": "rezept_pyro",
+      "branchId": "pyro_v4",
+      "tags": [
+        "pyro_treibstoff",
+        "eis_schmelze",
+        "raumfahrt_kompatibel"
+      ],
+      "physics": {
+        "flammability": 25,
+        "shelfLifeDays": 120
+      },
+      "mods": {
+        "revenueMult": 22,
+        "prestige": 18,
+        "expansionSpeed": 10
+      },
+      "desc": "Gipfel der Thermochemie: schmilzt Eisdecken und kocht sich selbst nach.",
+      "flavorText": "Wird rechtlich zwischen Suppe und kleinem Stern eingestuft."
+    },
+    {
+      "id": "rez_exp_granit_bruehe",
+      "domain": "explosiv",
+      "ring": 6,
+      "q": -8,
+      "r": 5,
+      "name": "Granit-Mineral-Bouillon",
+      "cost": {
+        "eur": 36000,
+        "rnd": 66,
+        "inf": 14
+      },
+      "prereq": [
+        "rez_exp_schmelz_fluss"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "secret",
+      "clusterId": "rezept_explosiv",
+      "branchId": "explosiv_v4",
+      "tags": [
+        "erz_abbau",
+        "hochkalorisch"
+      ],
+      "physics": {
+        "stability": 10,
+        "nutrition": 8
+      },
+      "mods": {
+        "opCostMult": -6,
+        "revenueMult": 8
+      },
+      "desc": "Angereichert mit fein zermahlenen Erz-Spuren direkt aus dem Tagebau.",
+      "flavorText": "Knirscht leicht zwischen den Zähnen, aber der Eisenwert ist vorbildlich."
+    },
+    {
+      "id": "rez_exp_spreng_knoblauch",
+      "domain": "explosiv",
+      "ring": 7,
+      "q": -9,
+      "r": 5,
+      "name": "Druckwellen-Knoblauchextrakt",
+      "cost": {
+        "eur": 62000,
+        "rnd": 92,
+        "inf": 20
+      },
+      "prereq": [
+        "rez_exp_granit_bruehe"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "secret",
+      "clusterId": "rezept_explosiv",
+      "branchId": "explosiv_v4",
+      "tags": [
+        "erz_abbau",
+        "suchterzeugend"
+      ],
+      "physics": {
+        "stability": 8,
+        "shelfLifeDays": 45
+      },
+      "mods": {
+        "demand": 15,
+        "fastFoodBreak": 14
+      },
+      "desc": "Ein einziger Tropfen öffnet gleichzeitig Appetit und Stollen.",
+      "flavorText": "Vampire und Burgerketten meiden seither den gesamten Landkreis."
+    },
+    {
+      "id": "rez_exp_titan_bruehwuerfel",
+      "domain": "explosiv",
+      "ring": 8,
+      "q": -10,
+      "r": 5,
+      "name": "Titan-Brühwürfel",
+      "cost": {
+        "eur": 98000,
+        "rnd": 124,
+        "inf": 26
+      },
+      "prereq": [
+        "rez_exp_spreng_knoblauch"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "secret",
+      "clusterId": "rezept_explosiv",
+      "branchId": "explosiv_v4",
+      "tags": [
+        "ruestung",
+        "ultra_haltbar"
+      ],
+      "physics": {
+        "stability": 16,
+        "shelfLifeDays": 180
+      },
+      "mods": {
+        "opCostMult": -8,
+        "spoilageReduction": 12
+      },
+      "desc": "Unzerstörbar, stapelbar und bei Bedarf als Fundament nutzbar.",
+      "flavorText": "Zwei Würfel ergeben eine kräftige Suppe – oder einen stabilen Türstopper."
+    },
+    {
+      "id": "rez_exp_kern_gulasch",
+      "domain": "explosiv",
+      "ring": 8,
+      "q": -11,
+      "r": 5,
+      "name": "Kettenreaktions-Gulasch",
+      "cost": {
+        "eur": 158000,
+        "rnd": 168,
+        "inf": 36
+      },
+      "prereq": [
+        "rez_exp_titan_bruehwuerfel"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "keystone",
+      "clusterId": "rezept_explosiv",
+      "branchId": "explosiv_v4",
+      "tags": [
+        "erz_abbau",
+        "ruestung",
+        "putsch_bereit"
+      ],
+      "physics": {
+        "flammability": 15,
+        "addiction": 10
+      },
+      "mods": {
+        "revenueMult": 24,
+        "fastFoodBreak": 20
+      },
+      "desc": "Die maximale Eskalationsstufe des kulinarischen Tagebaus.",
+      "flavorText": "Der Löffel sollte mit Schutzbrille und schriftlicher Genehmigung geführt werden."
+    },
+    {
+      "id": "rez_tief_plankton_sud",
+      "domain": "tiefsee",
+      "ring": 7,
+      "q": -7,
+      "r": -1,
+      "name": "Plankton-Basis-Sud",
+      "cost": {
+        "eur": 14000,
+        "rnd": 32,
+        "inf": 8
+      },
+      "prereq": [
+        "rez_mafia_don_reserve"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "revealCondition": {
+        "minFacilities": 5
+      },
+      "tileKind": "secret",
+      "clusterId": "rezept_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "kalt_geeignet"
+      ],
+      "physics": {
+        "nutrition": 12,
+        "naturalness": 10,
+        "temp": "dual"
+      },
+      "mods": {
+        "opCostMult": -4,
+        "demand": 8
+      },
+      "desc": "Mineralischer Grundstock aus nährstoffreichen Tiefsee-Algen.",
+      "flavorText": "Schmeckt überraschend elegant – solange niemand fragt, aus welcher Tiefe."
+    },
+    {
+      "id": "rez_tief_salz_kruste",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -8,
+      "r": -1,
+      "name": "Meerschaum-Salzkruste",
+      "cost": {
+        "eur": 22000,
+        "rnd": 44,
+        "inf": 11
+      },
+      "prereq": [
+        "rez_tief_plankton_sud"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "rezept_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "ultra_haltbar"
+      ],
+      "physics": {
+        "shelfLifeDays": 28,
+        "stability": 6
+      },
+      "mods": {
+        "spoilageReduction": 10,
+        "revenueMult": 8
+      },
+      "desc": "Hochkonservierende Salzmischung aus geheimen Gezeiten-Salinen.",
+      "flavorText": "Überlebt drei Monate auf See und zwei Diskussionen mit dem Zoll."
+    },
+    {
+      "id": "rez_tief_tinte_ramen",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -8,
+      "r": -2,
+      "name": "Schwarze Tintenfisch-Ramen",
+      "cost": {
+        "eur": 36000,
+        "rnd": 60,
+        "inf": 15
+      },
+      "prereq": [
+        "rez_tief_salz_kruste"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "rezept_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "gourmet_status"
+      ],
+      "physics": {
+        "nutrition": 10,
+        "addiction": 6
+      },
+      "mods": {
+        "prestige": 12,
+        "demand": 10
+      },
+      "desc": "Dramatisch dunkle Nudelsuppe für anspruchsvolle Hafenstädte.",
+      "flavorText": "Färbt die Lippen mitternachtsschwarz. Der perfekte Look für echte Freibeuter."
+    },
+    {
+      "id": "rez_tief_rum_flambe",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -8,
+      "r": -3,
+      "name": "Kaper-Rum-Bouillabaisse",
+      "cost": {
+        "eur": 54000,
+        "rnd": 78,
+        "inf": 19
+      },
+      "prereq": [
+        "rez_tief_tinte_ramen"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "rezept_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "kaper_oekonomie",
+        "heiss_geeignet"
+      ],
+      "physics": {
+        "addiction": 10,
+        "flammability": 8
+      },
+      "mods": {
+        "revenueMult": 14,
+        "fastFoodBreak": 8
+      },
+      "desc": "Deftiger Seemannseintopf mit zollfrei beschafftem Fassrum.",
+      "flavorText": "Ein Löffel genügt und jeder Buchhalter fängt an zu shantysingen."
+    },
+    {
+      "id": "rez_tief_hydrothermal",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -8,
+      "r": -4,
+      "name": "Black-Smoker-Brühe",
+      "cost": {
+        "eur": 76000,
+        "rnd": 98,
+        "inf": 24
+      },
+      "prereq": [
+        "rez_tief_rum_flambe"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "rezept_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "pyro_treibstoff"
+      ],
+      "physics": {
+        "flammability": 10,
+        "shelfLifeDays": 60
+      },
+      "mods": {
+        "demand": 14,
+        "opCostMult": -6
+      },
+      "desc": "Direkt an vulkanischen Tiefseeschloten vorgeköchelt.",
+      "flavorText": "Spart enorme Stromkosten. Der Schwefelgeruch wird als „rustikal“ vermarktet."
+    },
+    {
+      "id": "rez_tief_kraken_bisque",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -8,
+      "r": -5,
+      "name": "Riesenkalmar-Bisque",
+      "cost": {
+        "eur": 104000,
+        "rnd": 122,
+        "inf": 28
+      },
+      "prereq": [
+        "rez_tief_hydrothermal"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "rezept_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "gourmet_status",
+        "hochkalorisch"
+      ],
+      "physics": {
+        "nutrition": 18,
+        "addiction": 8
+      },
+      "mods": {
+        "prestige": 16,
+        "revenueMult": 15
+      },
+      "desc": "Sagenumwobene Luxus-Suppe für Admiräle und Exzentriker.",
+      "flavorText": "Die Servierkelle muss manchmal noch leicht nachgeben."
+    },
+    {
+      "id": "rez_tief_leucht_meduse",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -8,
+      "r": -6,
+      "name": "Biolumineszenter Quallen-Fond",
+      "cost": {
+        "eur": 138000,
+        "rnd": 148,
+        "inf": 34
+      },
+      "prereq": [
+        "rez_tief_kraken_bisque"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "rezept_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "kalt_geeignet"
+      ],
+      "mutatesTags": [
+        "tiefsee_logistik"
+      ],
+      "physics": {
+        "stability": 12,
+        "naturalness": 6
+      },
+      "mods": {
+        "demand": 16,
+        "infRate": 8
+      },
+      "desc": "Leuchtet im Dunkeln und ersetzt das Tischlicht auf Nachtmärkten.",
+      "flavorText": "Spart 40 % Beleuchtung im Bistro. Gäste finden ihren Mund sofort."
+    },
+    {
+      "id": "rez_tief_leviathan_reserve",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -8,
+      "r": -7,
+      "name": "Leviathan-Reserve 1882",
+      "cost": {
+        "eur": 195000,
+        "rnd": 190,
+        "inf": 45
+      },
+      "prereq": [
+        "rez_tief_leucht_meduse"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "keystone",
+      "clusterId": "rezept_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "kaper_oekonomie",
+        "gourmet_status"
+      ],
+      "physics": {
+        "shelfLifeDays": 240,
+        "nutrition": 20,
+        "addiction": 12
+      },
+      "mods": {
+        "revenueMult": 26,
+        "prestige": 22
+      },
+      "desc": "Das mythische Kronjuwel der Weltmeere – gereift in versunkenen Eichenfässern.",
+      "flavorText": "Selbst die Seekarten bekommen vor Ehrfurcht Gänsehaut."
+    },
+    {
+      "id": "rez_tech_soylent_basis",
+      "domain": "tech",
+      "ring": 7,
+      "q": 1,
+      "r": -5,
+      "name": "Optimierte Pulver-Brühe v0.9",
+      "cost": {
+        "eur": 15000,
+        "rnd": 35,
+        "inf": 9
+      },
+      "prereq": [
+        "rez_ind_geschmacks_ki"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "revealCondition": {
+        "minFacilities": 6
+      },
+      "tileKind": "secret",
+      "clusterId": "rezept_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "hochkalorisch"
+      ],
+      "physics": {
+        "nutrition": 15,
+        "naturalness": -12
+      },
+      "mods": {
+        "rndRate": 8,
+        "opCostMult": -5
+      },
+      "desc": "Ersetzt Mittagspausen durch eine graue, effiziente Nährflüssigkeit.",
+      "flavorText": "Laut Pitch-Deck „disruptiert es das Konzept des Kauens“."
+    },
+    {
+      "id": "rez_tech_elektrolyt_bruehe",
+      "domain": "tech",
+      "ring": 8,
+      "q": 0,
+      "r": -5,
+      "name": "Biohacker-Elektrolyt-Shot",
+      "cost": {
+        "eur": 24000,
+        "rnd": 48,
+        "inf": 12
+      },
+      "prereq": [
+        "rez_tech_soylent_basis"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "rezept_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "kalt_geeignet"
+      ],
+      "physics": {
+        "nutrition": 10,
+        "stability": 8
+      },
+      "mods": {
+        "demand": 10,
+        "rndRate": 10
+      },
+      "desc": "Mit Magnesium, Koffein und zu vielen englischen Fachbegriffen.",
+      "flavorText": "Perfekt für Meetings, die auch eine E-Mail hätten sein können."
+    },
+    {
+      "id": "rez_tech_ki_rezeptur",
+      "domain": "tech",
+      "ring": 8,
+      "q": 0,
+      "r": -6,
+      "name": "Halluzinierte Prompt-Suppe",
+      "cost": {
+        "eur": 39000,
+        "rnd": 68,
+        "inf": 16
+      },
+      "prereq": [
+        "rez_tech_elektrolyt_bruehe"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "rezept_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "suchterzeugend"
+      ],
+      "physics": {
+        "addiction": 9,
+        "naturalness": -8
+      },
+      "mods": {
+        "revenueMult": 12,
+        "infRate": 8
+      },
+      "desc": "Ein Sprachmodell hat 400 Rezepte kombiniert und Zimt-Hering erfunden.",
+      "flavorText": "Niemand versteht die Zutatenliste, aber alle wollen ein Foto davon posten."
+    },
+    {
+      "id": "rez_tech_blockchain_truffel",
+      "domain": "tech",
+      "ring": 8,
+      "q": 0,
+      "r": -7,
+      "name": "Tokenisierte Trüffel-Essenz",
+      "cost": {
+        "eur": 60000,
+        "rnd": 90,
+        "inf": 21
+      },
+      "prereq": [
+        "rez_tech_ki_rezeptur"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "rezept_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "krypto_finanz",
+        "gourmet_status"
+      ],
+      "physics": {
+        "stability": 6
+      },
+      "mods": {
+        "revenueMult": 16,
+        "prestige": 12
+      },
+      "desc": "Jeder Löffel ist als unveränderlicher Hash im Hauptbuch verzeichnet.",
+      "flavorText": "Du kaufst keinen Geschmack – du kaufst das Recht auf den Dampf."
+    },
+    {
+      "id": "rez_tech_nootropika_ramen",
+      "domain": "tech",
+      "ring": 8,
+      "q": 0,
+      "r": -8,
+      "name": "Nootropika-Fokus-Nudeln",
+      "cost": {
+        "eur": 84000,
+        "rnd": 112,
+        "inf": 25
+      },
+      "prereq": [
+        "rez_tech_blockchain_truffel"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "rezept_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "hochkalorisch"
+      ],
+      "physics": {
+        "nutrition": 14,
+        "addiction": 10
+      },
+      "mods": {
+        "rndRate": 18,
+        "demand": 12
+      },
+      "desc": "Steigert angeblich die Coding-Geschwindigkeit um 37,4 Prozent.",
+      "flavorText": "Nebenwirkung: spontanes Schreiben von Manifesten über Löffel-Skalierung."
+    },
+    {
+      "id": "rez_tech_3d_kloesse",
+      "domain": "tech",
+      "ring": 8,
+      "q": 1,
+      "r": -9,
+      "name": "3D-Gedruckte Pixel-Klößchen",
+      "cost": {
+        "eur": 112000,
+        "rnd": 136,
+        "inf": 30
+      },
+      "prereq": [
+        "rez_tech_nootropika_ramen"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "rezept_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "gel_stabil"
+      ],
+      "physics": {
+        "stability": 14,
+        "shelfLifeDays": 40
+      },
+      "mods": {
+        "opCostMult": -8,
+        "expansionSpeed": 10
+      },
+      "desc": "Exakt würfelförmige Einlagen mit Sub-Millimeter-Toleranz.",
+      "flavorText": "Firmware-Update v2.1 behebt einen Fehler bei dem Klöße nach Drucker riechen."
+    },
+    {
+      "id": "rez_tech_metaverse_fond",
+      "domain": "tech",
+      "ring": 8,
+      "q": 2,
+      "r": -10,
+      "name": "Web3-Dampf-Aroma",
+      "cost": {
+        "eur": 148000,
+        "rnd": 162,
+        "inf": 35
+      },
+      "prereq": [
+        "rez_tech_3d_kloesse"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "rezept_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "krypto_finanz",
+        "tech_hype"
+      ],
+      "mutatesTags": [
+        "krypto_finanz"
+      ],
+      "physics": {
+        "addiction": 8,
+        "naturalness": -14
+      },
+      "mods": {
+        "revenueMult": 18,
+        "infRate": 14
+      },
+      "desc": "Minimalistisches Geschmackskonzept für maximale Investoren-Fantasie.",
+      "flavorText": "In der Demo sah der Teller noch besser aus, versprochen!"
+    },
+    {
+      "id": "rez_tech_singularitaet_sud",
+      "domain": "tech",
+      "ring": 8,
+      "q": 3,
+      "r": -11,
+      "name": "AGI-Singularitäts-Brühe",
+      "cost": {
+        "eur": 205000,
+        "rnd": 205,
+        "inf": 48
+      },
+      "prereq": [
+        "rez_tech_metaverse_fond"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "keystone",
+      "clusterId": "rezept_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "krypto_finanz",
+        "ultra_haltbar"
+      ],
+      "physics": {
+        "nutrition": 22,
+        "stability": 18,
+        "shelfLifeDays": 365
+      },
+      "mods": {
+        "rndRate": 28,
+        "revenueMult": 24,
+        "prestige": 18
+      },
+      "desc": "Die Suppe verbessert ihr eigenes Rezept im laufenden Betrieb.",
+      "flavorText": "Sie hat uns bereits höflich gebeten, die Küche zu verlassen."
+    },
+    {
+      "id": "rez_med_popcorn_consomme",
+      "domain": "medien",
+      "ring": 6,
+      "q": 9,
+      "r": 0,
+      "name": "Kino-Popcorn-Consommé",
+      "cost": {
+        "eur": 16000,
+        "rnd": 30,
+        "inf": 12
+      },
+      "prereq": [
+        "rez_guru_fasten_geluebde"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "revealCondition": {
+        "minFacilities": 5
+      },
+      "tileKind": "secret",
+      "clusterId": "rezept_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "showbiz_glamour",
+        "suchterzeugend"
+      ],
+      "physics": {
+        "addiction": 8,
+        "nutrition": -4
+      },
+      "mods": {
+        "demand": 12,
+        "revenueMult": 9
+      },
+      "desc": "Buttriges Blockbuster-Aroma in trinkbarer Becherform.",
+      "flavorText": "Macht raschelnde Geräusche in der emotionalsten Filmszene."
+    },
+    {
+      "id": "rez_med_zuckerwatte_ramen",
+      "domain": "medien",
+      "ring": 7,
+      "q": 10,
+      "r": 0,
+      "name": "Freizeitpark-Schaum-Suppe",
+      "cost": {
+        "eur": 26000,
+        "rnd": 42,
+        "inf": 15
+      },
+      "prereq": [
+        "rez_med_popcorn_consomme"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "rezept_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "freizeitpark_attraktion",
+        "showbiz_glamour"
+      ],
+      "physics": {
+        "addiction": 10,
+        "naturalness": -8
+      },
+      "mods": {
+        "demand": 14,
+        "prestige": 6
+      },
+      "desc": "Leuchtet rosa, sprudelt kurz und löst Nostalgie aus.",
+      "flavorText": "Empfohlen vor der Achterbahn nur für sehr mutige Familien."
+    },
+    {
+      "id": "rez_med_glitzer_bouillon",
+      "domain": "medien",
+      "ring": 8,
+      "q": 11,
+      "r": 0,
+      "name": "Red-Carpet-Glitzer-Bouillon",
+      "cost": {
+        "eur": 41000,
+        "rnd": 58,
+        "inf": 20
+      },
+      "prereq": [
+        "rez_med_zuckerwatte_ramen"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "rezept_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "showbiz_glamour",
+        "gourmet_status"
+      ],
+      "physics": {
+        "stability": 6
+      },
+      "mods": {
+        "prestige": 14,
+        "revenueMult": 11
+      },
+      "desc": "Mit essbarem Bühnen-Glimmer für Blitzlicht-taugliche Löffel.",
+      "flavorText": "Auch drei Tage später noch deutlich im Bart nachweisbar."
+    },
+    {
+      "id": "rez_med_merch_becher",
+      "domain": "medien",
+      "ring": 8,
+      "q": 12,
+      "r": 0,
+      "name": "Sammler-Edition-Kraftbrühe",
+      "cost": {
+        "eur": 63000,
+        "rnd": 76,
+        "inf": 26
+      },
+      "prereq": [
+        "rez_med_glitzer_bouillon"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "rezept_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "merch_imperium",
+        "ultra_haltbar"
+      ],
+      "physics": {
+        "shelfLifeDays": 90,
+        "stability": 10
+      },
+      "mods": {
+        "revenueMult": 16,
+        "infRate": 10
+      },
+      "desc": "Limitiert auf 50.000 Becher mit Hologramm-Deckel.",
+      "flavorText": "Originalverschlossen auf eBay teurer als ein Gebrauchtwagen."
+    },
+    {
+      "id": "rez_med_stunt_chili",
+      "domain": "medien",
+      "ring": 8,
+      "q": 13,
+      "r": 0,
+      "name": "Pyro-Stunt-Feuersuppe",
+      "cost": {
+        "eur": 89000,
+        "rnd": 96,
+        "inf": 31
+      },
+      "prereq": [
+        "rez_med_merch_becher"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "rezept_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "showbiz_glamour",
+        "pyro_treibstoff"
+      ],
+      "physics": {
+        "flammability": 14,
+        "addiction": 8
+      },
+      "mods": {
+        "demand": 16,
+        "infRate": 14
+      },
+      "desc": "Entwickelt für Live-Bühnenshows mit Zeitlupen-Kameras.",
+      "flavorText": "Ein Stunt-Double löffelt bei jeder Premiere mit."
+    },
+    {
+      "id": "rez_med_oscar_truffel",
+      "domain": "medien",
+      "ring": 8,
+      "q": 14,
+      "r": 0,
+      "name": "Oscar-Night-Trüffelcreme",
+      "cost": {
+        "eur": 118000,
+        "rnd": 120,
+        "inf": 38
+      },
+      "prereq": [
+        "rez_med_stunt_chili"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "rezept_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "showbiz_glamour",
+        "gourmet_status"
+      ],
+      "physics": {
+        "nutrition": 10,
+        "addiction": 7
+      },
+      "mods": {
+        "prestige": 22,
+        "revenueMult": 16
+      },
+      "desc": "Pflichtcatering hinter jeder Bühne mit goldenen Statuen.",
+      "flavorText": "Verhindert hungrige Dankesreden über die eigene Katze."
+    },
+    {
+      "id": "rez_med_franchise_eintopf",
+      "domain": "medien",
+      "ring": 8,
+      "q": 15,
+      "r": 0,
+      "name": "Cinematic-Universe-Eintopf",
+      "cost": {
+        "eur": 155000,
+        "rnd": 148,
+        "inf": 44
+      },
+      "prereq": [
+        "rez_med_oscar_truffel"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "rezept_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "merch_imperium",
+        "freizeitpark_attraktion"
+      ],
+      "mutatesTags": [
+        "merch_imperium"
+      ],
+      "physics": {
+        "shelfLifeDays": 120
+      },
+      "mods": {
+        "revenueMult": 20,
+        "demand": 16
+      },
+      "desc": "Kommt gleich mit Post-Credits-Dessert und zwei angekündigten Spin-offs.",
+      "flavorText": "Die Erbsen aus Teil 1 haben in Schüssel 4 ein Comeback."
+    },
+    {
+      "id": "rez_med_hollywood_elixir",
+      "domain": "medien",
+      "ring": 8,
+      "q": 16,
+      "r": 0,
+      "name": "Blockbuster-Unsterblichkeits-Sud",
+      "cost": {
+        "eur": 210000,
+        "rnd": 192,
+        "inf": 56
+      },
+      "prereq": [
+        "rez_med_franchise_eintopf"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "keystone",
+      "clusterId": "rezept_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "showbiz_glamour",
+        "freizeitpark_attraktion",
+        "merch_imperium"
+      ],
+      "physics": {
+        "shelfLifeDays": 200,
+        "addiction": 12
+      },
+      "mods": {
+        "revenueMult": 25,
+        "prestige": 26,
+        "infRate": 18
+      },
+      "desc": "Die offizielle Suppe für Weltpremieren, Themenparks und rote Teppiche.",
+      "flavorText": "Kriegt 98 % beim Publikum und einen leicht beleidigten Feuilleton-Text."
     }
   ]
 }

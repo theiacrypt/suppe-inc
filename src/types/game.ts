@@ -7,7 +7,10 @@ export type DomainId =
   | 'guru'
   | 'raumfahrt'
   | 'pyro'
-  | 'explosiv';
+  | 'explosiv'
+  | 'tiefsee'
+  | 'tech'
+  | 'medien';
 
 export type TabId = 'rezept' | 'infrastruktur' | 'specials';
 
@@ -127,6 +130,10 @@ export interface RevealCondition {
   eventGate?: string;
 }
 
+export type TileKind = 'core' | 'standard' | 'keystone' | 'bridge' | 'secret';
+
+export type SynergyKind = 'synergy' | 'cross_domain' | 'friction' | 'chain';
+
 export interface SkillNodeData {
   id: string;
   domain: DomainId;
@@ -142,6 +149,11 @@ export interface SkillNodeData {
   revealCondition?: RevealCondition;
   hiddenIslandId?: string;
   secret?: boolean;
+  tileKind?: TileKind;
+  clusterId?: string;
+  branchId?: string;
+  flavorText?: string;
+  mutatesTags?: string[];
   physics?: NodePhysicsDelta;
   mods?: NodeMods;
   facilityTier?: FacilityTier;
@@ -216,10 +228,14 @@ export interface RegionData {
 export interface SynergyDef {
   id: string;
   name: string;
+  kind?: SynergyKind;
   domains: DomainId[];
   requiredNodes: string[];
   effects: NodeMods;
   pressureMod?: Partial<Record<PressureId, number>>;
+  sideEffectTag?: string;
+  comboName?: string;
+  reviewHook?: string;
   hint: string;
   newsHeadline: string;
   desc: string;
@@ -812,6 +828,212 @@ export interface GameState {
   selectedFacilityTierKey: string;
   stats: GameStats;
   endReason?: string;
+
+  // --- v4.0 Open-Ended Sandbox Slices (optional for seamless v3.x migration) ---
+  sandboxMood?: SandboxMood;
+  startScenario?: StartScenarioId;
+  effectiveCompanyName?: string; // temporary disguised name during Chaos arcs
+  missions?: MissionSystemState;
+  comboLab?: ComboLabState;
+  characters?: Record<CharacterId, CharacterState>;
+  activeChaosArc?: ChaosArcState | null;
+  chaosHistory?: Array<{ day: number; arcId: string; title: string; outcome: string }>;
+  reviews?: CustomerReview[];
+  almanac?: AlmanacState;
+  comedyDirector?: ComedyDirectorState;
+  facilityNames?: Record<string, string>; // facilityId -> custom name
+  facilityGimmicks?: Record<string, { kind: string; expiresDay: number }>;
+  secretMilestonesShown?: string[];
+  globalVictoryReached?: boolean;
+}
+
+export type SandboxMood = 'freies_imperium' | 'chaos_kessel';
+
+export type StartScenarioId = 'bodenstaendig' | 'groenland' | 'kellerkueche';
+
+export type MissionWidgetKind =
+  | 'thermometer'
+  | 'rat_stealth'
+  | 'rocket_checklist'
+  | 'sect_scale'
+  | 'mech_foundry'
+  | 'standard';
+
+export type MissionCategory = 'story_arc' | 'snap_idea';
+
+export interface MissionPhaseDef {
+  id: string;
+  title: string;
+  objective: string;
+  targetValue: number;
+  unitLabel: string;
+}
+
+export interface MissionDef {
+  id: string;
+  title: string;
+  tagline: string;
+  domain: DomainId;
+  secondaryDomains?: DomainId[];
+  category: MissionCategory;
+  widgetKind: MissionWidgetKind;
+  phases: MissionPhaseDef[];
+  rewardEur: number;
+  rewardRnd: number;
+  rewardInf: number;
+  trophyId?: string;
+  storyHook: string;
+  completionHeadline: string;
+  durationHint?: string;
+  requiredDomain?: DomainId;
+}
+
+export interface ActiveMissionState {
+  defId: string;
+  phaseIndex: number;
+  progress: number;
+  secondaryValue?: number; // e.g. rat sighting %, sect balance
+  paused: boolean;
+  startedDay: number;
+  checklistDone?: boolean[]; // for rocket_checklist widget
+}
+
+export interface MissionSystemState {
+  active: ActiveMissionState[];
+  completedIds: string[];
+  offeredIds: string[];
+  dismissedIds: string[];
+  lastRefreshDay: number;
+}
+
+export interface ComboLabState {
+  signatureName: string;
+  customName: string | null;
+  warningLabel: string;
+  flavorLine: string;
+  activeSideEffects: string[];
+  discoveredCombos: string[];
+  nameSeedOffset: number;
+  spicyScoville: number;
+}
+
+export type CharacterId =
+  | 'bedenklich'
+  | 'alfredo'
+  | 'remington'
+  | 'lukas'
+  | 'ursula'
+  | 'astra';
+
+export type CharacterMood = 'erzfeind' | 'skeptisch' | 'neutral' | 'wohlgesonnen' | 'komplize';
+
+export interface CharacterDialogChoice {
+  id: string;
+  label: string;
+  isCombo?: boolean;
+  comboTag?: string;
+  requiresDomain?: DomainId;
+  relationDelta: number;
+  eurDelta?: number;
+  rndDelta?: number;
+  infDelta?: number;
+  authoritiesDelta?: number;
+  responseLine: string;
+}
+
+export interface CharacterDialogEpisode {
+  id: string;
+  characterId: CharacterId;
+  title: string;
+  line: string;
+  triggerHint: string;
+  choices: CharacterDialogChoice[];
+}
+
+export interface CharacterState {
+  id: CharacterId;
+  name: string;
+  title: string;
+  domain: DomainId;
+  relation: number; // -100 .. +100
+  mood: CharacterMood;
+  meetings: number;
+  lastSeenDay: number;
+  favoriteQuote: string;
+  unlockedEpisodes: string[];
+}
+
+export interface ChaosArcChoice {
+  id: string;
+  label: string;
+  description: string;
+  isCombo?: boolean;
+  requiresDomain?: DomainId;
+  eurCost?: number;
+  relationCharacter?: CharacterId;
+  relationDelta?: number;
+  outcomeHeadline: string;
+  outcomeBody: string;
+}
+
+export interface ChaosArcState {
+  id: string;
+  title: string;
+  summary: string;
+  startedDay: number;
+  daysLeft: number;
+  totalDays: number;
+  severity: 'mild' | 'chaos' | 'legendary';
+  disguiseName?: string;
+  saltBanned?: boolean;
+  prisonHq?: boolean;
+  bonusTag?: string;
+  choices: ChaosArcChoice[];
+  characterId: CharacterId;
+}
+
+export interface CustomerReview {
+  id: string;
+  day: number;
+  stars: 1 | 2 | 3 | 4 | 5;
+  author: string;
+  city: string;
+  text: string;
+  hook: string;
+  soupName: string;
+}
+
+export interface TrophyDef {
+  id: string;
+  title: string;
+  desc: string;
+  flavor: string;
+  category: 'gastro' | 'combo' | 'chaos' | 'empire' | 'npc' | 'secret';
+}
+
+export interface AlmanacState {
+  discoveredComboNames: string[];
+  discoveredTrophies: string[];
+  records: {
+    maxScoville: number;
+    maxPricePerPortion: number;
+    maxIceMeltedPct: number;
+    totalChaosArcsSurvived: number;
+    maxDirtyCashEur: number;
+    longestRunDay: number;
+    totalReviewsGenerated: number;
+    totalRocketsLaunched: number;
+  };
+  unseenCount: number;
+}
+
+export interface ComedyDirectorState {
+  lastModalDay: number;
+  lastReviewDay: number;
+  lastChaosDay: number;
+  lastNpcDay: number;
+  cooldownDays: number;
+  activePace: 'ruhig' | 'aufbau' | 'eskalation';
 }
 
 export interface SaveSlotMeta {
@@ -1153,6 +1375,30 @@ export const DOMAIN_META: Record<
     bg: 'rgba(234, 179, 8, 0.18)',
     border: '#facc15',
     text: '#fef08a',
+  },
+  tiefsee: {
+    label: 'Tiefsee & Piraten',
+    short: 'Tiefsee',
+    color: '#0284c7',
+    bg: 'rgba(2, 132, 199, 0.18)',
+    border: '#38bdf8',
+    text: '#7dd3fc',
+  },
+  tech: {
+    label: 'Tech-Bro & Krypto-Brühe',
+    short: 'Tech',
+    color: '#6366f1',
+    bg: 'rgba(99, 102, 241, 0.18)',
+    border: '#818cf8',
+    text: '#a5b4fc',
+  },
+  medien: {
+    label: 'Showbiz & Spektakel',
+    short: 'Showbiz',
+    color: '#ec4899',
+    bg: 'rgba(236, 72, 153, 0.18)',
+    border: '#f472b6',
+    text: '#f9a8d4',
   },
 };
 

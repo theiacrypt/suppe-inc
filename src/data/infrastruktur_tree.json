@@ -1,7 +1,7 @@
 {
   "tab": "infrastruktur",
   "coordinateSystem": "axial-q-r-strict-adjacent-semantic-v3.1",
-  "totalNodes": 115,
+  "totalNodes": 153,
   "nodes": [
     {
       "id": "inf_stand",
@@ -29,7 +29,9 @@
       "tags": [
         "heiss_geeignet"
       ],
-      "desc": "Manuell platzierbarer Straßenstand. Start-Wabe."
+      "desc": "Manuell platzierbarer Straßenstand. Start-Wabe.",
+      "tileKind": "core",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_dreirad",
@@ -59,7 +61,9 @@
       "tags": [
         "heiss_geeignet"
       ],
-      "desc": "Mobiles Verkaufsrad für belebte Innenstädte."
+      "desc": "Mobiles Verkaufsrad für belebte Innenstädte.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_foodtruck",
@@ -90,7 +94,9 @@
       "tags": [
         "kuehlkette"
       ],
-      "desc": "Größere mobile Küche mit eigenem Kühlschrank."
+      "desc": "Größere mobile Küche mit eigenem Kühlschrank.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_bistro",
@@ -121,7 +127,9 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Erstes festes Lokal mit Sitzplätzen und höherem Umsatz."
+      "desc": "Erstes festes Lokal mit Sitzplätzen und höherem Umsatz.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_diner",
@@ -152,7 +160,9 @@
       "tags": [
         "hochkalorisch"
       ],
-      "desc": "Großflächige Filiale für hohen Tagesdurchsatz."
+      "desc": "Großflächige Filiale für hohen Tagesdurchsatz.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_flagship",
@@ -184,7 +194,9 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Repräsentatives Vorzeige-Haus mit hoher Strahlkraft."
+      "desc": "Repräsentatives Vorzeige-Haus mit hoher Strahlkraft.",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_drivethru",
@@ -215,7 +227,9 @@
       "tags": [
         "festkost_sabotage"
       ],
-      "desc": "Greift Burger-Ketten direkt an Autobahnen und Vororten an."
+      "desc": "Greift Burger-Ketten direkt an Autobahnen und Vororten an.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_zentralkueche",
@@ -240,7 +254,9 @@
       "tags": [
         "auto_expansion"
       ],
-      "desc": "Aktiviert Halbautomatik: eröffnet Satelliten in Nachbarstädten."
+      "desc": "Aktiviert Halbautomatik: eröffnet Satelliten in Nachbarstädten.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_franchise_handbuch",
@@ -265,7 +281,9 @@
       "tags": [
         "auto_expansion"
       ],
-      "desc": "Standardisiert Abläufe für halbautomatisches Wachstum."
+      "desc": "Standardisiert Abläufe für halbautomatisches Wachstum.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_kuehl_lkw",
@@ -289,7 +307,9 @@
       "tags": [
         "kuehlkette"
       ],
-      "desc": "Verbindet Landregionen mit deutlich geringerem Verderb."
+      "desc": "Verbindet Landregionen mit deutlich geringerem Verderb.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_thermos_container",
@@ -313,7 +333,9 @@
       "tags": [
         "heiss_geeignet"
       ],
-      "desc": "Hält Brühen über lange Überlandfahrten auf Serviertemperatur."
+      "desc": "Hält Brühen über lange Überlandfahrten auf Serviertemperatur.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_hinterhof_lager",
@@ -337,7 +359,9 @@
       "desc": "Günstige Zwischenlager in dicht besiedelten Vierteln.",
       "revealCondition": {
         "minFacilities": 2
-      }
+      },
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_keller_lager",
@@ -362,7 +386,9 @@
         "kuehlkette",
         "untergrund_netz"
       ],
-      "desc": "Natürliche Kühlung reduziert Energiekosten und Verderb."
+      "desc": "Natürliche Kühlung reduziert Energiekosten und Verderb.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_bio_kompost",
@@ -385,7 +411,9 @@
         "rndRate": 2
       },
       "tags": [],
-      "desc": "Verwertet Küchenreste nachhaltig und liefert Forschungsdaten."
+      "desc": "Verwertet Küchenreste nachhaltig und liefert Forschungsdaten.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_garten_terrasse",
@@ -409,7 +437,9 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Erhöht Aufenthaltsdauer und Durchschnittsbon."
+      "desc": "Erhöht Aufenthaltsdauer und Durchschnittsbon.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_tee_bar",
@@ -433,7 +463,9 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Entschleunigtes Ambiente mit warmen Kräuterbrühen für längere Verweildauer."
+      "desc": "Entschleunigtes Ambiente mit warmen Kräuterbrühen für längere Verweildauer.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_kalt_theke",
@@ -458,7 +490,9 @@
         "kalt_geeignet",
         "kuehlkette"
       ],
-      "desc": "Ermöglicht verlustfreien Verkauf in tropischen Klimazonen."
+      "desc": "Ermöglicht verlustfreien Verkauf in tropischen Klimazonen.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_vakuum_pack",
@@ -482,7 +516,9 @@
       "tags": [
         "ultra_haltbar"
       ],
-      "desc": "Hochstabile Vakuumverpackung für lange Transportwege und Krisenlagerung."
+      "desc": "Hochstabile Vakuumverpackung für lange Transportwege und Krisenlagerung.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_mega_kuppel",
@@ -514,7 +550,9 @@
       "tags": [
         "auto_expansion"
       ],
-      "desc": "Riesiger Erlebnis-Palast mit enormer regionaler Sogwirkung."
+      "desc": "Riesiger Erlebnis-Palast mit enormer regionaler Sogwirkung.",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_gastro"
     },
     {
       "id": "inf_ind_grosskueche",
@@ -539,7 +577,9 @@
         "auto_expansion",
         "kuehlkette"
       ],
-      "desc": "Produziert 100.000 Liter pro Tag bei minimalem Personal."
+      "desc": "Produziert 100.000 Liter pro Tag bei minimalem Personal.",
+      "tileKind": "core",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_ind_container_modul",
@@ -563,7 +603,9 @@
       "tags": [
         "auto_expansion"
       ],
-      "desc": "Stehen in 48 Stunden einsatzbereit auf jedem Parkplatz."
+      "desc": "Stehen in 48 Stunden einsatzbereit auf jedem Parkplatz.",
+      "tileKind": "core",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_ind_kuehlhafen",
@@ -587,7 +629,9 @@
       "tags": [
         "kuehlkette"
       ],
-      "desc": "Schaltet interkontinentale Seerouten verlustarm frei."
+      "desc": "Schaltet interkontinentale Seerouten verlustarm frei.",
+      "tileKind": "core",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_ind_tankzuege",
@@ -619,7 +663,9 @@
         "effect": "opCostMult",
         "value": -10
       },
-      "desc": "Schienennetz versorgt ganze Kontinente rund um die Uhr."
+      "desc": "Schienennetz versorgt ganze Kontinente rund um die Uhr.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_ind_auto_franchise",
@@ -644,7 +690,9 @@
       "tags": [
         "auto_expansion"
       ],
-      "desc": "SCHLÜSSEL-UPGRADE: Aktiviert vollautomatische globale Filial-Expansion."
+      "desc": "SCHLÜSSEL-UPGRADE: Aktiviert vollautomatische globale Filial-Expansion.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_ind_frachtschiff",
@@ -672,7 +720,9 @@
         "kuehlkette",
         "auto_expansion"
       ],
-      "desc": "Erschließt alle Küsten- und Inselstaaten über Seewege."
+      "desc": "Erschließt alle Küsten- und Inselstaaten über Seewege.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_ind_ki_radar",
@@ -696,7 +746,9 @@
       "tags": [
         "auto_expansion"
       ],
-      "desc": "Platziert automatische Filialen gezielt an den profitabelsten Orten."
+      "desc": "Platziert automatische Filialen gezielt an den profitabelsten Orten.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_ind_roboter_kelle",
@@ -720,7 +772,9 @@
       "tags": [
         "auto_expansion"
       ],
-      "desc": "Eliminiert Personalkosten in Großfilialen fast vollständig."
+      "desc": "Eliminiert Personalkosten in Großfilialen fast vollständig.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_ind_flugzeug",
@@ -752,7 +806,9 @@
         "effect": "expansionSpeed",
         "value": 20
       },
-      "desc": "Überspringt Ozeane und Gebirge im Stundentakt."
+      "desc": "Überspringt Ozeane und Gebirge im Stundentakt.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_ind_pipeline",
@@ -781,7 +837,9 @@
         "heiss_geeignet",
         "kuehlkette"
       ],
-      "desc": "Pumpt Millionen Liter Brühe beheizt direkt in Metropolen."
+      "desc": "Pumpt Millionen Liter Brühe beheizt direkt in Metropolen.",
+      "tileKind": "standard",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_ind_tiefkuehl_depot",
@@ -805,7 +863,9 @@
         "kuehlkette",
         "ultra_haltbar"
       ],
-      "desc": "Beseitigt Hitze-Verderb selbst in Äquator-Regionen."
+      "desc": "Beseitigt Hitze-Verderb selbst in Äquator-Regionen.",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_ind_selbstbau_fabrik",
@@ -829,7 +889,9 @@
       "tags": [
         "auto_expansion"
       ],
-      "desc": "Jede fertige Großküche fertigt die Bauteile für die nächste."
+      "desc": "Jede fertige Großküche fertigt die Bauteile für die nächste.",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_ind_trinkwasser",
@@ -855,7 +917,9 @@
         "auto_expansion",
         "festkost_sabotage"
       ],
-      "desc": "Brühe direkt aus jedem Wasserhahn – massiver Fahndungsdruck!"
+      "desc": "Brühe direkt aus jedem Wasserhahn – massiver Fahndungsdruck!",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_ind_globale_roehre",
@@ -880,7 +944,9 @@
         "grenz_umgehung",
         "ultra_haltbar"
       ],
-      "desc": "Verbindet alle Kontinente wetterunabhängig unter dem Meeresboden."
+      "desc": "Verbindet alle Kontinente wetterunabhängig unter dem Meeresboden.",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_industrie"
     },
     {
       "id": "inf_mil_feldkueche",
@@ -914,7 +980,9 @@
       ],
       "desc": "Geländegängige Feldküchen erreichen selbst abgelegene Krisenregionen.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "core",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mil_notlager",
@@ -941,7 +1009,9 @@
       ],
       "desc": "Staatlich bezuschusste Lagerflächen für haltbare Suppen.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mil_funk_logistik",
@@ -971,7 +1041,9 @@
       },
       "desc": "Schützt Lieferpläne vor neugierigen Behörden und Konkurrenz.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mil_konvoi",
@@ -1001,7 +1073,9 @@
       ],
       "desc": "Ignorieren Streiks, Blockaden und lokale Fast-Food-Proteste.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mil_kaserne",
@@ -1037,7 +1111,9 @@
       ],
       "desc": "Wehrpflichtige Küchenhelfer drücken die Betriebskosten drastisch.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mil_eisbrecher",
@@ -1064,7 +1140,9 @@
       ],
       "desc": "Öffnet Grönland, Island und Polarhäfen das ganze Jahr über.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mil_sicherheits_hub",
@@ -1094,7 +1172,9 @@
       },
       "desc": "Zutritt nur mit Sicherheitsfreigabe – Prüfer bleiben draußen.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mil_luftabwurf",
@@ -1129,7 +1209,9 @@
       },
       "desc": "Knackt vollständig abgeriegelte Inseln und Sperrgebiete aus der Luft.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mil_bunker",
@@ -1168,7 +1250,9 @@
       },
       "desc": "Unverwundbare Produktionsstätten unterhalb nationaler Kontrolle.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mil_vulkan_kessel",
@@ -1195,7 +1279,9 @@
       ],
       "desc": "Kostenlose Erdwärme verwandelt Eiswüsten in Suppen-Hochburgen.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mil_drohnen_schwarm",
@@ -1225,7 +1311,9 @@
       ],
       "desc": "Punktgenaue Einzelportionen direkt auf Balkone und Dächer.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mil_flugzeugtraeger",
@@ -1254,7 +1342,9 @@
         "orbital_immunitaet"
       ],
       "desc": "Operiert in internationalen Gewässern außerhalb jeder Jurisdiktion.",
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mil_festungs_netz",
@@ -1281,7 +1371,9 @@
         "staatsgeheimnis"
       ],
       "desc": "Macht deine Kette zur kritischen Infrastruktur aller Staaten.",
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mil_stealth_frachter",
@@ -1312,7 +1404,9 @@
         "factor": 0.3
       },
       "desc": "Unsichtbare globale Versorgung selbst bei weltweiter Blockade.",
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_militaer"
     },
     {
       "id": "inf_mafia_nacht_lkw",
@@ -1338,7 +1432,9 @@
       ],
       "desc": "Beliefert Filialen abseits regulärer Verkehrskontrollen.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_mafia_hinterzimmer",
@@ -1365,7 +1461,9 @@
       ],
       "desc": "Keine Ladenmiete, keine Steuern – hohes Risiko ohne Tarnung.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "core",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_mafia_keller_tunnel",
@@ -1392,7 +1490,9 @@
       ],
       "desc": "Verbindet Altstadt-Filialen unsichtbar unter der Straße.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_mafia_schein_importer",
@@ -1422,7 +1522,9 @@
       ],
       "desc": "Verschleiert Herkunft und Geldflüsse illegaler Zutaten.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_mafia_waschsalon",
@@ -1455,7 +1557,9 @@
       },
       "desc": "Vorne Waschmaschinen, hinten Suppenküche – schützt vor Razzien.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_mafia_schatten_zellen",
@@ -1486,7 +1590,9 @@
         "untergrund_netz"
       ],
       "desc": "ALTERNATIVE AUTO-EXPANSION: Untergrund-Zellen vermehren sich autonom.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_mafia_zoll_lager",
@@ -1512,7 +1618,9 @@
       ],
       "desc": "Umgeht Einfuhrzölle und Qualitätskontrollen in Überseehäfen.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_mafia_speakeasy",
@@ -1543,7 +1651,9 @@
         "factor": 0.25
       },
       "desc": "Bleiben selbst während totaler Behörden-Lockdowns geöffnet.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_mafia_uboote",
@@ -1577,7 +1687,9 @@
         "value": 20
       },
       "desc": "Durchbricht jede Hafenblockade und versorgt isolierte Inseln.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_mafia_kasino_kette",
@@ -1604,7 +1716,9 @@
       ],
       "desc": "Vervielfacht den Umsatz pro Besucher durch Glücksspiel-Kopplung.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_mafia_nacht_flug",
@@ -1632,7 +1746,9 @@
       ],
       "desc": "Unterfliegt Radar und erreicht abgeriegelte Binnenstaaten.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_mafia_bank_turm",
@@ -1663,7 +1779,9 @@
         "factor": 0.4
       },
       "desc": "Finanziert die globale Expansion aus steuerfreien Schattenfonds.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_mafia_hafen_monopol",
@@ -1690,7 +1808,9 @@
         "festkost_sabotage"
       ],
       "desc": "Blockiert Lieferungen der Fast-Food-Konkurrenz weltweit.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_mafia_tunnel_imperium",
@@ -1717,7 +1837,9 @@
         "grenz_umgehung"
       ],
       "desc": "Unaufhaltsame unterirdische Versorgung jenseits staatlicher Sicht.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_mafia"
     },
     {
       "id": "inf_bio_kompost_farm",
@@ -1744,7 +1866,9 @@
       ],
       "desc": "Senkt Rohstoffkosten und liefert Forschungsmaterial.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_bio_brieftauben",
@@ -1774,7 +1898,9 @@
       ],
       "desc": "Trägt kleine Suppen-Kapseln über Staus und Grenzen hinweg.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "core",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_bio_dach_garten",
@@ -1802,7 +1928,9 @@
       ],
       "desc": "Null Lieferweg – frische Zutaten direkt über jeder Filiale.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_bio_ratten_kanal",
@@ -1833,7 +1961,9 @@
       ],
       "desc": "Unterirdisches Stadt-Verteilernetz – extrem günstig, hohes Hygiene-Risiko.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_bio_ameisenstrassen",
@@ -1871,7 +2001,9 @@
         "value": -12
       },
       "desc": "Millionen Arbeiterinnen tragen Suppen-Granulat unsichtbar über jede Grenze.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_bio_insekten_silo",
@@ -1898,7 +2030,9 @@
       ],
       "desc": "Produziert frische Grundstoffe direkt in jeder Region ohne Fernverkehr.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_bio_bienen_werbung",
@@ -1925,7 +2059,9 @@
       ],
       "desc": "Verbindet Parks mit deinen Bistros über feine Kräuterdüfte.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_bio_maulwurf",
@@ -1952,7 +2088,9 @@
       ],
       "desc": "Gräbt neue Versorgungswege unter abgeriegelten Landesgrenzen.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_bio_blattschneider",
@@ -1980,7 +2118,9 @@
         "bio_alchemie"
       ],
       "desc": "Erntet, transportiert und lagert Rohstoffe vollautomatisch.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_bio_schwarm_drohnen",
@@ -2010,7 +2150,9 @@
       ],
       "desc": "Überbrückt Ozeane und erreicht selbst Madagaskar und Neuseeland.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_bio_pilz_kuehler",
@@ -2037,7 +2179,9 @@
       ],
       "desc": "Biologische Klimaanlagen ohne Stromverbrauch.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_bio_ratten_metropole",
@@ -2065,7 +2209,9 @@
         "untergrund_netz"
       ],
       "desc": "Tausende ausgebildete Ratten-Köche betreiben ganze Metropolen.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_bio_myzel_netz",
@@ -2093,7 +2239,9 @@
         "bio_alchemie"
       ],
       "desc": "Ein einziger lebender Superorganismus liefert überallhin.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_bio_biosphaere",
@@ -2121,7 +2269,9 @@
         "heiss_geeignet"
       ],
       "desc": "Klimaunabhängige Ökosysteme in Wüsten und Polarregionen.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_biologie"
     },
     {
       "id": "inf_guru_retreat",
@@ -2149,7 +2299,9 @@
       ],
       "desc": "Wochenend-Kurse mit extremen Margen und begeisterten Gästen.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_guru_meditation",
@@ -2176,7 +2328,9 @@
       ],
       "desc": "Ruhige Speisesäle ohne Musik – Gäste verweilen länger.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_guru_kraeuter_hof",
@@ -2203,7 +2357,9 @@
       ],
       "desc": "Freiwillige Helfer bauen Zutaten kostenfrei lokal an.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "core",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_guru_ashram",
@@ -2233,7 +2389,9 @@
       ],
       "desc": "Verbindet Gastronomie mit täglichen Gemeinschaftsritualen.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_guru_kommune",
@@ -2262,7 +2420,9 @@
       ],
       "desc": "Anhänger leben, kochen und bedienen fast ohne Lohnkosten.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_guru_kessel_altar",
@@ -2289,7 +2449,9 @@
       ],
       "desc": "Symbolischer Zentralkessel erzeugt starken Kult-Faktor.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_guru_prepper_dorf",
@@ -2319,7 +2481,9 @@
       ],
       "desc": "Verkauft Jahresvorräte an besorgte Anhänger im Voraus.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_guru_kloster_kueche",
@@ -2347,7 +2511,9 @@
       ],
       "desc": "Zieht zahlungskräftige Pilger aus aller Welt an.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_guru_mission_netz",
@@ -2379,7 +2545,9 @@
         "grenz_umgehung"
       ],
       "desc": "ALTERNATIVE AUTO-EXPANSION: Anhänger eröffnen weltweit neue Zentren.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_guru_tempel",
@@ -2421,7 +2589,9 @@
         "factor": 0.35
       },
       "desc": "Fast null Miete, null Steuern, freiwilliges Personal.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_guru_heil_brunnen",
@@ -2448,7 +2618,9 @@
       ],
       "desc": "Kostenlose Kostproben konvertieren ganze Stadtviertel.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_guru_welt_kloster",
@@ -2476,7 +2648,9 @@
         "religionsschutz"
       ],
       "desc": "Weltweites Wahrzeichen – steuerfreie Spenden finanzieren alles.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_guru_pilgerzentrum",
@@ -2505,7 +2679,9 @@
         "auto_expansion"
       ],
       "desc": "Millionen Menschen reisen um die Welt für eine einzige Schüssel.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_guru_kuppeln_frieden",
@@ -2536,7 +2712,9 @@
         "factor": 0.3
       },
       "desc": "Schützt alle Filialen unter dem Mantel der Religionsfreiheit.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_guru"
     },
     {
       "id": "inf_raum_zulieferer",
@@ -2569,7 +2747,9 @@
           "spc_raum_agentur"
         ]
       },
-      "secret": true
+      "secret": true,
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_raum_drohnen_port",
@@ -2595,7 +2775,9 @@
       ],
       "desc": "Basis-Infrastruktur für Höhenlogistik und Ballon-Lieferungen.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "core",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_raum_solar_kueche",
@@ -2622,7 +2804,9 @@
       ],
       "desc": "Betreibt Filialen in Wüstenstaaten mit null Energiekosten.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_raum_testkueche",
@@ -2652,7 +2836,9 @@
       ],
       "desc": "Erprobt Kochen in der Schwerelosigkeit und steigert F&E stark.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_raum_startplatz",
@@ -2681,7 +2867,9 @@
       ],
       "desc": "Eigene Startrampe für globale Express-Frachtraketen.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_raum_wetterballon",
@@ -2716,7 +2904,9 @@
       },
       "desc": "Lässt gekühlte Suppenbeutel über überhitzten Metropolen niedergehen.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_raum_sat_radar",
@@ -2743,7 +2933,9 @@
       ],
       "desc": "Misst globale Besucherströme in Echtzeit aus dem Orbit.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_raum_station_dock",
@@ -2771,7 +2963,9 @@
       ],
       "desc": "Jede Astronauten-Mahlzeit ist kostenlose Weltwerbung.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_raum_raketen",
@@ -2807,7 +3001,9 @@
         "value": 25
       },
       "desc": "Liefert in 40 Minuten weltweit an jeden Punkt – ignoriert jede Grenze.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_raum_orbital_labor",
@@ -2841,7 +3037,9 @@
         "factor": 0.4
       },
       "desc": "Produziert außerhalb irdischer Gesetze und neutralisiert Behörden.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_raum_waermestrahler",
@@ -2868,7 +3066,9 @@
       ],
       "desc": "Hält Filialen in Grönland, Sibirien und der Antarktis mollig warm.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_raum_orbital_fabrik",
@@ -2896,7 +3096,9 @@
         "orbital_immunitaet"
       ],
       "desc": "Massenproduktion im Orbit – unberührbar durch Streiks oder Razzien.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_raum_mond_kantine",
@@ -2932,7 +3134,9 @@
         "gourmet_status"
       ],
       "desc": "Die ultimative Prestige-Filiale außerhalb der Erde.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_raum_klima_ring",
@@ -2961,7 +3165,9 @@
         "orbital_logistik"
       ],
       "desc": "Optimiert lokale Temperaturen weltweit für maximalen Suppenhunger.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_raumfahrt"
     },
     {
       "id": "inf_pyro_brennkessel",
@@ -2986,7 +3192,9 @@
       "tags": [
         "pyro_treibstoff"
       ],
-      "desc": "Explosionsgeschützte Kesselanlagen reduzieren Heizkosten und Brandrisiko in Großküchen."
+      "desc": "Explosionsgeschützte Kesselanlagen reduzieren Heizkosten und Brandrisiko in Großküchen.",
+      "tileKind": "core",
+      "clusterId": "infrastruktur_pyro"
     },
     {
       "id": "inf_pyro_eis_schmelze",
@@ -3013,7 +3221,9 @@
         "eis_schmelze",
         "pyro_treibstoff"
       ],
-      "desc": "Schmilzt Packeis und Permafrost in Grönland, Island und Sibirien. Senkt Arktis-Baukosten um 75 %."
+      "desc": "Schmilzt Packeis und Permafrost in Grönland, Island und Sibirien. Senkt Arktis-Baukosten um 75 %.",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_pyro"
     },
     {
       "id": "inf_pyro_polar_hafen",
@@ -3039,7 +3249,9 @@
       "tags": [
         "eis_schmelze"
       ],
-      "desc": "Eisfreie Häfen öffnen ganzjährige Nordrouten nach Grönland, Island und Sibirien."
+      "desc": "Eisfreie Häfen öffnen ganzjährige Nordrouten nach Grönland, Island und Sibirien.",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_pyro"
     },
     {
       "id": "inf_pyro_raffinerie",
@@ -3065,7 +3277,9 @@
       "tags": [
         "pyro_treibstoff"
       ],
-      "desc": "Raffiniert überschüssige Suppe zu Bio-Diesel und Kerosin. Drückt globale Transportkosten deutlich."
+      "desc": "Raffiniert überschüssige Suppe zu Bio-Diesel und Kerosin. Drückt globale Transportkosten deutlich.",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_pyro"
     },
     {
       "id": "inf_pyro_pipeline_heizung",
@@ -3092,7 +3306,9 @@
         "pyro_treibstoff",
         "eis_schmelze"
       ],
-      "desc": "Transportiert heiße Brühe und Kraftstoff ganzjährig über Kontinente und Frostzonen."
+      "desc": "Transportiert heiße Brühe und Kraftstoff ganzjährig über Kontinente und Frostzonen.",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_pyro"
     },
     {
       "id": "inf_pyro_kryo_tanklager",
@@ -3118,7 +3334,9 @@
         "pyro_treibstoff",
         "raumfahrt_kompatibel"
       ],
-      "desc": "Lagert verflüssigten Suppen-Raketentreibstoff direkt neben Schwerlast- und Startanlagen."
+      "desc": "Lagert verflüssigten Suppen-Raketentreibstoff direkt neben Schwerlast- und Startanlagen.",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_pyro"
     },
     {
       "id": "inf_exp_tagebau",
@@ -3151,7 +3369,9 @@
       "tags": [
         "erz_abbau"
       ],
-      "desc": "Fördert Eisen, Lithium und Seltene Erden direkt auf den Rohstoff-Hotspots der Weltkarte."
+      "desc": "Fördert Eisen, Lithium und Seltene Erden direkt auf den Rohstoff-Hotspots der Weltkarte.",
+      "tileKind": "core",
+      "clusterId": "infrastruktur_explosiv"
     },
     {
       "id": "inf_exp_gebirgssprengung",
@@ -3177,7 +3397,9 @@
       "tags": [
         "erz_abbau"
       ],
-      "desc": "Senkt Baukosten und Lieferzeiten dauerhaft durch Alpen, Anden und Himalaya."
+      "desc": "Senkt Baukosten und Lieferzeiten dauerhaft durch Alpen, Anden und Himalaya.",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_explosiv"
     },
     {
       "id": "inf_exp_hochofen",
@@ -3211,7 +3433,9 @@
         "erz_abbau",
         "robotik"
       ],
-      "desc": "Verhüttet geförderte Erze zu eigenem Baustahl – besonders günstig mit brennbarer Suppe."
+      "desc": "Verhüttet geförderte Erze zu eigenem Baustahl – besonders günstig mit brennbarer Suppe.",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_explosiv"
     },
     {
       "id": "inf_exp_roboter_fabrik",
@@ -3237,7 +3461,9 @@
       "tags": [
         "robotik"
       ],
-      "desc": "Fertigt autonome Küchen- und Lieferroboter aus eigenem Stahl. Senkt Personal- und Großbaukosten massiv."
+      "desc": "Fertigt autonome Küchen- und Lieferroboter aus eigenem Stahl. Senkt Personal- und Großbaukosten massiv.",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_explosiv"
     },
     {
       "id": "inf_exp_schmiede",
@@ -3270,7 +3496,9 @@
       "tags": [
         "ruestung"
       ],
-      "desc": "Fertigt Waffen, Panzerung und Sprengköpfe aus eigenem Stahl für verdeckte Großabnehmer."
+      "desc": "Fertigt Waffen, Panzerung und Sprengköpfe aus eigenem Stahl für verdeckte Großabnehmer.",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_explosiv"
     },
     {
       "id": "inf_exp_bunker_werk",
@@ -3297,7 +3525,1222 @@
         "ruestung",
         "robotik"
       ],
-      "desc": "Krisenfeste Tiefen-Industrie verdoppelt Stahl- und Waffenausstoß unter voller Abschirmung."
+      "desc": "Krisenfeste Tiefen-Industrie verdoppelt Stahl- und Waffenausstoß unter voller Abschirmung.",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_explosiv"
+    },
+    {
+      "id": "inf_br_pyro_raum",
+      "domain": "pyro",
+      "ring": 3,
+      "q": -1,
+      "r": 3,
+      "name": "Startrampen-Feuergraben",
+      "cost": {
+        "eur": 74000,
+        "rnd": 92,
+        "inf": 22
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "inf_pyro_brennkessel",
+        "inf_raum_drohnen_port"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "bridge",
+      "clusterId": "infrastruktur_pyro",
+      "branchId": "bridge_pyro_raumfahrt",
+      "tags": [
+        "pyro_treibstoff",
+        "orbital_logistik"
+      ],
+      "mods": {
+        "expansionSpeed": 12,
+        "revenueMult": 12
+      },
+      "desc": "Leitet Raketen-Abwärme direkt in benachbarte Großkessel.",
+      "flavorText": "So schnell war noch keine Linsensuppe durch."
+    },
+    {
+      "id": "inf_br_exp_pyro",
+      "domain": "explosiv",
+      "ring": 5,
+      "q": -4,
+      "r": 3,
+      "name": "Vulkan-Tagebau-Schmelze",
+      "cost": {
+        "eur": 68000,
+        "rnd": 86,
+        "inf": 20
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "inf_exp_gebirgssprengung",
+        "inf_pyro_raffinerie"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "bridge",
+      "clusterId": "infrastruktur_explosiv",
+      "branchId": "bridge_explosiv_pyro",
+      "tags": [
+        "erz_abbau",
+        "pyro_treibstoff"
+      ],
+      "mods": {
+        "opCostMult": -9,
+        "expansionSpeed": 10
+      },
+      "desc": "Verbindet Spreng-Logistik mit thermochemischer Raffinerie.",
+      "flavorText": "Doppelter Knall, doppelter Wärmewirkungsgrad."
+    },
+    {
+      "id": "inf_br_exp_mafia",
+      "domain": "mafia",
+      "ring": 6,
+      "q": -5,
+      "r": 1,
+      "name": "Tunnel-Schmuggel-Lore",
+      "cost": {
+        "eur": 62000,
+        "rnd": 78,
+        "inf": 19
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "inf_exp_hochofen",
+        "inf_mafia_bank_turm"
+      ],
+      "secret": true,
+      "hiddenIslandId": "mafia",
+      "tileKind": "bridge",
+      "clusterId": "infrastruktur_mafia",
+      "branchId": "bridge_explosiv_mafia",
+      "tags": [
+        "erz_abbau",
+        "untergrund_netz",
+        "tarnung"
+      ],
+      "mods": {
+        "revenueMult": 12,
+        "opCostMult": -6
+      },
+      "desc": "Schwarze Koffer fahren einfach zusammen mit dem Eisenerz.",
+      "flavorText": "Zollkontrolle endet offiziell an der Schachtgrenze."
+    },
+    {
+      "id": "inf_br_bio_mil",
+      "domain": "militaer",
+      "ring": 5,
+      "q": 5,
+      "r": -6,
+      "name": "Drohnen-Schwarm-Leitstand",
+      "cost": {
+        "eur": 70000,
+        "rnd": 88,
+        "inf": 21
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "inf_bio_bienen_werbung",
+        "inf_mil_drohnen_schwarm"
+      ],
+      "secret": true,
+      "hiddenIslandId": "militaer",
+      "tileKind": "bridge",
+      "clusterId": "infrastruktur_militaer",
+      "branchId": "bridge_biologie_militaer",
+      "tags": [
+        "schwarm_logistik",
+        "militaer_freigabe"
+      ],
+      "mods": {
+        "expansionSpeed": 15,
+        "fastFoodBreak": 12
+      },
+      "desc": "Koordiniert fliegende Rationen und Boden-Ameisen als ein Netz.",
+      "flavorText": "Die Luftwaffe nennt es „Taktische Sättigung“, die Ameisen „Dienstag“."
+    },
+    {
+      "id": "inf_br_guru_raum",
+      "domain": "guru",
+      "ring": 5,
+      "q": 2,
+      "r": 2,
+      "name": "Orbital-Kloster-Relais",
+      "cost": {
+        "eur": 84000,
+        "rnd": 104,
+        "inf": 26
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "inf_guru_tempel",
+        "inf_raum_sat_radar"
+      ],
+      "secret": true,
+      "hiddenIslandId": "guru",
+      "tileKind": "bridge",
+      "clusterId": "infrastruktur_guru",
+      "branchId": "bridge_guru_raumfahrt",
+      "tags": [
+        "kult_hingabe",
+        "orbital_logistik"
+      ],
+      "mods": {
+        "prestige": 18,
+        "infRate": 14
+      },
+      "desc": "Sendet Suppen-Mantra-Signale aus dem niedrigen Erdorbit.",
+      "flavorText": "Empfang nur mit leicht verbogenem Suppenlöffel als Antenne."
+    },
+    {
+      "id": "inf_br_bio_ind",
+      "domain": "biologie",
+      "ring": 5,
+      "q": 5,
+      "r": -3,
+      "name": "Kompost-Fließband-Fabrik",
+      "cost": {
+        "eur": 48000,
+        "rnd": 62,
+        "inf": 15
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "inf_bio_kompost_farm",
+        "inf_ind_roboter_kelle"
+      ],
+      "secret": true,
+      "hiddenIslandId": "biologie",
+      "tileKind": "bridge",
+      "clusterId": "infrastruktur_biologie",
+      "branchId": "bridge_biologie_industrie",
+      "tags": [
+        "bio_alchemie",
+        "auto_expansion"
+      ],
+      "mods": {
+        "opCostMult": -8,
+        "spoilageReduction": 10
+      },
+      "desc": "Industrielle Automatisierung trifft kreislaufwirtschaftliche Pilzfarmen.",
+      "flavorText": "Aus jedem Abfall wird innerhalb von vier Stunden wieder Beilage."
+    },
+    {
+      "id": "inf_pyro_heiss_pipeline",
+      "domain": "pyro",
+      "ring": 7,
+      "q": -6,
+      "r": 8,
+      "name": "Magma-Fernwärme-Pipeline",
+      "cost": {
+        "eur": 48000,
+        "rnd": 64,
+        "inf": 14
+      },
+      "prereq": [
+        "inf_pyro_kryo_tanklager"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_pyro",
+      "branchId": "pyro_v4",
+      "tags": [
+        "pyro_treibstoff",
+        "eis_schmelze"
+      ],
+      "mods": {
+        "expansionSpeed": 10,
+        "spoilageReduction": 12
+      },
+      "desc": "Transportiert siedende Brühe frostsicher durch Polarzonen.",
+      "flavorText": "Schneepflüge fahren im Winter freiwillig drüber zum Aufwärmen."
+    },
+    {
+      "id": "inf_pyro_heiz_kessel_mobil",
+      "domain": "pyro",
+      "ring": 8,
+      "q": -7,
+      "r": 9,
+      "name": "Mobile Arktis-Schmelzkessel",
+      "cost": {
+        "eur": 82000,
+        "rnd": 88,
+        "inf": 20
+      },
+      "prereq": [
+        "inf_pyro_heiss_pipeline"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_pyro",
+      "branchId": "pyro_v4",
+      "tags": [
+        "eis_schmelze",
+        "heiss_geeignet"
+      ],
+      "mods": {
+        "demand": 12,
+        "opCostMult": -6
+      },
+      "desc": "Schaffen punktuelle Wärme-Oasen für ganzjährige Nordpol-Filialen.",
+      "flavorText": "Zwei Eisbären haben bereits nach einer Treuekarte gefragt."
+    },
+    {
+      "id": "inf_pyro_thermo_turm",
+      "domain": "pyro",
+      "ring": 8,
+      "q": -8,
+      "r": 10,
+      "name": "Thermochemie-Raffinerieturm",
+      "cost": {
+        "eur": 132000,
+        "rnd": 118,
+        "inf": 28
+      },
+      "prereq": [
+        "inf_pyro_heiz_kessel_mobil"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_pyro",
+      "branchId": "pyro_v4",
+      "tags": [
+        "pyro_treibstoff",
+        "raumfahrt_kompatibel"
+      ],
+      "mods": {
+        "revenueMult": 14,
+        "expansionSpeed": 12
+      },
+      "desc": "Trennt automatisch pikante Soße von hochoktanigem Treibstoff.",
+      "flavorText": "Der Werkschutz trägt Asbest-Schürzen und Grillschuhe."
+    },
+    {
+      "id": "inf_pyro_arktische_strandbar",
+      "domain": "pyro",
+      "ring": 8,
+      "q": -9,
+      "r": 11,
+      "name": "Grönland-Palmen-Resort",
+      "cost": {
+        "eur": 210000,
+        "rnd": 158,
+        "inf": 38
+      },
+      "prereq": [
+        "inf_pyro_thermo_turm"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_pyro",
+      "branchId": "pyro_v4",
+      "tags": [
+        "eis_schmelze",
+        "pyro_treibstoff"
+      ],
+      "mods": {
+        "revenueMult": 22,
+        "prestige": 20,
+        "demand": 14
+      },
+      "desc": "Künstliches Tropen-Mikroklima rund um deine arktische Flagship-Anlage.",
+      "flavorText": "Eintritt frei für alle, die mindestens einen Schwimmreifen mitbringen."
+    },
+    {
+      "id": "inf_exp_schacht_express",
+      "domain": "explosiv",
+      "ring": 7,
+      "q": -8,
+      "r": 4,
+      "name": "Tiefen-Förderband-Netz",
+      "cost": {
+        "eur": 52000,
+        "rnd": 66,
+        "inf": 15
+      },
+      "prereq": [
+        "inf_exp_bunker_werk"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_explosiv",
+      "branchId": "explosiv_v4",
+      "tags": [
+        "erz_abbau",
+        "untergrund_netz"
+      ],
+      "mods": {
+        "opCostMult": -7,
+        "expansionSpeed": 10
+      },
+      "desc": "Schafft Erz nach oben und Suppe staufrei in tiefgelegene Regionen.",
+      "flavorText": "Wetterbericht im Schacht: durchgehend leicht neblig nach Zwiebeln."
+    },
+    {
+      "id": "inf_exp_bohr_filiale",
+      "domain": "explosiv",
+      "ring": 8,
+      "q": -9,
+      "r": 4,
+      "name": "Tunnelbohr-Foodtruck",
+      "cost": {
+        "eur": 88000,
+        "rnd": 94,
+        "inf": 22
+      },
+      "prereq": [
+        "inf_exp_schacht_express"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_explosiv",
+      "branchId": "explosiv_v4",
+      "tags": [
+        "erz_abbau",
+        "grenz_umgehung"
+      ],
+      "mods": {
+        "demand": 14,
+        "fastFoodBreak": 12
+      },
+      "desc": "Eröffnet Filialen direkt durch die Kellerwand der Konkurrenz.",
+      "flavorText": "Kunden schätzen die kurze Anfahrt und den frischen Gesteinsstaub."
+    },
+    {
+      "id": "inf_exp_mech_hangar",
+      "domain": "explosiv",
+      "ring": 8,
+      "q": -10,
+      "r": 4,
+      "name": "Gulasch-Mech-Hangar",
+      "cost": {
+        "eur": 148000,
+        "rnd": 128,
+        "inf": 30
+      },
+      "prereq": [
+        "inf_exp_bohr_filiale"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_explosiv",
+      "branchId": "explosiv_v4",
+      "tags": [
+        "robotik",
+        "ruestung"
+      ],
+      "mods": {
+        "expansionSpeed": 16,
+        "revenueMult": 15
+      },
+      "desc": "Montagehalle für zwölf Meter hohe, wandelnde Suppenterrinen.",
+      "flavorText": "Hat eine Straßenzulassung als „sehr enthusiastischer Lieferwagen“."
+    },
+    {
+      "id": "inf_exp_eisen_zitadelle",
+      "domain": "explosiv",
+      "ring": 8,
+      "q": -11,
+      "r": 4,
+      "name": "Industrielle Suppen-Zitadelle",
+      "cost": {
+        "eur": 235000,
+        "rnd": 168,
+        "inf": 40
+      },
+      "prereq": [
+        "inf_exp_mech_hangar"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_explosiv",
+      "branchId": "explosiv_v4",
+      "tags": [
+        "erz_abbau",
+        "robotik",
+        "putsch_bereit"
+      ],
+      "mods": {
+        "opCostMult": -14,
+        "revenueMult": 22,
+        "fastFoodBreak": 18
+      },
+      "desc": "Vollautarke Bergbau-, Stahl- und Großküchen-Metropole.",
+      "flavorText": "Braucht eine eigene Postleitzahl und zwei Ersatz-Glockentürme."
+    },
+    {
+      "id": "inf_tief_fischer_kahn",
+      "domain": "tiefsee",
+      "ring": 7,
+      "q": -7,
+      "r": -3,
+      "name": "Suppen-Kutter-Flottille",
+      "cost": {
+        "eur": 18000,
+        "rnd": 30,
+        "inf": 8
+      },
+      "prereq": [
+        "inf_mafia_hafen_monopol"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "revealCondition": {
+        "minFacilities": 5
+      },
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik"
+      ],
+      "mods": {
+        "expansionSpeed": 8,
+        "spoilageReduction": 6
+      },
+      "desc": "Kleine wendige Kutter versorgen Inseln abseits teurer Containerhäfen.",
+      "flavorText": "Der Kapitän navigiert nach Geruchssinn und Möwenquote."
+    },
+    {
+      "id": "inf_tief_kaper_kombuese",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -7,
+      "r": -4,
+      "name": "Kaper-Kombüsen-Brigade",
+      "cost": {
+        "eur": 29000,
+        "rnd": 44,
+        "inf": 12
+      },
+      "prereq": [
+        "inf_tief_fischer_kahn"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "kaper_oekonomie",
+        "grenz_umgehung"
+      ],
+      "mods": {
+        "revenueMult": 11,
+        "opCostMult": -5
+      },
+      "desc": "Mobile Verkaufsschiffe umgehen Hafengebühren auf elegante Art.",
+      "flavorText": "Die Totenkopf-Flagge trägt inzwischen eine kleine Suppenkelle."
+    },
+    {
+      "id": "inf_tief_bohrinsel_bistro",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -7,
+      "r": -5,
+      "name": "Offshore-Bohrinsel-Bistro",
+      "cost": {
+        "eur": 48000,
+        "rnd": 62,
+        "inf": 16
+      },
+      "prereq": [
+        "inf_tief_kaper_kombuese"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "tarnung"
+      ],
+      "mods": {
+        "revenueMult": 14,
+        "prestige": 8
+      },
+      "desc": "Ausgediente Plattformen werden zu schwimmenden Suppen-Knotenpunkten.",
+      "flavorText": "Steuerlich in einem Gebiet namens „völlig unauffälliger Strudel“ gemeldet."
+    },
+    {
+      "id": "inf_tief_uboot_kessel",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -7,
+      "r": -6,
+      "name": "U-Boot-Tiefkessel-Flotte",
+      "cost": {
+        "eur": 72000,
+        "rnd": 82,
+        "inf": 21
+      },
+      "prereq": [
+        "inf_tief_bohrinsel_bistro"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "grenz_umgehung",
+        "untergrund_netz"
+      ],
+      "mods": {
+        "expansionSpeed": 12,
+        "spoilageReduction": 12
+      },
+      "desc": "Taucht unter Stürmen und Blockaden hindurch direkt an die Promenade.",
+      "flavorText": "Der Lieferbote klopft zweimal per Periskop."
+    },
+    {
+      "id": "inf_tief_bermuda_hub",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -7,
+      "r": -7,
+      "name": "Bermuda-Umschlagdreieck",
+      "cost": {
+        "eur": 102000,
+        "rnd": 104,
+        "inf": 26
+      },
+      "prereq": [
+        "inf_tief_uboot_kessel"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "kaper_oekonomie",
+        "tarnung"
+      ],
+      "mods": {
+        "opCostMult": -9,
+        "revenueMult": 12
+      },
+      "riskMitigation": {
+        "targetPressure": "fahndungsDruck",
+        "factor": 0.14
+      },
+      "desc": "Akten, Steuern und Reklamationen verschwinden hier spurlos.",
+      "flavorText": "Die Pakete kommen hingegen erstaunlich pünktlich an."
+    },
+    {
+      "id": "inf_tief_glaskuppel_riff",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -7,
+      "r": -8,
+      "name": "Korallenriff-Glaskuppel",
+      "cost": {
+        "eur": 138000,
+        "rnd": 128,
+        "inf": 32
+      },
+      "prereq": [
+        "inf_tief_bermuda_hub"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "gourmet_status"
+      ],
+      "mods": {
+        "prestige": 18,
+        "demand": 14
+      },
+      "desc": "Speisen bei 80 Metern Tiefe mit Hai-Blick.",
+      "flavorText": "Trinkgeld wird hier sicherheitshalber sofort in trockener Währung gezählt."
+    },
+    {
+      "id": "inf_tief_geisterschiff",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -7,
+      "r": -9,
+      "name": "Fliegendes-Holländer-Franchise",
+      "cost": {
+        "eur": 178000,
+        "rnd": 152,
+        "inf": 38
+      },
+      "prereq": [
+        "inf_tief_glaskuppel_riff"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "kaper_oekonomie"
+      ],
+      "mods": {
+        "expansionSpeed": 16,
+        "revenueMult": 16
+      },
+      "desc": "Taucht nur bei Nebel auf und verdoppelt den Umsatz pro Küste.",
+      "flavorText": "Keine Kaution, keine Miete, gelegentlich leicht durchsichtige Kellner."
+    },
+    {
+      "id": "inf_tief_atlantis_hub",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -7,
+      "r": -10,
+      "name": "Atlantis-Zentralhafen",
+      "cost": {
+        "eur": 245000,
+        "rnd": 196,
+        "inf": 48
+      },
+      "prereq": [
+        "inf_tief_geisterschiff"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "kaper_oekonomie",
+        "orbital_immunitaet"
+      ],
+      "mods": {
+        "revenueMult": 26,
+        "expansionSpeed": 22,
+        "opCostMult": -10
+      },
+      "desc": "Der sagenhafte Unterwasser-Megahub für alle fünf Ozeane.",
+      "flavorText": "Kein Landesamt hat hier Zuständigkeit – nicht einmal im Anhang B."
+    },
+    {
+      "id": "inf_tech_cloud_kueche",
+      "domain": "tech",
+      "ring": 7,
+      "q": 0,
+      "r": -5,
+      "name": "Cloud-Küche im Keller",
+      "cost": {
+        "eur": 19000,
+        "rnd": 34,
+        "inf": 9
+      },
+      "prereq": [
+        "inf_ind_trinkwasser"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "revealCondition": {
+        "minFacilities": 6
+      },
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "auto_expansion"
+      ],
+      "mods": {
+        "opCostMult": -7,
+        "expansionSpeed": 9
+      },
+      "desc": "Fünfzehn Marken-Logos teilen sich eine einzige Dunstabzugshaube.",
+      "flavorText": "Die Adresse ist ein Hinterhof, die Bewertung sieht nach Silicon Valley aus."
+    },
+    {
+      "id": "inf_tech_qr_kelle",
+      "domain": "tech",
+      "ring": 8,
+      "q": -1,
+      "r": -5,
+      "name": "Smart-QR-Kellen-Kiosk",
+      "cost": {
+        "eur": 32000,
+        "rnd": 48,
+        "inf": 13
+      },
+      "prereq": [
+        "inf_tech_cloud_kueche"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype"
+      ],
+      "mods": {
+        "demand": 10,
+        "revenueMult": 10
+      },
+      "desc": "Man scannt drei Codes, akzeptiert AGBs und bekommt dann lauwarmen Sud.",
+      "flavorText": "Der Kellner wurde durch ein sehr höfliches Tablet ersetzt."
+    },
+    {
+      "id": "inf_tech_drohnen_schacht",
+      "domain": "tech",
+      "ring": 8,
+      "q": -1,
+      "r": -6,
+      "name": "Hyperloop-Suppenrohr",
+      "cost": {
+        "eur": 54000,
+        "rnd": 68,
+        "inf": 18
+      },
+      "prereq": [
+        "inf_tech_qr_kelle"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "gel_stabil"
+      ],
+      "mods": {
+        "expansionSpeed": 14,
+        "spoilageReduction": 10
+      },
+      "desc": "Schießt Vakuum-Becher mit 400 km/h von Vorstadt zu Vorstadt.",
+      "flavorText": "Wird seit vier Jahren als „im nächsten Quartal fertig“ angekündigt."
+    },
+    {
+      "id": "inf_tech_server_waerme",
+      "domain": "tech",
+      "ring": 8,
+      "q": -1,
+      "r": -7,
+      "name": "Mining-Rig-Köchelstube",
+      "cost": {
+        "eur": 78000,
+        "rnd": 92,
+        "inf": 22
+      },
+      "prereq": [
+        "inf_tech_drohnen_schacht"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "krypto_finanz",
+        "heiss_geeignet"
+      ],
+      "mods": {
+        "opCostMult": -10,
+        "revenueMult": 14
+      },
+      "desc": "Grafikkarten-Abwärme kocht gleichzeitig Suppe und schürft Coins.",
+      "flavorText": "Riecht nach heißem Lötzinn und frischem Majoran."
+    },
+    {
+      "id": "inf_tech_app_lockin",
+      "domain": "tech",
+      "ring": 8,
+      "q": -1,
+      "r": -8,
+      "name": "Abo-Schüssel-Ökosystem",
+      "cost": {
+        "eur": 108000,
+        "rnd": 116,
+        "inf": 27
+      },
+      "prereq": [
+        "inf_tech_server_waerme"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "krypto_finanz"
+      ],
+      "mods": {
+        "revenueMult": 18,
+        "demand": 8
+      },
+      "desc": "Der Löffel funktioniert erst nach Bestätigung des Monatsabos.",
+      "flavorText": "Kündigungs-Button befindet sich hinter einem Labyrinth aus Fragen."
+    },
+    {
+      "id": "inf_tech_auto_kiosk",
+      "domain": "tech",
+      "ring": 8,
+      "q": -1,
+      "r": -9,
+      "name": "Robotik-Pop-Up-Pod",
+      "cost": {
+        "eur": 142000,
+        "rnd": 140,
+        "inf": 33
+      },
+      "prereq": [
+        "inf_tech_app_lockin"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "robotik",
+        "auto_expansion"
+      ],
+      "mods": {
+        "expansionSpeed": 18,
+        "opCostMult": -8
+      },
+      "desc": "Vollautomatischer Glaswürfel, der sich über Nacht selbst aufbaut.",
+      "flavorText": "Kann bei Regen höflich ein Schirmchen ausfahren."
+    },
+    {
+      "id": "inf_tech_daten_keller",
+      "domain": "tech",
+      "ring": 8,
+      "q": -1,
+      "r": -10,
+      "name": "Geschmacks-Telemetrie-Rechenzentrum",
+      "cost": {
+        "eur": 184000,
+        "rnd": 168,
+        "inf": 38
+      },
+      "prereq": [
+        "inf_tech_auto_kiosk"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "krypto_finanz"
+      ],
+      "mods": {
+        "rndRate": 24,
+        "fastFoodBreak": 12
+      },
+      "desc": "Analysiert Schlürf-Frequenz und Löffel-Geschwindigkeit in Echtzeit.",
+      "flavorText": "Weiß vor dir, dass du gleich noch ein Brötchen bestellst."
+    },
+    {
+      "id": "inf_tech_campus_ring",
+      "domain": "tech",
+      "ring": 8,
+      "q": -1,
+      "r": -11,
+      "name": "Unendlicher Suppen-Campus",
+      "cost": {
+        "eur": 260000,
+        "rnd": 210,
+        "inf": 50
+      },
+      "prereq": [
+        "inf_tech_daten_keller"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "krypto_finanz",
+        "auto_expansion"
+      ],
+      "mods": {
+        "rndRate": 30,
+        "revenueMult": 24,
+        "expansionSpeed": 20
+      },
+      "desc": "Gläserner Ringkonzern mit eigenem Hoodie-Dresscode und Kessel-Bühne.",
+      "flavorText": "Die Eröffnungs-Keynote dauerte drei Stunden und enthielt null Suppe."
+    },
+    {
+      "id": "inf_med_merch_stand",
+      "domain": "medien",
+      "ring": 7,
+      "q": 10,
+      "r": 0,
+      "name": "Fan-Merch-Pavillon",
+      "cost": {
+        "eur": 19000,
+        "rnd": 28,
+        "inf": 12
+      },
+      "prereq": [
+        "inf_guru_welt_kloster"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "revealCondition": {
+        "minFacilities": 5
+      },
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "merch_imperium",
+        "showbiz_glamour"
+      ],
+      "mods": {
+        "revenueMult": 11,
+        "infRate": 8
+      },
+      "desc": "Verkauft Plüsch-Karotten, Schürzen und signierte Holzlöffel.",
+      "flavorText": "Die Marge bei den Socken schlägt jede heiße Brühe um Längen."
+    },
+    {
+      "id": "inf_med_kessel_kino",
+      "domain": "medien",
+      "ring": 8,
+      "q": 11,
+      "r": 0,
+      "name": "4D-Suppen-Kino",
+      "cost": {
+        "eur": 33000,
+        "rnd": 44,
+        "inf": 16
+      },
+      "prereq": [
+        "inf_med_merch_stand"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "showbiz_glamour",
+        "freizeitpark_attraktion"
+      ],
+      "mods": {
+        "demand": 13,
+        "prestige": 10
+      },
+      "desc": "Bei jeder Kochszene wird echter Dampf in den Saal geblasen.",
+      "flavorText": "Brillenträger sitzen sicherheitshalber ab Reihe sieben."
+    },
+    {
+      "id": "inf_med_studio_kueche",
+      "domain": "medien",
+      "ring": 8,
+      "q": 12,
+      "r": 0,
+      "name": "TV-Show-Backlot-Campus",
+      "cost": {
+        "eur": 56000,
+        "rnd": 64,
+        "inf": 22
+      },
+      "prereq": [
+        "inf_med_kessel_kino"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "showbiz_glamour",
+        "merch_imperium"
+      ],
+      "mods": {
+        "infRate": 16,
+        "revenueMult": 13
+      },
+      "desc": "Hier entstehen Casting-Shows, Koch-Dramen und künstliche Tränen.",
+      "flavorText": "Immer wenn ein Topf überkocht, blendet die Regie Geigenmusik ein."
+    },
+    {
+      "id": "inf_med_achterbahn_kessel",
+      "domain": "medien",
+      "ring": 8,
+      "q": 13,
+      "r": 0,
+      "name": "Looping-Kelle-Achterbahn",
+      "cost": {
+        "eur": 84000,
+        "rnd": 88,
+        "inf": 28
+      },
+      "prereq": [
+        "inf_med_studio_kueche"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "freizeitpark_attraktion",
+        "showbiz_glamour"
+      ],
+      "mods": {
+        "demand": 18,
+        "prestige": 14
+      },
+      "desc": "Drei Inversionen über einem beheizten Mini-Suppenmeer.",
+      "flavorText": "Die Kotztüten tragen liebevoll gestaltete Rabattcodes."
+    },
+    {
+      "id": "inf_med_stunt_tournee",
+      "domain": "medien",
+      "ring": 8,
+      "q": 14,
+      "r": 0,
+      "name": "Welt-Stunt-Suppen-Arena",
+      "cost": {
+        "eur": 118000,
+        "rnd": 112,
+        "inf": 34
+      },
+      "prereq": [
+        "inf_med_achterbahn_kessel"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "showbiz_glamour",
+        "pyro_treibstoff"
+      ],
+      "mods": {
+        "infRate": 20,
+        "fastFoodBreak": 14
+      },
+      "desc": "Wanderzirkus mit brennenden Suppenschüsseln und Monstertruck-Kellen.",
+      "flavorText": "Trommelwirbel beim Servieren ist im Tarifvertrag festgeschrieben."
+    },
+    {
+      "id": "inf_med_wachs_museum",
+      "domain": "medien",
+      "ring": 8,
+      "q": 15,
+      "r": 0,
+      "name": "Suppen-Ruhmeshalle & Wachsfiguren",
+      "cost": {
+        "eur": 152000,
+        "rnd": 136,
+        "inf": 40
+      },
+      "prereq": [
+        "inf_med_stunt_tournee"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "merch_imperium",
+        "freizeitpark_attraktion"
+      ],
+      "mods": {
+        "prestige": 20,
+        "revenueMult": 16
+      },
+      "desc": "Verewigt die größten Köche, Kritiker und kuriosesten Unfälle.",
+      "flavorText": "Im Sommer tropft der wächserne Suppenbaron leicht in den Eintopf."
+    },
+    {
+      "id": "inf_med_hollywood_studio",
+      "domain": "medien",
+      "ring": 8,
+      "q": 16,
+      "r": 0,
+      "name": "Suppen-Wood-Blockbuster-Studio",
+      "cost": {
+        "eur": 196000,
+        "rnd": 164,
+        "inf": 48
+      },
+      "prereq": [
+        "inf_med_wachs_museum"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "infrastruktur_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "showbiz_glamour",
+        "merch_imperium"
+      ],
+      "mods": {
+        "revenueMult": 22,
+        "infRate": 24
+      },
+      "desc": "Dreht jährlich vier Trilogien rund um heldenhafte Suppenkellen.",
+      "flavorText": "Der rote Teppich ist abwaschbar. Aus Erfahrung."
+    },
+    {
+      "id": "inf_med_suppenland_resort",
+      "domain": "medien",
+      "ring": 8,
+      "q": 17,
+      "r": 0,
+      "name": "Suppen-Land Mega-Freizeitpark",
+      "cost": {
+        "eur": 275000,
+        "rnd": 215,
+        "inf": 60
+      },
+      "prereq": [
+        "inf_med_hollywood_studio"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "keystone",
+      "clusterId": "infrastruktur_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "freizeitpark_attraktion",
+        "showbiz_glamour",
+        "merch_imperium"
+      ],
+      "mods": {
+        "revenueMult": 28,
+        "prestige": 28,
+        "demand": 22
+      },
+      "desc": "Das ultimative Imperium aus Themenwelten, Paraden, Hotels und Souvenir-Schüsseln.",
+      "flavorText": "Fasten-Gegner und Kinder feiern hier gleichermaßen ihren Jahrestag."
     }
   ]
 }

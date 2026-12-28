@@ -155,6 +155,9 @@ const TIER_PRICE: Record<DomainId, Record<number, number>> = {
   explosiv: { 3: 240000, 4: 1100000, 5: 5500000, 6: 20000000 },
   militaer: { 3: 550000, 4: 2400000, 5: 12000000, 6: 48000000 },
   raumfahrt: { 3: 5500000, 4: 28000000, 5: 95000000, 6: 260000000 },
+  tiefsee: { 3: 95000, 4: 420000, 5: 2100000, 6: 8800000 },
+  tech: { 3: 110000, 4: 480000, 5: 2400000, 6: 9600000 },
+  medien: { 3: 90000, 4: 390000, 5: 1950000, 6: 8200000 },
 };
 
 const EXACT_PRICE_OVERRIDES: Record<string, number> = {

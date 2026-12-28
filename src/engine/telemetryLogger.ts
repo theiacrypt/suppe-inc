@@ -38,6 +38,9 @@ const SPECIAL_DOMAIN_IDS: DomainId[] = [
   'raumfahrt',
   'pyro',
   'explosiv',
+  'tiefsee',
+  'tech',
+  'medien',
 ];
 
 const SECRET_DOMAIN_IDS = new Set<DomainId>([
@@ -48,6 +51,9 @@ const SECRET_DOMAIN_IDS = new Set<DomainId>([
   'raumfahrt',
   'pyro',
   'explosiv',
+  'tiefsee',
+  'tech',
+  'medien',
 ]);
 
 function round1(n: number): number {
@@ -89,6 +95,9 @@ export function createInitialTelemetry(): TelemetryState {
         raumfahrt: 0,
         pyro: 0,
         explosiv: 0,
+        tiefsee: 0,
+        tech: 0,
+        medien: 0,
       },
       peakSpoilagePct: 0,
       peakCannibalizationPct: 0,
@@ -497,6 +506,9 @@ export function updateTelemetryDiagnostics(
     raumfahrt: d.spendByDomain?.raumfahrt ?? 0,
     pyro: d.spendByDomain?.pyro ?? 0,
     explosiv: d.spendByDomain?.explosiv ?? 0,
+    tiefsee: d.spendByDomain?.tiefsee ?? 0,
+    tech: d.spendByDomain?.tech ?? 0,
+    medien: d.spendByDomain?.medien ?? 0,
   };
   if (spendDelta && spendDelta.eur > 0) {
     spendByDomain[spendDelta.domain] = round2(

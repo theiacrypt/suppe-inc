@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  BookOpen,
   Euro,
   FastForward,
   FlaskConical,
@@ -14,6 +15,8 @@ import {
   Sparkles,
   Truck,
 } from 'lucide-react';
+import { getDisplaySoupName } from '../engine/comboLabEngine';
+import { getEmpireTitle } from '../engine/reviewPressEngine';
 import { soundEngine } from '../engine/sound';
 import type { GameState, TabId, ViewTab } from '../types/game';
 
@@ -25,6 +28,8 @@ export interface HudBarProps {
   onChangeTab: (tab: ViewTab) => void;
   onChangeSpeed: (speed: 0 | 1 | 2 | 4) => void;
   onOpenMenu: () => void;
+  onOpenComboLab?: () => void;
+  onOpenAlmanac?: () => void;
 }
 
 export interface BottomStatusBarProps {
@@ -78,6 +83,8 @@ export const HudBar: React.FC<HudBarProps> = ({
   onChangeTab,
   onChangeSpeed,
   onOpenMenu,
+  onOpenComboLab,
+  onOpenAlmanac,
 }) => {
   const isPaused = state.speed === 0;
   const isNormal = state.speed === 1;
@@ -202,13 +209,47 @@ export const HudBar: React.FC<HudBarProps> = ({
           </button>
         </div>
 
+        {onOpenComboLab && (
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick();
+              onOpenComboLab();
+            }}
+            title={`Kombo-Kessel: ${getDisplaySoupName(state.comboLab)} (${getEmpireTitle(state)})`}
+            aria-label="Kombo-Kessel öffnen"
+            className="hidden h-8 items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 text-[11px] font-bold text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/20 lg:inline-flex"
+          >
+            <FlaskConical className="h-3.5 w-3.5 text-amber-400" />
+            <span className="max-w-[110px] truncate">{getDisplaySoupName(state.comboLab)}</span>
+          </button>
+        )}
+
+        {onOpenAlmanac && (
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick();
+              onOpenAlmanac();
+            }}
+            title="Das Große Buch der Suppe (Almanach)"
+            aria-label="Almanach öffnen"
+            className="relative inline-flex h-8 items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/90 px-2 text-[11px] font-bold text-slate-200 transition hover:border-amber-500/55 hover:text-amber-200"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-amber-300" />
+            <span className="hidden font-mono sm:inline">
+              {(state.almanac?.discoveredTrophies.length ?? 0) + state.activeSynergies.length}
+            </span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => {
             soundEngine.playClick();
             onOpenMenu();
           }}
-          title="Menü öffnen"
+          title={`Menü öffnen · ${getEmpireTitle(state)}`}
           aria-label="Menü"
           className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/90 text-slate-200 transition hover:border-amber-500/55 hover:text-amber-200"
         >

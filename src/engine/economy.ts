@@ -315,16 +315,16 @@ export function computeCellCannibalization(
   ignoreFacilityId?: string
 ): { cannibalizationPct: number; demandShareFactor: number } {
   if (capacity <= 0) return { cannibalizationPct: 0, demandShareFactor: 1 };
-  const r = Math.max(1.5, reachRadius);
+  const r = Math.max(2.0, reachRadius);
   let competingCap = 0;
 
   for (const other of existing) {
     if (other.id === ignoreFacilityId) continue;
     if (other.role === 'satellite' || isHubRole(other.role)) continue;
     const oTier = FACILITY_TIER_MAP[other.tierKey];
-    const oRad = Math.max(1.5, oTier?.reachRadius ?? 1.5);
+    const oRad = Math.max(2.0, oTier?.reachRadius ?? 2.0);
     const d = gridDistance(gx, gy, other.gx, other.gy) / GRID_SCALE;
-    const overlapDist = r + oRad;
+    const overlapDist = (r + oRad) * 1.25;
     if (d < overlapDist) {
       const overlapFactor = clamp(1 - d / overlapDist, 0, 1);
       // Squared overlap factor so very close pins cannibalize strongly, distant edges lightly
@@ -1047,25 +1047,25 @@ export function computeRegionAndGlobalEconomy(
     const spLoss = grossRev * spoilageRate;
     const netRev = grossRev - spLoss;
 
-    // v3 Realistic Gastronomy P&L Cost Split (Target 12%..32% margin in normal play)
+    // v4.0 Balanced Gastronomy P&L Cost Split (Target 12%..32% margin & >= 8d ROI, tuned from v3.0 log)
     const ingredientRatio = clamp(
-      0.26 + Math.max(0, revenueFactor - 1) * 0.1 + (SELF_COOK_KEYS.has(fac.tierKey) ? 0.04 : 0),
-      0.22,
-      0.35
+      0.36 + Math.max(0, revenueFactor - 1) * 0.1 + (SELF_COOK_KEYS.has(fac.tierKey) ? 0.05 : 0),
+      0.32,
+      0.46
     );
     const ingredientsEur = grossRev * ingredientRatio * (hasRobots ? 0.92 : 1.0);
 
-    const cellRentFactor = clamp(0.75 + wealthIdx * 0.35, 0.58, 1.65);
+    const cellRentFactor = clamp(0.78 + wealthIdx * 0.36, 0.6, 1.65);
     const rentEur = isCoup
       ? 0
-      : Math.max(24, tier.upkeepEur * 0.52) *
+      : Math.max(46, tier.upkeepEur * 0.72) *
         cellRentFactor *
         localInflationMult *
         opCostFactorV3 *
         diff.costMult;
     const wageDiscount = hasRobots ? 0.45 : hasRatKitchen ? 0.68 : hasTempleVol ? 0.58 : 1.0;
     const staffEur =
-      Math.max(18, tier.upkeepEur * 0.58) *
+      Math.max(40, tier.upkeepEur * 0.76) *
       cellRentFactor *
       localInflationMult *
       wageDiscount *

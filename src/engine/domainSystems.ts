@@ -21,6 +21,9 @@ export const SPECIAL_DOMAINS: DomainId[] = [
   'raumfahrt',
   'pyro',
   'explosiv',
+  'tiefsee',
+  'tech',
+  'medien',
 ];
 
 function clamp(v: number, min: number, max: number): number {
@@ -98,6 +101,9 @@ export const SECRET_DOMAINS: ReadonlySet<DomainId> = new Set<DomainId>([
   'raumfahrt',
   'pyro',
   'explosiv',
+  'tiefsee',
+  'tech',
+  'medien',
 ]);
 
 export function isSecretDomainActive(state: GameState, domain: DomainId): boolean {
@@ -120,7 +126,9 @@ export function getActiveSpecialDomains(unlockedNodes: string[]): DomainId[] {
 
 export function computeLaunderingCapacity(state: GameState): number {
   const owned = new Set(state.unlockedNodes);
-  let cap = 0;
+  const hasMafiaNode = state.unlockedNodes.some((id) => NODE_MAP[id]?.domain === 'mafia');
+  // Small baseline petty-cash buffer so exploring Mafia doesn't immediately hard-stall before first Laundromat
+  let cap = hasMafiaNode ? 180 : 0;
 
   for (const fac of state.placedFacilities) {
     if (fac.role === 'launder' || fac.tierKey === 'waschsalon') {

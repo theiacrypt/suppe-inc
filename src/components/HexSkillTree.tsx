@@ -8,9 +8,11 @@ import {
   Bug,
   Building2,
   Check,
+  Clapperboard,
   Coffee,
   Coins,
   Compass,
+  Cpu,
   Crosshair,
   Crown,
   Droplets,
@@ -20,6 +22,7 @@ import {
   Flame,
   FlaskConical,
   Gavel,
+  GitMerge,
   Globe,
   Handshake,
   Heart,
@@ -77,7 +80,10 @@ import {
   getDiscoveredDomains,
   isNodeVisibleInFog,
 } from '../engine/gearEngine';
-import { getSynergiesForNode } from '../engine/synergyEngine';
+import {
+  getConnectedInteractionNodeIds,
+  getSynergiesForNode,
+} from '../engine/synergyEngine';
 import { soundEngine } from '../engine/sound';
 import { DOMAIN_META } from '../types/game';
 import type {
@@ -86,6 +92,7 @@ import type {
   NodeMods,
   SkillNodeData,
   TabId,
+  TileKind,
 } from '../types/game';
 
 export interface HexSkillTreeProps {
@@ -97,7 +104,7 @@ export interface HexSkillTreeProps {
   onJumpToNode: (tab: TabId, nodeId: string) => void;
 }
 
-/** Local extension so v3.0 tree fields typecheck cleanly even before types/game.ts updates */
+/** Local extension so v3/v4 tree fields typecheck cleanly */
 type V3SkillNode = SkillNodeData & {
   unlockAnyOf?: string[];
   revealCondition?: {
@@ -107,6 +114,9 @@ type V3SkillNode = SkillNodeData & {
     eventGate?: string;
   };
   hiddenIslandId?: string;
+  tileKind?: TileKind;
+  flavorText?: string;
+  clusterId?: string;
 };
 
 interface CameraState {
@@ -192,6 +202,42 @@ const DOMAIN_ICONS: Record<DomainId, IconComp> = {
   raumfahrt: Rocket,
   pyro: Flame,
   explosiv: Zap,
+  tiefsee: Anchor,
+  tech: Cpu,
+  medien: Clapperboard,
+};
+
+const TILE_KIND_LABELS: Record<TileKind, { label: string; color: string; bg: string; border: string }> = {
+  core: {
+    label: 'Kern-Anker',
+    color: '#fde68a',
+    bg: 'rgba(245, 158, 11, 0.16)',
+    border: 'rgba(245, 158, 11, 0.45)',
+  },
+  standard: {
+    label: 'Upgrade',
+    color: '#cbd5e1',
+    bg: 'rgba(148, 163, 184, 0.12)',
+    border: 'rgba(148, 163, 184, 0.3)',
+  },
+  keystone: {
+    label: 'Schlüsselkachel',
+    color: '#fef08a',
+    bg: 'rgba(234, 179, 8, 0.2)',
+    border: 'rgba(250, 204, 21, 0.55)',
+  },
+  bridge: {
+    label: 'Brücke',
+    color: '#67e8f9',
+    bg: 'rgba(6, 182, 212, 0.18)',
+    border: 'rgba(34, 211, 238, 0.5)',
+  },
+  secret: {
+    label: 'Geheimpfad',
+    color: '#d8b4fe',
+    bg: 'rgba(168, 85, 247, 0.16)',
+    border: 'rgba(192, 132, 252, 0.45)',
+  },
 };
 
 function getNodeIcon(node: SkillNodeData): IconComp {
@@ -383,6 +429,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   const nodes = useMemo(() => tree.nodes as V3SkillNode[], [tree.nodes]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [domainFilter, setDomainFilter] = useState<'all' | DomainId>('all');
@@ -743,10 +790,104 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     [selectedNode]
   );
 
-  const selectedActiveSynergies = useMemo(() => {
+  const selectedSynergyEntries = useMemo(() => {
     if (!selectedNode) return [];
     return getSynergiesForNode(selectedNode.id, state.unlockedNodes).filter((s) => s.active);
   }, [selectedNode, state.unlockedNodes]);
+
+  const selectedPositiveSynergies = useMemo(
+    () => selectedSynergyEntries.filter((e) => e.synergy.kind !== 'friction'),
+    [selectedSynergyEntries]
+  );
+
+  const selectedFrictions = useMemo(
+    () => selectedSynergyEntries.filter((e) => e.synergy.kind === 'friction'),
+    [selectedSynergyEntries]
+  );
+
+  const activeInteractionNodeId = hoveredId ?? selectedId;
+
+  const interactionPartnerMap = useMemo(() => {
+    const map = new Map<string, 'synergy' | 'friction'>();
+    if (!activeInteractionNodeId) return map;
+    const summary = getConnectedInteractionNodeIds(activeInteractionNodeId, state.unlockedNodes);
+    const entries = getSynergiesForNode(activeInteractionNodeId, state.unlockedNodes);
+    for (const pid of summary.sameTabPartnerIds) {
+      if (!visibleIdSet.has(pid) && !ownedSet.has(pid)) continue;
+      const isFriction = entries.some(
+        (e) => e.synergy.kind === 'friction' && e.synergy.requiredNodes.includes(pid)
+      );
+      const hasSynergy = entries.some(
+        (e) => e.synergy.kind !== 'friction' && e.synergy.requiredNodes.includes(pid)
+      );
+      map.set(pid, hasSynergy ? 'synergy' : isFriction ? 'friction' : 'synergy');
+    }
+    return map;
+  }, [activeInteractionNodeId, state.unlockedNodes, visibleIdSet, ownedSet]);
+
+  const selectedCrossTabPartners = useMemo(() => {
+    if (!selectedNode) return [];
+    const summary = getConnectedInteractionNodeIds(selectedNode.id, state.unlockedNodes);
+    const seen = new Set<string>();
+    return summary.crossTabPartners.filter((cp) => {
+      if (seen.has(cp.nodeId)) return false;
+      const target = NODE_MAP[cp.nodeId];
+      if (!target) return false;
+      // Strict anti-spoiler: only show already owned or visible partner nodes
+      if (!ownedSet.has(cp.nodeId) && !isNodeVisibleInFog(state, target)) return false;
+      seen.add(cp.nodeId);
+      return true;
+    });
+  }, [selectedNode, state, ownedSet]);
+
+  const sectorLabels = useMemo(() => {
+    const groups = new Map<DomainId, { sumX: number; minY: number; count: number }>();
+    for (const node of visibleNodes) {
+      if (!discoveredDomains.includes(node.domain)) continue;
+      const pos = nodePosMap[node.id];
+      if (!pos) continue;
+      const prev = groups.get(node.domain) ?? { sumX: 0, minY: Infinity, count: 0 };
+      prev.sumX += pos.x;
+      if (pos.y < prev.minY) prev.minY = pos.y;
+      prev.count += 1;
+      groups.set(node.domain, prev);
+    }
+    const labels: Array<{ domain: DomainId; cx: number; cy: number; count: number }> = [];
+    for (const [domain, g] of groups.entries()) {
+      if (g.count < 2) continue;
+      labels.push({
+        domain,
+        cx: g.sumX / g.count,
+        cy: g.minY - HEX_SIZE - 18,
+        count: g.count,
+      });
+    }
+    return labels;
+  }, [visibleNodes, discoveredDomains, nodePosMap]);
+
+  const jumpToCluster = useCallback(
+    (domain: DomainId) => {
+      const clusterNodes = visibleNodes.filter((n) => n.domain === domain);
+      if (clusterNodes.length === 0) return;
+      let sumX = 0;
+      let sumY = 0;
+      for (const n of clusterNodes) {
+        const p = nodePosMap[n.id];
+        if (!p) continue;
+        sumX += p.x;
+        sumY += p.y;
+      }
+      const cx = sumX / clusterNodes.length;
+      const cy = sumY / clusterNodes.length;
+      const nextScale = clamp(Math.max(cameraRef.current.scale, 0.9), MIN_ZOOM, MAX_ZOOM);
+      setCamera({
+        scale: nextScale,
+        tx: -cx * nextScale,
+        ty: -cy * nextScale,
+      });
+    },
+    [visibleNodes, nodePosMap]
+  );
 
   // Keyboard shortcut: Enter buys selected node if affordable; Escape closes detail/popover
   useEffect(() => {
@@ -945,6 +1086,20 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 >
                   {meta.label}
                 </span>
+                {selectedNode.tileKind && selectedNode.tileKind !== 'standard' && (
+                  <span
+                    className="inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[10px] font-bold"
+                    style={{
+                      color: TILE_KIND_LABELS[selectedNode.tileKind].color,
+                      backgroundColor: TILE_KIND_LABELS[selectedNode.tileKind].bg,
+                      borderColor: TILE_KIND_LABELS[selectedNode.tileKind].border,
+                    }}
+                  >
+                    {selectedNode.tileKind === 'bridge' && <GitMerge className="h-2.5 w-2.5" />}
+                    {selectedNode.tileKind === 'keystone' && <Star className="h-2.5 w-2.5" />}
+                    {TILE_KIND_LABELS[selectedNode.tileKind].label}
+                  </span>
+                )}
                 {selectedOwned && (
                   <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
                     <Check className="h-2.5 w-2.5" />
@@ -966,8 +1121,15 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </button>
           </div>
 
-          {/* Natural German Description */}
-          <p className="text-[13px] leading-relaxed text-slate-300">{selectedNode.desc}</p>
+          {/* Natural German Description + optional humor flavorText */}
+          <div className="space-y-1.5">
+            <p className="text-[13px] leading-relaxed text-slate-300">{selectedNode.desc}</p>
+            {selectedNode.flavorText && (
+              <p className="border-l-2 border-amber-500/40 pl-2.5 text-[11.5px] italic leading-snug text-amber-200/75">
+                „{selectedNode.flavorText}“
+              </p>
+            )}
+          </div>
 
           {/* 1-3 Brief Human-Readable Effect Bullets */}
           {selectedEffects.length > 0 && (
@@ -993,17 +1155,84 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           )}
 
           {/* Active Synergy Bonus (never spoils undiscovered ones) */}
-          {selectedActiveSynergies.length > 0 && (
+          {selectedPositiveSynergies.length > 0 && (
             <div className="space-y-1">
-              {selectedActiveSynergies.map((entry) => (
+              {selectedPositiveSynergies.map((entry) => (
                 <div
                   key={entry.synergy.id}
                   className="flex items-center gap-2 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-200"
                 >
                   <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                  <span className="truncate font-semibold">{entry.synergy.name}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold">{entry.synergy.name}</div>
+                    {entry.synergy.comboName && (
+                      <div className="truncate text-[10px] text-amber-300/75">
+                        Kombo: {entry.synergy.comboName}
+                      </div>
+                    )}
+                  </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* Active Soft Friction Reactions (never locks tiles!) */}
+          {selectedFrictions.length > 0 && (
+            <div className="space-y-1">
+              {selectedFrictions.map((entry) => (
+                <div
+                  key={entry.synergy.id}
+                  className="flex items-start gap-2 rounded-lg border border-rose-400/40 bg-rose-950/30 px-2.5 py-1.5 text-xs text-rose-200"
+                >
+                  <Flame className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate font-semibold">{entry.synergy.name}</span>
+                      <span className="shrink-0 rounded bg-rose-500/20 px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-rose-300">
+                        Weiche Reibung
+                      </span>
+                    </div>
+                    <div className="mt-0.5 text-[10.5px] leading-snug text-rose-200/80">
+                      {entry.synergy.desc}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Visible Cross-Tab Synergy/Friction Partners (anti-spoiler safe) */}
+          {selectedCrossTabPartners.length > 0 && (
+            <div className="space-y-1.5 rounded-lg border border-cyan-500/25 bg-cyan-950/20 px-3 py-2 text-xs">
+              <div className="flex items-center gap-1.5 font-semibold text-cyan-200">
+                <GitMerge className="h-3.5 w-3.5 text-cyan-400" />
+                Wechselwirkungen in anderen Bereichen
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {selectedCrossTabPartners.map((cp) => {
+                  const target = NODE_MAP[cp.nodeId];
+                  if (!target) return null;
+                  return (
+                    <button
+                      key={cp.nodeId}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        onJumpToNode(target.tab, target.id);
+                      }}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                        cp.isFriction
+                          ? 'border-rose-400/40 bg-rose-950/40 text-rose-200 hover:border-rose-300'
+                          : 'border-cyan-400/35 bg-slate-900/90 text-cyan-100 hover:border-cyan-300'
+                      }`}
+                    >
+                      <span className="truncate max-w-[140px]">{target.name}</span>
+                      <span className="text-[10px] opacity-70">({TAB_LABELS[target.tab]})</span>
+                      <ArrowRight className="h-3 w-3 shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -1369,6 +1598,31 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
               })}
             </g>
 
+            {/* Calm Sector Labels ONLY for discovered domains */}
+            <g pointerEvents="none">
+              {sectorLabels.map((lbl) => {
+                const meta = DOMAIN_META[lbl.domain];
+                return (
+                  <g key={`lbl_${lbl.domain}`} transform={`translate(${lbl.cx}, ${lbl.cy})`}>
+                    <text
+                      textAnchor="middle"
+                      fill={meta.text}
+                      fillOpacity={0.78}
+                      fontSize={12.5}
+                      fontWeight={800}
+                      letterSpacing="0.08em"
+                      stroke="#0b111c"
+                      strokeWidth={4}
+                      paintOrder="stroke"
+                      strokeLinejoin="round"
+                    >
+                      {meta.short.toUpperCase()}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+
             {/* Visible Icon-First Hex Nodes */}
             <g>
               {visibleNodes.map((node) => {
@@ -1378,22 +1632,43 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 const owned = ownedSet.has(node.id);
                 const meta = DOMAIN_META[node.domain];
                 const isSelected = node.id === selectedId;
+                const interactionKind = interactionPartnerMap.get(node.id) ?? null;
                 const isAffordable = Boolean(!owned && check?.canBuy);
                 const dimmed = hasActiveFilter && !matchesFilter(node);
                 const Icon = getNodeIcon(node);
+                const kind: TileKind = node.tileKind ?? 'standard';
+                const tileScale = kind === 'keystone' ? 1.1 : 1.0;
 
                 const fill = owned
                   ? meta.color
                   : isAffordable
                   ? '#1e293b'
+                  : kind === 'bridge'
+                  ? '#13202e'
                   : '#141c2b';
                 const fillOpacity = owned ? 0.28 : isAffordable ? 0.96 : 0.92;
                 const stroke = owned
                   ? meta.border
                   : isAffordable
                   ? '#fef08a'
+                  : kind === 'bridge'
+                  ? '#22d3ee'
+                  : kind === 'keystone'
+                  ? '#facc15'
+                  : kind === 'core'
+                  ? meta.border
                   : '#475569';
-                const strokeWidth = owned ? 2.8 : isAffordable ? 2.8 : 1.7;
+                const strokeWidth = owned
+                  ? kind === 'keystone'
+                    ? 3.2
+                    : 2.8
+                  : isAffordable
+                  ? 2.8
+                  : kind === 'core' || kind === 'keystone'
+                  ? 2.3
+                  : kind === 'bridge'
+                  ? 2.0
+                  : 1.7;
 
                 const labelLines = showLabels ? shortenLabel(node.name) : [];
 
@@ -1403,6 +1678,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                     transform={`translate(${pos.x}, ${pos.y})`}
                     opacity={dimmed ? 0.16 : 1}
                     className="hex-fog-node cursor-pointer transition-opacity duration-200"
+                    onMouseEnter={() => setHoveredId(node.id)}
+                    onMouseLeave={() => setHoveredId((prev) => (prev === node.id ? null : prev))}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (gestureRef.current.moved) return;
@@ -1419,8 +1696,23 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                         stroke="#ffffff"
                         strokeWidth={4}
                         strokeOpacity={0.92}
-                        transform="scale(1.14)"
+                        transform={`scale(${(tileScale * 1.14).toFixed(2)})`}
                         filter="url(#hex-node-glow)"
+                      />
+                    )}
+
+                    {/* Synergy / Soft-Friction Interaction Highlight Ring */}
+                    {interactionKind && !isSelected && (
+                      <polygon
+                        points={HEX_POINTS}
+                        fill="none"
+                        stroke={interactionKind === 'friction' ? '#fb7185' : '#22d3ee'}
+                        strokeWidth={3.4}
+                        strokeOpacity={0.9}
+                        strokeDasharray={interactionKind === 'friction' ? '5 3' : undefined}
+                        transform={`scale(${(tileScale * 1.16).toFixed(2)})`}
+                        filter="url(#hex-node-glow)"
+                        pointerEvents="none"
                       />
                     )}
 
@@ -1431,6 +1723,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       fillOpacity={fillOpacity}
                       stroke={stroke}
                       strokeWidth={strokeWidth}
+                      strokeDasharray={kind === 'bridge' && !owned ? '6 3' : undefined}
+                      transform={tileScale !== 1 ? `scale(${tileScale})` : undefined}
                       className={isAffordable ? 'hex-buyable-pulse' : undefined}
                       filter={owned ? 'url(#hex-node-glow)' : undefined}
                     />
@@ -1440,9 +1734,20 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       points={HEX_POINTS_INNER}
                       fill={owned ? meta.color : 'none'}
                       fillOpacity={owned ? 0.16 : 0}
-                      stroke={owned ? '#ffffff' : isAffordable ? '#f59e0b' : '#334155'}
-                      strokeOpacity={owned ? 0.25 : isAffordable ? 0.45 : 0.35}
-                      strokeWidth={0.9}
+                      stroke={
+                        owned
+                          ? '#ffffff'
+                          : isAffordable
+                          ? '#f59e0b'
+                          : kind === 'keystone'
+                          ? '#facc15'
+                          : kind === 'core'
+                          ? meta.border
+                          : '#334155'
+                      }
+                      strokeOpacity={owned ? 0.25 : isAffordable ? 0.45 : kind === 'keystone' || kind === 'core' ? 0.55 : 0.35}
+                      strokeWidth={kind === 'keystone' || kind === 'core' ? 1.4 : 0.9}
+                      transform={tileScale !== 1 ? `scale(${tileScale})` : undefined}
                       pointerEvents="none"
                     />
 
@@ -1456,6 +1761,22 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                         strokeWidth={owned || isAffordable ? 2.1 : 1.8}
                       />
                     </g>
+
+                    {/* Tiny Bridge badge dot (bottom-center) */}
+                    {kind === 'bridge' && (
+                      <g transform="translate(0, 26)" pointerEvents="none">
+                        <circle r={6.5} fill="#0e7490" stroke="#0b111c" strokeWidth={1.6} />
+                        <GitMerge className="h-3 w-3" x={-4.5} y={-4.5} width={9} height={9} color="#cffafe" />
+                      </g>
+                    )}
+
+                    {/* Tiny Keystone badge dot (bottom-center) */}
+                    {kind === 'keystone' && (
+                      <g transform="translate(0, 28)" pointerEvents="none">
+                        <circle r={7} fill="#a16207" stroke="#0b111c" strokeWidth={1.6} />
+                        <Star className="h-3 w-3" x={-4.5} y={-4.5} width={9} height={9} color="#fef08a" fill="#fef08a" />
+                      </g>
+                    )}
 
                     {/* Tiny top-right check dot when owned */}
                     {owned && (
@@ -1512,6 +1833,43 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </g>
           </g>
         </svg>
+
+        {/* Anti-Spoiler Pfad-Schnellsprung-Leiste (only discovered domains!) */}
+        {discoveredDomains.length > 1 && (
+          <div
+            className="absolute left-16 right-3 top-3 z-20 flex max-w-[calc(100vw-88px)] items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none md:max-w-[calc(100%-390px)]"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {discoveredDomains.map((dom) => {
+              const hasVisible = visibleNodes.some((n) => n.domain === dom);
+              if (!hasVisible) return null;
+              const meta = DOMAIN_META[dom];
+              const DomIcon = DOMAIN_ICONS[dom];
+              const isActive = domainFilter === dom;
+              return (
+                <button
+                  key={`jump_${dom}`}
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    jumpToCluster(dom);
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-bold shadow-md backdrop-blur-md transition hover:brightness-110"
+                  style={{
+                    borderColor: isActive ? meta.border : 'rgba(51,65,85,0.8)',
+                    backgroundColor: isActive ? meta.bg : 'rgba(15,23,42,0.85)',
+                    color: meta.text,
+                  }}
+                  title={`Zu ${meta.label} springen`}
+                >
+                  <DomIcon className="h-3 w-3" />
+                  <span>{meta.short}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Minimal Floating Search Button & Popover (Top-Left) */}
         <div

@@ -42,23 +42,42 @@ import {
   savePersistentMeta,
 } from './engine/storage';
 import { exportTelemetryJson, formatTelemetryMarkdown } from './engine/telemetryLogger';
+import {
+  acceptMission,
+  cancelMission,
+  launchMissionRocket,
+  togglePauseMission,
+  toggleRocketChecklistItem,
+} from './engine/missionEngine';
+import { renameComboSoup, rerollComboSoupName } from './engine/comboLabEngine';
+import { resolveChaosArcChoice } from './engine/chaosEngine';
+import { applyCharacterChoice, pickCharacterEpisode } from './engine/characterEngine';
 import type {
+  CharacterDialogEpisode,
+  CharacterId,
   DifficultyId,
   GameSettings,
   GameState,
   PersistentMeta,
+  SandboxMood,
   SaveSlotMeta,
+  StartScenarioId,
   StoryModalItem,
   TabId,
   ViewTab,
 } from './types/game';
+import { AlmanacModal } from './components/AlmanacModal';
 import { AnalyticsPanel } from './components/AnalyticsPanel';
+import { ChaosArcModal, CharacterDialogModal } from './components/CharacterDialogModal';
 import { CodexModal } from './components/CodexModal';
+import { ComboLabModal } from './components/ComboLabModal';
 import { EndScreenModal } from './components/EndScreenModal';
 import { HexSkillTree } from './components/HexSkillTree';
 import { BottomStatusBar, HudBar } from './components/HudBar';
 import { MainMenu } from './components/MainMenu';
 import { MapCreditsModal } from './components/MapCreditsModal';
+import { MissionBoardModal } from './components/MissionBoardModal';
+import { MissionDock } from './components/MissionDock';
 import { NewsTicker } from './components/NewsTicker';
 import { StoryModal } from './components/StoryModal';
 import { TelemetryDrawer } from './components/TelemetryDrawer';
@@ -102,6 +121,11 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [codexOpen, setCodexOpen] = useState(false);
+  const [missionBoardOpen, setMissionBoardOpen] = useState(false);
+  const [comboLabOpen, setComboLabOpen] = useState(false);
+  const [almanacOpen, setAlmanacOpen] = useState(false);
+  const [activeCharacterEp, setActiveCharacterEp] = useState<CharacterDialogEpisode | null>(null);
+  const [characterReply, setCharacterReply] = useState<string | null>(null);
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [telemetryOpen, setTelemetryOpen] = useState(false);
@@ -469,8 +493,13 @@ export function App() {
 
   // Actions
   const handleStartNewGame = useCallback(
-    (companyName: string, difficulty: DifficultyId) => {
-      const next = createNewGameState(companyName, difficulty);
+    (
+      companyName: string,
+      difficulty: DifficultyId,
+      sandboxMood: SandboxMood = 'freies_imperium',
+      startScenario: StartScenarioId = 'bodenstaendig'
+    ) => {
+      const next = createNewGameState(companyName, difficulty, sandboxMood, startScenario);
       setGameState(next);
       setActiveTab('map');
       setAutoPauseActive(false);
@@ -480,6 +509,10 @@ export function App() {
       setMenuOpen(false);
       setAnalyticsOpen(false);
       setCreditsOpen(false);
+      setMissionBoardOpen(false);
+      setComboLabOpen(false);
+      setAlmanacOpen(false);
+      setActiveCharacterEp(null);
       lastSavedDayRef.current = -1;
       updateMeta((prev) => ({ ...prev, gamesPlayed: prev.gamesPlayed + 1 }));
     },
@@ -858,21 +891,49 @@ export function App() {
         onChangeTab={handleChangeTab}
         onChangeSpeed={handleChangeSpeed}
         onOpenMenu={() => setMenuOpen(true)}
+        onOpenComboLab={() => setComboLabOpen(true)}
+        onOpenAlmanac={() => setAlmanacOpen(true)}
       />
 
       {/* Main Content Area (80%+ Canvas) */}
       <main className="relative min-h-0 flex-1 overflow-hidden">
         {activeTab === 'map' && (
-          <WorldMap
-            state={gameState}
-            selectedRegionId={selectedRegionId}
-            onSelectRegion={setSelectedRegionId}
-            onBuildFacility={handleBuildFacility}
-            onSelectTier={handleSelectTier}
-            onSetRegionPrice={handleSetRegionPrice}
-            onExecuteCoup={handleExecuteCoup}
-            onClaimMilestone={handleClaimMilestone}
-          />
+          <>
+            <WorldMap
+              state={gameState}
+              selectedRegionId={selectedRegionId}
+              onSelectRegion={setSelectedRegionId}
+              onBuildFacility={handleBuildFacility}
+              onSelectTier={handleSelectTier}
+              onSetRegionPrice={handleSetRegionPrice}
+              onExecuteCoup={handleExecuteCoup}
+              onClaimMilestone={handleClaimMilestone}
+            />
+            <MissionDock
+              state={gameState}
+              onOpenBoard={() => setMissionBoardOpen(true)}
+              onCancelMission={(defId) =>
+                setGameState((prev) => (prev ? cancelMission(prev, defId) : prev))
+              }
+              onTogglePause={(defId) =>
+                setGameState((prev) => (prev ? togglePauseMission(prev, defId) : prev))
+              }
+              onToggleChecklist={(defId, idx) =>
+                setGameState((prev) => (prev ? toggleRocketChecklistItem(prev, defId, idx) : prev))
+              }
+              onLaunchRocket={(defId) => {
+                setGameState((prev) => {
+                  if (!prev) return prev;
+                  const res = launchMissionRocket(prev, defId);
+                  soundEngine.playVictory();
+                  showToast('Rakete gestartet! Ein kleiner Löffel für die Menschheit.');
+                  return res.news
+                    ? { ...res.state, news: [res.news, ...res.state.news].slice(0, 120) }
+                    : res.state;
+                });
+              }}
+            />
+          </>
         )}
 
         {(activeTab === 'rezept' ||
@@ -889,8 +950,8 @@ export function App() {
         )}
       </main>
 
-      {/* Subtle Floating Auto-Fading News Toast + Archive */}
-      <NewsTicker news={gameState.news} />
+      {/* Subtle Floating Auto-Fading News Toast + Archive + Gäste-Stimmen */}
+      <NewsTicker news={gameState.news} reviews={gameState.reviews} />
 
       {/* Bottom Minimalist Status Bar (~40px) */}
       <BottomStatusBar state={gameState} />
@@ -1246,6 +1307,87 @@ export function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* v4.0 Open-Ended Sandbox Modals */}
+      {missionBoardOpen && (
+        <MissionBoardModal
+          state={gameState}
+          onClose={() => setMissionBoardOpen(false)}
+          onAcceptMission={(defId) => {
+            setGameState((prev) => (prev ? acceptMission(prev, defId) : prev));
+            setMissionBoardOpen(false);
+            showToast('Neues Projekt angenommen!');
+          }}
+        />
+      )}
+
+      {comboLabOpen && (
+        <ComboLabModal
+          state={gameState}
+          onClose={() => setComboLabOpen(false)}
+          onRerollName={() => {
+            setGameState((prev) => (prev ? rerollComboSoupName(prev) : prev));
+          }}
+          onRename={(name) => {
+            setGameState((prev) => (prev ? renameComboSoup(prev, name) : prev));
+            showToast('Flaggschiff-Suppe umgetauft!');
+          }}
+        />
+      )}
+
+      {almanacOpen && (
+        <AlmanacModal
+          state={gameState}
+          onClose={() => setAlmanacOpen(false)}
+          onTalkToCharacter={(id: CharacterId) => {
+            const ep = pickCharacterEpisode(gameState, id);
+            if (ep) {
+              setAlmanacOpen(false);
+              setCharacterReply(null);
+              setActiveCharacterEp(ep);
+            }
+          }}
+        />
+      )}
+
+      {gameState.activeChaosArc && (
+        <ChaosArcModal
+          state={gameState}
+          arc={gameState.activeChaosArc}
+          onChoose={(choiceId) => {
+            setGameState((prev) => {
+              if (!prev) return prev;
+              const res = resolveChaosArcChoice(prev, choiceId);
+              soundEngine.playSynergy();
+              showToast('Chaos überstanden – weiter kochen!');
+              return res.news
+                ? { ...res.state, news: [res.news, ...res.state.news].slice(0, 120) }
+                : res.state;
+            });
+          }}
+        />
+      )}
+
+      {activeCharacterEp && (
+        <CharacterDialogModal
+          state={gameState}
+          episode={activeCharacterEp}
+          responseLine={characterReply}
+          onChoose={(choiceId) => {
+            setGameState((prev) => {
+              if (!prev) return prev;
+              const res = applyCharacterChoice(prev, activeCharacterEp, choiceId);
+              setCharacterReply(res.responseLine);
+              soundEngine.playBubble();
+              return res.state;
+            });
+          }}
+          onClose={() => {
+            setActiveCharacterEp(null);
+            setCharacterReply(null);
+          }}
+        />
       )}
 
       {/* Live Telemetry Drawer (F9) */}

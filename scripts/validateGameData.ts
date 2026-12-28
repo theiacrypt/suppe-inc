@@ -73,9 +73,32 @@ function validateStaticData() {
     specials: SPECIALS_TREE.nodes.length,
   };
   assertCheck(
-    'Node-Anzahl (v3.0)',
-    ALL_NODES.length === 345 && tabCounts.rezept === 115 && tabCounts.infrastruktur === 115 && tabCounts.specials === 115,
+    'Node-Anzahl (v4.0)',
+    ALL_NODES.length === 459 && tabCounts.rezept === 153 && tabCounts.infrastruktur === 153 && tabCounts.specials === 153,
     `total=${ALL_NODES.length} (rezept=${tabCounts.rezept}, infra=${tabCounts.infrastruktur}, specials=${tabCounts.specials})`
+  );
+
+  const validTileKinds = new Set(['core', 'standard', 'keystone', 'bridge', 'secret']);
+  const badTileKinds = ALL_NODES.filter((n) => !n.tileKind || !validTileKinds.has(n.tileKind)).map((n) => n.id);
+  const bridgeCount = ALL_NODES.filter((n) => n.tileKind === 'bridge').length;
+  const keystoneCount = ALL_NODES.filter((n) => n.tileKind === 'keystone').length;
+  assertCheck(
+    'v4.0 Kachel-Struktur (tileKind)',
+    badTileKinds.length === 0 && bridgeCount >= 18 && keystoneCount >= 20,
+    `invalid=${badTileKinds.length}, bridges=${bridgeCount}, keystones=${keystoneCount}`
+  );
+
+  const expectedDomains = new Set<DomainId>([
+    'gastro', 'industrie', 'militaer', 'mafia', 'biologie', 'guru',
+    'raumfahrt', 'pyro', 'explosiv', 'tiefsee', 'tech', 'medien',
+  ]);
+  const usedDomains = new Set<DomainId>(ALL_NODES.map((n) => n.domain));
+  const ghostDomains = Array.from(usedDomains).filter((d) => !expectedDomains.has(d));
+  const missingDomains = Array.from(expectedDomains).filter((d) => !usedDomains.has(d));
+  assertCheck(
+    '12 Domänen komplett (0 Geister-Domänen)',
+    ghostDomains.length === 0 && missingDomains.length === 0,
+    `used=${usedDomains.size}/12, ghost=${ghostDomains.length}, missing=${missingDomains.length}`
   );
 
   // v3.0 Strict Hex Adjacency Law
@@ -198,10 +221,12 @@ function validateStaticData() {
       if (!NODE_MAP[req]) badSynergies.push(`${syn.id} -> ${req}`);
     }
   }
+  const frictions = SYNERGIES.filter((s) => s.kind === 'friction');
+  const frictionsWithoutTag = frictions.filter((s) => !s.sideEffectTag);
   assertCheck(
-    'Synergien (53)',
-    SYNERGIES.length === 53 && badSynergies.length === 0,
-    `count=${SYNERGIES.length}, ungültige Refs=${badSynergies.length}`
+    'Synergien & Weiche Reibungen (v4.0)',
+    SYNERGIES.length >= 120 && badSynergies.length === 0 && frictions.length >= 15 && frictionsWithoutTag.length === 0,
+    `count=${SYNERGIES.length}, frictions=${frictions.length}, ungültige Refs=${badSynergies.length}, missingTags=${frictionsWithoutTag.length}`
   );
 
   const badRegionRefs: string[] = [];
@@ -694,13 +719,48 @@ async function main() {
     600,
     { reckless: true }
   );
+  const hasFailForwardArc = Boolean(
+    defeatRun.state.activeChaosArc || (defeatRun.state.chaosHistory?.length ?? 0) > 0
+  );
   console.log(
-    `  Niederlage-Test: phase=${defeatRun.state.phase}, day=${defeatRun.days}, share=${defeatRun.state.globalMarketShare.toFixed(2)}%, auth=${defeatRun.state.authoritiesLevel.toFixed(1)}%`
+    `  Fail-Forward-Test: phase=${defeatRun.state.phase}, day=${defeatRun.days}, arc=${defeatRun.state.activeChaosArc?.id ?? 'resolved'}, auth=${defeatRun.state.authoritiesLevel.toFixed(1)}%`
   );
   assertCheck(
-    'Headless Niederlage-Test',
-    defeatRun.state.phase === 'defeat',
-    `phase=${defeatRun.state.phase} an Tag ${defeatRun.days} (Behörden ${defeatRun.state.authoritiesLevel.toFixed(1)}%)`
+    'v4.0 Fail-Forward Chaos-Arc (kein Game Over)',
+    defeatRun.state.phase === 'playing' && hasFailForwardArc,
+    `phase=${defeatRun.state.phase}, arc=${defeatRun.state.activeChaosArc?.title ?? 'überstanden'} an Tag ${defeatRun.days}`
+  );
+
+  // Validate all 5 v4.0 Micro-Engines
+  const { MISSION_DEFS } = await import('../src/engine/missionEngine');
+  const { CHARACTER_DEFS, CHARACTER_EPISODES } = await import('../src/engine/characterEngine');
+  const { CHAOS_ARC_TEMPLATES, resolveChaosArcChoice } = await import('../src/engine/chaosEngine');
+  const { TROPHY_DEFS } = await import('../src/engine/reviewPressEngine');
+  const { renameComboSoup, rerollComboSoupName } = await import('../src/engine/comboLabEngine');
+
+  assertCheck(
+    'v4.0 MissionEngine (30+ Missionen, 5 Story-Arcs)',
+    MISSION_DEFS.length >= 30 && MISSION_DEFS.filter((m) => m.category === 'story_arc').length === 5,
+    `total=${MISSION_DEFS.length}, storyArcs=${MISSION_DEFS.filter((m) => m.category === 'story_arc').length}`
+  );
+  assertCheck(
+    'v4.0 CharacterEngine (6 NPCs & Episoden)',
+    Object.keys(CHARACTER_DEFS).length === 6 && CHARACTER_EPISODES.length >= 6,
+    `npcs=${Object.keys(CHARACTER_DEFS).length}, episodes=${CHARACTER_EPISODES.length}`
+  );
+  const resolvedChaos = defeatRun.state.activeChaosArc
+    ? resolveChaosArcChoice(defeatRun.state, defeatRun.state.activeChaosArc.choices[0].id).state
+    : defeatRun.state;
+  assertCheck(
+    'v4.0 ChaosEngine (6 Arcs & Recovery)',
+    CHAOS_ARC_TEMPLATES.length >= 6 && resolvedChaos.phase === 'playing' && !resolvedChaos.activeChaosArc,
+    `arcs=${CHAOS_ARC_TEMPLATES.length}, recoveredPhase=${resolvedChaos.phase}`
+  );
+  const renamed = renameComboSoup(rerollComboSoupName(testState), 'Test-Raketen-Gulasch');
+  assertCheck(
+    'v4.0 ComboLab & Almanach',
+    renamed.comboLab?.customName === 'Test-Raketen-Gulasch' && TROPHY_DEFS.length >= 20,
+    `customName=${renamed.comboLab?.customName}, trophies=${TROPHY_DEFS.length}`
   );
 
   const md = formatTelemetryMarkdown(defeatRun.state);

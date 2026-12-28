@@ -24,6 +24,15 @@ import { chooseBestRoute, runAutoExpansion, setRegionPriceMultiplier } from './e
 import { aggregateModifiers, checkNodePurchase, getDominantDomain } from './gearEngine';
 import { computeSoupPhysics } from './physics';
 import { evaluateSynergies } from './synergyEngine';
+import { createInitialCharacters } from './characterEngine';
+import { triggerFailForwardChaosArc } from './chaosEngine';
+import { computeComboLabState, createInitialComboLab } from './comboLabEngine';
+import { createInitialMissionSystem, tickMissionSystem } from './missionEngine';
+import {
+  createInitialAlmanac,
+  createInitialComedyDirector,
+  tickReviewAndPress,
+} from './reviewPressEngine';
 import {
   createInitialTelemetry,
   recordTelemetryAction,
@@ -46,6 +55,8 @@ import {
   type NewsItem,
   type PlacedFacility,
   type RegionState,
+  type SandboxMood,
+  type StartScenarioId,
   type StoryModalItem,
   type SynergyDef,
 } from '../types/game';
@@ -215,7 +226,9 @@ function recomputeDerivedState(state: GameState, advanceShare = false): GameStat
 
 export function createNewGameState(
   companyName = 'Suppe Inc.',
-  difficulty: DifficultyId = 'standard'
+  difficulty: DifficultyId = 'standard',
+  sandboxMood: SandboxMood = 'freies_imperium',
+  startScenario: StartScenarioId = 'bodenstaendig'
 ): GameState {
   const diff = DIFFICULTY_CONFIG[difficulty] ?? DIFFICULTY_CONFIG.standard;
   const unlockedNodes = [...STARTER_NODES];
@@ -223,29 +236,54 @@ export function createNewGameState(
   const synergies = evaluateSynergies(unlockedNodes);
   const mods = aggregateModifiers(unlockedNodes, synergies);
   const dominantDomain = getDominantDomain(unlockedNodes);
-
   const cleanName = companyName.trim() || 'Suppe Inc.';
+
+  const isChaosKessel = sandboxMood === 'chaos_kessel';
+  const discoveredSecrets: GameState['discoveredSecrets'] = isChaosKessel
+    ? ['militaer', 'mafia', 'biologie', 'guru', 'raumfahrt', 'pyro', 'explosiv', 'tiefsee', 'tech', 'medien']
+    : startScenario === 'groenland'
+    ? ['pyro']
+    : startScenario === 'kellerkueche'
+    ? ['biologie']
+    : [];
+
+  const characters = createInitialCharacters();
+  if (startScenario === 'kellerkueche') {
+    characters.remington = {
+      ...characters.remington,
+      relation: 42,
+      mood: 'wohlgesonnen',
+    };
+  }
+
+  const startEur =
+    diff.startEur + (isChaosKessel ? 35000 : 0) + (startScenario === 'groenland' ? 6000 : 0);
+  const startRnd = diff.startRnd + (isChaosKessel ? 60 : 0);
+  const startInf = diff.startInf + (isChaosKessel ? 35 : 0);
 
   return {
     version: 5,
     gameMode: 'standard',
     phase: 'select_hq',
     companyName: cleanName,
+    effectiveCompanyName: cleanName,
     difficulty,
+    sandboxMood,
+    startScenario,
     day: 0,
     speed: 0,
     hqRegionId: null,
 
-    eur: diff.startEur,
-    rnd: diff.startRnd,
-    inf: diff.startInf,
+    eur: startEur,
+    rnd: startRnd,
+    inf: startInf,
 
     globalMarketShare: 0,
     authoritiesLevel: 0,
 
     unlockedNodes,
     unlockedEventGates: [],
-    discoveredSecrets: [],
+    discoveredSecrets,
     declinedSecrets: [],
     activeSynergies: synergies.map((s) => s.id),
     unlockedAchievements: [],
@@ -264,12 +302,25 @@ export function createNewGameState(
     activeEvent: null,
     pendingEvents: [],
     storyQueue: [],
-    revealedHiddenIslands: [],
+    revealedHiddenIslands: isChaosKessel ? ['tiefsee', 'tech', 'medien', 'pyro', 'explosiv'] : [],
     branchDecisionCounts: {},
     milestonePopupsEnabled: true,
     recentSynergyBanner: null,
     eventHistory: [],
     resolvedOneTimeEvents: [],
+
+    missions: createInitialMissionSystem(),
+    comboLab: createInitialComboLab(),
+    characters,
+    activeChaosArc: null,
+    chaosHistory: [],
+    reviews: [],
+    almanac: createInitialAlmanac(),
+    comedyDirector: createInitialComedyDirector(),
+    facilityNames: {},
+    facilityGimmicks: {},
+    secretMilestonesShown: [],
+    globalVictoryReached: false,
 
     news: [
       {
@@ -822,31 +873,55 @@ export function advanceDay(state: GameState): GameState {
     ...unblockedNews,
   ];
 
-  // 8. Check victory / defeat
-  let phase: GameState['phase'] = current.phase;
-  let endReason = current.endReason;
+  // 7b. Tick v4.0 Open-Ended Sandbox Micro-Engines (deterministic)
+  const nextComboLab = computeComboLabState(current);
+  current = { ...current, comboLab: nextComboLab };
 
-  if (current.globalMarketShare >= 99.5) {
-    phase = 'victory';
-    nextSpeed = 0;
-    endReason = 'Die Welt isst Suppe. Dein Imperium hat die globale Marktherrschaft erreicht!';
+  const missionRes = tickMissionSystem(current);
+  current = missionRes.state;
+  incomingNews.push(...missionRes.news);
+
+  const pressRes = tickReviewAndPress(current);
+  current = {
+    ...current,
+    reviews: pressRes.reviews,
+    almanac: pressRes.almanac,
+    comedyDirector: pressRes.comedyDirector,
+  };
+  incomingNews.push(...pressRes.bonusNews);
+
+  // 8. Open-Ended Sandbox Milestones & Fail-Forward Chaos-Arcs (NO Game Over!)
+  const phase: GameState['phase'] = current.phase;
+  const endReason = current.endReason;
+  let globalVictoryReached = current.globalVictoryReached ?? false;
+
+  if (current.globalMarketShare >= 99.5 && !globalVictoryReached) {
+    globalVictoryReached = true;
+    const prevAlm = current.almanac ?? createInitialAlmanac();
+    current = {
+      ...current,
+      globalVictoryReached: true,
+      almanac: {
+        ...prevAlm,
+        discoveredTrophies: Array.from(
+          new Set([...prevAlm.discoveredTrophies, 'trophy_global_100'])
+        ),
+        unseenCount: prevAlm.unseenCount + 1,
+      },
+    };
     incomingNews.push({
       id: `news_victory_${current.day}`,
       day: current.day,
-      headline: `Weltsieg an Tag ${current.day}: ${current.companyName} kontrolliert ${current.globalMarketShare.toFixed(1)}% des globalen Marktes!`,
+      headline: `SONDERAUSGABE an Tag ${current.day}: ${current.companyName} erreicht ${current.globalMarketShare.toFixed(1)} % Weltmarktanteil – und kocht einfach weiter!`,
       category: 'milestone',
     });
-  } else if (current.authoritiesLevel >= 100) {
-    phase = 'defeat';
+  }
+
+  if (current.authoritiesLevel >= 100 && !current.activeChaosArc) {
+    const chaosRes = triggerFailForwardChaosArc(current);
+    current = chaosRes.state;
     nextSpeed = 0;
-    endReason =
-      'Die Behörden haben sämtliche Filialen versiegelt und den Vorstand verhaftet.';
-    incomingNews.push({
-      id: `news_defeat_${current.day}`,
-      day: current.day,
-      headline: `Konzern-Aus an Tag ${current.day}: Der Fahndungs- und Behördendruck hat ${current.companyName} zu Fall gebracht.`,
-      category: 'crisis',
-    });
+    incomingNews.push(chaosRes.news);
   }
 
   const phaseChanged = phase !== current.phase;
@@ -861,6 +936,7 @@ export function advanceDay(state: GameState): GameState {
   return {
     ...current,
     phase,
+    globalVictoryReached,
     speed: nextSpeed,
     endReason,
     unlockedAchievements: nextAchievements,
@@ -917,38 +993,45 @@ export function resolveActiveEvent(state: GameState, optionId: string): GameStat
   const recomputed = recomputeDerivedState(baseState, false);
   const achResult = evaluateAchievements(recomputed);
 
-  let phase = recomputed.phase;
-  let endReason = recomputed.endReason;
+  let finalState: GameState = recomputed;
+  const extraNews = [...achResult.news];
   let finalSpeed = recomputed.speed;
 
-  if (phase === 'playing') {
-    if (recomputed.globalMarketShare >= 99.5) {
-      phase = 'victory';
+  if (finalState.phase === 'playing') {
+    if (finalState.globalMarketShare >= 99.5 && !finalState.globalVictoryReached) {
+      const prevAlm = finalState.almanac ?? createInitialAlmanac();
+      finalState = {
+        ...finalState,
+        globalVictoryReached: true,
+        almanac: {
+          ...prevAlm,
+          discoveredTrophies: Array.from(
+            new Set([...prevAlm.discoveredTrophies, 'trophy_global_100'])
+          ),
+          unseenCount: prevAlm.unseenCount + 1,
+        },
+      };
+      extraNews.push({
+        id: `news_victory_ev_${finalState.day}`,
+        day: finalState.day,
+        headline: `SONDERAUSGABE: ${finalState.companyName} erreicht 100 % Marktanteil – und kocht fröhlich weiter!`,
+        category: 'milestone',
+      });
+    } else if (finalState.authoritiesLevel >= 100 && !finalState.activeChaosArc) {
+      const chaosRes = triggerFailForwardChaosArc(finalState);
+      finalState = chaosRes.state;
       finalSpeed = 0;
-      endReason = 'Die Welt isst Suppe. Dein Imperium hat die globale Marktherrschaft erreicht!';
-    } else if (recomputed.authoritiesLevel >= 100) {
-      phase = 'defeat';
-      finalSpeed = 0;
-      endReason =
-        'Die Behörden haben sämtliche Filialen versiegelt und den Vorstand verhaftet.';
+      extraNews.push(chaosRes.news);
     }
   }
 
-  const phaseChanged = phase !== recomputed.phase;
-  const nextTelemetry = phaseChanged
-    ? recordTelemetrySnapshotIfDue({ ...recomputed, phase }, true)
-    : recomputed.telemetry;
-
   return {
-    ...recomputed,
-    phase,
+    ...finalState,
     speed: finalSpeed,
-    endReason,
-    telemetry: nextTelemetry,
     unlockedAchievements: Array.from(
-      new Set([...recomputed.unlockedAchievements, ...achResult.newlyUnlocked.map((a) => a.id)])
+      new Set([...finalState.unlockedAchievements, ...achResult.newlyUnlocked.map((a) => a.id)])
     ),
-    news: mergeNews(recomputed.news, achResult.news),
+    news: mergeNews(finalState.news, extraNews),
   };
 }
 

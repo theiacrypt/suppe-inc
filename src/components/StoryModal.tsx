@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  Anchor,
   Bug,
   CheckCircle2,
   ChevronDown,
+  Clapperboard,
+  Cpu,
   Factory,
+  Flame,
   GitBranch,
   Lock,
   Newspaper,
@@ -14,6 +18,7 @@ import {
   Skull,
   Sparkles,
   Utensils,
+  Zap,
 } from 'lucide-react';
 import { PRESSURE_MAP, SYNERGY_MAP, SYSTEM_TAG_MAP } from '../data';
 import { soundEngine } from '../engine/sound';
@@ -43,6 +48,11 @@ const DOMAIN_IDS: DomainId[] = [
   'biologie',
   'guru',
   'raumfahrt',
+  'pyro',
+  'explosiv',
+  'tiefsee',
+  'tech',
+  'medien',
 ];
 
 function isDomainId(value: string): value is DomainId {
@@ -65,6 +75,16 @@ function getDomainIcon(domain: DomainId, className = 'h-3.5 w-3.5'): React.React
       return <Sparkles className={className} />;
     case 'raumfahrt':
       return <Orbit className={className} />;
+    case 'pyro':
+      return <Flame className={className} />;
+    case 'explosiv':
+      return <Zap className={className} />;
+    case 'tiefsee':
+      return <Anchor className={className} />;
+    case 'tech':
+      return <Cpu className={className} />;
+    case 'medien':
+      return <Clapperboard className={className} />;
   }
 }
 

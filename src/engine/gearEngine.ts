@@ -35,6 +35,9 @@ const ALL_DOMAINS: DomainId[] = [
   'raumfahrt',
   'pyro',
   'explosiv',
+  'tiefsee',
+  'tech',
+  'medien',
 ];
 
 export const SECRET_DOMAIN_IDS: ReadonlySet<DomainId> = new Set<DomainId>([
@@ -45,6 +48,9 @@ export const SECRET_DOMAIN_IDS: ReadonlySet<DomainId> = new Set<DomainId>([
   'raumfahrt',
   'pyro',
   'explosiv',
+  'tiefsee',
+  'tech',
+  'medien',
 ]);
 
 const MAX_RISK_MITIGATION = 0.9;
@@ -445,6 +451,9 @@ export function getDominantDomain(unlockedNodes: string[]): DomainId {
     raumfahrt: 0,
     pyro: 0,
     explosiv: 0,
+    tiefsee: 0,
+    tech: 0,
+    medien: 0,
   };
 
   for (const nodeId of new Set(unlockedNodes)) {

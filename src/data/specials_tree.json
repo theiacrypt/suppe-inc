@@ -1,7 +1,7 @@
 {
   "tab": "specials",
   "coordinateSystem": "axial-q-r-strict-adjacent-semantic-v3.1",
-  "totalNodes": 115,
+  "totalNodes": 153,
   "nodes": [
     {
       "id": "spc_start_flyer",
@@ -23,7 +23,9 @@
       "tags": [
         "medien_kontrolle"
       ],
-      "desc": "Bodenständige Nachbarschaftswerbung. Start-Wabe."
+      "desc": "Bodenständige Nachbarschaftswerbung. Start-Wabe.",
+      "tileKind": "core",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_stempelkarte",
@@ -47,7 +49,9 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Bindet Stammgäste zuverlässig an deine Filialen."
+      "desc": "Bindet Stammgäste zuverlässig an deine Filialen.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_hygiene_kurs",
@@ -71,7 +75,9 @@
         "targetPressure": "hygieneDruck",
         "factor": 0.2
       },
-      "desc": "Senkt den Hygiene-Druck im frühen Filialbetrieb."
+      "desc": "Senkt den Hygiene-Druck im frühen Filialbetrieb.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_lokal_pr",
@@ -95,7 +101,9 @@
       "tags": [
         "medien_kontrolle"
       ],
-      "desc": "Macht deine Marke stadtweit bekannt."
+      "desc": "Macht deine Marke stadtweit bekannt.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_foodblogger",
@@ -120,7 +128,9 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Erzeugt kostenlose Reichweite bei jungen Zielgruppen."
+      "desc": "Erzeugt kostenlose Reichweite bei jungen Zielgruppen.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_social_media",
@@ -144,7 +154,9 @@
       "tags": [
         "medien_kontrolle"
       ],
-      "desc": "Kurze Videos bringen landesweiten Bekanntheitsschub."
+      "desc": "Kurze Videos bringen landesweiten Bekanntheitsschub.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_lieferapps",
@@ -168,7 +180,9 @@
       "tags": [
         "auto_expansion"
       ],
-      "desc": "Erschließt Haushalte ohne eigenen Filialbesuch."
+      "desc": "Erschließt Haushalte ohne eigenen Filialbesuch.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_marken_logo",
@@ -192,7 +206,9 @@
       "tags": [
         "medien_kontrolle"
       ],
-      "desc": "Einheitlicher Auftritt als Basis für Konzern-Lobbyarbeit."
+      "desc": "Einheitlicher Auftritt als Basis für Konzern-Lobbyarbeit.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_kunden_app",
@@ -216,7 +232,9 @@
       "tags": [
         "auto_expansion"
       ],
-      "desc": "Sammelt Geschmacksdaten jeder Region für F&E."
+      "desc": "Sammelt Geschmacksdaten jeder Region für F&E.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_kantine_deal",
@@ -240,7 +258,9 @@
       "tags": [
         "hochkalorisch"
       ],
-      "desc": "Erschließt Ausschreibungen für Schulen, Universitäten und Behördenkantinen."
+      "desc": "Erschließt Ausschreibungen für Schulen, Universitäten und Behördenkantinen.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_krisen_pr",
@@ -267,7 +287,9 @@
         "targetPressure": "hygieneDruck",
         "factor": 0.2
       },
-      "desc": "Dämpft negative Presseberichte bei ersten Engpässen."
+      "desc": "Dämpft negative Presseberichte bei ersten Engpässen.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_nacht_kontakte",
@@ -291,7 +313,9 @@
       "tags": [
         "tarnung"
       ],
-      "desc": "Kennt die informellen Kanäle des nächtlichen Lebensmittelhandels."
+      "desc": "Kennt die informellen Kanäle des nächtlichen Lebensmittelhandels.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_steuer_berater",
@@ -316,7 +340,9 @@
         "targetPressure": "kostenDruck",
         "factor": 0.2
       },
-      "desc": "Reduziert Abgaben und schont Liquidität."
+      "desc": "Reduziert Abgaben und schont Liquidität.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_uni_kooperation",
@@ -338,7 +364,9 @@
         "prestige": 8
       },
       "tags": [],
-      "desc": "Wissenschaftliche Partnerschaft öffnet den Biologie-Zweig."
+      "desc": "Wissenschaftliche Partnerschaft öffnet den Biologie-Zweig.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_chrisnet_vip",
@@ -363,7 +391,9 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Exklusive Mitglieder-Wartelisten sorgen für künstliche Verknappung."
+      "desc": "Exklusive Mitglieder-Wartelisten sorgen für künstliche Verknappung.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_lifestyle_mag",
@@ -394,7 +424,9 @@
           "rez_kraeuter",
           "inf_tee_bar"
         ]
-      }
+      },
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_tech_messe",
@@ -422,7 +454,9 @@
         "nodes": [
           "inf_vakuum_pack"
         ]
-      }
+      },
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_fastfood_vergleich",
@@ -446,7 +480,9 @@
       "tags": [
         "festkost_sabotage"
       ],
-      "desc": "Nimmt Burger- und Pizza-Ketten direkt ins Visier."
+      "desc": "Nimmt Burger- und Pizza-Ketten direkt ins Visier.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_patente",
@@ -470,7 +506,9 @@
       "tags": [
         "auto_expansion"
       ],
-      "desc": "Schützt deine Rezepturen rechtlich gegen Nachahmer."
+      "desc": "Schützt deine Rezepturen rechtlich gegen Nachahmer.",
+      "tileKind": "standard",
+      "clusterId": "specials_gastro"
     },
     {
       "id": "spc_ind_lobby",
@@ -498,7 +536,9 @@
         "targetPressure": "konkurrenzDruck",
         "factor": 0.2
       },
-      "desc": "Bündelt die Interessen der Nahrungsmittelbranche gegenüber Regulierungsbehörden."
+      "desc": "Bündelt die Interessen der Nahrungsmittelbranche gegenüber Regulierungsbehörden.",
+      "tileKind": "core",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_ind_zahnarzt",
@@ -522,7 +562,9 @@
       "tags": [
         "festkost_sabotage"
       ],
-      "desc": "Empfiehlt flüssige Nahrung als einzige zahnschonende Diät."
+      "desc": "Empfiehlt flüssige Nahrung als einzige zahnschonende Diät.",
+      "tileKind": "core",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_ind_guetesiegel",
@@ -546,7 +588,9 @@
         "targetPressure": "hygieneDruck",
         "factor": 0.25
       },
-      "desc": "Verleiht sich selbst die Bestnote und beruhigt Prüfer."
+      "desc": "Verleiht sich selbst die Bestnote und beruhigt Prüfer.",
+      "tileKind": "core",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_ind_suopdeutsche",
@@ -574,7 +618,9 @@
         "targetPressure": "fahndungsDruck",
         "factor": 0.25
       },
-      "desc": "Dein eigenes Leitmedium entschärft geplante Skandal-Event-Ketten."
+      "desc": "Dein eigenes Leitmedium entschärft geplante Skandal-Event-Ketten.",
+      "tileKind": "standard",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_ind_deklaration",
@@ -602,7 +648,9 @@
         "targetPressure": "hygieneDruck",
         "factor": 0.2
       },
-      "desc": "Schaltet Langzeit-Konservierung im Rezept-Tab frei ohne Image-Verlust."
+      "desc": "Schaltet Langzeit-Konservierung im Rezept-Tab frei ohne Image-Verlust.",
+      "tileKind": "standard",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_ind_kauen_studie",
@@ -627,7 +675,9 @@
         "festkost_sabotage",
         "medien_kontrolle"
       ],
-      "desc": "Lässt Verkaufszahlen fester Speisen im ganzen Land einbrechen."
+      "desc": "Lässt Verkaufszahlen fester Speisen im ganzen Land einbrechen.",
+      "tileKind": "standard",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_ind_anwalt_armee",
@@ -651,7 +701,9 @@
         "targetPressure": "konkurrenzDruck",
         "factor": 0.35
       },
-      "desc": "Blockiert Kartellklagen jahrelang durch Verfahrensfehler."
+      "desc": "Blockiert Kartellklagen jahrelang durch Verfahrensfehler.",
+      "tileKind": "standard",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_ind_medien_monopol",
@@ -679,7 +731,9 @@
         "targetPressure": "fahndungsDruck",
         "factor": 0.3
       },
-      "desc": "Kontrolliert Berichterstattung und schützt vor Behörden-Skandalen."
+      "desc": "Kontrolliert Berichterstattung und schützt vor Behörden-Skandalen.",
+      "tileKind": "standard",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_ind_wurstketten",
@@ -704,7 +758,9 @@
         "festkost_sabotage",
         "medien_kontrolle"
       ],
-      "desc": "Algorithmische Leerverkäufe lassen konkurrierende Fast-Food-Ketten kollabieren."
+      "desc": "Algorithmische Leerverkäufe lassen konkurrierende Fast-Food-Ketten kollabieren.",
+      "tileKind": "standard",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_ind_kartell_trick",
@@ -728,7 +784,9 @@
       "tags": [
         "festkost_sabotage"
       ],
-      "desc": "Kauft Besteck-Hersteller auf – nur noch Löffel bleiben lieferbar."
+      "desc": "Kauft Besteck-Hersteller auf – nur noch Löffel bleiben lieferbar.",
+      "tileKind": "standard",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_ind_subvention",
@@ -753,7 +811,9 @@
         "targetPressure": "kostenDruck",
         "factor": 0.35
       },
-      "desc": "Steuergelder tragen einen Großteil deiner Filialmieten."
+      "desc": "Steuergelder tragen einen Großteil deiner Filialmieten.",
+      "tileKind": "keystone",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_ind_grundrecht",
@@ -781,7 +841,9 @@
         "targetPressure": "konkurrenzDruck",
         "factor": 0.45
       },
-      "desc": "Verankert die tägliche Suppenversorgung gesetzlich."
+      "desc": "Verankert die tägliche Suppenversorgung gesetzlich.",
+      "tileKind": "keystone",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_ind_weltnorm",
@@ -806,7 +868,9 @@
         "festkost_sabotage",
         "auto_expansion"
       ],
-      "desc": "Macht feste Gastronomie weltweit bürokratisch unrentabel."
+      "desc": "Macht feste Gastronomie weltweit bürokratisch unrentabel.",
+      "tileKind": "keystone",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_ind_konzern_staat",
@@ -831,7 +895,9 @@
         "targetPressure": "fahndungsDruck",
         "factor": 0.35
       },
-      "desc": "Nationale Kartellbehörden verlieren die Durchgriffsrechte."
+      "desc": "Nationale Kartellbehörden verlieren die Durchgriffsrechte.",
+      "tileKind": "keystone",
+      "clusterId": "specials_industrie"
     },
     {
       "id": "spc_mil_ausschreibung",
@@ -858,7 +924,9 @@
       ],
       "desc": "Schlüssel-Brücke: Öffnet Militär-Rezepte und Armee-Logistik.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "core",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mil_zivilschutz",
@@ -884,7 +952,9 @@
       ],
       "desc": "Empfiehlt deine Suppen in jeder staatlichen Krisenbroschüre.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mil_sicherheit",
@@ -911,7 +981,9 @@
       ],
       "desc": "Schützen Transporte vor Sabotage und Blockaden.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mil_ruestungslobby",
@@ -937,7 +1009,9 @@
       ],
       "desc": "Sichert langfristige Milliardenbudgets unabhängig von der Marktlage.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mil_wehrdienst",
@@ -966,7 +1040,9 @@
       },
       "desc": "Stellt günstiges Personal für Groß- und Kantinenfilialen bereit.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mil_geheimhaltung",
@@ -996,7 +1072,9 @@
       },
       "desc": "Erschwert Behörden den Zugang zu Rezept- und Küchenakten.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mil_krisen_doktrin",
@@ -1023,7 +1101,9 @@
       ],
       "desc": "Klassifiziert flüssige Nahrung als strategisch überlegen.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mil_notreserve",
@@ -1055,7 +1135,9 @@
       },
       "desc": "Regierungen kaufen jährlich Millionen Tonnen als Reserve ein.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mil_staatsgeheimnis",
@@ -1085,7 +1167,9 @@
         "factor": 0.45
       },
       "desc": "ZAHNRAD-SCHLÜSSEL: Entzieht Gesundheitsämtern & Polizei das Prüfrecht.",
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mil_soeldner",
@@ -1112,7 +1196,9 @@
         "festkost_sabotage"
       ],
       "desc": "Sichert neue Märkte aggressiv gegen lokale Konkurrenz-Kartelle.",
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "keystone",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mil_zensur",
@@ -1142,7 +1228,9 @@
       },
       "desc": "Unterbindet Skandalberichte im Namen der nationalen Sicherheit.",
       "secret": true,
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "secret",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mil_notstandsgesetz",
@@ -1170,7 +1258,9 @@
         "staatsgeheimnis"
       ],
       "desc": "Deine Suppenkette wird per Dekret zum Weltversorger ernannt.",
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "keystone",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mil_immunitaet",
@@ -1199,7 +1289,9 @@
         "factor": 0.5
       },
       "desc": "Keine zivile Behörde darf deine Filialen mehr betreten.",
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "keystone",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mil_belagerung",
@@ -1226,7 +1318,9 @@
         "militaer_freigabe"
       ],
       "desc": "Verhängt Lieferblockaden gegen alle großen Fast-Food-Verbände.",
-      "hiddenIslandId": "H_MILITAER"
+      "hiddenIslandId": "H_MILITAER",
+      "tileKind": "keystone",
+      "clusterId": "specials_militaer"
     },
     {
       "id": "spc_mafia_importeur",
@@ -1252,7 +1346,9 @@
       ],
       "desc": "Erste direkte Geschäftsbeziehung zur Hafen-Unterwelt.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "core",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_mafia_kontakt",
@@ -1280,7 +1376,9 @@
         "grenz_umgehung"
       ],
       "desc": "Schlüssel-Brücke: Öffnet illegale Zutaten und Schmuggel-Infrastruktur.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_mafia_kassen",
@@ -1307,7 +1405,9 @@
       },
       "desc": "Hält Barreserven flüssig, steigert aber langfristig Fahndungsdruck.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_mafia_schutzgeld",
@@ -1334,7 +1434,9 @@
       ],
       "desc": "Konkurrenz-Lokale im selben Viertel schließen auffällig häufig.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_mafia_zoll_blind",
@@ -1364,7 +1466,9 @@
       },
       "desc": "Lässt blockierte Grenzübergänge und Häfen diskret offen.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_mafia_pruefer_kauf",
@@ -1393,7 +1497,9 @@
       },
       "desc": "Verwandelt drohende Schließungen in makellose Prüfberichte.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_mafia_geldwaesche",
@@ -1419,7 +1525,9 @@
       ],
       "desc": "Macht jede noch so kleine Filiale extrem profitabel.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_mafia_beton_croutons",
@@ -1445,7 +1553,9 @@
         "festkost_sabotage"
       ],
       "desc": "Schaltet widerspenstige Konkurrenz-Ketten dauerhaft aus.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_mafia_streik",
@@ -1475,7 +1585,9 @@
         "factor": 0.45
       },
       "desc": "Legt Behördenprüfungen monatelang vollständig lahm.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_mafia_buergermeister",
@@ -1506,7 +1618,9 @@
       },
       "desc": "Baugenehmigungen werden innerhalb von Minuten durchgewunken.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "secret",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_mafia_kartell_pakt",
@@ -1532,7 +1646,9 @@
       ],
       "desc": "Öffnet globale Schmuggelkorridore auf allen Kontinenten.",
       "secret": true,
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_mafia_pate_brodo",
@@ -1560,7 +1676,9 @@
         "tarnung"
       ],
       "desc": "Die Unterwelt schützt dein Imperium weltweit als ihr Kronjuwel.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_mafia_schattenstaat",
@@ -1591,7 +1709,9 @@
         "factor": 0.45
       },
       "desc": "Interpol-Ermittlungen verlaufen im Sande.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_mafia_monopol_kasse",
@@ -1617,7 +1737,9 @@
         "tarnung"
       ],
       "desc": "Jede noch verbleibende Fremd-Küche zahlt Abgaben an dich.",
-      "hiddenIslandId": "H_MAFIA"
+      "hiddenIslandId": "H_MAFIA",
+      "tileKind": "keystone",
+      "clusterId": "specials_mafia"
     },
     {
       "id": "spc_bio_laborratten",
@@ -1644,7 +1766,9 @@
       ],
       "desc": "Schlüssel-Brücke für Projekt Ratatouille und schnelle Rezept-F&E.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_bio_insekt_pr",
@@ -1671,7 +1795,9 @@
       ],
       "desc": "Macht Insekten- und Pilzzutaten gesellschaftsfähig.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "core",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_bio_kritiker_vip",
@@ -1697,7 +1823,9 @@
       ],
       "desc": "Katapultiert dein Markenimage in die Spitzengastronomie.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_bio_kochmuetzen",
@@ -1723,7 +1851,9 @@
       ],
       "desc": "Dressiert intelligente Nager für erste Hilfstätigkeiten am Herd.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_bio_pheromon_forschung",
@@ -1750,7 +1880,9 @@
       ],
       "desc": "Schlüssel-Brücke: Schaltet Ameisenstraßen und Pheromon-Dampf frei.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_bio_tauben_verein",
@@ -1776,7 +1908,9 @@
       ],
       "desc": "Verbindet tausende lokale Tierhalter zu einem stillen Logistiknetz.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_bio_gourmet_orden",
@@ -1803,7 +1937,9 @@
       ],
       "desc": "Erobert die anspruchsvollsten Gourmet-Regionen der Welt.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_bio_ratten_koeche",
@@ -1831,7 +1967,9 @@
         "gourmet_status"
       ],
       "desc": "Extreme Qualität zu winzigen Lohnkosten – massives Hygiene-Risiko ohne Tarnung!",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_bio_schwarm_ki",
@@ -1863,7 +2001,9 @@
         "value": 20
       },
       "desc": "Steuert Millionen Ameisen, Vögel und Ratten wie ein einziges System.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "keystone",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_bio_artenschutz",
@@ -1892,7 +2032,9 @@
       },
       "desc": "Deklariert deine Küchen-Tiere als geschützte Biotop-Bewohner.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_bio_duft_marketing",
@@ -1919,7 +2061,9 @@
       ],
       "desc": "Lässt Passanten ohne jede Werbeanzeige deine Filialen suchen.",
       "secret": true,
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "secret",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_bio_tier_gewerkschaft",
@@ -1947,7 +2091,9 @@
         "gourmet_status"
       ],
       "desc": "Bildet weltweit neue Generationen tierischer Spitzenköche aus.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "keystone",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_bio_super_organismus",
@@ -1974,7 +2120,9 @@
         "grenz_umgehung"
       ],
       "desc": "Natur und Lieferkette verschmelzen zu einer unaufhaltsamen Kraft.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "keystone",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_bio_nobel_gourmet",
@@ -2001,7 +2149,9 @@
         "gourmet_status"
       ],
       "desc": "Zwingt selbst die schärfsten Kritiker in die Knie.",
-      "hiddenIslandId": "H_BIOLOGIE"
+      "hiddenIslandId": "H_BIOLOGIE",
+      "tileKind": "keystone",
+      "clusterId": "specials_biologie"
     },
     {
       "id": "spc_guru_influencer",
@@ -2028,7 +2178,9 @@
       ],
       "desc": "Macht Fasten- und Suppen-Rituale zum globalen Internet-Trend.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "core",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_guru_start",
@@ -2055,7 +2207,9 @@
       ],
       "desc": "Schlüssel-Brücke: Öffnet Spirituelle Rezepte und Kommunen.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_guru_seminar",
@@ -2081,7 +2235,9 @@
       ],
       "desc": "Finanziert die Bewegung durch zahlungskräftige Sinnsuchende.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_guru_bestseller",
@@ -2109,7 +2265,9 @@
       ],
       "desc": "Übersetzt in 60 Sprachen – erzeugt organische Nachfrage.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_guru_gemeinschaft",
@@ -2135,7 +2293,9 @@
       ],
       "desc": "Anhänger arbeiten freiwillig und verzichten auf feste Speisen.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_guru_spenden",
@@ -2165,7 +2325,9 @@
       },
       "desc": "Stammgäste überweisen monatliche Förderbeiträge.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_guru_promi_bekehrung",
@@ -2193,7 +2355,9 @@
       ],
       "desc": "Weltstars bekennen sich live zur reinen Suppen-Ernährung.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_guru_botschaft",
@@ -2220,7 +2384,9 @@
       ],
       "desc": "Tägliche Livestreams erreichen Millionen Haushalte.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "keystone",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_guru_missionare",
@@ -2247,7 +2413,9 @@
       ],
       "desc": "Reisen auf eigene Kosten selbst in abgeriegelte Länder.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_guru_religion",
@@ -2278,7 +2446,9 @@
         "factor": 0.45
       },
       "desc": "ZAHNRAD-SCHLÜSSEL: Steuerbefreiung und starker Schutz vor Behörden.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "keystone",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_guru_fasten_tag",
@@ -2305,7 +2475,9 @@
       ],
       "desc": "An einem Tag pro Woche bleiben alle Festkost-Lokale leer.",
       "secret": true,
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "secret",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_guru_welt_erwachen",
@@ -2333,7 +2505,9 @@
         "auto_expansion"
       ],
       "desc": "Massenbewegung erfasst gleichzeitig alle Kontinente.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "keystone",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_guru_heilige_kelle",
@@ -2365,7 +2539,9 @@
         "factor": 0.4
       },
       "desc": "Weltreligion mit Milliarden Anhängern – unantastbar für jede Behörde.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "keystone",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_guru_festkost_tabu",
@@ -2392,7 +2568,9 @@
         "religionsschutz"
       ],
       "desc": "Feste Nahrung gilt als unrein – Fast-Food-Ketten lösen sich auf.",
-      "hiddenIslandId": "H_GURU"
+      "hiddenIslandId": "H_GURU",
+      "tileKind": "keystone",
+      "clusterId": "specials_guru"
     },
     {
       "id": "spc_raum_agentur",
@@ -2419,7 +2597,9 @@
       ],
       "desc": "Schlüssel-Brücke: Öffnet Weltraum-Rezepte und Raketen-Infrastruktur.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "core",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_raum_tech_fond",
@@ -2446,7 +2626,9 @@
       },
       "desc": "Tech-Investoren finanzieren deine aggressive Expansion.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_raum_patent_wall",
@@ -2473,7 +2655,9 @@
       ],
       "desc": "Sichert Monopol auf moderne Abfüll- und Gel-Verfahren.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_raum_astronauten_pr",
@@ -2501,7 +2685,9 @@
       ],
       "desc": "Live-Bilder aus dem Orbit machen deine Suppe zum Welt-Kult.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_raum_privatprogramm",
@@ -2527,7 +2713,9 @@
       ],
       "desc": "Unabhängig von staatlichen Agenturen – volle Kontrolle im Orbit.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_raum_sat_daten",
@@ -2554,7 +2742,9 @@
       ],
       "desc": "Verhindert Fehlplanungen und optimiert jede einzelne Filiale.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_raum_weltraumrecht",
@@ -2583,7 +2773,9 @@
       },
       "desc": "Nutzt Lücken im internationalen Weltraumvertrag aus.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_raum_orbit_werbung",
@@ -2610,7 +2802,9 @@
         "medien_kontrolle"
       ],
       "desc": "Dein Suppen-Logo leuchtet abends weltweit am Nachthimmel.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_raum_auslagerung",
@@ -2640,7 +2834,9 @@
         "factor": 0.4
       },
       "desc": "ZAHNRAD-SCHLÜSSEL: Entzieht Entwicklung und Zutaten irdischer Aufsicht.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_raum_steuer_orbit",
@@ -2670,7 +2866,9 @@
         "factor": 0.4
       },
       "desc": "Keine Erde, keine Unternehmenssteuer.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "secret",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_raum_geo_lizenz",
@@ -2696,7 +2894,9 @@
       ],
       "desc": "Erlaubt Raketen- und Ballon-Abwürfe über jedem Land.",
       "secret": true,
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_raum_mars_vision",
@@ -2724,7 +2924,9 @@
         "gourmet_status"
       ],
       "desc": "Die Menschheit blickt zu den Sternen – und isst dabei deine Suppe.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_raum_exterritorial",
@@ -2754,7 +2956,9 @@
         "factor": 0.5
       },
       "desc": "Vollständige Immunität gegen alle nationalen Verbote und Razzien.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_raum_klima_monopol",
@@ -2781,7 +2985,9 @@
         "festkost_sabotage"
       ],
       "desc": "Beherrscht globale Lieferzeiten im Minutentakt.",
-      "hiddenIslandId": "H_RAUMFAHRT"
+      "hiddenIslandId": "H_RAUMFAHRT",
+      "tileKind": "keystone",
+      "clusterId": "specials_raumfahrt"
     },
     {
       "id": "spc_pyro_feuerschau",
@@ -2807,7 +3013,9 @@
       "tags": [
         "pyro_treibstoff"
       ],
-      "desc": "Spektakuläre offene Flammen in ausgewählten Flagships ziehen kaufkräftige Kundschaft an."
+      "desc": "Spektakuläre offene Flammen in ausgewählten Flagships ziehen kaufkräftige Kundschaft an.",
+      "tileKind": "core",
+      "clusterId": "specials_pyro"
     },
     {
       "id": "spc_pyro_versicherung",
@@ -2833,7 +3041,9 @@
       "tags": [
         "pyro_treibstoff"
       ],
-      "desc": "Sichert thermochemische Anlagen gegen Zwischenfälle und mildert Aufsichtsdruck."
+      "desc": "Sichert thermochemische Anlagen gegen Zwischenfälle und mildert Aufsichtsdruck.",
+      "tileKind": "secret",
+      "clusterId": "specials_pyro"
     },
     {
       "id": "spc_pyro_wunder_schuessel",
@@ -2859,7 +3069,9 @@
       "tags": [
         "pyro_treibstoff"
       ],
-      "desc": "Spektakuläre Flammenrituale verdoppeln die Anziehungskraft spiritueller Suppen-Zentren."
+      "desc": "Spektakuläre Flammenrituale verdoppeln die Anziehungskraft spiritueller Suppen-Zentren.",
+      "tileKind": "secret",
+      "clusterId": "specials_pyro"
     },
     {
       "id": "spc_pyro_arktispakt",
@@ -2885,7 +3097,9 @@
       "tags": [
         "eis_schmelze"
       ],
-      "desc": "Verträge mit Polar-Gemeinden sichern eisfreie Lieferrouten und Exklusivkonzessionen."
+      "desc": "Verträge mit Polar-Gemeinden sichern eisfreie Lieferrouten und Exklusivkonzessionen.",
+      "tileKind": "secret",
+      "clusterId": "specials_pyro"
     },
     {
       "id": "spc_pyro_klima_lobby",
@@ -2914,7 +3128,9 @@
       "tags": [
         "eis_schmelze"
       ],
-      "desc": "Gutachten deklarieren die Eisschmelze als regionale Fernwärme-Initiative."
+      "desc": "Gutachten deklarieren die Eisschmelze als regionale Fernwärme-Initiative.",
+      "tileKind": "secret",
+      "clusterId": "specials_pyro"
     },
     {
       "id": "spc_pyro_ruestungs_fuel",
@@ -2941,7 +3157,9 @@
         "pyro_treibstoff",
         "ruestung"
       ],
-      "desc": "Militär- und Raumfahrtbehörden zahlen Spitzenprämien für hochreinen Suppen-Treibstoff."
+      "desc": "Militär- und Raumfahrtbehörden zahlen Spitzenprämien für hochreinen Suppen-Treibstoff.",
+      "tileKind": "keystone",
+      "clusterId": "specials_pyro"
     },
     {
       "id": "spc_exp_schuerfrechte",
@@ -2966,7 +3184,9 @@
       "tags": [
         "erz_abbau"
       ],
-      "desc": "Sichert exklusive Abbauflächen in erzreichen Regionen und schaltet die Rohstoff-Ansicht frei."
+      "desc": "Sichert exklusive Abbauflächen in erzreichen Regionen und schaltet die Rohstoff-Ansicht frei.",
+      "tileKind": "core",
+      "clusterId": "specials_explosiv"
     },
     {
       "id": "spc_exp_rohstoff_boerse",
@@ -2992,7 +3212,9 @@
       "tags": [
         "erz_abbau"
       ],
-      "desc": "Monetarisiert überschüssige Erz- und Stahlförderung am Weltmarkt."
+      "desc": "Monetarisiert überschüssige Erz- und Stahlförderung am Weltmarkt.",
+      "tileKind": "secret",
+      "clusterId": "specials_explosiv"
     },
     {
       "id": "spc_exp_syndikat_waffen",
@@ -3017,7 +3239,9 @@
       "tags": [
         "ruestung"
       ],
-      "desc": "Liefert Ausrüstung an Hafen- und Stadtreviere. Zerschlägt lokale Fast-Food-Resistenz, erhöht aber Fahndungsdruck."
+      "desc": "Liefert Ausrüstung an Hafen- und Stadtreviere. Zerschlägt lokale Fast-Food-Resistenz, erhöht aber Fahndungsdruck.",
+      "tileKind": "secret",
+      "clusterId": "specials_explosiv"
     },
     {
       "id": "spc_exp_ruestungskonzern",
@@ -3047,7 +3271,9 @@
       "tags": [
         "ruestung"
       ],
-      "desc": "Macht den Konzern systemrelevant für Verteidigungsministerien – inkl. automatischem Staatsgeheimnis."
+      "desc": "Macht den Konzern systemrelevant für Verteidigungsministerien – inkl. automatischem Staatsgeheimnis.",
+      "tileKind": "keystone",
+      "clusterId": "specials_explosiv"
     },
     {
       "id": "spc_exp_putsch",
@@ -3074,7 +3300,9 @@
         "ruestung",
         "putsch_bereit"
       ],
-      "desc": "Ermöglicht regionale Machtübernahmen (0 % Steuer/Miete/Kontrolle) gegen internationale Schockwellen."
+      "desc": "Ermöglicht regionale Machtübernahmen (0 % Steuer/Miete/Kontrolle) gegen internationale Schockwellen.",
+      "tileKind": "secret",
+      "clusterId": "specials_explosiv"
     },
     {
       "id": "spc_exp_weltdiktatur",
@@ -3100,7 +3328,1225 @@
       "tags": [
         "putsch_bereit"
       ],
-      "desc": "Koordiniert alle regionalen Protektorate zum geheimen Alternativ-Sieg: Welt-Suppen-Diktatur."
+      "desc": "Koordiniert alle regionalen Protektorate zum geheimen Alternativ-Sieg: Welt-Suppen-Diktatur.",
+      "tileKind": "keystone",
+      "clusterId": "specials_explosiv"
+    },
+    {
+      "id": "spc_br_exp_mafia",
+      "domain": "mafia",
+      "ring": 5,
+      "q": -4,
+      "r": 1,
+      "name": "Beton-Stollen-Inkasso",
+      "cost": {
+        "eur": 64000,
+        "rnd": 78,
+        "inf": 20
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "spc_exp_schuerfrechte",
+        "spc_mafia_beton_croutons"
+      ],
+      "secret": true,
+      "hiddenIslandId": "mafia",
+      "tileKind": "bridge",
+      "clusterId": "specials_mafia",
+      "branchId": "bridge_explosiv_mafia",
+      "tags": [
+        "erz_abbau",
+        "tarnung"
+      ],
+      "mods": {
+        "revenueMult": 14,
+        "fastFoodBreak": 10
+      },
+      "desc": "Mafia-Logistik und Spreng-Lizenzen unter einem schattigen Dach.",
+      "flavorText": "Manche Wettbewerber werden einfach höflich auf ein tieferes Niveau verlegt."
+    },
+    {
+      "id": "spc_br_mafia_mil",
+      "domain": "militaer",
+      "ring": 5,
+      "q": -1,
+      "r": -3,
+      "name": "Schatten-Verteidigungspakt",
+      "cost": {
+        "eur": 72000,
+        "rnd": 86,
+        "inf": 22
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "spc_mafia_geldwaesche",
+        "spc_mil_soeldner"
+      ],
+      "secret": true,
+      "hiddenIslandId": "militaer",
+      "tileKind": "bridge",
+      "clusterId": "specials_militaer",
+      "branchId": "bridge_mafia_militaer",
+      "tags": [
+        "militaer_freigabe",
+        "tarnung"
+      ],
+      "mods": {
+        "infRate": 14,
+        "revenueMult": 12
+      },
+      "desc": "Sichert Verträge sowohl im Parlament als auch im Hinterzimmer.",
+      "flavorText": "Beide Seiten schwören, sich nie gesehen zu haben."
+    },
+    {
+      "id": "spc_br_bio_mil",
+      "domain": "biologie",
+      "ring": 4,
+      "q": 3,
+      "r": -4,
+      "name": "Brieftauben-Depeschendienst",
+      "cost": {
+        "eur": 56000,
+        "rnd": 70,
+        "inf": 18
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "spc_bio_tauben_verein",
+        "spc_mil_geheimhaltung"
+      ],
+      "secret": true,
+      "hiddenIslandId": "biologie",
+      "tileKind": "bridge",
+      "clusterId": "specials_biologie",
+      "branchId": "bridge_biologie_militaer",
+      "tags": [
+        "schwarm_logistik",
+        "militaer_freigabe"
+      ],
+      "mods": {
+        "expansionSpeed": 12,
+        "infRate": 10
+      },
+      "desc": "Abhörsichere Nachrichtenübermittlung via gefiederte Kurierstaffel.",
+      "flavorText": "Kein Hacker kommt an einem wütenden Taubenschwarm vorbei."
+    },
+    {
+      "id": "spc_br_bio_guru",
+      "domain": "guru",
+      "ring": 5,
+      "q": 5,
+      "r": -1,
+      "name": "Flüster-Marketing-Schwarm",
+      "cost": {
+        "eur": 58000,
+        "rnd": 74,
+        "inf": 20
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "spc_bio_duft_marketing",
+        "spc_guru_influencer"
+      ],
+      "secret": true,
+      "hiddenIslandId": "guru",
+      "tileKind": "bridge",
+      "clusterId": "specials_guru",
+      "branchId": "bridge_biologie_guru",
+      "tags": [
+        "bio_alchemie",
+        "kult_hingabe"
+      ],
+      "mods": {
+        "demand": 14,
+        "prestige": 12
+      },
+      "desc": "Kombiniert Duft-Marketing mit spirituellen Mundpropaganda-Seminaren.",
+      "flavorText": "Man riecht die Erleuchtung drei Querstraßen vorher."
+    },
+    {
+      "id": "spc_br_guru_raum",
+      "domain": "raumfahrt",
+      "ring": 4,
+      "q": 4,
+      "r": 2,
+      "name": "Sternen-Sekten-Stiftung",
+      "cost": {
+        "eur": 88000,
+        "rnd": 108,
+        "inf": 28
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "spc_guru_promi_bekehrung",
+        "spc_raum_tech_fond"
+      ],
+      "secret": true,
+      "hiddenIslandId": "raumfahrt",
+      "tileKind": "bridge",
+      "clusterId": "specials_raumfahrt",
+      "branchId": "bridge_guru_raumfahrt",
+      "tags": [
+        "kult_hingabe",
+        "orbital_immunitaet"
+      ],
+      "mods": {
+        "prestige": 22,
+        "revenueMult": 16
+      },
+      "desc": "Spendenfinanzierte Raketenstarts im Namen der Heiligen Kelle.",
+      "flavorText": "Jede Stufe der Rakete trägt eine eingravierte Lebensweisheit."
+    },
+    {
+      "id": "spc_br_ind_pyro",
+      "domain": "pyro",
+      "ring": 5,
+      "q": -5,
+      "r": 5,
+      "name": "Flamm-Versicherungskonzern",
+      "cost": {
+        "eur": 52000,
+        "rnd": 66,
+        "inf": 16
+      },
+      "prereq": [],
+      "unlockAnyOf": [
+        "spc_ind_wurstketten",
+        "spc_pyro_versicherung"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "bridge",
+      "clusterId": "specials_pyro",
+      "branchId": "bridge_industrie_pyro",
+      "tags": [
+        "pyro_treibstoff",
+        "medien_kontrolle"
+      ],
+      "mods": {
+        "opCostMult": -6,
+        "infRate": 10
+      },
+      "desc": "Deckt industrielle Heizschäden einfach im eigenen Konzernverbund ab.",
+      "flavorText": "Die Prämie wird in pikanten Litern bezahlt."
+    },
+    {
+      "id": "spc_pyro_brand_patent",
+      "domain": "pyro",
+      "ring": 7,
+      "q": -7,
+      "r": 7,
+      "name": "Brandschutz-Ausnahmeverordnung",
+      "cost": {
+        "eur": 46000,
+        "rnd": 58,
+        "inf": 16
+      },
+      "prereq": [
+        "spc_pyro_ruestungs_fuel"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "secret",
+      "clusterId": "specials_pyro",
+      "branchId": "pyro_v4",
+      "tags": [
+        "pyro_treibstoff",
+        "tarnung"
+      ],
+      "mods": {
+        "revenueMult": 10
+      },
+      "riskMitigation": {
+        "targetPressure": "hygieneDruck",
+        "factor": 0.14
+      },
+      "desc": "Stuft Stichflammen offiziell als „traditionelle Deko-Beleuchtung“ ein.",
+      "flavorText": "Unterschrieben von drei Ämtern, die sich alle aufeinander berufen."
+    },
+    {
+      "id": "spc_pyro_eis_tourismus",
+      "domain": "pyro",
+      "ring": 8,
+      "q": -8,
+      "r": 8,
+      "name": "Arktis-Strand-Tourismusbüro",
+      "cost": {
+        "eur": 78000,
+        "rnd": 84,
+        "inf": 22
+      },
+      "prereq": [
+        "spc_pyro_brand_patent"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "secret",
+      "clusterId": "specials_pyro",
+      "branchId": "pyro_v4",
+      "tags": [
+        "eis_schmelze"
+      ],
+      "mods": {
+        "demand": 14,
+        "prestige": 12
+      },
+      "desc": "Verkauft Pauschalreisen zu deinen dampfenden Polar-Oasen.",
+      "flavorText": "Die Postkarten zeigen Palmen vor sehr verwirrten Robben."
+    },
+    {
+      "id": "spc_pyro_heiz_subvention",
+      "domain": "pyro",
+      "ring": 8,
+      "q": -9,
+      "r": 9,
+      "name": "Heißbrühen-Energieförderung",
+      "cost": {
+        "eur": 126000,
+        "rnd": 112,
+        "inf": 28
+      },
+      "prereq": [
+        "spc_pyro_eis_tourismus"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "secret",
+      "clusterId": "specials_pyro",
+      "branchId": "pyro_v4",
+      "tags": [
+        "pyro_treibstoff",
+        "eis_schmelze"
+      ],
+      "mods": {
+        "opCostMult": -10,
+        "revenueMult": 14
+      },
+      "desc": "Lässt scharfe Suppen als erneuerbare Nahwärme fördern.",
+      "flavorText": "Der Antrag wurde als „überraschend kreativ, aber formal wasserdicht“ akzeptiert."
+    },
+    {
+      "id": "spc_pyro_phoenix_doktrin",
+      "domain": "pyro",
+      "ring": 8,
+      "q": -10,
+      "r": 10,
+      "name": "Phönix-aus-dem-Topf-Doktrin",
+      "cost": {
+        "eur": 192000,
+        "rnd": 152,
+        "inf": 40
+      },
+      "prereq": [
+        "spc_pyro_heiz_subvention"
+      ],
+      "secret": true,
+      "hiddenIslandId": "pyro",
+      "tileKind": "keystone",
+      "clusterId": "specials_pyro",
+      "branchId": "pyro_v4",
+      "tags": [
+        "pyro_treibstoff",
+        "eis_schmelze",
+        "raumfahrt_kompatibel"
+      ],
+      "mods": {
+        "revenueMult": 20,
+        "infRate": 18,
+        "prestige": 16
+      },
+      "desc": "Macht aus jedem Küchenbrand eine weltweit gefeierte PR-Veranstaltung.",
+      "flavorText": "Schwarzer Rauch? Nein, das ist Live-Röstaroma-Marketing."
+    },
+    {
+      "id": "spc_exp_spreng_norm",
+      "domain": "explosiv",
+      "ring": 7,
+      "q": -8,
+      "r": 2,
+      "name": "DIN-Norm für Suppen-Sprengung",
+      "cost": {
+        "eur": 50000,
+        "rnd": 62,
+        "inf": 16
+      },
+      "prereq": [
+        "spc_exp_weltdiktatur"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "secret",
+      "clusterId": "specials_explosiv",
+      "branchId": "explosiv_v4",
+      "tags": [
+        "erz_abbau",
+        "ruestung"
+      ],
+      "mods": {
+        "opCostMult": -7
+      },
+      "riskMitigation": {
+        "targetPressure": "fahndungsDruck",
+        "factor": 0.12
+      },
+      "desc": "Regelt präzise den Mindestabstand zwischen Suppentopf und Dynamitstange.",
+      "flavorText": "Anhang 4b widmet sich vollständig der Rettung der Croutons."
+    },
+    {
+      "id": "spc_exp_erz_kartell",
+      "domain": "explosiv",
+      "ring": 8,
+      "q": -9,
+      "r": 2,
+      "name": "Globales Suppenstahl-Kartell",
+      "cost": {
+        "eur": 86000,
+        "rnd": 90,
+        "inf": 24
+      },
+      "prereq": [
+        "spc_exp_spreng_norm"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "secret",
+      "clusterId": "specials_explosiv",
+      "branchId": "explosiv_v4",
+      "tags": [
+        "erz_abbau",
+        "ruestung"
+      ],
+      "mods": {
+        "revenueMult": 16,
+        "opCostMult": -8
+      },
+      "desc": "Diktiert gleichzeitig den Preis für Eisenerz und Suppenschüsseln.",
+      "flavorText": "Der Börsenticker zeigt neben Gold jetzt auch „Rinderfond Spot“."
+    },
+    {
+      "id": "spc_exp_mech_parade",
+      "domain": "explosiv",
+      "ring": 8,
+      "q": -10,
+      "r": 2,
+      "name": "Internationale Gulasch-Mech-Schau",
+      "cost": {
+        "eur": 142000,
+        "rnd": 122,
+        "inf": 32
+      },
+      "prereq": [
+        "spc_exp_erz_kartell"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "secret",
+      "clusterId": "specials_explosiv",
+      "branchId": "explosiv_v4",
+      "tags": [
+        "robotik",
+        "ruestung"
+      ],
+      "mods": {
+        "prestige": 18,
+        "fastFoodBreak": 16
+      },
+      "desc": "Konkurrierende Fast-Food-Ketten ergeben sich meist schon beim Vorbeimarsch.",
+      "flavorText": "Schweres Gerät mit freundlich lächelnder Kochmütze."
+    },
+    {
+      "id": "spc_exp_tiefen_souveraen",
+      "domain": "explosiv",
+      "ring": 8,
+      "q": -11,
+      "r": 2,
+      "name": "Unterirdische Bergbau-Souveränität",
+      "cost": {
+        "eur": 220000,
+        "rnd": 164,
+        "inf": 42
+      },
+      "prereq": [
+        "spc_exp_mech_parade"
+      ],
+      "secret": true,
+      "hiddenIslandId": "explosiv",
+      "tileKind": "keystone",
+      "clusterId": "specials_explosiv",
+      "branchId": "explosiv_v4",
+      "tags": [
+        "erz_abbau",
+        "robotik",
+        "putsch_bereit"
+      ],
+      "mods": {
+        "revenueMult": 22,
+        "opCostMult": -12,
+        "infRate": 18
+      },
+      "desc": "Alles unter zehn Metern Tiefe gilt offiziell als Suppen-Hoheitsgebiet.",
+      "flavorText": "Geologen klopfen seither vorsichtshalber erst an, bevor sie bohren."
+    },
+    {
+      "id": "spc_tief_kaperbrief",
+      "domain": "tiefsee",
+      "ring": 7,
+      "q": -5,
+      "r": -4,
+      "name": "Kulinarischer Kaperbrief",
+      "cost": {
+        "eur": 17000,
+        "rnd": 28,
+        "inf": 10
+      },
+      "prereq": [
+        "spc_mafia_schattenstaat"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "revealCondition": {
+        "minFacilities": 5
+      },
+      "tileKind": "secret",
+      "clusterId": "specials_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "kaper_oekonomie",
+        "grenz_umgehung"
+      ],
+      "mods": {
+        "revenueMult": 9,
+        "infRate": 6
+      },
+      "desc": "Offiziell aussehendes Pergament für kreativen Seehandel.",
+      "flavorText": "Mit Wachssiegel, Kompassrose und erstaunlich vagem Aussteller."
+    },
+    {
+      "id": "spc_tief_seerecht_trick",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -5,
+      "r": -5,
+      "name": "Zwölf-Meilen-Lücken-Gesetz",
+      "cost": {
+        "eur": 28000,
+        "rnd": 42,
+        "inf": 14
+      },
+      "prereq": [
+        "spc_tief_kaperbrief"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "specials_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "kaper_oekonomie",
+        "tarnung"
+      ],
+      "mods": {
+        "opCostMult": -6
+      },
+      "riskMitigation": {
+        "targetPressure": "fahndungsDruck",
+        "factor": 0.14
+      },
+      "desc": "Verlegt jeden heiklen Kochvorgang einfach knapp außerhalb der Hoheitsgewässer.",
+      "flavorText": "Zollboote dürfen winken, aber nicht nachprobieren."
+    },
+    {
+      "id": "spc_tief_shanty_pr",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -5,
+      "r": -6,
+      "name": "Shanty-Chor-Imagekampagne",
+      "cost": {
+        "eur": 46000,
+        "rnd": 58,
+        "inf": 18
+      },
+      "prereq": [
+        "spc_tief_seerecht_trick"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "specials_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "showbiz_glamour"
+      ],
+      "mods": {
+        "demand": 12,
+        "prestige": 10
+      },
+      "desc": "Verwandelt Seeräuberei in sympathische Brauchtumspflege.",
+      "flavorText": "Der Ohrwurm über „Dicke Erbsen auf hoher See“ hält sechs Wochen."
+    },
+    {
+      "id": "spc_tief_piraten_bank",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -5,
+      "r": -7,
+      "name": "Schatztruhen-Treuhandfonds",
+      "cost": {
+        "eur": 70000,
+        "rnd": 78,
+        "inf": 24
+      },
+      "prereq": [
+        "spc_tief_shanty_pr"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "specials_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "kaper_oekonomie"
+      ],
+      "mods": {
+        "revenueMult": 14,
+        "opCostMult": -8
+      },
+      "desc": "Lagert Reserven in wetterfesten Kisten mit sehr ehrlichen Papageien.",
+      "flavorText": "Kontostand wird traditionell in Dublonen und Kellen umgerechnet."
+    },
+    {
+      "id": "spc_tief_neptun_ablass",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -5,
+      "r": -8,
+      "name": "Neptun-Hygiene-Immunität",
+      "cost": {
+        "eur": 98000,
+        "rnd": 100,
+        "inf": 29
+      },
+      "prereq": [
+        "spc_tief_piraten_bank"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "specials_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "tarnung"
+      ],
+      "mods": {
+        "spoilageReduction": 12
+      },
+      "riskMitigation": {
+        "targetPressure": "hygieneDruck",
+        "factor": 0.16
+      },
+      "desc": "Erklärt Salzwasser pauschal zum zugelassenen Konservierungsstoff.",
+      "flavorText": "Ämter kapitulieren vor den 400 Seiten alter Handelsgebräuche."
+    },
+    {
+      "id": "spc_tief_schmuggel_index",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -5,
+      "r": -9,
+      "name": "Globaler Küsten-Exklusivpakt",
+      "cost": {
+        "eur": 132000,
+        "rnd": 124,
+        "inf": 35
+      },
+      "prereq": [
+        "spc_tief_neptun_ablass"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "specials_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "kaper_oekonomie",
+        "grenz_umgehung"
+      ],
+      "mods": {
+        "expansionSpeed": 14,
+        "fastFoodBreak": 12
+      },
+      "desc": "Hafenstädte reservieren deine besten Liegeplätze gegen Suppen-Flatrate.",
+      "flavorText": "Andere Schiffe müssen solange vor der Boje warten."
+    },
+    {
+      "id": "spc_tief_tiefsee_rat",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -5,
+      "r": -10,
+      "name": "Internationaler Tiefsee-Suppenrat",
+      "cost": {
+        "eur": 172000,
+        "rnd": 150,
+        "inf": 42
+      },
+      "prereq": [
+        "spc_tief_schmuggel_index"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "secret",
+      "clusterId": "specials_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "kaper_oekonomie"
+      ],
+      "mods": {
+        "infRate": 20,
+        "prestige": 18
+      },
+      "desc": "Schreibt die offiziellen Regeln für alle Suppen unterhalb von 100 Metern.",
+      "flavorText": "Die Sitzungspausen finden trocken im Druckanzug statt."
+    },
+    {
+      "id": "spc_tief_krone_meere",
+      "domain": "tiefsee",
+      "ring": 8,
+      "q": -5,
+      "r": -11,
+      "name": "Souveränität der Sieben Meere",
+      "cost": {
+        "eur": 235000,
+        "rnd": 194,
+        "inf": 52
+      },
+      "prereq": [
+        "spc_tief_tiefsee_rat"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tiefsee",
+      "tileKind": "keystone",
+      "clusterId": "specials_tiefsee",
+      "branchId": "tiefsee_v4",
+      "tags": [
+        "tiefsee_logistik",
+        "kaper_oekonomie",
+        "orbital_immunitaet"
+      ],
+      "mods": {
+        "revenueMult": 26,
+        "prestige": 24,
+        "infRate": 22
+      },
+      "desc": "Kein Tropfen Meerwasser verlässt mehr den Planeten ohne dein Etikett.",
+      "flavorText": "Die Möwen zahlen inzwischen symbolische Landegebühr."
+    },
+    {
+      "id": "spc_tech_pitchdeck",
+      "domain": "tech",
+      "ring": 7,
+      "q": 4,
+      "r": -8,
+      "name": "Serie-A-Suppen-Pitchdeck",
+      "cost": {
+        "eur": 18000,
+        "rnd": 32,
+        "inf": 10
+      },
+      "prereq": [
+        "spc_mil_notstandsgesetz"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "revealCondition": {
+        "minFacilities": 6
+      },
+      "tileKind": "secret",
+      "clusterId": "specials_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype"
+      ],
+      "mods": {
+        "revenueMult": 10,
+        "rndRate": 8
+      },
+      "desc": "Zehn Folien, drei Buzzwords und plötzlich finanzieren dich Fonds.",
+      "flavorText": "Das Wort „Synergie“ fällt exakt vierzehnmal auf Folie drei."
+    },
+    {
+      "id": "spc_tech_suppen_coin",
+      "domain": "tech",
+      "ring": 8,
+      "q": 5,
+      "r": -9,
+      "name": "Suppen-Coin ($BROTH) ICO",
+      "cost": {
+        "eur": 31000,
+        "rnd": 48,
+        "inf": 14
+      },
+      "prereq": [
+        "spc_tech_pitchdeck"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "specials_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "krypto_finanz",
+        "tech_hype"
+      ],
+      "mods": {
+        "revenueMult": 15,
+        "infRate": 10
+      },
+      "desc": "Eigene Digitalwährung, gedeckt durch tiefgekühlte Hühnerbrühe.",
+      "flavorText": "Der Kurs schwankt synchron zur Außentemperatur und dem Vollmond."
+    },
+    {
+      "id": "spc_tech_keynote_hype",
+      "domain": "tech",
+      "ring": 8,
+      "q": 6,
+      "r": -10,
+      "name": "Schwarzer-Rollkragen-Keynote",
+      "cost": {
+        "eur": 52000,
+        "rnd": 66,
+        "inf": 18
+      },
+      "prereq": [
+        "spc_tech_suppen_coin"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "specials_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "showbiz_glamour"
+      ],
+      "mods": {
+        "demand": 13,
+        "prestige": 12
+      },
+      "desc": "Stellt eine neue Kelle wie ein Smartphone vor.",
+      "flavorText": "„One more thing: Es hat jetzt auch eine Ausgießlippe.“ – Tosender Applaus."
+    },
+    {
+      "id": "spc_tech_algo_preis",
+      "domain": "tech",
+      "ring": 8,
+      "q": 7,
+      "r": -11,
+      "name": "Dynamisches Surge-Pricing",
+      "cost": {
+        "eur": 76000,
+        "rnd": 90,
+        "inf": 23
+      },
+      "prereq": [
+        "spc_tech_keynote_hype"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "specials_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "krypto_finanz"
+      ],
+      "mods": {
+        "revenueMult": 18,
+        "opCostMult": -6
+      },
+      "desc": "Erhöht den Suppenpreis automatisch, sobald der erste Regentropfen fällt.",
+      "flavorText": "Kunden nennen es frech, der CFO nennt es „wetterbasierte Wertschöpfung“."
+    },
+    {
+      "id": "spc_tech_agb_wand",
+      "domain": "tech",
+      "ring": 8,
+      "q": 8,
+      "r": -12,
+      "name": "Unlesbare 90-Seiten-AGBs",
+      "cost": {
+        "eur": 106000,
+        "rnd": 114,
+        "inf": 28
+      },
+      "prereq": [
+        "spc_tech_algo_preis"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "specials_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "tarnung"
+      ],
+      "mods": {
+        "spoilageReduction": 8
+      },
+      "riskMitigation": {
+        "targetPressure": "fahndungsDruck",
+        "factor": 0.15
+      },
+      "desc": "Regelt Haftung, Nebenwirkungen und Seelenrechte in Schriftgröße 4.",
+      "flavorText": "Durch das Öffnen des Deckels stimmst du allem zu."
+    },
+    {
+      "id": "spc_tech_dao_vorstand",
+      "domain": "tech",
+      "ring": 8,
+      "q": 9,
+      "r": -13,
+      "name": "Suppen-DAO-Abstimmungsplattform",
+      "cost": {
+        "eur": 140000,
+        "rnd": 138,
+        "inf": 34
+      },
+      "prereq": [
+        "spc_tech_agb_wand"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "specials_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "krypto_finanz"
+      ],
+      "mods": {
+        "infRate": 18,
+        "expansionSpeed": 12
+      },
+      "desc": "Community stimmt über die nächste Suppen-Zutat ab – solange du 51 % hältst.",
+      "flavorText": "Demokratie funktioniert erstaunlich gut mit Admin-Schlüssel."
+    },
+    {
+      "id": "spc_tech_unicorn_status",
+      "domain": "tech",
+      "ring": 8,
+      "q": 10,
+      "r": -14,
+      "name": "Decacorn-Bewertungsmärchen",
+      "cost": {
+        "eur": 180000,
+        "rnd": 166,
+        "inf": 40
+      },
+      "prereq": [
+        "spc_tech_dao_vorstand"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "secret",
+      "clusterId": "specials_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "krypto_finanz"
+      ],
+      "mods": {
+        "revenueMult": 22,
+        "prestige": 20
+      },
+      "desc": "Wirtschaftsmagazine schätzen deinen Wert auf drölf Milliarden.",
+      "flavorText": "Gewinn? Kommt irgendwann nach der globalen Suppen-Skalierung."
+    },
+    {
+      "id": "spc_tech_algorithmus_monopol",
+      "domain": "tech",
+      "ring": 8,
+      "q": 11,
+      "r": -15,
+      "name": "Algokratie des Löffels",
+      "cost": {
+        "eur": 250000,
+        "rnd": 212,
+        "inf": 52
+      },
+      "prereq": [
+        "spc_tech_unicorn_status"
+      ],
+      "secret": true,
+      "hiddenIslandId": "tech",
+      "tileKind": "keystone",
+      "clusterId": "specials_tech",
+      "branchId": "tech_v4",
+      "tags": [
+        "tech_hype",
+        "krypto_finanz",
+        "orbital_immunitaet"
+      ],
+      "mods": {
+        "rndRate": 28,
+        "revenueMult": 25,
+        "infRate": 20
+      },
+      "desc": "Dein Empfehlungsalgorithmus entscheidet, was die Menschheit zu Mittag isst.",
+      "flavorText": "Wer heute noch Brot kaut, wird auf Seite 2 gerankt."
+    },
+    {
+      "id": "spc_med_casting_show",
+      "domain": "medien",
+      "ring": 7,
+      "q": 10,
+      "r": -2,
+      "name": "Reality-TV: „Top-Löffel“",
+      "cost": {
+        "eur": 18000,
+        "rnd": 28,
+        "inf": 12
+      },
+      "prereq": [
+        "spc_guru_heilige_kelle"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "revealCondition": {
+        "minFacilities": 5
+      },
+      "tileKind": "secret",
+      "clusterId": "specials_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "showbiz_glamour"
+      ],
+      "mods": {
+        "demand": 12,
+        "infRate": 12
+      },
+      "desc": "Zehn Promis rühren unter künstlichem Zeitdruck um eine goldene Kelle.",
+      "flavorText": "Das Drama entsteht allein durch das Fehlen einer Kelle Salz."
+    },
+    {
+      "id": "spc_med_lizenz_imperium",
+      "domain": "medien",
+      "ring": 8,
+      "q": 11,
+      "r": -2,
+      "name": "Spielzeug- & Merch-Lizenzen",
+      "cost": {
+        "eur": 32000,
+        "rnd": 42,
+        "inf": 16
+      },
+      "prereq": [
+        "spc_med_casting_show"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "specials_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "merch_imperium"
+      ],
+      "mods": {
+        "revenueMult": 14,
+        "prestige": 8
+      },
+      "desc": "Vom Suppen-Pyjama bis zur actiongeladenen Karotten-Figur.",
+      "flavorText": "Der Handel fordert bereits eine Weihnachts-Sonderedition in Gold."
+    },
+    {
+      "id": "spc_med_product_placement",
+      "domain": "medien",
+      "ring": 8,
+      "q": 12,
+      "r": -2,
+      "name": "Hollywood-Product-Placement",
+      "cost": {
+        "eur": 54000,
+        "rnd": 62,
+        "inf": 22
+      },
+      "prereq": [
+        "spc_med_lizenz_imperium"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "specials_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "showbiz_glamour",
+        "merch_imperium"
+      ],
+      "mods": {
+        "prestige": 16,
+        "demand": 14
+      },
+      "desc": "Jeder Actionheld trinkt vor der Explosion demonstrativ deine Brühe.",
+      "flavorText": "„I’ll be back – aber zuerst löffle ich aus.“"
+    },
+    {
+      "id": "spc_med_fan_convention",
+      "domain": "medien",
+      "ring": 8,
+      "q": 13,
+      "r": -2,
+      "name": "Welt-Suppen-Comic-Con",
+      "cost": {
+        "eur": 82000,
+        "rnd": 86,
+        "inf": 28
+      },
+      "prereq": [
+        "spc_med_product_placement"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "specials_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "freizeitpark_attraktion",
+        "merch_imperium"
+      ],
+      "mods": {
+        "infRate": 18,
+        "revenueMult": 15
+      },
+      "desc": "Tausende Fans erscheinen im Sellerie-Cosplay und tauschen Becher.",
+      "flavorText": "Der Wettbewerb für das überzeugendste Lauch-Kostüm war hitzig."
+    },
+    {
+      "id": "spc_med_themepark_pass",
+      "domain": "medien",
+      "ring": 8,
+      "q": 14,
+      "r": -2,
+      "name": "Jahrespass-Imperium",
+      "cost": {
+        "eur": 114000,
+        "rnd": 110,
+        "inf": 34
+      },
+      "prereq": [
+        "spc_med_fan_convention"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "specials_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "freizeitpark_attraktion"
+      ],
+      "mods": {
+        "revenueMult": 18,
+        "demand": 14
+      },
+      "desc": "Familien kaufen sich für ein ganzes Jahr in deine Themenparks ein.",
+      "flavorText": "Inklusive Fast-Pass für den Dampf-Simulator und die Rührei-Rutsche."
+    },
+    {
+      "id": "spc_med_award_show",
+      "domain": "medien",
+      "ring": 8,
+      "q": 15,
+      "r": -2,
+      "name": "Die Goldene Kelle (Live-Gala)",
+      "cost": {
+        "eur": 148000,
+        "rnd": 134,
+        "inf": 42
+      },
+      "prereq": [
+        "spc_med_themepark_pass"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "specials_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "showbiz_glamour"
+      ],
+      "mods": {
+        "prestige": 24,
+        "infRate": 20
+      },
+      "desc": "Dein eigener Welt-Fernsehpreis, zufällig immer von dir gewonnen.",
+      "flavorText": "Die Jury zeigt sich jedes Jahr erneut tief bewegt von ihrer eigenen Großzügigkeit."
+    },
+    {
+      "id": "spc_med_theme_world",
+      "domain": "medien",
+      "ring": 8,
+      "q": 16,
+      "r": -2,
+      "name": "Multiversum-Franchise-Plan",
+      "cost": {
+        "eur": 192000,
+        "rnd": 162,
+        "inf": 48
+      },
+      "prereq": [
+        "spc_med_award_show"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "secret",
+      "clusterId": "specials_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "merch_imperium",
+        "freizeitpark_attraktion"
+      ],
+      "mods": {
+        "revenueMult": 22,
+        "demand": 18
+      },
+      "desc": "Verzahnt Kinofilme, Themenparks, Hörspiele und Dosenetiketten.",
+      "flavorText": "Die Suppe wird erst ab Phase 4 richtig tiefgründig."
+    },
+    {
+      "id": "spc_med_ewiger_blockbuster",
+      "domain": "medien",
+      "ring": 8,
+      "q": 17,
+      "r": -2,
+      "name": "Hall-of-Fame-Weltherrschaft",
+      "cost": {
+        "eur": 268000,
+        "rnd": 210,
+        "inf": 62
+      },
+      "prereq": [
+        "spc_med_theme_world"
+      ],
+      "secret": true,
+      "hiddenIslandId": "medien",
+      "tileKind": "keystone",
+      "clusterId": "specials_medien",
+      "branchId": "medien_v4",
+      "tags": [
+        "showbiz_glamour",
+        "freizeitpark_attraktion",
+        "merch_imperium"
+      ],
+      "mods": {
+        "revenueMult": 28,
+        "prestige": 30,
+        "infRate": 25
+      },
+      "desc": "Deine Suppenmarke wird unsterbliches Weltkulturerbe der Unterhaltung.",
+      "flavorText": "Sogar auf dem Walk of Fame dampft jetzt ein kleiner Stern."
     }
   ]
 }

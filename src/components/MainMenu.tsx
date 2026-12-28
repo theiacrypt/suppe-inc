@@ -19,7 +19,9 @@ import type {
   GameMode,
   GameSettings,
   PersistentMeta,
+  SandboxMood,
   SaveSlotMeta,
+  StartScenarioId,
 } from '../types/game';
 import { soundEngine } from '../engine/sound';
 
@@ -33,7 +35,12 @@ const GAME_MODE_LABELS: Record<GameMode, string> = {
 interface MainMenuProps {
   saveSlots: SaveSlotMeta[];
   meta: PersistentMeta;
-  onStartNewGame: (companyName: string, difficulty: DifficultyId) => void;
+  onStartNewGame: (
+    companyName: string,
+    difficulty: DifficultyId,
+    sandboxMood?: SandboxMood,
+    startScenario?: StartScenarioId
+  ) => void;
   onLoadSlot: (slot: string) => void;
   onDeleteSlot: (slot: string) => void;
   onOpenCodex: () => void;
@@ -48,6 +55,12 @@ const SLOT_LABELS: Record<string, string> = {
   slot_3: 'Spielstand 3',
 };
 
+const SCENARIO_OPTIONS: Array<{ id: StartScenarioId; label: string; desc: string }> = [
+  { id: 'bodenstaendig', label: 'Bodenständiger Traum', desc: 'Klassischer Start mit einem ehrlichen Suppenstand.' },
+  { id: 'groenland', label: 'Projekt Grönland', desc: 'Pyro bereits entdeckt + 6.000 € Heiz-Zuschuss.' },
+  { id: 'kellerkueche', label: 'Kellerküche', desc: 'Biologie entdeckt + Remington IV. ist schon dein Fan.' },
+];
+
 export const MainMenu: React.FC<MainMenuProps> = ({
   saveSlots,
   meta,
@@ -61,6 +74,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   const [panel, setPanel] = useState<'none' | 'new' | 'load' | 'settings'>('none');
   const [companyName, setCompanyName] = useState('Suppe Inc.');
   const [difficulty, setDifficulty] = useState<DifficultyId>('standard');
+  const [sandboxMood, setSandboxMood] = useState<SandboxMood>('freies_imperium');
+  const [startScenario, setStartScenario] = useState<StartScenarioId>('bodenstaendig');
   const [confirmReset, setConfirmReset] = useState(false);
 
   const hasAnySave = saveSlots.some((s) => s.exists);
@@ -69,7 +84,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
     e.preventDefault();
     soundEngine.playBubble();
     const cleaned = companyName.trim() || 'Suppe Inc.';
-    onStartNewGame(cleaned, difficulty);
+    onStartNewGame(cleaned, difficulty, sandboxMood, startScenario);
   };
 
   return (
@@ -90,18 +105,17 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
               <Soup className="h-3.5 w-3.5" />
-              Suppenstudios Edition
+              Suppenstudios v4.0 Sandbox
             </div>
 
             <h1 className="mt-5 text-5xl font-black tracking-tight text-white sm:text-6xl">
               SUPPE <span className="text-amber-400">INC.</span>
             </h1>
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-300 sm:text-base">
-              Vom einzelnen Marktstand zur globalen Suppen-Hegemonie. Perfektionieren Sie
-              Haltbarkeit, Temperatur-Profile und Lieferketten über{' '}
-              <strong className="text-amber-200">309 Hex-Knoten</strong>, meistern Sie{' '}
-              <strong className="text-amber-200">45 geheime Synergien</strong> und wehren Sie
-              deterministische Krisen mit cleveren System-Tags ab.
+              Die offene Comedy-Sandbox für angehende Brühen-Barone. Kein Game Over, kein Stress –
+              stattdessen <strong className="text-amber-200">459 Hex-Knoten</strong> in 12 Domänen,{' '}
+              <strong className="text-amber-200">129 Synergien & Reibungen</strong>, 6 wiederkehrende
+              Charaktere, 32 Projekte und spielbare Chaos-Episoden.
             </p>
           </div>
 
@@ -119,7 +133,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               </div>
               <div className="mt-1 font-mono text-2xl font-bold text-emerald-300">
                 {meta.discoveredSynergies.length}
-                <span className="text-sm text-slate-500">/45</span>
+                <span className="text-sm text-slate-500">/129</span>
               </div>
             </div>
             <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
@@ -247,9 +261,76 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 />
               </div>
 
+              <div className="space-y-1.5">
+                <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Spielstimmung (Open-Ended)
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      ['freies_imperium', 'Freies Imperium', 'Echte Wirtschaft, kein Game Over, voller Anti-Spoiler.'],
+                      ['chaos_kessel', 'Chaos-Kessel', '+35k €, +60 F&E, alle Pfade direkt offen zum Tüfteln.'],
+                    ] as const
+                  ).map(([id, label, desc]) => {
+                    const active = sandboxMood === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playClick();
+                          setSandboxMood(id);
+                        }}
+                        className={`rounded-xl border p-2.5 text-left transition ${
+                          active
+                            ? 'border-cyan-400 bg-cyan-500/15'
+                            : 'border-slate-700/80 bg-slate-950/60 hover:border-slate-600'
+                        }`}
+                      >
+                        <div className={`text-xs font-bold ${active ? 'text-cyan-200' : 'text-slate-200'}`}>
+                          {label}
+                        </div>
+                        <p className="mt-0.5 text-[10.5px] leading-snug text-slate-400">{desc}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Start-Szenario
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {SCENARIO_OPTIONS.map((sc) => {
+                    const active = startScenario === sc.id;
+                    return (
+                      <button
+                        key={sc.id}
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playClick();
+                          setStartScenario(sc.id);
+                        }}
+                        className={`rounded-xl border p-2 text-left transition ${
+                          active
+                            ? 'border-amber-400 bg-amber-500/15'
+                            : 'border-slate-700/80 bg-slate-950/60 hover:border-slate-600'
+                        }`}
+                        title={sc.desc}
+                      >
+                        <div className={`text-[11px] font-bold leading-tight ${active ? 'text-amber-200' : 'text-slate-200'}`}>
+                          {sc.label}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Schwierigkeitsgrad
+                  Wirtschafts-Profil
                 </div>
                 {(['relaxed', 'standard', 'crisis'] as DifficultyId[]).map((diff) => {
                   const cfg = DIFFICULTY_CONFIG[diff];

@@ -1,10 +1,10 @@
 {
   "version": "5.0",
   "counts": {
-    "systemTags": 31,
+    "systemTags": 47,
     "pressures": 8,
     "regions": 28,
-    "synergies": 53
+    "synergies": 129
   },
   "systemTags": [
     {
@@ -192,6 +192,102 @@
       "name": "Raumfahrt-Kompatibel",
       "category": "chemie",
       "desc": "Erfüllt Kryo- und Sicherheitsstandards für Raketentreibstoff und Orbital-Supply."
+    },
+    {
+      "id": "tiefsee_logistik",
+      "name": "Tiefsee-Logistik",
+      "category": "tiefsee",
+      "desc": "Nutzt Kutter, U-Boote und Offshore-Knoten für ozeanweite Versorgung."
+    },
+    {
+      "id": "kaper_oekonomie",
+      "name": "Kaper-Ökonomie",
+      "category": "tiefsee",
+      "desc": "Umgeht Zölle und Hafengebühren durch gewagte Hochsee-Handelstricks."
+    },
+    {
+      "id": "tech_hype",
+      "name": "Tech-Hype",
+      "category": "tech",
+      "desc": "Steigert F&E-Tempo und Investoren-Fantasie mit Schlagworten und Apps."
+    },
+    {
+      "id": "krypto_finanz",
+      "name": "Krypto-Finanz",
+      "category": "tech",
+      "desc": "Erzeugt wilde Umsatzspitzen und fragwürdige Bilanz-Kreationen."
+    },
+    {
+      "id": "showbiz_glamour",
+      "name": "Showbiz-Glamour",
+      "category": "medien",
+      "desc": "Verwandelt Suppe in Hollywood-Spektakel, TV-Shows und Blitzlicht-Kult."
+    },
+    {
+      "id": "freizeitpark_attraktion",
+      "name": "Freizeitpark-Faktor",
+      "category": "medien",
+      "desc": "Zieht Massen durch Achterbahnen, Themenwelten und Event-Gastronomie an."
+    },
+    {
+      "id": "merch_imperium",
+      "name": "Merch-Imperium",
+      "category": "medien",
+      "desc": "Monetarisiert Fangemeinden durch Lizenzen, Sammlerbecher und Spielzeug."
+    },
+    {
+      "id": "nebenwirkung_chemie_oma",
+      "name": "Labor-Oma-Schock",
+      "category": "nebenwirkung",
+      "desc": "Weiche Reibung: Tradition trifft Vollchemie – sorgt für irritierte Stammkunden und kuriose Reviews."
+    },
+    {
+      "id": "nebenwirkung_rakete_bio",
+      "name": "Treibstoff-Bio-Paradox",
+      "category": "nebenwirkung",
+      "desc": "Weiche Reibung: Raketen-Zusätze in Natur-Suppen lösen absurde Pressereaktionen aus."
+    },
+    {
+      "id": "nebenwirkung_ratten_tv",
+      "name": "Live-Kamera-Nager",
+      "category": "nebenwirkung",
+      "desc": "Weiche Reibung: TV-Kameras und Küchenratten liefern virale Quoten und Panik im Amt."
+    },
+    {
+      "id": "nebenwirkung_krypto_tradition",
+      "name": "Wallet-vor-dem-Löffel",
+      "category": "nebenwirkung",
+      "desc": "Weiche Reibung: Gäste müssen zuerst eine Blockchain bestätigen, bevor die Suppe abkühlt."
+    },
+    {
+      "id": "nebenwirkung_flamm_eis",
+      "name": "Dampf-Gletscher-Chaos",
+      "category": "nebenwirkung",
+      "desc": "Weiche Reibung: Brennbare Brühe trifft Tiefkühllogistik – Spektakel gratis."
+    },
+    {
+      "id": "nebenwirkung_piraten_steuer",
+      "name": "Zoll-Verwirrung",
+      "category": "nebenwirkung",
+      "desc": "Weiche Reibung: Zwischen Offshore-Kutter und Gesundheitsamt herrscht völliges Papier-Chaos."
+    },
+    {
+      "id": "nebenwirkung_kult_showbiz",
+      "name": "Sekte-im-Abendprogramm",
+      "category": "nebenwirkung",
+      "desc": "Weiche Reibung: Die Heilige Kelle kriegt eigene Merch-Werbepausen und wirkt plötzlich kommerziell."
+    },
+    {
+      "id": "nebenwirkung_explosion_park",
+      "name": "Knall-Achterbahn",
+      "category": "nebenwirkung",
+      "desc": "Weiche Reibung: Bergbau-Sprengungen neben dem Freizeitpark sorgen für unerwartete Thrill-Momente."
+    },
+    {
+      "id": "nebenwirkung_ki_geschmack",
+      "name": "Prompt-Unfall",
+      "category": "nebenwirkung",
+      "desc": "Weiche Reibung: Algorithmen erfinden absurde Geschmacksrichtungen, die trotzdem irgendwie weggehen."
     }
   ],
   "pressures": [
@@ -1243,7 +1339,8 @@
       },
       "hint": "Mafia-Kontakte + Schwarm-Logistik + illegales Gewürz.",
       "newsHeadline": "Zoll ratlos: Ameisenkolonnen schleusen winzige Gewürzkristalle durch Grenzkontrollen.",
-      "desc": "Schmuggel-Ameisen tragen hochwirksame Mikro-Dosen unbemerkt über jede geschlossene Grenze."
+      "desc": "Schmuggel-Ameisen tragen hochwirksame Mikro-Dosen unbemerkt über jede geschlossene Grenze.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_sterne_untergrund",
@@ -1266,7 +1363,8 @@
       },
       "hint": "Tierische Spitzenköche + edler Trüffel-Fond + perfekte Fassade.",
       "newsHeadline": "Feinschmecker pilgern zu unscheinbaren Waschsalons – Kritiker rätseln über das Küchengeheimnis.",
-      "desc": "Ratten kochen Spitzengastronomie hinter laufenden Waschmaschinen bei halbiertem Hygiene-Risiko."
+      "desc": "Ratten kochen Spitzengastronomie hinter laufenden Waschmaschinen bei halbiertem Hygiene-Risiko.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_ufo_sekte",
@@ -1287,7 +1385,8 @@
       },
       "hint": "Suppen-Guru + leuchtende Botschaft am Nachthimmel + mystische Pilzbrühe.",
       "newsHeadline": "Leuchtendes Suppen-Symbol am Nachthimmel: Millionen deuten Orbit-Werbung als kosmische Berufung.",
-      "desc": "Himmelszeichen und Pilz-Rituale verschmelzen zu explosivem, kostenlosem Massenwachstum."
+      "desc": "Himmelszeichen und Pilz-Rituale verschmelzen zu explosivem, kostenlosem Massenwachstum.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_kanal_pioniere",
@@ -1307,7 +1406,8 @@
       },
       "hint": "Militär-Versorgung + unterirdische Nager-Routen + Armeeration.",
       "newsHeadline": "Versorgungsengpass unterlaufen: Abgeriegelte Metropolen melden rätselhafte Vollversorgung aus der Kanalisation.",
-      "desc": "Kombinierte Konvoi- und Kanalisationslogistik umgeht städtische Blockaden verlustfrei."
+      "desc": "Kombinierte Konvoi- und Kanalisationslogistik umgeht städtische Blockaden verlustfrei.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_schwerelos_schwarm",
@@ -1328,7 +1428,8 @@
       },
       "hint": "Orbitales Labor + Ameisen-Logistik + autarke Algen-Suppe.",
       "newsHeadline": "Biologisches Wunder im Orbit: Selbstversorgende Algen-Kulturen beliefern globale Ameisen-Terminals.",
-      "desc": "Vollautomatische, nahezu kostenfreie Produktion vom Orbit bis zum Bürgersteig."
+      "desc": "Vollautomatische, nahezu kostenfreie Produktion vom Orbit bis zum Bürgersteig.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_verschlusssache",
@@ -1350,7 +1451,8 @@
       },
       "hint": "Höchste Geheimhaltungsstufe + illegale Zutat + Bunker-Küche.",
       "newsHeadline": "Gesundheitsamt an Bunkertor abgewiesen: Rezeptur offiziell als nationale Sicherheitssache eingestuft.",
-      "desc": "Schützt hochprofitable Sucht-Rezepturen unter militärischem Sperrvermerk vor jedem Zugriff."
+      "desc": "Schützt hochprofitable Sucht-Rezepturen unter militärischem Sperrvermerk vor jedem Zugriff.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_heiliger_kreuzzug",
@@ -1370,7 +1472,8 @@
       },
       "hint": "Geschlossene Gemeinschaft + private Einsatzkräfte + Stimulanz-Brühe.",
       "newsHeadline": "Fast-Food-Verbände schlagen Alarm: Hochmotivierte Suppen-Missionare verdrängen Konkurrenz im Rekordtempo.",
-      "desc": "Verdrängt selbst hartnäckigste Burger- und Pizza-Hochburgen in kürzester Zeit."
+      "desc": "Verdrängt selbst hartnäckigste Burger- und Pizza-Hochburgen in kürzester Zeit.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_pheromon_autobahn",
@@ -1388,7 +1491,8 @@
       },
       "hint": "Duft-Lockstoff aus dem Rezept-Tab + Ameisen-Infrastruktur.",
       "newsHeadline": "Passanten laufen wie ferngesteuert entlang winziger Ameisenpfade direkt in Suppen-Filialen.",
-      "desc": "Kunden folgen unbewusst den Pheromon-Spuren der Lieferameisen direkt an die Theke."
+      "desc": "Kunden folgen unbewusst den Pheromon-Spuren der Lieferameisen direkt an die Theke.",
+      "kind": "synergy"
     },
     {
       "id": "syn_polar_ausgleich",
@@ -1408,7 +1512,8 @@
       },
       "hint": "Wärme aus dem All + osteuropäischer Winter-Klassiker + Prestige-Außenposten.",
       "newsHeadline": "Grönland erlebt kulinarischen Boom: Wärmestrahler verwandeln Eiswüsten in dampfende Suppen-Meilen.",
-      "desc": "Hebt sämtliche Kälte-Nachteile auf und sorgt für Boom-Umsätze in Polarregionen."
+      "desc": "Hebt sämtliche Kälte-Nachteile auf und sorgt für Boom-Umsätze in Polarregionen.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_steuerfreie_waesche",
@@ -1431,7 +1536,8 @@
       },
       "hint": "Unterwelt-Finanzkreislauf + steuerbefreite Tempel-Filialen.",
       "newsHeadline": "Finanzbehörden prüfen Rekordspenden in Suppen-Tempeln – Rechtslage bleibt wasserdicht.",
-      "desc": "Schleust Unterwelt-Einnahmen als steuerfreie religiöse Spenden durch den Tempelbetrieb."
+      "desc": "Schleust Unterwelt-Einnahmen als steuerfreie religiöse Spenden durch den Tempelbetrieb.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_grosse_abhaengigkeit",
@@ -1453,7 +1559,8 @@
       },
       "hint": "Kommunale Wasserleitung + extrem süchtig machende Rezeptur.",
       "newsHeadline": "EILMELDUNG: Leitungswasser schmeckt nach würziger Brühe – Verbraucher drehen Hähne nicht mehr zu!",
-      "desc": "Katapultiert den Marktanteil in die Höhe, löst aber scharfe Reaktionen der Behörden aus."
+      "desc": "Katapultiert den Marktanteil in die Höhe, löst aber scharfe Reaktionen der Behörden aus.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_erfrischungs_schauer",
@@ -1472,7 +1579,8 @@
       },
       "hint": "Spanische Kaltsuppe + Höhen-Ballonlogistik.",
       "newsHeadline": "Wüsten-Metropolen jubeln über gekühlten Gazpacho-Abwurf aus der Stratosphäre.",
-      "desc": "Bricht den Klima-Widerstand heißer Regionen dauerhaft und halbiert Hitze-Verderb."
+      "desc": "Bricht den Klima-Widerstand heißer Regionen dauerhaft und halbiert Hitze-Verderb.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_skandal_immunitaet",
@@ -1493,7 +1601,8 @@
       },
       "hint": "Lahmgelegtes Gesundheitsamt + unbegrenzt haltbare Industrie-Suppe.",
       "newsHeadline": "Während Prüfer streiken, füllen unsterbliche Industrie-Brühen unkontrolliert alle Lager.",
-      "desc": "Chemie-Zutaten erzeugen praktisch keinen Hygiene-Druck mehr."
+      "desc": "Chemie-Zutaten erzeugen praktisch keinen Hygiene-Druck mehr.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_zahnloses_imperium",
@@ -1512,7 +1621,8 @@
       },
       "hint": "Zahnarzt-Lobby + Untergrund-Appetitblocker gegen feste Nahrung.",
       "newsHeadline": "Zahnärzte feiern Trendwende: Kauen gilt in Großstädten plötzlich als völlig veraltet.",
-      "desc": "Burger- und Pizza-Ketten verlieren passiv jede Woche Marktanteile."
+      "desc": "Burger- und Pizza-Ketten verlieren passiv jede Woche Marktanteile.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_groenland_warm",
@@ -1533,7 +1643,8 @@
       },
       "hint": "Schmuggel-U-Boote + Erdwärme-Kessel + deftiger Borscht.",
       "newsHeadline": "Trotz Eisblockade dampft es an den Fjorden: Isolierte Polarinseln melden 100 % Suppenversorgung.",
-      "desc": "Knackt abgeschottete Kälte-Inseln selbst bei vollständiger Hafensperre."
+      "desc": "Knackt abgeschottete Kälte-Inseln selbst bei vollständiger Hafensperre.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_suopdeutsche_waesche",
@@ -1555,7 +1666,8 @@
       },
       "hint": "Übernommene Leitzeitung + tierische Küchenchefs.",
       "newsHeadline": "Suopdeutsche Zeitung titelt: „Warum Nager in der Sterneküche der neue Hygienestandard sind!“",
-      "desc": "Schönt Ratten-Berichte zu gefeierten Tierschutz-Reportagen."
+      "desc": "Schönt Ratten-Berichte zu gefeierten Tierschutz-Reportagen.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_orbit_kartell",
@@ -1578,7 +1690,8 @@
       },
       "hint": "Forschung im Orbit + hochreines Kartell-Extrakt + Express-Raketen.",
       "newsHeadline": "Interpol machtlos: Hochkonzentrierte Extrakte landen per Privatrakete direkt aus dem All.",
-      "desc": "Verbindet maximale Sucht-Umsätze mit vollständiger juristischer Unangreifbarkeit."
+      "desc": "Verbindet maximale Sucht-Umsätze mit vollständiger juristischer Unangreifbarkeit.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_abwurf_notreserve",
@@ -1597,7 +1710,8 @@
       },
       "hint": "Fallschirm-Abwurf + stoßfestes Gel + staatliche Reservekäufe.",
       "newsHeadline": "Fallschirme verdunkeln den Himmel: Staatsfinanzierte Suppen-Abwürfe erreichen jedes Dorf.",
-      "desc": "Macht Luftabwürfe selbstfinanzierend und durchbricht jede Insel-Isolation."
+      "desc": "Macht Luftabwürfe selbstfinanzierend und durchbricht jede Insel-Isolation.",
+      "kind": "synergy"
     },
     {
       "id": "syn_spiritueller_schutzschild",
@@ -1619,7 +1733,8 @@
       },
       "hint": "Anerkannte Glaubensgemeinschaft + starker Energie-Sud.",
       "newsHeadline": "Behörden stoppen Prüfung: Extrem belebende Ritual-Brühe steht unter verfassungsrechtlichem Schutz.",
-      "desc": "Tarnt stark bindende Zusätze als geschützte spirituelle Zeremonie."
+      "desc": "Tarnt stark bindende Zusätze als geschützte spirituelle Zeremonie.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_prepper_bunker_boom",
@@ -1639,7 +1754,8 @@
       },
       "hint": "Vorrats-Dörfer + Langzeit-Konserve + Zivilschutz-Empfehlung.",
       "newsHeadline": "Bürger hamstern 300-Tage-Suppendosen: Vorrats-Kommunen melden ausverkaufte Lager.",
-      "desc": "Kunden kaufen Jahresvorräte im Voraus und stabilisieren deine Liquidität enorm."
+      "desc": "Kunden kaufen Jahresvorräte im Voraus und stabilisieren deine Liquidität enorm.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_raketen_kaffeepause",
@@ -1658,7 +1774,8 @@
       },
       "hint": "Suborbitale Raketen + doppelter Espresso-Sud.",
       "newsHeadline": "Büroviertel bestellen kochend heiße Wachmacher-Brühe per Überschall-Kapsel zur Mittagspause.",
-      "desc": "Erschließt wohlhabende Business-Metropolen im Rekordtempo."
+      "desc": "Erschließt wohlhabende Business-Metropolen im Rekordtempo.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_gourmet_pilger",
@@ -1679,7 +1796,8 @@
       },
       "hint": "Bergkloster + Erinnerungs-Brühe + Spitzen-Orden.",
       "newsHeadline": "Weinende Restaurantkritiker im Suppen-Kloster: „Diese Brühe schmeckt wie meine Kindheit!“",
-      "desc": "Erzeugt unerschütterliches Prestige in anspruchsvollen Märkten wie Frankreich und Japan."
+      "desc": "Erzeugt unerschütterliches Prestige in anspruchsvollen Märkten wie Frankreich und Japan.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_kaserne_vollautomatik",
@@ -1702,7 +1820,8 @@
       },
       "hint": "Kasernen-Netz + Roboter-Kellen + robuster Protein-Sud.",
       "newsHeadline": "Effizienzrekord: Vollautomatisierte Kantinen geben 50.000 Portionen pro Stunde aus.",
-      "desc": "Drückt die laufenden Betriebskosten pro Schüssel auf ein absolutes Minimum."
+      "desc": "Drückt die laufenden Betriebskosten pro Schüssel auf ein absolutes Minimum.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_wurstketten_crash",
@@ -1724,7 +1843,8 @@
       },
       "hint": "Börsenmanöver + Besteck-Knappheit + Vollwert-Flüssignahrung.",
       "newsHeadline": "Schwarzer Freitag für Burger-Aktien: Ohne Gabeln und Messer bleiben nur noch Löffel!",
-      "desc": "Zerschlägt die finanzielle Basis der globalen Fast-Food-Verbände."
+      "desc": "Zerschlägt die finanzielle Basis der globalen Fast-Food-Verbände.",
+      "kind": "synergy"
     },
     {
       "id": "syn_myzel_kuehlkette",
@@ -1747,7 +1867,8 @@
       },
       "hint": "Myzel-Kühlhäuser + Lebend-Fermentation + Übersee-Terminals.",
       "newsHeadline": "Frachtschiffe schalten Kühlaggregate ab – lebende Pilzwände halten Millionen Liter frisch.",
-      "desc": "Eliminiert Verderb auf langen Seerouten ohne steigende Energiekosten."
+      "desc": "Eliminiert Verderb auf langen Seerouten ohne steigende Energiekosten.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_tauben_schmuggel",
@@ -1770,7 +1891,8 @@
       },
       "hint": "Brieftauben-Kurier + ultraleichte Kristalle + blinder Zoll.",
       "newsHeadline": "Tausende Tauben steuern gleichzeitig Suppen-Bistros an – Zollbehörden schauen weg.",
-      "desc": "Versorgt gesperrte Stadtzentren mit hochprofitablen Konzentrat-Kapseln."
+      "desc": "Versorgt gesperrte Stadtzentren mit hochprofitablen Konzentrat-Kapseln.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_astronauten_fasten",
@@ -1791,7 +1913,8 @@
       },
       "hint": "Astronauten-Werbung + 7-Tage-Detox + Yoga-Retreats.",
       "newsHeadline": "Neuer Promi-Trend: „Schwerelosigkeits-Fasten“ füllt Luxus-Retreats weltweit.",
-      "desc": "Kombiniert High-Tech-Prestige mit esoterischer Hochpreis-Marge."
+      "desc": "Kombiniert High-Tech-Prestige mit esoterischer Hochpreis-Marge.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_drohnen_schwarm_kombo",
@@ -1811,7 +1934,8 @@
       },
       "hint": "Militär-Drohnen + Schwarmintelligenz + Zugvogel-Staffel.",
       "newsHeadline": "Zugvögel fliegen in perfekter Formation mit Lieferdrohnen – jede Insel weltweit erreicht.",
-      "desc": "Löst sämtliche Insel- und Reichweitenprobleme auf der gesamten Weltkarte."
+      "desc": "Löst sämtliche Insel- und Reichweitenprobleme auf der gesamten Weltkarte.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_satelliten_hunger",
@@ -1832,7 +1956,8 @@
       },
       "hint": "Hunger-Satellit + Nachfrageanalyse + Autonomes Franchise.",
       "newsHeadline": "Filialen öffnen Minuten bevor der Hunger einsetzt: Satelliten sagen Essenszeiten exakt voraus.",
-      "desc": "Optimiert die vollautomatische Expansion auf maximalen Gewinn pro Filiale."
+      "desc": "Optimiert die vollautomatische Expansion auf maximalen Gewinn pro Filiale.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_artenschutz_ratten",
@@ -1854,7 +1979,8 @@
       },
       "hint": "Artenschutz-Immunität + Ratten-Sterneköche + Kanalisations-Express.",
       "newsHeadline": "Gerichtsurteil: Ratten-Küchen dürfen wegen seltener Nager-Population nicht geschlossen werden.",
-      "desc": "Neutralisiert das größte Risiko der Ratten-Ökonomie auf vollkommen legalem Weg."
+      "desc": "Neutralisiert das größte Risiko der Ratten-Ökonomie auf vollkommen legalem Weg.",
+      "kind": "synergy"
     },
     {
       "id": "syn_solare_wuesten_bruehe",
@@ -1875,7 +2001,8 @@
       },
       "hint": "Solarküchen + Tropen-Rezept + Eis-Suppen-Theken.",
       "newsHeadline": "Klimarekord in Nordafrika und Nahost: Solarbetriebene Kaltsuppen-Oasen verdrängen Straßencafés.",
-      "desc": "Macht heiße und tropische Regionen zu deinen profitabelsten Wachstumsmärkten."
+      "desc": "Macht heiße und tropische Regionen zu deinen profitabelsten Wachstumsmärkten.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_tunnel_syndikat",
@@ -1898,7 +2025,8 @@
       },
       "hint": "Schmuggel-U-Bahn + Maulwurf-Tunnelbohrer + Syndikats-Pakt.",
       "newsHeadline": "Geologen registrieren mysteriöses Rumpeln unter jeder europäischen Großstadt.",
-      "desc": "Erschafft ein unaufhaltsames unterirdisches Versorgungsnetz über ganze Kontinente."
+      "desc": "Erschafft ein unaufhaltsames unterirdisches Versorgungsnetz über ganze Kontinente.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_quanten_mission",
@@ -1919,7 +2047,8 @@
       },
       "hint": "Gleichzeitig heiße & kalte Quanten-Suppe + Weltreligion + Pilger-Metropolen.",
       "newsHeadline": "Physiker und Gläubige vereint: „Wunder-Brühe“ passt Temperatur jedem Gast individuell an!",
-      "desc": "Erzeugt eine globale Sogwirkung ohne jede klimatische oder kulturelle Hürde."
+      "desc": "Erzeugt eine globale Sogwirkung ohne jede klimatische oder kulturelle Hürde.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_staats_pipeline",
@@ -1942,7 +2071,8 @@
       },
       "hint": "Notversorgungs-Netz + Suppen-Pipelines + Suppen-Grundrecht.",
       "newsHeadline": "Parlamente schützen Suppen-Pipelines per Gesetz – Abschaltung gilt fortan als Landesverrat.",
-      "desc": "Sichert dein weltweites Pipeline-Netz dauerhaft gegen Kartell- und Wettbewerbsklagen."
+      "desc": "Sichert dein weltweites Pipeline-Netz dauerhaft gegen Kartell- und Wettbewerbsklagen.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_chrisnet_elixier",
@@ -1963,7 +2093,8 @@
       },
       "hint": "VIP-Club + Goldenes Aura-Elixier + Flagship-Restaurant.",
       "newsHeadline": "Kilometerlange Schlangen vor Flagships: „Kein VIP-Status? Keine goldene Suppe für dich!“",
-      "desc": "Vervielfacht die Einnahmen deiner repräsentativen Großstadt-Filialen."
+      "desc": "Vervielfacht die Einnahmen deiner repräsentativen Großstadt-Filialen.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_eisbrecher_sub",
@@ -1983,7 +2114,8 @@
       },
       "hint": "Suppen-Eisbrecher + Supertanker + Selbstwärme-Dose.",
       "newsHeadline": "Nordostpassage im Dauerbetrieb: Dampfende Tanker öffnen alle Polarhäfen für den Welthandel.",
-      "desc": "Beschleunigt den Seehandel zwischen Europa, Asien, Kanada und der Arktis enorm."
+      "desc": "Beschleunigt den Seehandel zwischen Europa, Asien, Kanada und der Arktis enorm.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_nanobot_medien",
@@ -2003,7 +2135,8 @@
       },
       "hint": "Nanobot-Petersilie + Medien-Konglomerat + Algorithmische Synthese.",
       "newsHeadline": "Jede Schüssel exakt auf den Geschmack des TV-Publikums abgestimmt – Konkurrenz chancenlos.",
-      "desc": "Verknüpft datengetriebene Rezept-KI mit lückenloser globaler Medienkontrolle."
+      "desc": "Verknüpft datengetriebene Rezept-KI mit lückenloser globaler Medienkontrolle.",
+      "kind": "synergy"
     },
     {
       "id": "syn_mond_steuerparadies",
@@ -2027,7 +2160,8 @@
       },
       "hint": "Mond-Kantine + Off-Planet-Firmensitz + Offshore-Suppen-Bank.",
       "newsHeadline": "Finanzminister fassungslos: Weltgrößte Restaurantkette meldet offiziellen Steuersitz auf dem Mond an.",
-      "desc": "Beseitigt finanzielle Engpässe und Steuerprüfungen für den Rest des Spiels."
+      "desc": "Beseitigt finanzielle Engpässe und Steuerprüfungen für den Rest des Spiels.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_bio_biosphaere_orbit",
@@ -2048,7 +2182,8 @@
       },
       "hint": "Suppen-Biosphären + Orbitaler Wetter-Ring + Endlos-Kultur.",
       "newsHeadline": "Vom Äquator bis zum Polarkreis: Selbstregenerierende Suppen-Ökosysteme machen Landwirtschaft überflüssig.",
-      "desc": "Verderb fällt global auf null und jede Klimazone wird zur Spitzenregion."
+      "desc": "Verderb fällt global auf null und jede Klimazone wird zur Spitzenregion.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_sporen_erwachen",
@@ -2069,7 +2204,8 @@
       },
       "hint": "Duft-Sporen + Globales Erwachen + öffentliche Brühen-Brunnen.",
       "newsHeadline": "Geheimnisvoller Kräuterduft liegt über ganzen Kontinenten – Millionen strömen zu den Brunnen.",
-      "desc": "Löst eine unaufhaltsame weltweite Welle der freiwilligen Konvertierung aus."
+      "desc": "Löst eine unaufhaltsame weltweite Welle der freiwilligen Konvertierung aus.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_flotten_immunitaet",
@@ -2092,7 +2228,8 @@
       },
       "hint": "Schwimmender Suppen-Träger + Exterritoriale Souveränität + Zero-G-Sud.",
       "newsHeadline": "Weder zu Land, zu Wasser noch im All greifbar: Behörden-Allianz verliert jedes Druckmittel.",
-      "desc": "Macht dein globales Imperium nahezu vollständig immun gegen Behördenmaßnahmen."
+      "desc": "Macht dein globales Imperium nahezu vollständig immun gegen Behördenmaßnahmen.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_beton_embargo",
@@ -2115,7 +2252,8 @@
       },
       "hint": "Unterwelt-Verdrängung + Militär-Embargo + Hafenmonopol.",
       "newsHeadline": "Kein Brötchen, kein Käse erreicht mehr die Häfen: Internationale Burger-Ketten melden Insolvenz an.",
-      "desc": "Bricht selbst die extremste Fast-Food-Resistenz (USA & Italien) im Eiltempo."
+      "desc": "Bricht selbst die extremste Fast-Food-Resistenz (USA & Italien) im Eiltempo.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_ramen_akademie",
@@ -2136,7 +2274,8 @@
       },
       "hint": "Umami-Ramen-Tare + Ratatouille-Akademie + 3-Sterne-Ratten-Meisterwerk.",
       "newsHeadline": "Tokio verneigt sich: Geheime Spitzenköche definieren die Kunst der Umami-Brühe völlig neu.",
-      "desc": "Erobert die anspruchsvollsten asiatischen Märkte mit Rekordmargen."
+      "desc": "Erobert die anspruchsvollsten asiatischen Märkte mit Rekordmargen.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_keller_tempel",
@@ -2160,7 +2299,8 @@
       },
       "hint": "Geheime Speakeasy-Keller + Missionare + Elixier der inneren Klarheit.",
       "newsHeadline": "Selbst in komplett abgeriegelten Städten versammeln sich abends tausende Suppen-Anhänger im Verborgenen.",
-      "desc": "Hält Wachstum und Einnahmen selbst während schwerster Behörden-Lockdowns auf Volldampf."
+      "desc": "Hält Wachstum und Einnahmen selbst während schwerster Behörden-Lockdowns auf Volldampf.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_weltnorm_monopol",
@@ -2182,7 +2322,8 @@
       },
       "hint": "ISO-Weltstandard + Spirituelles Festkost-Tabu + Orbitales Handels-Monopol.",
       "newsHeadline": "Historischer Meilenstein: Gesetz, Glaube und Weltraum-Logistik erklären Suppe zur globalen Einheitsnahrung.",
-      "desc": "Das ultimative Endspiel-Zahnrad – treibt die letzten Prozente Richtung 100 % Weltmarktanteil."
+      "desc": "Das ultimative Endspiel-Zahnrad – treibt die letzten Prozente Richtung 100 % Weltmarktanteil.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_pyro_hochofen",
@@ -2201,7 +2342,8 @@
       },
       "hint": "Brennbare Brühe speist eigene Hochöfen ohne Stromkosten.",
       "newsHeadline": "Wärme-Durchbruch: Eigene Hochöfen laufen jetzt mit Chili-Brühe!",
-      "desc": "Schmilzt Erz ohne externe Energie und senkt globale Betriebskosten um 8 %."
+      "desc": "Schmilzt Erz ohne externe Energie und senkt globale Betriebskosten um 8 %.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_pyro_militaer",
@@ -2223,7 +2365,8 @@
       },
       "hint": "Militär zahlt extreme Rüstungsprämien für hochkalorische Thermoratio.",
       "newsHeadline": "Verteidigungsministerium ordert Großchargen Brand-Gulasch!",
-      "desc": "Steigert Einnahmen um 12 % durch exklusive Spezialverträge."
+      "desc": "Steigert Einnahmen um 12 % durch exklusive Spezialverträge.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_pyro_guru",
@@ -2245,7 +2388,8 @@
       },
       "hint": "Flambierte Brühe lässt spirituelle Retreats rasant wachsen.",
       "newsHeadline": "Tausende pilgern zur ewig brennenden Suppen-Schüssel!",
-      "desc": "Verdoppelt die Anziehungskraft von Tempeln und erhöht Einfluss deutlich."
+      "desc": "Verdoppelt die Anziehungskraft von Tempeln und erhöht Einfluss deutlich.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_pyro_raumfahrt",
@@ -2264,7 +2408,8 @@
       },
       "hint": "Kryogener Suppen-Treibstoff senkt Raumfahrtkosten um 60 %.",
       "newsHeadline": "Erster Orbitalstart mit biologischem Brühen-Raketentreibstoff!",
-      "desc": "Macht Raketenstarts und die Mond-Kantine wirtschaftlich tragfähig."
+      "desc": "Macht Raketenstarts und die Mond-Kantine wirtschaftlich tragfähig.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_exp_mafia",
@@ -2286,7 +2431,8 @@
       },
       "hint": "Bewaffnete Hafenreviere fegen Fast-Food-Resistenz hinweg.",
       "newsHeadline": "Machtwechsel in den Hafenbezirken: Konkurrenz zieht ab!",
-      "desc": "Bricht regionale Konkurrenz-Wälle massiv, zieht aber Fahndungsdruck an."
+      "desc": "Bricht regionale Konkurrenz-Wälle massiv, zieht aber Fahndungsdruck an.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_exp_militaer",
@@ -2308,7 +2454,8 @@
       },
       "hint": "Eigener Stahl plus Rüstungskonzern-Status macht dich unangreifbar.",
       "newsHeadline": "Suppe Inc. offiziell als systemrelevanter Stahl- & Rüstungspartner eingestuft.",
-      "desc": "Gewaltige Vertragseinnahmen und deutliche Entlastung bei Kontrollen."
+      "desc": "Gewaltige Vertragseinnahmen und deutliche Entlastung bei Kontrollen.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_v3_klassiker",
@@ -2327,7 +2474,8 @@
       },
       "hint": "Solide Gemüsebrühe am ersten Suppenstand schafft Stammkundschaft.",
       "newsHeadline": "Mundpropaganda: Der erste Suppenstand läuft auf Hochtouren!",
-      "desc": "Einfacher, starker Grundstein: +6 Nachfrage und +4 Prestige ab dem Start."
+      "desc": "Einfacher, starker Grundstein: +6 Nachfrage und +4 Prestige ab dem Start.",
+      "kind": "cross_domain"
     },
     {
       "id": "syn_v3_kette_pro",
@@ -2346,7 +2494,1715 @@
       },
       "hint": "Eck-Bistro kombiniert mit eigener Kühl-Logistik.",
       "newsHeadline": "Frischegarantie: Kühlkette verbindet erste Bistros zuverlässig!",
-      "desc": "Reduziert Verderb um 12 % und beschleunigt regionale Lieferungen."
+      "desc": "Reduziert Verderb um 12 % und beschleunigt regionale Lieferungen.",
+      "kind": "cross_domain"
+    },
+    {
+      "id": "syn_feuerameisen_express",
+      "name": "Feuerameisen-Express",
+      "kind": "cross_domain",
+      "comboName": "Brennende Sechsbein-Staffel",
+      "domains": [
+        "biologie",
+        "pyro"
+      ],
+      "requiredNodes": [
+        "inf_bio_ameisenstrassen",
+        "rez_pyro_brand_gulasch"
+      ],
+      "effects": {
+        "expansionSpeed": 22,
+        "revenueMult": 14
+      },
+      "pressureMod": {
+        "hygieneDruck": 0.15
+      },
+      "reviewHook": "ameisen_feuer",
+      "hint": "Ameisenstraßen + Brand-Gulasch.",
+      "newsHeadline": "Glühende Ameisenstraße schmilzt sich eine eigene Überholspur durch den Winter.",
+      "desc": "Thermische Schwarm-Logistik transportiert pikante Brühe selbst bei Minusgraden blitzschnell."
+    },
+    {
+      "id": "syn_raketen_gulasch_mk4",
+      "name": "Turbo-Gulasch MK-IV",
+      "kind": "cross_domain",
+      "comboName": "Turbo-Gulasch MK-IV (ab 18)",
+      "domains": [
+        "pyro",
+        "raumfahrt"
+      ],
+      "requiredNodes": [
+        "rez_br_pyro_raum",
+        "inf_br_pyro_raum"
+      ],
+      "effects": {
+        "revenueMult": 24,
+        "prestige": 18
+      },
+      "reviewHook": "raketen_gulasch",
+      "hint": "Raketentreibstoff-Gulasch + Startrampen-Feuergraben.",
+      "newsHeadline": "Suppenkessel erreicht erstmals Fluchtgeschwindigkeit – Nachbarschaft applaudierte.",
+      "desc": "Treibstoff-Rezeptur und Abwärme-Kessel verwandeln jeden Start in eine Großbestellung."
+    },
+    {
+      "id": "syn_kosmische_kelle_trinity",
+      "name": "Kosmische Kelle",
+      "kind": "chain",
+      "comboName": "Interplanetare Erleuchtungs-Brühe",
+      "domains": [
+        "guru",
+        "raumfahrt"
+      ],
+      "requiredNodes": [
+        "rez_br_guru_raum",
+        "inf_br_guru_raum",
+        "spc_br_guru_raum"
+      ],
+      "effects": {
+        "prestige": 32,
+        "infRate": 26,
+        "revenueMult": 20
+      },
+      "reviewHook": "kosmische_kelle",
+      "hint": "Alle drei Brücken zwischen Guru-Kult und Raumfahrt vereinen.",
+      "newsHeadline": "Milliarden Anhänger blicken gen Himmel und schwenken reflektierende Suppenlöffel.",
+      "desc": "Das ultimative Dreier-Bündnis aus Spiritualität, Orbit-Relais und steuerfreier Stiftung."
+    },
+    {
+      "id": "syn_vulkan_tagebau",
+      "name": "Unterwasser-Gulasch-Vulkan",
+      "kind": "cross_domain",
+      "comboName": "Hydrothermaler Kaper-Eintopf",
+      "domains": [
+        "tiefsee",
+        "explosiv"
+      ],
+      "requiredNodes": [
+        "rez_tief_hydrothermal",
+        "inf_exp_bohr_filiale"
+      ],
+      "effects": {
+        "opCostMult": -14,
+        "revenueMult": 18
+      },
+      "reviewHook": "tiefsee_vulkan",
+      "hint": "Black-Smoker-Brühe + Tunnelbohr-Foodtruck.",
+      "newsHeadline": "Unterirdische Bohrtrupps stoßen versehentlich auf heißen Tiefsee-Dampf und eröffnen ein Bistro.",
+      "desc": "Vulkanische Hitze von unten trifft tunnelgrabende Lieferfahrzeuge."
+    },
+    {
+      "id": "syn_kraken_kaper_monopol",
+      "name": "Kraken-Handelsmonopol",
+      "kind": "cross_domain",
+      "comboName": "Armada der Acht Arme",
+      "domains": [
+        "tiefsee",
+        "mafia"
+      ],
+      "requiredNodes": [
+        "rez_tief_kraken_bisque",
+        "inf_tief_kaper_kombuese",
+        "spc_mafia_schattenstaat"
+      ],
+      "effects": {
+        "revenueMult": 28,
+        "opCostMult": -10
+      },
+      "pressureMod": {
+        "fahndungsDruck": -0.25
+      },
+      "reviewHook": "piraten_mafia",
+      "hint": "Riesenkalmar-Bisque + Kaper-Kombüsen + Schattenstaat.",
+      "newsHeadline": "Hafenbehörden melden verdächtig höfliche Freibeuter mit tadelloser Buchhaltung.",
+      "desc": "Die Unterwelt der Kontinente fusioniert mit den Kaper-Flotten der Weltmeere."
+    },
+    {
+      "id": "syn_piraten_showbiz",
+      "name": "Fluch der Kelle (Kinoreihe)",
+      "kind": "cross_domain",
+      "comboName": "Freibeuter-Blockbuster-Sud",
+      "domains": [
+        "tiefsee",
+        "medien"
+      ],
+      "requiredNodes": [
+        "spc_tief_shanty_pr",
+        "inf_med_hollywood_studio"
+      ],
+      "effects": {
+        "infRate": 24,
+        "demand": 20,
+        "prestige": 16
+      },
+      "reviewHook": "piraten_kino",
+      "hint": "Shanty-Chor-Kampagne + Suppen-Wood-Studio.",
+      "newsHeadline": "Seemannslieder über Linseneintopf stürmen weltweit die Kino-Charts.",
+      "desc": "Hochsee-Romantik wird zur milliardenschweren Film- und Park-Marke."
+    },
+    {
+      "id": "syn_bermuda_krypto",
+      "name": "Bermuda-Blockchain",
+      "kind": "cross_domain",
+      "comboName": "Verschwundene-Assets-Brühe",
+      "domains": [
+        "tiefsee",
+        "tech"
+      ],
+      "requiredNodes": [
+        "inf_tief_bermuda_hub",
+        "spc_tech_suppen_coin"
+      ],
+      "effects": {
+        "revenueMult": 24,
+        "opCostMult": -12
+      },
+      "pressureMod": {
+        "fahndungsDruck": -0.2
+      },
+      "reviewHook": "bermuda_krypto",
+      "hint": "Bermuda-Umschlagdreieck + Suppen-Coin ICO.",
+      "newsHeadline": "Finanzprüfer verfolgen eine Transaktion – sie endete in einem tropischen Strudel.",
+      "desc": "Offshore-Geheimhaltung verschmilzt mit dezentraler Brühen-Spekulation."
+    },
+    {
+      "id": "syn_atlantis_resort",
+      "name": "Atlantis-Freizeitpark",
+      "kind": "cross_domain",
+      "comboName": "Unterwasser-Achterbahn-Resort",
+      "domains": [
+        "tiefsee",
+        "medien"
+      ],
+      "requiredNodes": [
+        "inf_tief_atlantis_hub",
+        "inf_med_suppenland_resort"
+      ],
+      "effects": {
+        "revenueMult": 30,
+        "prestige": 28
+      },
+      "reviewHook": "atlantis_park",
+      "hint": "Atlantis-Zentralhafen + Suppen-Land Mega-Freizeitpark.",
+      "newsHeadline": "Erste Unterwasser-Achterbahn eröffnet – mit direkter Brühen-Nachfüllung im Looping.",
+      "desc": "Der größte Tourismus-Magnet der Geschichte unterhalb des Meeresspiegels."
+    },
+    {
+      "id": "syn_krypto_kelle_hype",
+      "name": "Web3-Kellen-Blase",
+      "kind": "cross_domain",
+      "comboName": "Diamond-Hands-Bouillon",
+      "domains": [
+        "tech",
+        "medien"
+      ],
+      "requiredNodes": [
+        "rez_tech_blockchain_truffel",
+        "spc_med_lizenz_imperium"
+      ],
+      "effects": {
+        "revenueMult": 22,
+        "infRate": 18
+      },
+      "reviewHook": "krypto_merch",
+      "hint": "Tokenisierte Trüffel-Essenz + Spielzeug- & Merch-Lizenzen.",
+      "newsHeadline": "Limitierter Holzlöffel mit QR-Code erzielt Spitzenpreis auf Sammler-Auktion.",
+      "desc": "Physische Fan-Artikel werden mit digitaler Knappheit hochskaliert."
+    },
+    {
+      "id": "syn_ki_ratten_labor",
+      "name": "Kybernetische Küchen-Nager",
+      "kind": "cross_domain",
+      "comboName": "Prompt-gesteuerte Julienne-Crew",
+      "domains": [
+        "tech",
+        "biologie"
+      ],
+      "requiredNodes": [
+        "rez_tech_ki_rezeptur",
+        "inf_bio_ratten_metropole"
+      ],
+      "effects": {
+        "rndRate": 24,
+        "opCostMult": -14
+      },
+      "reviewHook": "ki_ratten",
+      "hint": "Halluzinierte Prompt-Suppe + Ratten-Metropole.",
+      "newsHeadline": "Miniatur-Köche setzen gewagte KI-Rezepte mit verblüffender Präzision um.",
+      "desc": "Künstliche Rezept-Fantasie trifft auf unschlagbar flinke Kleinst-Finger."
+    },
+    {
+      "id": "syn_mining_pyro_kessel",
+      "name": "GPU-Heizkraftwerk",
+      "kind": "cross_domain",
+      "comboName": "Overclocked-Chili-Server",
+      "domains": [
+        "tech",
+        "pyro"
+      ],
+      "requiredNodes": [
+        "inf_tech_server_waerme",
+        "inf_pyro_heiz_kessel_mobil"
+      ],
+      "effects": {
+        "opCostMult": -15,
+        "revenueMult": 16
+      },
+      "reviewHook": "mining_pyro",
+      "hint": "Mining-Rig-Köchelstube + Mobile Arktis-Schmelzkessel.",
+      "newsHeadline": "Rechenzentrum schmilzt nebenbei ein Eisfeld und serviert 4.000 Schüsseln pro Stunde.",
+      "desc": "Doppelte Nutzung von Abwärme für Rechenleistung und polare Suppen-Oasen."
+    },
+    {
+      "id": "syn_keynote_guru",
+      "name": "Messias im Rollkragen",
+      "kind": "cross_domain",
+      "comboName": "Achtsames-Disruptions-Mantra",
+      "domains": [
+        "tech",
+        "guru"
+      ],
+      "requiredNodes": [
+        "spc_tech_keynote_hype",
+        "spc_guru_heilige_kelle"
+      ],
+      "effects": {
+        "infRate": 28,
+        "prestige": 24
+      },
+      "reviewHook": "tech_guru",
+      "hint": "Schwarzer-Rollkragen-Keynote + Heilige Kelle.",
+      "newsHeadline": "Tausende folgen dem neuen Trend „Meditation mit PowerPoint-Folien“.",
+      "desc": "Tech-Kult und Löffel-Spiritualität verschmelzen zu unwiderstehlicher Überzeugungskraft."
+    },
+    {
+      "id": "syn_blockbuster_pyro",
+      "name": "Hollywood-Feuerwerk-Tour",
+      "kind": "cross_domain",
+      "comboName": "Michael-Bay-Eintopf",
+      "domains": [
+        "medien",
+        "pyro"
+      ],
+      "requiredNodes": [
+        "rez_med_stunt_chili",
+        "inf_med_stunt_tournee",
+        "spc_pyro_phoenix_doktrin"
+      ],
+      "effects": {
+        "demand": 24,
+        "infRate": 26,
+        "revenueMult": 18
+      },
+      "reviewHook": "stunt_feuer",
+      "hint": "Pyro-Stunt-Feuersuppe + Welt-Stunt-Arena + Phönix-Doktrin.",
+      "newsHeadline": "Ausverkaufte Stadien jubeln, als der Hauptkessel in Zeitlupe abfackelt.",
+      "desc": "Jede Explosion verwandelt sich nahtlos in ausverkaufte Merchandise-Stände."
+    },
+    {
+      "id": "syn_oscar_gourmet",
+      "name": "Platin-Teppich-Cuisine",
+      "kind": "cross_domain",
+      "comboName": "Oscar-Glitzer-Consommé",
+      "domains": [
+        "medien",
+        "gastro"
+      ],
+      "requiredNodes": [
+        "rez_med_oscar_truffel",
+        "rez_truffel_basis"
+      ],
+      "effects": {
+        "prestige": 24,
+        "revenueMult": 16
+      },
+      "reviewHook": "oscar_truffel",
+      "hint": "Oscar-Night-Trüffelcreme + Trüffel-Basis.",
+      "newsHeadline": "Restaurantführer erfinden eine vierte Stern-Kategorie für glitzernde Teller.",
+      "desc": "Echte Gastro-Handwerkskunst im Blitzlichtgewitter der großen Premieren."
+    },
+    {
+      "id": "syn_mech_freizeitpark",
+      "name": "Mech-Parade im Suppen-Land",
+      "kind": "cross_domain",
+      "comboName": "Stählerner-Maskottchen-Marsch",
+      "domains": [
+        "explosiv",
+        "medien"
+      ],
+      "requiredNodes": [
+        "inf_exp_mech_hangar",
+        "inf_med_achterbahn_kessel"
+      ],
+      "effects": {
+        "demand": 22,
+        "fastFoodBreak": 18,
+        "prestige": 18
+      },
+      "reviewHook": "mech_park",
+      "hint": "Gulasch-Mech-Hangar + Looping-Kelle-Achterbahn.",
+      "newsHeadline": "Zwölf Meter hoher Roboter winkt Kindern zu und serviert nebenbei 300 Liter Gulasch.",
+      "desc": "Schwerindustrie als familienfreundliches Wochenenderlebnis."
+    },
+    {
+      "id": "syn_tiefsee_raumfahrt",
+      "name": "Vom Ozean in den Orbit",
+      "kind": "cross_domain",
+      "comboName": "Abyssal-Apollo-Brühe",
+      "domains": [
+        "tiefsee",
+        "raumfahrt"
+      ],
+      "requiredNodes": [
+        "inf_tief_uboot_kessel",
+        "rez_raum_dunkle_bruehe"
+      ],
+      "effects": {
+        "expansionSpeed": 20,
+        "prestige": 22
+      },
+      "reviewHook": "tiefsee_orbit",
+      "hint": "U-Boot-Tiefkessel-Flotte + Dunkle Brühe.",
+      "newsHeadline": "Konstrukteure bemerken: Ein U-Boot ist im Grunde nur eine sehr nasse Raumkapsel.",
+      "desc": "Druckfeste Behälter funktionieren in 4.000 Metern Tiefe genauso gut wie im Vakuum."
+    },
+    {
+      "id": "syn_singularitaet_raumfahrt",
+      "name": "Quanten-Suppen-Navigation",
+      "kind": "cross_domain",
+      "comboName": "KI-gesteuerte Orbit-Küche",
+      "domains": [
+        "tech",
+        "raumfahrt"
+      ],
+      "requiredNodes": [
+        "rez_tech_singularitaet_sud",
+        "rez_raum_quanten_suppe"
+      ],
+      "effects": {
+        "rndRate": 30,
+        "revenueMult": 26
+      },
+      "reviewHook": "agi_orbit",
+      "hint": "AGI-Singularitäts-Brühe + Quanten-Suppe.",
+      "newsHeadline": "Eine selbstdenkende Brühe steuert die orbitalen Lieferdrohnen effizienter als die Bodenkontrolle.",
+      "desc": "Künstliche Intelligenz und Schwerelosigkeit berechnen das perfekte Menü für die Menschheit."
+    },
+    {
+      "id": "syn_uboot_mafia_tunnel",
+      "name": "Untergrund-und-Unterwasser-Netz",
+      "kind": "cross_domain",
+      "comboName": "Unsichtbares Kontinental-Rohr",
+      "domains": [
+        "tiefsee",
+        "mafia",
+        "explosiv"
+      ],
+      "requiredNodes": [
+        "inf_tief_uboot_kessel",
+        "inf_br_exp_mafia"
+      ],
+      "effects": {
+        "expansionSpeed": 24,
+        "opCostMult": -10
+      },
+      "pressureMod": {
+        "fahndungsDruck": -0.2
+      },
+      "reviewHook": "untergrund_see",
+      "hint": "U-Boot-Flotte + Tunnel-Schmuggel-Lore.",
+      "newsHeadline": "Lieferungen tauchen spurlos an den Küsten ab und erscheinen mitten im Stadtzentrum wieder.",
+      "desc": "Kein Zollhaus der Welt hat Karten für beide Ebenen gleichzeitig."
+    },
+    {
+      "id": "syn_cloud_franchise",
+      "name": "Cloud-Keller-Skalierung",
+      "kind": "cross_domain",
+      "comboName": "Ghost-Kitchen-Imperium",
+      "domains": [
+        "tech",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "inf_tech_cloud_kueche",
+        "inf_ind_container_modul"
+      ],
+      "effects": {
+        "opCostMult": -12,
+        "expansionSpeed": 18
+      },
+      "hint": "Cloud-Küche im Keller + Fertig-Container-Filialen.",
+      "newsHeadline": "Zweiundvierzig „handgemachte“ Suppenmarken stammen laut Handelsregister aus demselben Parkhaus.",
+      "desc": "Maximale Standortdichte bei minimaler Fassade."
+    },
+    {
+      "id": "syn_merch_franchise_loop",
+      "name": "Ewiges Franchise-Universum",
+      "kind": "chain",
+      "comboName": "Phase-4-Suppen-Saga",
+      "domains": [
+        "medien"
+      ],
+      "requiredNodes": [
+        "rez_med_franchise_eintopf",
+        "inf_med_hollywood_studio",
+        "spc_med_theme_world"
+      ],
+      "effects": {
+        "revenueMult": 28,
+        "infRate": 24,
+        "prestige": 22
+      },
+      "hint": "Cinematic-Universe-Eintopf + Studio + Multiversum-Plan.",
+      "newsHeadline": "Fans analysieren drei Stunden lang die Erbsen-Kontinuität in Suppe Teil 7.",
+      "desc": "Komplettes Unterhaltungs-Ökosystem rund um einen heißen Teller."
+    },
+    {
+      "id": "syn_gronland_resort_boom",
+      "name": "Polar-Paradies-Monopol",
+      "kind": "chain",
+      "comboName": "Arktischer Sommer-Sud",
+      "domains": [
+        "pyro"
+      ],
+      "requiredNodes": [
+        "rez_pyro_lava_fondu",
+        "inf_pyro_arktische_strandbar",
+        "spc_pyro_eis_tourismus"
+      ],
+      "effects": {
+        "revenueMult": 24,
+        "demand": 20,
+        "prestige": 18
+      },
+      "hint": "Vulkan-Käse-Consommé + Grönland-Palmen-Resort + Tourismusbüro.",
+      "newsHeadline": "Grönland verzeichnet erstmals mehr verkaufte Sonnencreme als Wintermäntel.",
+      "desc": "Thermochemischer Durchbruch macht die Arktis zur heißesten Urlaubsregion."
+    },
+    {
+      "id": "syn_eisen_doktrin",
+      "name": "Stählerne Tiefen-Dynastie",
+      "kind": "chain",
+      "comboName": "Gulasch-Zitadelle MK-I",
+      "domains": [
+        "explosiv"
+      ],
+      "requiredNodes": [
+        "rez_exp_kern_gulasch",
+        "inf_exp_eisen_zitadelle",
+        "spc_exp_tiefen_souveraen"
+      ],
+      "effects": {
+        "revenueMult": 26,
+        "opCostMult": -14,
+        "fastFoodBreak": 20
+      },
+      "hint": "Kettenreaktions-Gulasch + Zitadelle + Bergbau-Souveränität.",
+      "newsHeadline": "Eine einzige Suppenfestung fördert nun mehr Stahl als zwei Nachbarländer.",
+      "desc": "Unangefochtene Macht unter und über der Erdoberfläche."
+    },
+    {
+      "id": "syn_kaper_atlantis_chain",
+      "name": "Imperium der Sieben Meere",
+      "kind": "chain",
+      "comboName": "Souveräne Tiefsee-Krone",
+      "domains": [
+        "tiefsee"
+      ],
+      "requiredNodes": [
+        "rez_tief_leviathan_reserve",
+        "inf_tief_atlantis_hub",
+        "spc_tief_krone_meere"
+      ],
+      "effects": {
+        "revenueMult": 30,
+        "prestige": 26,
+        "expansionSpeed": 20
+      },
+      "hint": "Leviathan-Reserve + Atlantis-Zentralhafen + Souveränität der Sieben Meere.",
+      "newsHeadline": "Seekarten werden weltweit neu gezeichnet – diesmal mit Suppentopf im Zentrum.",
+      "desc": "Vollständige Beherrschung sämtlicher Weltmeere und Tiefseegräben."
+    },
+    {
+      "id": "syn_tech_decacorn_chain",
+      "name": "Silicon-Suppen-Monopol",
+      "kind": "chain",
+      "comboName": "Algorithmische All-Brühe",
+      "domains": [
+        "tech"
+      ],
+      "requiredNodes": [
+        "rez_tech_singularitaet_sud",
+        "inf_tech_campus_ring",
+        "spc_tech_algorithmus_monopol"
+      ],
+      "effects": {
+        "rndRate": 34,
+        "revenueMult": 28,
+        "prestige": 22
+      },
+      "hint": "AGI-Singularitäts-Brühe + Suppen-Campus + Algokratie des Löffels.",
+      "newsHeadline": "Der Algorithmus kürt sich selbst zum weltweit beliebtesten Chefkoch.",
+      "desc": "Die vollständige technologische Verschmelzung von Code und Kochtopf."
+    },
+    {
+      "id": "syn_med_hall_of_fame",
+      "name": "Weltkulturerbe des Spektakels",
+      "kind": "chain",
+      "comboName": "Goldene-Kelle-Legende",
+      "domains": [
+        "medien"
+      ],
+      "requiredNodes": [
+        "rez_med_hollywood_elixir",
+        "inf_med_suppenland_resort",
+        "spc_med_ewiger_blockbuster"
+      ],
+      "effects": {
+        "revenueMult": 32,
+        "prestige": 32,
+        "infRate": 26
+      },
+      "hint": "Blockbuster-Sud + Mega-Freizeitpark + Hall-of-Fame-Weltherrschaft.",
+      "newsHeadline": "Alle Streaming-Dienste bündeln ihr Angebot zu einem einzigen Kanal: 24/7 Suppe.",
+      "desc": "Deine Marke ist größer als Kino, Popmusik und Freizeitparks zusammen."
+    },
+    {
+      "id": "syn_glitzer_krypto_gala",
+      "name": "NFT-Teppich-Gala",
+      "kind": "cross_domain",
+      "comboName": "Hologramm-Schöpfer-Nacht",
+      "domains": [
+        "medien",
+        "tech"
+      ],
+      "requiredNodes": [
+        "spc_med_award_show",
+        "spc_tech_dao_vorstand"
+      ],
+      "effects": {
+        "prestige": 20,
+        "infRate": 18
+      },
+      "hint": "Die Goldene Kelle + Suppen-DAO.",
+      "newsHeadline": "Award-Gewinner bedanken sich live bei 42.000 digitalen Stimmberechtigten.",
+      "desc": "Community-Abstimmung trifft auf maximalen Gala-Glanz."
+    },
+    {
+      "id": "syn_piraten_pyro_kanone",
+      "name": "Breitseiten-Chili-Salve",
+      "kind": "cross_domain",
+      "comboName": "Brennendes-Deck-Bouillabaisse",
+      "domains": [
+        "tiefsee",
+        "pyro"
+      ],
+      "requiredNodes": [
+        "rez_tief_rum_flambe",
+        "rez_pyro_thermit_bruhe"
+      ],
+      "effects": {
+        "demand": 16,
+        "fastFoodBreak": 14
+      },
+      "hint": "Kaper-Rum-Bouillabaisse + Thermit-Pfeffer-Reduktion.",
+      "newsHeadline": "Hafenviertel leuchtet orange – die Flambier-Saison hat begonnen.",
+      "desc": "Hochprozentiger Rum und metallischer Pfeffer sorgen für unvergessliche Küstenabende."
+    },
+    {
+      "id": "syn_militaer_tiefsee_flotte",
+      "name": "Taktische U-Boot-Verpflegung",
+      "kind": "cross_domain",
+      "comboName": "Tieftauch-Marschbrühe",
+      "domains": [
+        "tiefsee",
+        "militaer"
+      ],
+      "requiredNodes": [
+        "inf_tief_uboot_kessel",
+        "rez_mil_hyper_ration"
+      ],
+      "effects": {
+        "spoilageReduction": 16,
+        "revenueMult": 16
+      },
+      "hint": "U-Boot-Flotte + Hyper-Ration.",
+      "newsHeadline": "Marine bestellt 90.000 Liter haltbare Brühe – für „routinemäßige Übungen“.",
+      "desc": "Langstrecken-Versorgung unter Wasser auf militärischem Niveau."
+    },
+    {
+      "id": "syn_biolumineszent_park",
+      "name": "Leuchtende Nacht-Parade",
+      "kind": "cross_domain",
+      "comboName": "Neon-Quallen-Festzug",
+      "domains": [
+        "tiefsee",
+        "medien"
+      ],
+      "requiredNodes": [
+        "rez_tief_leucht_meduse",
+        "inf_med_wachs_museum"
+      ],
+      "effects": {
+        "prestige": 18,
+        "demand": 16
+      },
+      "hint": "Biolumineszenter Quallen-Fond + Suppen-Ruhmeshalle.",
+      "newsHeadline": "Nachtbesucher sparen Taschenlampen: Die Suppenbecher weisen den Weg.",
+      "desc": "Natürliche Tiefsee-Beleuchtung macht Themenpark-Abende legendär."
+    },
+    {
+      "id": "syn_bio_ind_kompost_loop",
+      "name": "Null-Abfall-Fließband",
+      "kind": "cross_domain",
+      "comboName": "Ewiger-Myzel-Zyklus",
+      "domains": [
+        "biologie",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "inf_br_bio_ind",
+        "rez_bio_welt_myzel"
+      ],
+      "effects": {
+        "opCostMult": -12,
+        "spoilageReduction": 14
+      },
+      "hint": "Kompost-Fließband-Fabrik + Welt-Myzel.",
+      "newsHeadline": "Deine Werke melden erstmals mehr geerntete Pilze als weggeworfene Kartons.",
+      "desc": "Industrielle Taktung im Einklang mit wachsenden Pilznetzwerken."
+    },
+    {
+      "id": "syn_mafia_mil_doppelnetz",
+      "name": "Graue-Uniform-Syndikat",
+      "kind": "cross_domain",
+      "comboName": "Doppelsiegel-Vertrag",
+      "domains": [
+        "mafia",
+        "militaer"
+      ],
+      "requiredNodes": [
+        "spc_br_mafia_mil",
+        "spc_mil_staatsgeheimnis"
+      ],
+      "effects": {
+        "infRate": 20,
+        "revenueMult": 16
+      },
+      "pressureMod": {
+        "fahndungsDruck": -0.3
+      },
+      "hint": "Schatten-Verteidigungspakt + Staatsgeheimnis.",
+      "newsHeadline": "Journalisten bitten um Auskunft und erhalten einen freundlichen Stempel „geschwärzt“.",
+      "desc": "Geheimhaltung und Hinterzimmer machen das Imperium nahezu unangreifbar."
+    },
+    {
+      "id": "syn_tauben_propaganda",
+      "name": "Gefiederter Kurierdienst",
+      "kind": "cross_domain",
+      "comboName": "Schnabel-Eilpost",
+      "domains": [
+        "biologie",
+        "militaer"
+      ],
+      "requiredNodes": [
+        "spc_br_bio_mil",
+        "inf_br_bio_mil"
+      ],
+      "effects": {
+        "expansionSpeed": 18,
+        "infRate": 14
+      },
+      "hint": "Brieftauben-Depeschendienst + Drohnen-Schwarm-Leitstand.",
+      "newsHeadline": "Moderne Glasfaserkabel kapitulieren vor 8.000 hervorragend dressierten Tauben.",
+      "desc": "Analoges Federvieh sichert die digitale Koordination im Ernstfall."
+    },
+    {
+      "id": "syn_duft_guru_trance",
+      "name": "Olfaktorische Erweckung",
+      "kind": "cross_domain",
+      "comboName": "Räucherstäbchen-Brühe",
+      "domains": [
+        "biologie",
+        "guru"
+      ],
+      "requiredNodes": [
+        "rez_br_bio_guru",
+        "spc_br_bio_guru"
+      ],
+      "effects": {
+        "prestige": 20,
+        "demand": 16
+      },
+      "hint": "Erleuchtungs-Ferment + Flüster-Marketing-Schwarm.",
+      "newsHeadline": "Pendler biegen grundlos von der Autobahn ab – der Duft soll „inneren Frieden“ versprechen.",
+      "desc": "Pheromone und Lebensberatung lassen die Warteschlangen wachsen."
+    },
+    {
+      "id": "syn_exp_mafia_untergrund",
+      "name": "Tiefergelegtes Kartell",
+      "kind": "cross_domain",
+      "comboName": "Beton-und-Bouillon",
+      "domains": [
+        "explosiv",
+        "mafia"
+      ],
+      "requiredNodes": [
+        "inf_br_exp_mafia",
+        "spc_br_exp_mafia"
+      ],
+      "effects": {
+        "revenueMult": 18,
+        "opCostMult": -9
+      },
+      "hint": "Tunnel-Schmuggel-Lore + Beton-Stollen-Inkasso.",
+      "newsHeadline": "Die Stadtverwaltung wundert sich über auffällig warmes Kopfsteinpflaster.",
+      "desc": "Das komplette Schachtnetz arbeitet Hand in Hand mit den diskreten Finanziers."
+    },
+    {
+      "id": "syn_vulkan_raffinierung",
+      "name": "Doppel-Kessel-Schmelze",
+      "kind": "cross_domain",
+      "comboName": "Stahlkessel-Glut",
+      "domains": [
+        "explosiv",
+        "pyro"
+      ],
+      "requiredNodes": [
+        "inf_br_exp_pyro",
+        "rez_exp_titan_bruehwuerfel"
+      ],
+      "effects": {
+        "opCostMult": -10,
+        "spoilageReduction": 12
+      },
+      "hint": "Vulkan-Tagebau-Schmelze + Titan-Brühwürfel.",
+      "newsHeadline": "Die neuen Brühwürfel überstehen sogar das Werkslager-Feuer völlig unbeeindruckt.",
+      "desc": "Unverwüstliche Rohstoffe veredelt in extremer Hitze."
+    },
+    {
+      "id": "syn_pyro_ind_massen",
+      "name": "Fließband-Flammenmeer",
+      "kind": "cross_domain",
+      "comboName": "Auto-Flambier-Dose",
+      "domains": [
+        "pyro",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "rez_br_pyro_ind",
+        "spc_br_ind_pyro"
+      ],
+      "effects": {
+        "opCostMult": -9,
+        "demand": 12
+      },
+      "hint": "Selbstzündungs-Konzentrat + Flamm-Versicherungskonzern.",
+      "newsHeadline": "Rückrufaktion gestrichen: Kunden fanden die rauchenden Dosen „besonders rustikal“.",
+      "desc": "Massenproduktion scharfer Brühe mit eigener Rückversicherung."
+    },
+    {
+      "id": "syn_exp_ind_schock",
+      "name": "Schock-Standardisierung",
+      "kind": "cross_domain",
+      "comboName": "DIN-Knall-Bouillon",
+      "domains": [
+        "explosiv",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "rez_br_exp_ind",
+        "spc_exp_spreng_norm"
+      ],
+      "effects": {
+        "opCostMult": -10,
+        "revenueMult": 10
+      },
+      "hint": "Hochdruck-Schockbrühe + DIN-Norm für Suppen-Sprengung.",
+      "newsHeadline": "Erstmals zertifiziertes Explosiv-Aroma nach europäischer Industrienorm.",
+      "desc": "Bürokratische Gründlichkeit trifft auf kompromisslose Druckwellen."
+    },
+    {
+      "id": "syn_ind_tech_daten",
+      "name": "Optimiertes Mittagessen",
+      "kind": "cross_domain",
+      "comboName": "Telemetrie-Tüte",
+      "domains": [
+        "tech",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "inf_tech_daten_keller",
+        "rez_ind_geschmacks_ki"
+      ],
+      "effects": {
+        "rndRate": 22,
+        "demand": 12
+      },
+      "hint": "Geschmacks-Telemetrie-Rechenzentrum + Geschmacks-KI.",
+      "newsHeadline": "Forscher optimieren den idealen Salzgehalt anhand von zwei Millionen Schlürf-Aufnahmen.",
+      "desc": "Massendaten steuern direkt die Würzung der nächsten Produktionscharge."
+    },
+    {
+      "id": "syn_tech_abo_diner",
+      "name": "Monatsabo-Futtertrog",
+      "kind": "cross_domain",
+      "comboName": "SaaS-Suppe-Pro-Max",
+      "domains": [
+        "tech",
+        "gastro"
+      ],
+      "requiredNodes": [
+        "inf_tech_app_lockin",
+        "spc_tech_algo_preis"
+      ],
+      "effects": {
+        "revenueMult": 20,
+        "opCostMult": -6
+      },
+      "hint": "Abo-Schüssel-Ökosystem + Dynamisches Surge-Pricing.",
+      "newsHeadline": "Kunden buchen jetzt „Suppe-as-a-Service“ inklusive Wetter-Aufschlag.",
+      "desc": "Verbindet gastronomische Laufkundschaft mit gnadenlosen Software-Margen."
+    },
+    {
+      "id": "syn_guru_med_sekten_tv",
+      "name": "Teleshopping-Erleuchtung",
+      "kind": "cross_domain",
+      "comboName": "24h-Kellen-Homeshopping",
+      "domains": [
+        "guru",
+        "medien"
+      ],
+      "requiredNodes": [
+        "spc_guru_influencer",
+        "spc_med_casting_show"
+      ],
+      "effects": {
+        "infRate": 22,
+        "revenueMult": 14
+      },
+      "hint": "Guru-Influencer + Reality-TV „Top-Löffel“.",
+      "newsHeadline": "Nachtschwärmer bestellen sechsteilige Erleuchtungs-Sets im Wert von zwei Monatsmieten.",
+      "desc": "Spirituelle Sinnsuche verwandelt sich nahtlos in Quotenerfolg."
+    },
+    {
+      "id": "syn_popcorn_kino_drive",
+      "name": "Kino-Becher-Offensive",
+      "kind": "cross_domain",
+      "comboName": "Blockbuster-Brühen-Becher",
+      "domains": [
+        "medien",
+        "gastro"
+      ],
+      "requiredNodes": [
+        "rez_med_popcorn_consomme",
+        "inf_med_kessel_kino"
+      ],
+      "effects": {
+        "demand": 16,
+        "revenueMult": 12
+      },
+      "hint": "Kino-Popcorn-Consommé + 4D-Suppen-Kino.",
+      "newsHeadline": "Kinos verkaufen endlich heiße Brühe im Literbecher mit Strohhalm.",
+      "desc": "Entertainment-Durst trifft sofortige Sättigung."
+    },
+    {
+      "id": "syn_rahm_3d_robot",
+      "name": "Vollautomatische Würfel-Suppe",
+      "kind": "cross_domain",
+      "comboName": "Voxel-Kraftbrühe",
+      "domains": [
+        "tech",
+        "explosiv"
+      ],
+      "requiredNodes": [
+        "rez_tech_3d_kloesse",
+        "inf_tech_auto_kiosk"
+      ],
+      "effects": {
+        "expansionSpeed": 16,
+        "opCostMult": -10
+      },
+      "hint": "3D-Gedruckte Pixel-Klößchen + Robotik-Pop-Up-Pod.",
+      "newsHeadline": "Pixelige Klöße fallen exakt rechtwinklig in selbstöffnende Schalen.",
+      "desc": "Präzision ohne menschliche Handgriffe oder krumme Möhren."
+    },
+    {
+      "id": "syn_tiefsee_gourmet_salon",
+      "name": "Tiefsee-Sterne-Bistro",
+      "kind": "cross_domain",
+      "comboName": "Meeresboden-Haute-Cuisine",
+      "domains": [
+        "tiefsee",
+        "gastro"
+      ],
+      "requiredNodes": [
+        "rez_tief_tinte_ramen",
+        "inf_tief_glaskuppel_riff"
+      ],
+      "effects": {
+        "prestige": 22,
+        "revenueMult": 16
+      },
+      "hint": "Schwarze Tintenfisch-Ramen + Korallenriff-Glaskuppel.",
+      "newsHeadline": "Tischreservierungen unter Wasser sind inzwischen auf acht Monate ausgebucht.",
+      "desc": "Schwarze Ramen mit Panorama-Blick auf vorbeischwimmende Mantas."
+    },
+    {
+      "id": "syn_neptun_kuehlkette",
+      "name": "Ewiges-Salz-Prinzip",
+      "kind": "cross_domain",
+      "comboName": "Salzkrusten-Immunität",
+      "domains": [
+        "tiefsee",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "rez_tief_salz_kruste",
+        "spc_tief_neptun_ablass"
+      ],
+      "effects": {
+        "spoilageReduction": 18,
+        "opCostMult": -8
+      },
+      "hint": "Meerschaum-Salzkruste + Neptun-Hygiene-Immunität.",
+      "newsHeadline": "Suppenfässer überstehen dreiwöchige Flauten ohne das kleinste Schimmel-Aroma.",
+      "desc": "Natürliches Salz trifft juristische Kreativität."
+    },
+    {
+      "id": "syn_zuckerwatte_freizeit",
+      "name": "Rosa-Wolke-Jahrespass",
+      "kind": "cross_domain",
+      "comboName": "Kirmes-Schaum-Flatrate",
+      "domains": [
+        "medien"
+      ],
+      "requiredNodes": [
+        "rez_med_zuckerwatte_ramen",
+        "spc_med_themepark_pass"
+      ],
+      "effects": {
+        "demand": 18,
+        "revenueMult": 14
+      },
+      "hint": "Freizeitpark-Schaum-Suppe + Jahrespass-Imperium.",
+      "newsHeadline": "Schulkinder verhandeln Taschengeld-Erhöhungen für die rosa Suppen-Saisonkarte.",
+      "desc": "Süßes Spektakel treibt die Besucherzahlen in absurde Höhen."
+    },
+    {
+      "id": "syn_redcarpet_placement",
+      "name": "Goldene-Leinwand-Präsenz",
+      "kind": "cross_domain",
+      "comboName": "Blitzlicht-Brühe",
+      "domains": [
+        "medien"
+      ],
+      "requiredNodes": [
+        "rez_med_glitzer_bouillon",
+        "spc_med_product_placement"
+      ],
+      "effects": {
+        "prestige": 20,
+        "infRate": 16
+      },
+      "hint": "Red-Carpet-Glitzer-Bouillon + Hollywood-Product-Placement.",
+      "newsHeadline": "Sogar im Historienfilm nippt der Feldherr beiläufig an einem glitzernden Markenbecher.",
+      "desc": "Popkulturelle Omnipräsenz auf jeder Leinwand."
+    },
+    {
+      "id": "syn_granit_mineral_fit",
+      "name": "Eisenhaltige Schwerarbeit",
+      "kind": "synergy",
+      "comboName": "Stollen-Krafttrunk",
+      "domains": [
+        "explosiv"
+      ],
+      "requiredNodes": [
+        "rez_exp_granit_bruehe",
+        "inf_exp_schacht_express"
+      ],
+      "effects": {
+        "opCostMult": -9,
+        "demand": 10
+      },
+      "hint": "Granit-Mineral-Bouillon + Tiefen-Förderband-Netz.",
+      "newsHeadline": "Bergleute loben den erdigen Abgang und bestellen gleich kistenweise.",
+      "desc": "Direktverwertung des geförderten Abraum-Staubs im Kessel."
+    },
+    {
+      "id": "syn_sonnenkern_orbit",
+      "name": "Sternenofen-Synergie",
+      "kind": "cross_domain",
+      "comboName": "Helio-Gulasch-System",
+      "domains": [
+        "pyro",
+        "raumfahrt"
+      ],
+      "requiredNodes": [
+        "rez_pyro_sonnenkern",
+        "rez_raum_solar_fond"
+      ],
+      "effects": {
+        "revenueMult": 26,
+        "prestige": 20
+      },
+      "hint": "Sonnenkern-Eintopf + Solar-Fond.",
+      "newsHeadline": "Forscher schließen zwei Sonnen-Rezepte zusammen und beleuchten damit ein ganzes Tal.",
+      "desc": "Selbstversorgende thermische Perfektion für Erde und Orbit."
+    },
+    {
+      "id": "syn_plasma_knoblauch",
+      "name": "Knoblauch-Stoßwelle",
+      "kind": "cross_domain",
+      "comboName": "Druckwellen-Plasma-Sud",
+      "domains": [
+        "pyro",
+        "explosiv"
+      ],
+      "requiredNodes": [
+        "rez_pyro_plasma_chili",
+        "rez_exp_spreng_knoblauch"
+      ],
+      "effects": {
+        "fastFoodBreak": 24,
+        "demand": 18
+      },
+      "hint": "Ionisierter Carolina-Sud + Druckwellen-Knoblauchextrakt.",
+      "newsHeadline": "Geruchsfront zieht über drei Grenzen – konkurrierende Imbisse schließen aus Respekt.",
+      "desc": "Unaufhaltsame Schärfe und Aromaintensität im Tandem."
+    },
+    {
+      "id": "syn_kutter_schmuggel",
+      "name": "Nebelbank-Express",
+      "kind": "synergy",
+      "comboName": "Geister-Kutter-Linie",
+      "domains": [
+        "tiefsee"
+      ],
+      "requiredNodes": [
+        "inf_tief_fischer_kahn",
+        "inf_tief_geisterschiff"
+      ],
+      "effects": {
+        "expansionSpeed": 18,
+        "opCostMult": -7
+      },
+      "hint": "Suppen-Kutter-Flottille + Fliegendes-Holländer-Franchise.",
+      "newsHeadline": "Immer bei dichtem Seenebel steigt der regionale Suppenabsatz mysteriös um 40 %.",
+      "desc": "Fliegende Lieferrouten abseits jedes Schiffsradars."
+    },
+    {
+      "id": "syn_pitch_unicorn",
+      "name": "Fantasie-Bewertungs-Schub",
+      "kind": "synergy",
+      "comboName": "Pitch-to-Exit-Brühe",
+      "domains": [
+        "tech"
+      ],
+      "requiredNodes": [
+        "spc_tech_pitchdeck",
+        "spc_tech_unicorn_status"
+      ],
+      "effects": {
+        "revenueMult": 22,
+        "infRate": 14
+      },
+      "hint": "Serie-A-Pitchdeck + Decacorn-Bewertungsmärchen.",
+      "newsHeadline": "Investoren überweisen Millionen, nachdem jemand „Plattform-Ökonomie mit Löffeln“ sagte.",
+      "desc": "Maximale Kapitalbeschaffung auf Basis beeindruckender Grafiken."
+    },
+    {
+      "id": "syn_soylent_nootropika",
+      "name": "Schlaflos-in-Startups",
+      "kind": "synergy",
+      "comboName": "20-Stunden-Hackathon-Sud",
+      "domains": [
+        "tech"
+      ],
+      "requiredNodes": [
+        "rez_tech_soylent_basis",
+        "rez_tech_nootropika_ramen"
+      ],
+      "effects": {
+        "rndRate": 24,
+        "demand": 10
+      },
+      "hint": "Optimierte Pulver-Brühe + Nootropika-Fokus-Nudeln.",
+      "newsHeadline": "Ganze Büros tippen plötzlich doppelt so schnell – wissen aber nicht mehr, welcher Wochentag ist.",
+      "desc": "Bündelt Effizienz-Träume und Koffein-Eskalation."
+    },
+    {
+      "id": "syn_bohrinsel_kaperbrief",
+      "name": "Offshore-Steueroase",
+      "kind": "synergy",
+      "comboName": "Freibeuter-Holding",
+      "domains": [
+        "tiefsee"
+      ],
+      "requiredNodes": [
+        "inf_tief_bohrinsel_bistro",
+        "spc_tief_kaperbrief",
+        "spc_tief_piraten_bank"
+      ],
+      "effects": {
+        "revenueMult": 22,
+        "opCostMult": -10
+      },
+      "hint": "Bohrinsel-Bistro + Kaperbrief + Schatztruhen-Treuhandfonds.",
+      "newsHeadline": "Firmensitz lautet offiziell „Bohrplattform Nr. 4, internationales Gewässer“.",
+      "desc": "Wirtschaftliche Freiheit auf vier rostigen Stahlbeinen."
+    },
+    {
+      "id": "syn_shanty_merch",
+      "name": "Chartstürmer-Seemannsbecher",
+      "kind": "cross_domain",
+      "comboName": "Goldene-Schallplatten-Brühe",
+      "domains": [
+        "tiefsee",
+        "medien"
+      ],
+      "requiredNodes": [
+        "spc_tief_shanty_pr",
+        "rez_med_merch_becher"
+      ],
+      "effects": {
+        "revenueMult": 16,
+        "infRate": 16
+      },
+      "hint": "Shanty-Chor-Kampagne + Sammler-Edition-Kraftbrühe.",
+      "newsHeadline": "Der limitierte Becher spielt beim Anheben drei Takte Akkordeonmusik.",
+      "desc": "Musikalische Hafen-Nostalgie trifft Sammelwut."
+    },
+    {
+      "id": "syn_drohne_roboter_liefer",
+      "name": "Zero-Human-Lieferkette",
+      "kind": "cross_domain",
+      "comboName": "Autonome-Rohr-Kelle",
+      "domains": [
+        "tech",
+        "explosiv"
+      ],
+      "requiredNodes": [
+        "inf_tech_drohnen_schacht",
+        "inf_exp_roboter_fabrik"
+      ],
+      "effects": {
+        "expansionSpeed": 20,
+        "opCostMult": -10
+      },
+      "hint": "Hyperloop-Suppenrohr + Roboter-Fabrik.",
+      "newsHeadline": "Suppen erreichen ihr Ziel jetzt, bevor der Besteller merkt, dass er Hunger hat.",
+      "desc": "Röhren-Transport direkt aus der vollautomatisierten Werkhalle."
+    },
+    {
+      "id": "syn_elektrolyt_sport_tv",
+      "name": "Halbzeit-Booster-Show",
+      "kind": "cross_domain",
+      "comboName": "Stadion-Elektrolyt-Shot",
+      "domains": [
+        "tech",
+        "medien"
+      ],
+      "requiredNodes": [
+        "rez_tech_elektrolyt_bruehe",
+        "spc_med_fan_convention"
+      ],
+      "effects": {
+        "demand": 16,
+        "infRate": 14
+      },
+      "hint": "Biohacker-Elektrolyt-Shot + Welt-Suppen-Comic-Con.",
+      "newsHeadline": "Messebesucher tanzen nach zwei Schüsseln plötzlich vier Stunden am Stück.",
+      "desc": "Sorgt für unendliche Energie auf jeder Großveranstaltung."
+    },
+    {
+      "id": "fric_handwerk_chemie",
+      "name": "Oma trifft Reagenzglas",
+      "kind": "friction",
+      "comboName": "Ehrliche Industrie-Liebe",
+      "domains": [
+        "gastro",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "rez_gemuesebruehe",
+        "rez_ind_roestaroma"
+      ],
+      "effects": {
+        "demand": 4,
+        "opCostMult": -4
+      },
+      "pressureMod": {
+        "hygieneDruck": 0.12
+      },
+      "sideEffectTag": "nebenwirkung_chemie_oma",
+      "reviewHook": "chemie_oma",
+      "hint": "Weiche Reibung: Natürliches Grundrezept + synthetisches Röstaroma.",
+      "newsHeadline": "Stammgast bemerkt: „Schmeckt exakt wie bei Oma – bloß leicht nach neuem Drucker.“",
+      "desc": "Keine Sperre! Beide Wege laufen parallel, lösen aber witzige Stammkunden-Kommentare und leicht erhöhten Amts-Argwohn aus."
+    },
+    {
+      "id": "fric_bio_raketentreibstoff",
+      "name": "Raketen-Bio-Paradoxon",
+      "kind": "friction",
+      "comboName": "Nachhaltiger Nachbrenner",
+      "domains": [
+        "biologie",
+        "pyro"
+      ],
+      "requiredNodes": [
+        "rez_bio_ferment",
+        "rez_pyro_raketentreibstoff"
+      ],
+      "effects": {
+        "revenueMult": 10,
+        "prestige": -4
+      },
+      "pressureMod": {
+        "hygieneDruck": 0.18
+      },
+      "sideEffectTag": "nebenwirkung_rakete_bio",
+      "reviewHook": "rakete_bio",
+      "hint": "Weiche Reibung: Bio-Ferment + Raketentreibstoff-Basis.",
+      "newsHeadline": "Bio-Siegel-Prüfer gerät ins Grübeln: „Zertifiziert regional, aber startet beim Öffnen.“",
+      "desc": "Öko-Anspruch kollidiert mit Kerosin-Aroma – gibt mehr Umsatz, aber leichte Abzüge beim seriösen Prestige."
+    },
+    {
+      "id": "fric_ratten_hollywood",
+      "name": "Ratten im Blitzlicht",
+      "kind": "friction",
+      "comboName": "Ungeplanter Hauptdarsteller",
+      "domains": [
+        "biologie",
+        "medien"
+      ],
+      "requiredNodes": [
+        "inf_bio_ratten_metropole",
+        "spc_med_casting_show"
+      ],
+      "effects": {
+        "infRate": 16,
+        "demand": 8
+      },
+      "pressureMod": {
+        "hygieneDruck": 0.35
+      },
+      "sideEffectTag": "nebenwirkung_ratten_tv",
+      "reviewHook": "ratten_tv",
+      "hint": "Weiche Reibung: Ratten-Metropole + Reality-TV.",
+      "newsHeadline": "Live-Kamera fängt einen Nager im Kochhut ein – Einschaltquote schießt durch die Decke!",
+      "desc": "Katastrophe für die Hygiene-Akte, aber Gold für den Unterhaltungswert."
+    },
+    {
+      "id": "fric_krypto_oma",
+      "name": "Wallet vor dem Suppenlöffel",
+      "kind": "friction",
+      "comboName": "Kalt-durch-Blockchain",
+      "domains": [
+        "tech",
+        "gastro"
+      ],
+      "requiredNodes": [
+        "spc_tech_suppen_coin",
+        "rez_huehnerbruehe"
+      ],
+      "effects": {
+        "revenueMult": 12,
+        "demand": -3
+      },
+      "pressureMod": {
+        "konkurrenzDruck": 0.1
+      },
+      "sideEffectTag": "nebenwirkung_krypto_tradition",
+      "reviewHook": "krypto_oma",
+      "hint": "Weiche Reibung: Suppen-Coin ICO + klassische Hühnerbrühe.",
+      "newsHeadline": "Senioren-Kegelklub kämpft 40 Minuten mit Seed-Phrase, bis die Hühnerbrühe kalt ist.",
+      "desc": "Traditionelle Gäste schütteln den Kopf, aber der Spekulations-Hype füllt trotzdem die Kasse."
+    },
+    {
+      "id": "fric_flamm_tiefkuehl",
+      "name": "Dampf-Gletscher-Unfall",
+      "kind": "friction",
+      "comboName": "Flambierter Eiswürfel",
+      "domains": [
+        "pyro",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "rez_pyro_flambier",
+        "inf_ind_tiefkuehl_depot"
+      ],
+      "effects": {
+        "demand": 6,
+        "spoilageReduction": -4
+      },
+      "pressureMod": {
+        "hygieneDruck": 0.15
+      },
+      "sideEffectTag": "nebenwirkung_flamm_eis",
+      "reviewHook": "flamm_eis",
+      "hint": "Weiche Reibung: Flambier-Sud + Tiefkühl-Depot.",
+      "newsHeadline": "Im Lager brennt die Tiefkühltruhe. Die Nachbarschaft nennt es Kunst.",
+      "desc": "Extreme Hitze und Minusgrade arbeiten gegeneinander – erzeugt witzigen Nebel und spektakuläre Reviews."
+    },
+    {
+      "id": "fric_piraten_behoerde",
+      "name": "Kaper-Buchhaltung",
+      "kind": "friction",
+      "comboName": "Dublonen-Steuererklärung",
+      "domains": [
+        "tiefsee",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "spc_tief_kaperbrief",
+        "spc_ind_weltnorm"
+      ],
+      "effects": {
+        "revenueMult": 8,
+        "infRate": -3
+      },
+      "pressureMod": {
+        "fahndungsDruck": 0.16
+      },
+      "sideEffectTag": "nebenwirkung_piraten_steuer",
+      "reviewHook": "piraten_steuer",
+      "hint": "Weiche Reibung: Kaperbrief + globale Weltnorm.",
+      "newsHeadline": "Ein Zollbeamter weint leise vor einem mit Wachs versiegelten ISO-9001-Formular.",
+      "desc": "Piratenfreiheit reibt sich herrlich an bürokratischer Ordnungsliebe."
+    },
+    {
+      "id": "fric_guru_merch",
+      "name": "Kommerzielle Askese",
+      "kind": "friction",
+      "comboName": "Luxus-Verzicht-Paket",
+      "domains": [
+        "guru",
+        "medien"
+      ],
+      "requiredNodes": [
+        "rez_guru_fasten_geluebde",
+        "inf_med_merch_stand"
+      ],
+      "effects": {
+        "revenueMult": 14,
+        "prestige": -5
+      },
+      "pressureMod": {
+        "guruResonanz": 0.1
+      },
+      "sideEffectTag": "nebenwirkung_kult_showbiz",
+      "reviewHook": "kult_merch",
+      "hint": "Weiche Reibung: Fasten-Gelübde + Fan-Merch-Pavillon.",
+      "newsHeadline": "Jünger kaufen sich einen 49-Euro-Becher, um ihren Verzicht zu feiern.",
+      "desc": "Die Askese verliert leicht an Glaubwürdigkeit, während der Souvenirshop explodiert."
+    },
+    {
+      "id": "fric_sprengung_freizeitpark",
+      "name": "Ungeplanter Extra-Looping",
+      "kind": "friction",
+      "comboName": "Stollen-Thrill-Ride",
+      "domains": [
+        "explosiv",
+        "medien"
+      ],
+      "requiredNodes": [
+        "inf_exp_gebirgssprengung",
+        "inf_med_achterbahn_kessel"
+      ],
+      "effects": {
+        "demand": 12,
+        "prestige": -4
+      },
+      "pressureMod": {
+        "hygieneDruck": 0.2
+      },
+      "sideEffectTag": "nebenwirkung_explosion_park",
+      "reviewHook": "explosion_park",
+      "hint": "Weiche Reibung: Gebirgssprengung + Looping-Kelle-Achterbahn.",
+      "newsHeadline": "Parkbesucher loben die „erschreckend realistischen Erdbeben-Effekte“ direkt neben der Warteschlange.",
+      "desc": "Spreng-Lärm und Familien-Spaß liefern eine unfreiwillige Weltneuheit."
+    },
+    {
+      "id": "fric_ki_truffel",
+      "name": "Algorithmische Dekonstruktion",
+      "kind": "friction",
+      "comboName": "Trüffel-mit-Gummibärchen",
+      "domains": [
+        "tech",
+        "gastro"
+      ],
+      "requiredNodes": [
+        "rez_tech_ki_rezeptur",
+        "rez_truffel_basis"
+      ],
+      "effects": {
+        "infRate": 14,
+        "prestige": -3
+      },
+      "sideEffectTag": "nebenwirkung_ki_geschmack",
+      "reviewHook": "ki_truffel",
+      "hint": "Weiche Reibung: Prompt-Suppe + edle Trüffel-Basis.",
+      "newsHeadline": "Die KI mischte 120-Euro-Trüffel mit Brausepulver. Kritiker sind sprachlos.",
+      "desc": "Kombiniert höchstes Gourmet-Potenzial mit herrlichem Zufalls-Irrsinn."
+    },
+    {
+      "id": "fric_mafia_gourmet_preis",
+      "name": "Schutzgeld auf Sterneniveau",
+      "kind": "friction",
+      "comboName": "Unfreiwilliges-Trinkgeld",
+      "domains": [
+        "mafia",
+        "medien"
+      ],
+      "requiredNodes": [
+        "spc_mafia_kontakt",
+        "rez_med_oscar_truffel"
+      ],
+      "effects": {
+        "revenueMult": 11,
+        "prestige": -3
+      },
+      "pressureMod": {
+        "fahndungsDruck": 0.14
+      },
+      "sideEffectTag": "nebenwirkung_piraten_steuer",
+      "reviewHook": "mafia_oscar",
+      "hint": "Weiche Reibung: Unterwelt-Kontakte + Oscar-Trüffelcreme.",
+      "newsHeadline": "Bei der Preisverleihung sitzen zwei auffällig ruhige Herren im Smoking neben dem Buffet.",
+      "desc": "Glamouröse Gala-Küche meets rustikale Nachbarschaftspflege."
+    },
+    {
+      "id": "fric_militaer_zuckerwatte",
+      "name": "Taktische Zuckerwatte",
+      "kind": "friction",
+      "comboName": "Rosa-Feldration",
+      "domains": [
+        "militaer",
+        "medien"
+      ],
+      "requiredNodes": [
+        "rez_mil_marschbruehe",
+        "rez_med_zuckerwatte_ramen"
+      ],
+      "effects": {
+        "demand": 9,
+        "opCostMult": 2
+      },
+      "sideEffectTag": "nebenwirkung_kult_showbiz",
+      "reviewHook": "militaer_zuckerwatte",
+      "hint": "Weiche Reibung: Marschbrühe + Freizeitpark-Schaum-Suppe.",
+      "newsHeadline": "Soldaten berichten verwirrt von glitzernder Tarnfarbe im Feldbecher.",
+      "desc": "Kampfwert fraglich, Moral in der Kantine jedoch überraschend fröhlich."
+    },
+    {
+      "id": "fric_pyro_klima_kessel",
+      "name": "Dampfender Eisblock",
+      "kind": "friction",
+      "comboName": "Thermoschock-Bouillon",
+      "domains": [
+        "pyro",
+        "tiefsee"
+      ],
+      "requiredNodes": [
+        "rez_pyro_lava_fondu",
+        "rez_tief_plankton_sud"
+      ],
+      "effects": {
+        "demand": 10,
+        "spoilageReduction": -3
+      },
+      "sideEffectTag": "nebenwirkung_flamm_eis",
+      "reviewHook": "lava_plankton",
+      "hint": "Weiche Reibung: Vulkan-Käse-Consommé + kalter Plankton-Sud.",
+      "newsHeadline": "Beim Umrühren im Topf entsteht eigener Küstennebel.",
+      "desc": "Heiß und eiskalt auf engstem Raum – optisch ein Ereignis."
+    },
+    {
+      "id": "fric_agb_oma",
+      "name": "Kleingedrucktes beim Mittagstisch",
+      "kind": "friction",
+      "comboName": "Rechtssicheres-Stammessen",
+      "domains": [
+        "tech",
+        "gastro"
+      ],
+      "requiredNodes": [
+        "spc_tech_agb_wand",
+        "spc_start_flyer"
+      ],
+      "effects": {
+        "opCostMult": -4,
+        "demand": -2
+      },
+      "sideEffectTag": "nebenwirkung_krypto_tradition",
+      "reviewHook": "agb_flyer",
+      "hint": "Weiche Reibung: 90-Seiten-AGBs + Kreidetafel.",
+      "newsHeadline": "Die Kreidetafel vor dem Bistro enthält nun auch eine Datenschutzerklärung.",
+      "desc": "Gemütliche Nachbarschaft trifft juristische Übervorsicht."
+    },
+    {
+      "id": "fric_guru_sprengung",
+      "name": "Achtsame Sprengung",
+      "kind": "friction",
+      "comboName": "Zen-Dynamit",
+      "domains": [
+        "guru",
+        "explosiv"
+      ],
+      "requiredNodes": [
+        "inf_guru_meditation",
+        "inf_exp_gebirgssprengung"
+      ],
+      "effects": {
+        "infRate": 12,
+        "prestige": -2
+      },
+      "sideEffectTag": "nebenwirkung_explosion_park",
+      "reviewHook": "zen_dynamit",
+      "hint": "Weiche Reibung: Meditation + Gebirgssprengung.",
+      "newsHeadline": "Meditationstrainer ruft „Ohhhm“ – drei Sekunden später wackelt das gesamte Kloster.",
+      "desc": "Innere Ruhe wird durch lauten Knall intensiv auf die Probe gestellt."
+    },
+    {
+      "id": "fric_raum_pirat",
+      "name": "Weltraum-Freibeuter-Dilemma",
+      "kind": "friction",
+      "comboName": "Schwerelose-Kaperfahrt",
+      "domains": [
+        "raumfahrt",
+        "tiefsee"
+      ],
+      "requiredNodes": [
+        "inf_raum_sat_radar",
+        "inf_tief_kaper_kombuese"
+      ],
+      "effects": {
+        "revenueMult": 12,
+        "infRate": 8
+      },
+      "pressureMod": {
+        "fahndungsDruck": 0.1
+      },
+      "sideEffectTag": "nebenwirkung_piraten_steuer",
+      "reviewHook": "space_pirat",
+      "hint": "Weiche Reibung: Satelliten-Radar + Kaper-Kombüsen.",
+      "newsHeadline": "Ein Orbit-Satellit ortet ein Piratenschiff, das ebenfalls unter eigenem Konzernlogo fährt.",
+      "desc": "Zwei Logistik-Extremen stehlen einander die besten Routen – aber es lohnt sich."
+    },
+    {
+      "id": "fric_bio_chemie_extrem",
+      "name": "Natur-meets-Nanobot",
+      "kind": "friction",
+      "comboName": "Bionischer-Kräutergarten",
+      "domains": [
+        "biologie",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "rez_bio_schwarm_nektar",
+        "rez_ind_nanobot_kraeuter"
+      ],
+      "effects": {
+        "rndRate": 14,
+        "prestige": -3
+      },
+      "sideEffectTag": "nebenwirkung_chemie_oma",
+      "reviewHook": "bio_nanobot",
+      "hint": "Weiche Reibung: Schwarm-Nektar + Nanobot-Kräuter.",
+      "newsHeadline": "Die Bienen weigern sich, die verdächtig glänzenden Metall-Basilikumblätter anzufliegen.",
+      "desc": "Widerspricht dem reinen Bio-Gefühl, steigert aber den Forschungsoutput spürbar."
+    },
+    {
+      "id": "fric_glitzer_bunker",
+      "name": "Disko im Atomschutzbunker",
+      "kind": "friction",
+      "comboName": "Red-Carpet-Notfallkeller",
+      "domains": [
+        "medien",
+        "militaer"
+      ],
+      "requiredNodes": [
+        "rez_med_glitzer_bouillon",
+        "spc_mil_geheimhaltung"
+      ],
+      "effects": {
+        "prestige": 12,
+        "infRate": -2
+      },
+      "sideEffectTag": "nebenwirkung_kult_showbiz",
+      "reviewHook": "glitzer_bunker",
+      "hint": "Weiche Reibung: Glitzer-Bouillon + militärische Geheimhaltung.",
+      "newsHeadline": "Geheimdokument bestätigt: Im Katastrophenfall gilt Abendgarderobe.",
+      "desc": "Streng vertraulich, aber bitte mit maximalem Glanz servieren."
+    },
+    {
+      "id": "fric_mining_schlürfen",
+      "name": "Heißer-Lüfter-Lärm",
+      "kind": "friction",
+      "comboName": "Turbinen-Ramen",
+      "domains": [
+        "tech",
+        "medien"
+      ],
+      "requiredNodes": [
+        "inf_tech_server_waerme",
+        "inf_med_kessel_kino"
+      ],
+      "effects": {
+        "opCostMult": -6,
+        "demand": -2
+      },
+      "sideEffectTag": "nebenwirkung_ki_geschmack",
+      "reviewHook": "server_kino",
+      "hint": "Weiche Reibung: Mining-Rig-Köchelstube + 4D-Suppen-Kino.",
+      "newsHeadline": "Kinobesucher verstehen keinen Dialog, haben aber wunderbar vorgewärmte Beine.",
+      "desc": "Grafikkarten-Geräusch trifft Hollywood-Dramatik."
+    },
+    {
+      "id": "fric_krake_krypto",
+      "name": "Tintenfisch-Token-Absturz",
+      "kind": "friction",
+      "comboName": "Volatile-Bisque",
+      "domains": [
+        "tiefsee",
+        "tech"
+      ],
+      "requiredNodes": [
+        "rez_tief_kraken_bisque",
+        "rez_tech_metaverse_fond"
+      ],
+      "effects": {
+        "revenueMult": 15,
+        "opCostMult": 2
+      },
+      "sideEffectTag": "nebenwirkung_krypto_tradition",
+      "reviewHook": "krake_krypto",
+      "hint": "Weiche Reibung: Riesenkalmar-Bisque + Web3-Dampf-Aroma.",
+      "newsHeadline": "Gäste fragen, ob der Tintenfisch im Preis steigt, wenn das Internet wackelt.",
+      "desc": "Zwei komplett gegensätzliche Luxuswelten sorgen für wilde Preis-Achterbahnen."
+    },
+    {
+      "id": "fric_wurst_merch_krieg",
+      "name": "Imbiss-Satire-Backfire",
+      "kind": "friction",
+      "comboName": "Freizeitpark-Currywurst-Brühe",
+      "domains": [
+        "industrie",
+        "medien"
+      ],
+      "requiredNodes": [
+        "spc_ind_wurstketten",
+        "rez_med_franchise_eintopf"
+      ],
+      "effects": {
+        "fastFoodBreak": 14,
+        "prestige": -2
+      },
+      "sideEffectTag": "nebenwirkung_explosion_park",
+      "reviewHook": "wurst_merch",
+      "hint": "Weiche Reibung: Wurstketten-Attacke + Cinematic-Universe-Eintopf.",
+      "newsHeadline": "Im eigenen Film-Eintopf taucht versehentlich ein Cameo der feindlichen Bratwurst auf.",
+      "desc": "Widersprüchliche Markenbotschaften werden vom Publikum als mutige Selbstironie gefeiert."
     }
   ]
 }
