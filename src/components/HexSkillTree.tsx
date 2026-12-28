@@ -171,10 +171,13 @@ const TAB_LABELS: Record<TabId, string> = {
 };
 
 const EVENT_GATE_HINTS: Record<string, string> = {
-  evt_militaer_anfrage: 'Wartet auf eine Anfrage des Militärs.',
-  evt_unterwelt_angebot: 'Wartet auf ein Angebot aus dem Untergrund.',
-  evt_guru_resonanz: 'Wartet auf erste treue Anhänger.',
-  evt_raumfahrt_interesse: 'Wartet auf Interesse der Raumfahrt.',
+  evt_militaer_anfrage: 'Wartet auf eine Anfrage des Beschaffungsamts.',
+  evt_unterwelt_angebot: 'Wartet auf ein vertrauliches Angebot.',
+  evt_guru_resonanz: 'Wartet auf besondere Medienresonanz.',
+  evt_raumfahrt_interesse: 'Wartet auf ein Forschungsinteresse.',
+  evt_tipping_pyro: 'Wartet auf auffälligen Laborbericht.',
+  evt_tipping_explosiv: 'Wartet auf Überdruck-Untersuchung.',
+  evt_tipping_biologie: 'Wartet auf Feldnotiz aus der Logistik.',
 };
 
 type IconComp = React.ComponentType<React.SVGProps<SVGSVGElement> & { strokeWidth?: number }>;
@@ -187,6 +190,8 @@ const DOMAIN_ICONS: Record<DomainId, IconComp> = {
   biologie: Leaf,
   guru: Sparkles,
   raumfahrt: Rocket,
+  pyro: Flame,
+  explosiv: Zap,
 };
 
 function getNodeIcon(node: SkillNodeData): IconComp {
@@ -1291,14 +1296,10 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           </defs>
 
           <g transform={`translate(${camera.tx}, ${camera.ty}) scale(${camera.scale})`}>
-            {/* Subtle atmospheric topographic contour rings behind the islands */}
-            <g fill="none" stroke="rgba(148,163,184,0.065)" strokeWidth={1.5} pointerEvents="none">
-              <ellipse cx={-340} cy={120} rx={360} ry={220} />
-              <ellipse cx={-340} cy={120} rx={260} ry={155} />
-              <ellipse cx={360} cy={-80} rx={330} ry={200} />
-              <ellipse cx={360} cy={-80} rx={220} ry={130} />
-              <ellipse cx={20} cy={260} rx={420} ry={190} />
-              <ellipse cx={0} cy={-240} rx={310} ry={165} />
+            {/* Single calm halo around the central Gastro/Industrie core (no spoiler island rings!) */}
+            <g fill="none" stroke="rgba(148,163,184,0.08)" strokeWidth={1.2} pointerEvents="none">
+              <circle cx={0} cy={0} r={215} strokeDasharray="4 6" />
+              <circle cx={0} cy={0} r={345} strokeOpacity={0.5} />
             </g>
 
             {/* Special Visual Clue on specials tab: Legal Shield Cluster */}

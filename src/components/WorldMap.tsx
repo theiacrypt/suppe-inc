@@ -102,9 +102,10 @@ export interface WorldMapProps {
   onSelectRegion: (regionId: string | null) => void;
   onBuildFacility: (regionId: string, tierKey: string, gx?: number, gy?: number) => void;
   onSelectTier: (tierKey: string) => void;
-  onSetRegionPrice?: (regionId: string, multiplier: number) => void;
+  onSetRegionPrice?: (regionId: string, multiplier: number, commit?: boolean) => void;
   onClaimMilestone: (regionId: string) => void;
   onConfirmHq?: (regionId: string, gx?: number, gy?: number) => void;
+  onExecuteCoup?: (regionId: string) => void;
   isHqSelection?: boolean;
 }
 
@@ -411,6 +412,7 @@ const DOMAIN_LAYER_ITEMS: Array<{
   { id: 'military', domain: 'militaer', label: 'Militär', hint: 'Stützpunkte & Engpässe' },
   { id: 'burnout', domain: 'guru', label: 'Resonanz', hint: 'Offenheit für Gemeinschaften' },
   { id: 'orbital', domain: 'raumfahrt', label: 'Orbital', hint: 'Startzonen am Äquator' },
+  { id: 'ore', domain: 'explosiv', label: 'Rohstoffe', hint: 'Eisen, Lithium & Seltene Erden' },
 ];
 
 const HEATMAP_LEGEND_GRADIENTS: Record<HeatmapId, string> = {
@@ -440,6 +442,8 @@ const HEATMAP_LEGEND_GRADIENTS: Record<HeatmapId, string> = {
     'linear-gradient(90deg, #191426 0%, #7e22ce 52%, #e9d5ff 100%)',
   orbital:
     'linear-gradient(90deg, #0b1930 0%, #0891b2 55%, #67e8f9 100%)',
+  ore:
+    'linear-gradient(90deg, #1c1917 0%, #854d0e 45%, #facc15 100%)',
 };
 
 const ROLE_META: Record<
@@ -507,6 +511,27 @@ const ROLE_META: Record<
     color: '#38bdf8',
     stroke: '#e0f2fe',
     badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+  },
+  mine: {
+    label: 'Spreng-Tagebau',
+    short: 'Mine',
+    color: '#eab308',
+    stroke: '#fef9c3',
+    badgeClass: 'bg-yellow-500/20 text-yellow-200 border-yellow-500/40',
+  },
+  smelter: {
+    label: 'Suppen-Hochofen',
+    short: 'Hochofen',
+    color: '#f97316',
+    stroke: '#ffedd5',
+    badgeClass: 'bg-orange-500/20 text-orange-200 border-orange-500/40',
+  },
+  armory: {
+    label: 'Rüstungsschmiede',
+    short: 'Schmiede',
+    color: '#b91c1c',
+    stroke: '#fecaca',
+    badgeClass: 'bg-red-700/20 text-red-200 border-red-500/40',
   },
 };
 
@@ -882,12 +907,19 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   onSetRegionPrice,
   onClaimMilestone,
   onConfirmHq,
+  onExecuteCoup,
   isHqSelection = false,
 }) => {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const heatmapCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const minimapRef = useRef<SVGSVGElement | null>(null);
+  const baseMapImgsRef = useRef<Record<'relief' | 'satellite' | 'night', HTMLImageElement | null>>({
+    relief: null,
+    satellite: null,
+    night: null,
+  });
+  const [baseMapLoadedTick, setBaseMapLoadedTick] = useState(0);
 
   const [mapBundle, setMapBundle] = useState<MapVectorBundle | null>(cachedMapBundle);
   const [mapLoadError, setMapLoadError] = useState<string | null>(null);
@@ -897,10 +929,23 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const [camera, setCamera] = useState<CameraState>({ tx: 0, ty: 0, scale: 1 });
   const [isDragging, setIsDragging] = useState(false);
 
-  // Clean v3.0/v4.0 default world map with single top-left "Ebenen" popover
+  // Clean v3.0 EPSG:4326 base map + single top-left "Ebenen" popover
+  const [baseMapStyle, setBaseMapStyle] = useState<'relief' | 'satellite' | 'night'>('relief');
+  const [heatmapOpacity, setHeatmapOpacity] = useState(0.68);
   const [activeHeatmap, setActiveHeatmap] = useState<MapLayerMode>('clean');
   const [heatmapOpen, setHeatmapOpen] = useState(false);
   const [showRoutes, setShowRoutes] = useState(true);
+
+  useEffect(() => {
+    const styles: Array<'relief' | 'satellite' | 'night'> = ['relief', 'satellite', 'night'];
+    styles.forEach((s) => {
+      if (baseMapImgsRef.current[s]) return;
+      const img = new Image();
+      img.onload = () => setBaseMapLoadedTick((t) => t + 1);
+      img.src = `/maps/${s}.webp`;
+      baseMapImgsRef.current[s] = img;
+    });
+  }, []);
 
   // Spatial cursor & selection
   const [hoverCoord, setHoverCoord] = useState<{
@@ -1407,6 +1452,20 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         continue;
       }
 
+      if (activeHeatmap === 'ore') {
+        const tx = i % TEX_W;
+        const ty = Math.floor(i / TEX_W);
+        const sgx = Math.min(gridW - 1, Math.floor(tx / 2));
+        const sgy = Math.min(gridH - 1, Math.floor(ty / 2));
+        const ov = (getWorldGrid().ore[getCellIndex(sgx, sgy)] ?? 0) / 100;
+        const v = clamp(ov, 0, 1);
+        data[off] = Math.round(28 + v * 222);
+        data[off + 1] = Math.round(25 + v * 179);
+        data[off + 2] = Math.round(23 + v * 12);
+        data[off + 3] = 255;
+        continue;
+      }
+
       if (activeHeatmap === 'population') {
         writeRamp(data, off, RAMP_POP, population[i] / 255);
         continue;
@@ -1572,6 +1631,17 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
     const invPx = 1 / Math.max(0.01, pxPerSvg);
 
+    // ─── LAYER 1: Real 2:1 EPSG:4326 Base Map (0.00° deviation under d3-geo vectors) ───
+    const baseImg = baseMapImgsRef.current[baseMapStyle];
+    if (baseImg && baseImg.complete && baseImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.globalAlpha = baseMapStyle === 'relief' ? 0.88 : 0.96;
+      ctx.drawImage(baseImg, 0, 0, WORLD_W, WORLD_H);
+      ctx.restore();
+    }
+
     // Layer 1b: Subtle Graticule & Equator
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
     ctx.lineWidth = clamp(0.6 * invPx, 0.04, 1.2);
@@ -1587,24 +1657,30 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
     // ─── LAYER 2: Smooth Bilinear 720x360 Heatmap (strictly clipped to land-50m.json!) ───
     const heatmapCanvas = heatmapCanvasRef.current;
-    if (heatmapCanvas) {
+    if (heatmapCanvas && activeHeatmap !== 'clean') {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
       // Ocean-visible exception layers (orbital cones & maritime chokepoints) draw softly outside land clip
       if (activeHeatmap === 'orbital') {
         ctx.save();
-        ctx.globalAlpha = 0.52;
+        ctx.globalAlpha = 0.52 * heatmapOpacity;
         ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
         ctx.restore();
       } else if (activeHeatmap === 'underworld' || activeHeatmap === 'military') {
         ctx.save();
-        ctx.globalAlpha = 0.34;
+        ctx.globalAlpha = 0.34 * heatmapOpacity;
         ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
         ctx.restore();
       }
 
       // STRICT LAND CLIP: ZERO heatmap pixels ever bleed into the ocean!
+      ctx.save();
+      ctx.clip(mapBundle.landPath2D);
+      ctx.globalAlpha = heatmapOpacity;
+      ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
+      ctx.restore();
+    } else if (heatmapCanvas && !baseImg?.complete) {
       ctx.save();
       ctx.clip(mapBundle.landPath2D);
       ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
@@ -1692,6 +1768,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     hoveredRegionId,
     selectedRegionId,
     state.hqRegionId,
+    baseMapStyle,
+    heatmapOpacity,
+    baseMapLoadedTick,
   ]);
 
   // Sync fallback selectedCell ONLY when selectedRegionId changes externally
@@ -3264,7 +3343,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                           value={mult}
                           onChange={(e) => {
                             const val = parseFloat(e.target.value);
-                            onSetRegionPrice?.(selectedRegion.id, val);
+                            onSetRegionPrice?.(selectedRegion.id, val, false);
+                          }}
+                          onMouseUp={(e) => {
+                            const val = parseFloat((e.target as HTMLInputElement).value);
+                            onSetRegionPrice?.(selectedRegion.id, val, true);
+                          }}
+                          onTouchEnd={(e) => {
+                            const val = parseFloat((e.target as HTMLInputElement).value);
+                            onSetRegionPrice?.(selectedRegion.id, val, true);
                           }}
                           className="mt-1.5 h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-amber-500"
                         />
@@ -3276,6 +3363,32 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       </div>
                     );
                   })()}
+
+                  {/* Secret Regional Coup Button (ONLY visible once spc_exp_putsch unlocked!) */}
+                  {state.unlockedNodes.includes('spc_exp_putsch') &&
+                    selectedRegionState.regimeStatus !== 'coup' &&
+                    onExecuteCoup && (
+                      <button
+                        type="button"
+                        onClick={() => onExecuteCoup(selectedRegion.id)}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-500/70 bg-red-600/20 px-3 py-2 text-xs font-bold text-red-200 transition hover:bg-red-600 hover:text-white cursor-pointer"
+                      >
+                        <ShieldAlert className="h-3.5 w-3.5" />
+                        Regierung stürzen (Suppen-Protektorat)
+                      </button>
+                    )}
+
+                  {selectedRegionState.regimeStatus === 'coup' && (
+                    <div className="rounded-lg border border-red-500/45 bg-red-950/40 px-2.5 py-1.5 text-[10px] font-bold text-red-200">
+                      Suppen-Protektorat aktiv · 0 % Steuer/Miete/Kontrolle
+                    </div>
+                  )}
+
+                  {selectedRegionState.regimeStatus === 'embargo' && (
+                    <div className="rounded-lg border border-amber-500/45 bg-amber-950/40 px-2.5 py-1.5 text-[10px] font-semibold text-amber-200">
+                      Handelsembargo aktiv ({selectedRegionState.embargoDaysLeft ?? 0} Tage)
+                    </div>
+                  )}
 
                   {/* Milestone Claim Button */}
                   {selectedRegionState.milestoneClaimable && (

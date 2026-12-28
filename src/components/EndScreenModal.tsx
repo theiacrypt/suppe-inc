@@ -140,13 +140,25 @@ export const EndScreenModal: React.FC<EndScreenModalProps> = ({
 
           <div
             className={`text-xs font-bold uppercase tracking-[0.22em] ${
-              isVictory ? 'text-amber-300' : 'text-red-300'
+              state.victoryKind === 'world_dictatorship'
+                ? 'text-red-400'
+                : isVictory
+                ? 'text-amber-300'
+                : 'text-red-300'
             }`}
           >
-            {isVictory ? 'Konzern-Triumph' : 'Insolvenz & Verbot'}
+            {state.victoryKind === 'world_dictatorship'
+              ? 'Geheimer Alternativ-Sieg'
+              : isVictory
+              ? 'Konzern-Triumph'
+              : 'Insolvenz & Verbot'}
           </div>
           <h2 className="mt-1 text-3xl font-black tracking-tight text-slate-100">
-            {isVictory ? 'Totale Suppen-Dominanz!' : 'Das Imperium ist gefallen'}
+            {state.victoryKind === 'world_dictatorship'
+              ? 'Welt-Suppen-Diktatur!'
+              : isVictory
+              ? 'Totale Suppen-Dominanz!'
+              : 'Das Imperium ist gefallen'}
           </h2>
           <p className="mt-2 text-sm text-slate-300">
             <span className="font-semibold text-amber-200">{state.companyName}</span> —{' '}

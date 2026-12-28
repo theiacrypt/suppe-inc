@@ -265,6 +265,29 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({ state }) => {
           </div>
         )}
 
+        {(state.domainSystems.explosiv?.oreTons > 0 ||
+          state.domainSystems.explosiv?.steelTons > 0 ||
+          state.domainSystems.explosiv?.weaponsStock > 0) && (
+          <div
+            className="inline-flex items-center gap-1.5 rounded-full border border-yellow-500/45 bg-yellow-950/60 px-2 py-0.5"
+            title="Erz / Stahl / Waffen (Rohstoff-Bestand)"
+          >
+            <span className="font-mono text-[10px] font-bold tabular-nums text-yellow-200">
+              {Math.round(state.domainSystems.explosiv.oreTons)}t Erz
+            </span>
+            {state.domainSystems.explosiv.steelTons > 0 && (
+              <span className="hidden font-mono text-[10px] font-bold tabular-nums text-slate-200 sm:inline">
+                · {Math.round(state.domainSystems.explosiv.steelTons)}t St
+              </span>
+            )}
+            {state.domainSystems.explosiv.weaponsStock > 0 && (
+              <span className="hidden font-mono text-[10px] font-bold tabular-nums text-red-300 md:inline">
+                · {Math.round(state.domainSystems.explosiv.weaponsStock)} Wf
+              </span>
+            )}
+          </div>
+        )}
+
         <div className="flex items-center gap-1" title="Forschung & Entwicklung">
           <FlaskConical className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
           <span className="font-mono text-xs font-bold tabular-nums text-slate-100">

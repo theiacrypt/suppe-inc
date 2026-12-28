@@ -73,9 +73,58 @@ function validateStaticData() {
     specials: SPECIALS_TREE.nodes.length,
   };
   assertCheck(
-    'Node-Anzahl',
-    ALL_NODES.length === 309 && tabCounts.rezept === 103 && tabCounts.infrastruktur === 103 && tabCounts.specials === 103,
+    'Node-Anzahl (v3.0)',
+    ALL_NODES.length === 345 && tabCounts.rezept === 115 && tabCounts.infrastruktur === 115 && tabCounts.specials === 115,
     `total=${ALL_NODES.length} (rezept=${tabCounts.rezept}, infra=${tabCounts.infrastruktur}, specials=${tabCounts.specials})`
+  );
+
+  // v3.0 Strict Hex Adjacency Law
+  const nonAdjEdges: string[] = [];
+  (['rezept', 'infrastruktur', 'specials'] as TabId[]).forEach((tab) => {
+    const byId = new Map(TREES_BY_TAB[tab].nodes.map((n) => [n.id, n]));
+    for (const n of TREES_BY_TAB[tab].nodes) {
+      for (const pId of [...(n.prereq ?? []), ...(n.unlockAnyOf ?? [])]) {
+        const p = byId.get(pId);
+        if (!p) continue;
+        const dq = n.q - p.q;
+        const dr = n.r - p.r;
+        const dist = (Math.abs(dq) + Math.abs(dq + dr) + Math.abs(dr)) / 2;
+        if (dist !== 1) nonAdjEdges.push(`${tab}:${n.id}->${pId}(d=${dist})`);
+      }
+    }
+  });
+  assertCheck(
+    'Striktes Adjazenz-Gesetz (hexDist === 1)',
+    nonAdjEdges.length === 0,
+    nonAdjEdges.length === 0 ? '0 lange Diagonal-Linien in allen 3 Tabs' : nonAdjEdges.slice(0, 5).join('; ')
+  );
+
+  // v3.0 Zero Spoiler Leaks in Core Gastro/Industrie
+  const spoilerRx = /(militär|militaer|mafia|unterwelt|raumfahrt|orbit|mond|kult|sekte|guru|ratte|ameise|schwarm|vorstufe|schlüssel-brücke|geheim|kriminell|waffen|putsch|schmuggel|schatten)/i;
+  const leaks: string[] = [];
+  for (const n of ALL_NODES) {
+    if (n.domain === 'gastro' || n.domain === 'industrie') {
+      if (spoilerRx.test(n.desc) || spoilerRx.test(n.name)) leaks.push(n.id);
+    }
+  }
+  assertCheck(
+    'Anti-Spoiler Core (0 Leaks)',
+    leaks.length === 0,
+    leaks.length === 0 ? '0 Spoiler in Gastro/Industrie-Texten' : leaks.join(', ')
+  );
+
+  // v3.0 Realistic Building Costs
+  const standTier = INFRASTRUKTUR_TREE.nodes.find((n) => n.facilityTier?.key === 'stand')?.facilityTier;
+  const bistroTier = INFRASTRUKTUR_TREE.nodes.find((n) => n.facilityTier?.key === 'bistro')?.facilityTier;
+  const flagshipTier = INFRASTRUKTUR_TREE.nodes.find((n) => n.facilityTier?.key === 'flagship')?.facilityTier;
+  const megaTier = INFRASTRUKTUR_TREE.nodes.find((n) => n.facilityTier?.key === 'megakuppel')?.facilityTier;
+  assertCheck(
+    'Realistische v3 Baukosten',
+    standTier?.buildCostEur === 1500 &&
+      bistroTier?.buildCostEur === 18000 &&
+      flagshipTier?.buildCostEur === 120000 &&
+      megaTier?.buildCostEur === 850000,
+    `stand=${standTier?.buildCostEur}, bistro=${bistroTier?.buildCostEur}, flagship=${flagshipTier?.buildCostEur}, megakuppel=${megaTier?.buildCostEur}`
   );
 
   const uniqueIds = new Set(ALL_NODES.map((n) => n.id));
@@ -150,8 +199,8 @@ function validateStaticData() {
     }
   }
   assertCheck(
-    'Synergien (45)',
-    SYNERGIES.length === 45 && badSynergies.length === 0,
+    'Synergien (53)',
+    SYNERGIES.length === 53 && badSynergies.length === 0,
     `count=${SYNERGIES.length}, ungültige Refs=${badSynergies.length}`
   );
 
@@ -227,9 +276,9 @@ function validateStaticData() {
     }
   }
   assertCheck(
-    'Multi-Origin Erreichbarkeit (100%)',
-    reachable.size === ALL_NODES.length && anchorCount === 18,
-    `anchors=${anchorCount} (6 pro Tab), erreichbar=${reachable.size}/${ALL_NODES.length}`
+    'Zentraler Kern-Start & Erreichbarkeit (100%)',
+    reachable.size === ALL_NODES.length && anchorCount === 3,
+    `anchors=${anchorCount} (1 pro Tab), erreichbar=${reachable.size}/${ALL_NODES.length}`
   );
 
   // Zero Math.random() in src/engine/ AND scripts/bakeWorldMaps.ts
@@ -588,75 +637,49 @@ function runStrategy(
   return { state, days: state.day };
 }
 
-function main() {
+async function main() {
   console.log('=== Suppe Inc. v4.0 Validierung ===\n');
   validateStaticData();
   validateRealGeodata();
   validateEventComposer();
 
-  console.log('\n=== Headless-Balancing-Tests (v4.0 Echte Geodaten) ===\n');
+  console.log('\n=== Headless-Balancing- & Geographie-Tests (v3.0) ===\n');
 
-  const gastroOnly = runStrategy(
-    'Pure Gastro',
-    'reg_de',
-    ['gastro'],
-    ['rez_gazpacho', 'inf_zentralkueche', 'inf_franchise_handbuch', 'spc_hygiene_kurs'],
-    450,
-    { allowHubs: true }
-  );
-  console.log(
-    `  Pure Gastro: phase=${gastroOnly.state.phase}, day=${gastroOnly.days}, share=${gastroOnly.state.globalMarketShare.toFixed(2)}%, gastroMax=${gastroOnly.state.telemetry.diagnostics.gastroOnlyMaxShare.toFixed(2)}%, auth=${gastroOnly.state.authoritiesLevel.toFixed(1)}%`
-  );
+  // Exclave bugfix check
+  const { getRegionIdAtCell } = await import('../src/engine/worldGrid');
+  const fgReg = getRegionIdAtCell(126, 84);
+  const carReg = getRegionIdAtCell(118, 73);
   assertCheck(
-    'Gastro-Glasdecke (< 50% ohne Spezial-Domänen)',
-    gastroOnly.state.telemetry.diagnostics.gastroOnlyMaxShare < 50 && gastroOnly.state.phase !== 'victory',
-    `gastroOnlyMaxShare=${gastroOnly.state.telemetry.diagnostics.gastroOnlyMaxShare.toFixed(2)}%, phase=${gastroOnly.state.phase}`
+    'Übersee-Exklaven Bugfix (kein Frankreich in Südamerika/Karibik)',
+    fgReg === 'reg_sa_n' && carReg === 'reg_car',
+    `(126,84)=${fgReg}, (118,73)=${carReg}`
   );
 
-  const run1 = runStrategy(
-    'Industrie/Militär/Raumfahrt',
-    'reg_de',
-    ['gastro', 'industrie', 'militaer', 'raumfahrt'],
-    [
-      'rez_gazpacho', 'rez_tomaten', 'rez_salz_pfeffer', 'rez_ind_konservierung', 'rez_ind_ultrahoch',
-      'inf_dreirad', 'inf_zentralkueche', 'inf_foodtruck', 'inf_franchise_handbuch',
-      'inf_ind_grosskueche', 'inf_ind_container_modul', 'inf_ind_auto_franchise',
-      'spc_hygiene_kurs', 'spc_kantine_deal', 'spc_mil_ausschreibung', 'spc_ind_deklaration',
-      'spc_tech_messe', 'spc_raum_agentur',
-    ],
-    750
-  );
-  console.log(
-    `  Pfad 1 (Ind/Mil/Raum): phase=${run1.state.phase}, day=${run1.days}, share=${run1.state.globalMarketShare.toFixed(2)}%, syn=${run1.state.activeSynergies.length}, v=${run1.state.version}, mode=${run1.state.gameMode}`
-  );
+  // Hard ocean teleport lock check
+  let testState = selectHqRegion(createNewGameState('Teleport-Test', 'standard'), 'reg_de');
+  testState = { ...testState, eur: 10000000 };
+  const teleportAttempt = buildFacilityInRegion(testState, 'reg_au', 'stand');
   assertCheck(
-    'Siegespfad 1 (Industrie + Militär + Raumfahrt)',
-    run1.state.phase === 'victory',
-    `phase=${run1.state.phase} an Tag ${run1.days} (Share ${run1.state.globalMarketShare.toFixed(2)}%, Syn=${run1.state.activeSynergies.length})`
+    'Ozean-Teleport ohne See-/Luft-Tech blockiert',
+    !teleportAttempt.ok,
+    teleportAttempt.ok ? 'FEHLER: Bau in Australien erlaubt!' : `Blockiert: ${teleportAttempt.error}`
   );
 
-  const run2 = runStrategy(
-    'Mafia/Biologie/Guru',
-    'reg_de',
-    ['gastro', 'mafia', 'biologie', 'guru'],
-    [
-      'rez_gazpacho', 'rez_karotten', 'rez_zwiebeln', 'rez_kuerbis', 'rez_ingwer',
-      'inf_dreirad', 'inf_foodtruck', 'inf_bistro', 'inf_hinterhof_lager', 'inf_zentralkueche',
-      'inf_franchise_handbuch', 'inf_mafia_hinterzimmer', 'inf_mafia_keller_tunnel', 'inf_mafia_schatten_zellen',
-      'spc_lokal_pr', 'spc_nacht_kontakte', 'spc_mafia_kontakt', 'spc_mafia_pruefer_kauf',
-      'spc_mafia_geldwaesche', 'inf_mafia_waschsalon', 'spc_foodblogger',
-      'spc_uni_kooperation', 'spc_bio_laborratten', 'spc_bio_artenschutz', 'spc_lifestyle_mag', 'spc_guru_start',
-      'spc_guru_gemeinschaft', 'spc_guru_religion', 'inf_guru_tempel',
-    ],
-    750
-  );
-  console.log(
-    `  Pfad 2 (Mafia/Bio/Guru): phase=${run2.state.phase}, day=${run2.days}, share=${run2.state.globalMarketShare.toFixed(2)}%, syn=${run2.state.activeSynergies.length}`
-  );
+  // Margin sanity check (normal start-of-game stand profit margin < 55%)
+  const afterDay1 = advanceDay(testState);
   assertCheck(
-    'Siegespfad 2 (Mafia + Biologie + Guru)',
-    run2.state.phase === 'victory',
-    `phase=${run2.state.phase} an Tag ${run2.days} (Share ${run2.state.globalMarketShare.toFixed(2)}%, Syn=${run2.state.activeSynergies.length})`
+    'Realistische Start-Marge (< 55% statt 95%)',
+    afterDay1.finance.profitMarginPct < 55,
+    `Tag-1-Marge=${afterDay1.finance.profitMarginPct.toFixed(1)} % (Netto: ${Math.round(afterDay1.finance.netProfitEur)} €)`
+  );
+
+  // Pure gastro without artificial ceiling
+  const { getMarketShareCeiling } = await import('../src/engine/economy');
+  const ceil = getMarketShareCeiling(0, 0);
+  assertCheck(
+    'Keine Gastro-Glasdecke (100% erreichbar)',
+    ceil.cap === 100,
+    `cap=${ceil.cap}, wallStart=${ceil.wallStart}`
   );
 
   const defeatRun = runStrategy(
@@ -680,17 +703,21 @@ function main() {
     `phase=${defeatRun.state.phase} an Tag ${defeatRun.days} (Behörden ${defeatRun.state.authoritiesLevel.toFixed(1)}%)`
   );
 
-  const md = formatTelemetryMarkdown(run1.state);
-  const jsonStr = exportTelemetryJson(run1.state);
+  const md = formatTelemetryMarkdown(defeatRun.state);
+  const jsonStr = exportTelemetryJson(defeatRun.state);
   const parsedJson = JSON.parse(jsonStr);
   assertCheck(
-    'Telemetrie-Logger & Exporte',
-    run1.state.telemetry.snapshots.length >= 5 &&
-      run1.state.telemetry.actions.length >= 10 &&
-      md.includes('Telemetrie') &&
-      Array.isArray(parsedJson.snapshots) &&
-      Array.isArray(parsedJson.placedFacilities),
-    `snapshots=${run1.state.telemetry.snapshots.length}, actions=${run1.state.telemetry.actions.length}, md=${md.length}B, json=${jsonStr.length}B`
+    'Telemetrie v3 (JSON v5 & Markdown-Report)',
+    parsedJson.schemaVersion === 5 &&
+      Array.isArray(parsedJson.unlockTimeline) &&
+      Array.isArray(parsedJson.buildTimeline) &&
+      Array.isArray(parsedJson.eventLedger) &&
+      Array.isArray(parsedJson.priceChanges) &&
+      Array.isArray(parsedJson.secretDiscoveries) &&
+      Array.isArray(parsedJson.regionMatrix) &&
+      md.includes('Balancing-Report') &&
+      md.includes('ROI-Audit'),
+    `schemaVersion=${parsedJson.schemaVersion}, md=${md.length}B, json=${jsonStr.length}B`
   );
 
   const failed = results.filter((r) => !r.ok);

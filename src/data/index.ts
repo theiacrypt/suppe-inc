@@ -36,6 +36,7 @@ export const BASE_PHYSICS: BasePhysics = REZEPT_TREE.basePhysics ?? {
   nutrition: 20,
   naturalness: 80,
   addiction: 5,
+  flammability: 0,
 };
 
 export const ALL_NODES: IndexedSkillNode[] = [
@@ -89,6 +90,12 @@ export function getFacilityRoleForTierKey(tierKey: string): FacilityRole {
       return 'satellite';
     case 'traeger':
       return 'carrier';
+    case 'spreng_tagebau':
+      return 'mine';
+    case 'hochofen':
+      return 'smelter';
+    case 'ruestungsschmiede':
+      return 'armory';
     default:
       return 'retail';
   }
@@ -131,6 +138,9 @@ export const FACILITY_TIER_LABELS: Record<string, string> = {
   satellit: 'Orbital-Satellit',
   traeger: 'Suppen-Träger (See)',
   mondkantine: 'Mond-Kantine',
+  spreng_tagebau: 'Spreng-Tagebau',
+  hochofen: 'Suppen-Hochofen',
+  ruestungsschmiede: 'Rüstungsschmiede',
 };
 
 export const TOTAL_POPULATION_M: number = REGIONS.reduce((acc, r) => acc + r.populationM, 0);

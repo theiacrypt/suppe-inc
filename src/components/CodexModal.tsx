@@ -11,6 +11,7 @@ import {
 import { NODE_MAP, SYNERGIES, SYSTEM_TAGS } from '../data';
 import { ACHIEVEMENTS } from '../engine/eventEngine';
 import { getSynergyProgress } from '../engine/synergyEngine';
+import { getDiscoveredDomains } from '../engine/gearEngine';
 import { DOMAIN_META } from '../types/game';
 import type { DomainId, GameState } from '../types/game';
 import { soundEngine } from '../engine/sound';
@@ -189,7 +190,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                   >
                     Alle Domänen
                   </button>
-                  {(Object.keys(DOMAIN_META) as DomainId[]).map((dom) => {
+                  {(state ? getDiscoveredDomains(state) : (['gastro', 'industrie'] as DomainId[])).map((dom) => {
                     const meta = DOMAIN_META[dom];
                     const active = domainFilter === dom;
                     return (

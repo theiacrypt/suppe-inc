@@ -1152,11 +1152,15 @@ async function main(): Promise<void> {
 
       if (chosen >= 0) {
         countryGrid[idx] = chosen;
-        const rIdx = countryRegionIdxs[chosen];
-        if (rIdx === 255) {
+        const { lon, lat } = gridToLonLat(gx, gy, TEX_W, TEX_H);
+        const props = (countryFeatures[chosen].properties ?? {}) as { name?: string };
+        const iso = countryIsos[chosen];
+        if (iso === '010') {
           // Antarctica stays region 255 (unowned polar landmass)
           regionMask[idx] = 255;
         } else {
+          const resolvedReg = getRegionIdForIso(iso, lon, lat, props.name);
+          const rIdx = REGION_INDEX[resolvedReg] ?? countryRegionIdxs[chosen];
           regionMask[idx] = rIdx;
         }
       } else {

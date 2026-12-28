@@ -7,6 +7,7 @@ import {
   REGIONS,
 } from '../data';
 import {
+  canConnectCells,
   computeCellCannibalization,
   computeLocalInflationMult,
   computeOpCostFactor,
@@ -517,11 +518,25 @@ export function computeBuildPreviewAtCell(
     warnings.push('Dieser Standort würde aktuell Verlust verursachen.');
   }
 
+  const connectivity = checkBuildConnectivity(state, gx, gy, region.id, role);
+  if (!connectivity.ok && connectivity.reason) {
+    warnings.unshift(connectivity.reason);
+  }
+  const effectiveBuildCost = computeEffectiveBuildCost(
+    state,
+    tier,
+    terrain,
+    role,
+    region.id,
+    terrainInfo.buildCostMult
+  );
+  const canAffordEff = state.eur + dirtyAvail >= effectiveBuildCost;
+
   return {
     regionId: region.id,
     tier,
-    buildCostEur,
-    canAfford,
+    buildCostEur: effectiveBuildCost,
+    canAfford: canAffordEff && connectivity.ok,
     climateFitLabel: tempEffect.label,
     climatePenaltyPct: Math.round(tempEffect.penalty * 100),
     effectiveResistance: Math.round(effRes),
@@ -535,7 +550,7 @@ export function computeBuildPreviewAtCell(
     gy,
     terrain,
     terrainLabel: terrainInfo.label,
-    terrainValid: cellCheck.valid,
+    terrainValid: cellCheck.valid && connectivity.ok,
     cannibalizationPct: Math.round(cannibalizationPct),
     localTempC,
     localRentMult,
@@ -543,6 +558,10 @@ export function computeBuildPreviewAtCell(
     hubSupplyRatio: hubEst.hubSupplyRatio,
     role,
     payWithDirtyCash,
+    transportClass: connectivity.transportClass,
+    hubDistanceDeg: connectivity.distanceDeg,
+    connectivityBlocked: !connectivity.ok,
+    blockedReason: connectivity.reason,
   };
 }
 
@@ -558,6 +577,112 @@ export function computeBuildPreview(
     ? findBestBuildCellInRegion(regionId, state.placedFacilities, role, state.unlockedNodes)
     : svgToGrid(512, 148);
   return computeBuildPreviewAtCell(state, cell.gx, cell.gy, tierKey);
+}
+
+function computeEffectiveBuildCost(
+  state: GameState,
+  tier: { key: string; buildCostEur: number },
+  terrain: TerrainType,
+  role: string,
+  regionId: string,
+  terrainMult: number
+): number {
+  const isMountainMonastery =
+    terrain === 3 && role === 'temple' && state.unlockedNodes.includes('inf_guru_kloster_kueche');
+  let costMult =
+    role === 'satellite' || role === 'carrier'
+      ? 1.0
+      : isMountainMonastery
+      ? 1.0
+      : terrainMult;
+
+  // Pyro Arctic melt: -75% build cost in Greenland/Iceland/arctic terrain
+  const hasArcticMelt =
+    state.unlockedNodes.includes('inf_pyro_eis_schmelze') ||
+    (state.mods.activeTags['eis_schmelze'] ?? 0) > 0;
+  if (hasArcticMelt && (regionId === 'reg_gl' || regionId === 'reg_is' || terrain === 5)) {
+    costMult *= 0.25;
+  }
+
+  // Pyro Cryogenic rocket fuel: -60% Raumfahrt build costs
+  if (
+    state.unlockedNodes.includes('rez_pyro_raketentreibstoff') &&
+    (role === 'spaceport' || role === 'satellite' || tier.key === 'mondkantine')
+  ) {
+    costMult *= 0.4;
+  }
+
+  // Explosiv Robot factory: -35% mega-structure build costs
+  if (
+    state.unlockedNodes.includes('inf_exp_roboter_fabrik') &&
+    (tier.key === 'megakuppel' || tier.key === 'grosskueche' || tier.key === 'bunker')
+  ) {
+    costMult *= 0.65;
+  }
+
+  // Explosiv Mountain blasting: halve mountain build penalty
+  if (terrain === 3 && state.unlockedNodes.includes('inf_exp_gebirgssprengung')) {
+    costMult = Math.min(costMult, 1.05);
+  }
+
+  return Math.max(100, Math.round(tier.buildCostEur * costMult));
+}
+
+export function checkBuildConnectivity(
+  state: GameState,
+  gx: number,
+  gy: number,
+  regionId: string,
+  role: string
+): {
+  ok: boolean;
+  hubId: string | null;
+  distanceDeg: number;
+  transportClass: 'local' | 'land' | 'sea' | 'air' | 'secret';
+  reason?: string;
+} {
+  // First facility ever, or orbital satellite / sea carrier can deploy freely
+  if (state.placedFacilities.length === 0 || role === 'satellite' || role === 'carrier') {
+    return { ok: true, hubId: null, distanceDeg: 0, transportClass: 'local' };
+  }
+
+  let bestOk: {
+    hubId: string | null;
+    distanceDeg: number;
+    transportClass: 'local' | 'land' | 'sea' | 'air' | 'secret';
+  } | null = null;
+  let nearestReason: string | undefined;
+  let nearestDist = Infinity;
+
+  for (const fac of state.placedFacilities) {
+    if (fac.role === 'satellite') continue;
+    const conn = canConnectCells(fac.gx, fac.gy, gx, gy, regionId, state);
+    if (conn.distanceDeg < nearestDist) {
+      nearestDist = conn.distanceDeg;
+      nearestReason = conn.reason;
+    }
+    if (!conn.ok) continue;
+    if (!bestOk || conn.distanceDeg < bestOk.distanceDeg) {
+      bestOk = {
+        hubId: isHubRole(fac.role) ? fac.id : null,
+        distanceDeg: conn.distanceDeg,
+        transportClass: conn.transportClass,
+      };
+    }
+  }
+
+  if (bestOk) {
+    return { ok: true, ...bestOk };
+  }
+  return {
+    ok: false,
+    hubId: null,
+    distanceDeg: Number.isFinite(nearestDist) ? nearestDist : 0,
+    transportClass: 'sea',
+    reason:
+      nearestReason ??
+      'Kein See- oder Luftweg aus deinem Netzwerk erreichbar – erforsche Übersee-Containerterminals oder Frachtflugzeuge.',
+  };
 }
 
 export function buildFacilityAtCell(
@@ -578,6 +703,16 @@ export function buildFacilityAtCell(
     return { ok: false, error: cellCheck.reason ?? 'Ungültiges Terrain.', state };
   }
 
+  const targetRegionId = getNearestRegionId(gx, gy);
+  const connectivity = checkBuildConnectivity(state, gx, gy, targetRegionId, role);
+  if (!connectivity.ok) {
+    return {
+      ok: false,
+      error: connectivity.reason ?? 'Standort ist nicht mit deinem Liefernetzwerk verbunden.',
+      state,
+    };
+  }
+
   // Enforce orbital slot cap for satellites
   if (role === 'satellite') {
     const { orbitalSlotsUsed, orbitalSlotsMax } = state.domainSystems.space;
@@ -593,15 +728,14 @@ export function buildFacilityAtCell(
   const grid = getWorldGrid();
   const terrain = grid.terrain[getCellIndex(gx, gy)] as TerrainType;
   const terrainInfo = getCellTerrainInfo(terrain);
-  const isMountainMonastery =
-    terrain === 3 && role === 'temple' && state.unlockedNodes.includes('inf_guru_kloster_kueche');
-  const costMult =
-    role === 'satellite' || role === 'carrier'
-      ? 1.0
-      : isMountainMonastery
-      ? 1.0
-      : terrainInfo.buildCostMult;
-  const buildCostEur = Math.round(unlockedTier.buildCostEur * costMult);
+  const buildCostEur = computeEffectiveBuildCost(
+    state,
+    unlockedTier,
+    terrain,
+    role,
+    targetRegionId,
+    terrainInfo.buildCostMult
+  );
 
   const isMafia = isMafiaFacilityTier(unlockedTier.key, unlockedTier.unlockNodeId);
   const dirtyAvail = isMafia ? Math.max(0, state.domainSystems.mafia.dirtyEur) : 0;
@@ -725,6 +859,21 @@ export function buildFacilityAtCell(
     'BUILD',
     `${isAuto ? '[Auto] ' : ''}${label} in ${regionName} (${gx},${gy}) für ${buildCostEur} €`
   );
+  const nextBuildTimeline = [
+    ...(withTelemetry.buildTimeline ?? []),
+    {
+      day: state.day,
+      tierKey: unlockedTier.key,
+      regionId,
+      gx,
+      gy,
+      costEur: buildCostEur,
+      isAuto,
+      hubId: connectivity.hubId,
+      distanceDeg: connectivity.distanceDeg,
+      transportType: connectivity.transportClass,
+    },
+  ];
 
   const baseBuiltState: GameState = {
     ...draft,
@@ -732,7 +881,10 @@ export function buildFacilityAtCell(
     placedFacilities: econ.placedFacilities,
     finance: econ.finance,
     globalMarketShare: econ.globalMarketShare,
-    telemetry: withTelemetry,
+    telemetry: {
+      ...withTelemetry,
+      buildTimeline: nextBuildTimeline,
+    },
   };
 
   const hiddenRes = checkAndRevealHiddenIslands(baseBuiltState);
@@ -786,11 +938,13 @@ export function buildFacilityInRegion(
 export function setRegionPriceMultiplier(
   state: GameState,
   regionId: string,
-  multiplier: number
+  multiplier: number,
+  logTelemetry = true
 ): GameState {
   const rs = state.regions[regionId];
   if (!rs) return state;
 
+  const prevMult = round2(rs.priceMultiplier ?? 1.0);
   const clamped = round2(clamp(multiplier, 0.7, 1.6));
   const draft: GameState = {
     ...state,
@@ -803,12 +957,23 @@ export function setRegionPriceMultiplier(
     },
   };
   const econ = computeRegionAndGlobalEconomy(draft, false);
-  const regionName = REGION_MAP[regionId]?.name ?? regionId;
-  const telemetry = recordTelemetryAction(
-    draft,
-    'PRICE',
-    `Preis-Multiplikator ${regionName}: ×${clamped.toFixed(2)}`
-  );
+  const shouldLog = logTelemetry && Math.abs(clamped - prevMult) >= 0.01;
+  const telemetry = shouldLog
+    ? (() => {
+        const t = recordTelemetryAction(
+          draft,
+          'PRICE',
+          `PRICE ${regionId}: ${prevMult.toFixed(2)} -> ${clamped.toFixed(2)}`
+        );
+        return {
+          ...t,
+          priceChanges: [
+            ...(t.priceChanges ?? []),
+            { day: state.day, regionId, fromMult: prevMult, toMult: clamped },
+          ],
+        };
+      })()
+    : state.telemetry;
 
   return {
     ...draft,

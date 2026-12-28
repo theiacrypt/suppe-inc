@@ -1,36 +1,198 @@
 {
-  "version": "1.0.0",
+  "version": "5.0",
   "counts": {
-    "systemTags": 24,
+    "systemTags": 31,
     "pressures": 8,
     "regions": 28,
-    "synergies": 45
+    "synergies": 53
   },
   "systemTags": [
-    { "id": "heiss_geeignet", "name": "Heiß-Eignung", "category": "physik", "desc": "Optimiert Nachfrage und Wärmehaltung in kalten und gemäßigten Regionen." },
-    { "id": "kalt_geeignet", "name": "Kalt-Eignung", "category": "physik", "desc": "Ermöglicht verlustfreien Verkauf und hohe Nachfrage in heißen und tropischen Zonen." },
-    { "id": "gourmet_status", "name": "Gourmet-Status", "category": "markt", "desc": "Steigert Prestige und Zahlungsbereitschaft in wohlhabenden Märkten." },
-    { "id": "hochkalorisch", "name": "Hochkalorisch", "category": "physik", "desc": "Erhöht Sättigung und verdrängt Hauptmahlzeiten in Arbeiter- und Krisenregionen." },
-    { "id": "chemie_zusatz", "name": "Industrie-Chemie", "category": "industrie", "desc": "Senkt Materialkosten oder steigert Haltbarkeit, reduziert aber Natürlichkeit." },
-    { "id": "ultra_haltbar", "name": "Ultra-Haltbar", "category": "physik", "desc": "Ermöglicht Langstrecken-Logistik, Luftabwürfe, Raketen und Staatsreserven ohne Verderb." },
-    { "id": "gel_stabil", "name": "Transport-Stabil", "category": "physik", "desc": "Verhindert Schwappen und Transportschäden bei Hochgeschwindigkeits- und Schwarm-Logistik." },
-    { "id": "suchterzeugend", "name": "Suchterzeugend", "category": "risiko", "desc": "Vervielfacht Wiederkaufsrate und Umsatz, treibt aber den Fahndungsdruck an." },
-    { "id": "kuehlkette", "name": "Kühlkette", "category": "logistik", "desc": "Reduziert Verderb auf langen Lieferwegen und in warmen Regionen." },
-    { "id": "auto_expansion", "name": "Auto-Expansion", "category": "logistik", "desc": "Beschleunigt halb- und vollautomatische Eröffnung neuer Filialen." },
-    { "id": "festkost_sabotage", "name": "Festkost-Sabotage", "category": "markt", "desc": "Bricht gezielt die lokale Resistenz von Burger-, Pizza- und Fast-Food-Ketten." },
-    { "id": "militaer_freigabe", "name": "Militär-Freigabe", "category": "militaer", "desc": "Gewährt Zugang zu Armeekantinen, Konvois, Luftabwürfen und Staatsbudgets." },
-    { "id": "tarnung", "name": "Tarnung", "category": "mafia", "desc": "Verbirgt fragwürdige Küchen, Lieferwege und Geldflüsse vor Behörden." },
-    { "id": "untergrund_netz", "name": "Untergrund-Netz", "category": "logistik", "desc": "Nutzt Keller, Bunker, Kanalisationen und Tunnel abseits regulärer Straßen." },
-    { "id": "grenz_umgehung", "name": "Grenz-Umgehung", "category": "logistik", "desc": "Überwindet geschlossene Grenzen, Zölle, Hafenblockaden und Behörden-Lockdowns." },
-    { "id": "staatsgeheimnis", "name": "Staatsgeheimnis", "category": "schutz", "desc": "Entzieht Rezepturen und Anlagen im Namen der Sicherheit zivilen Prüfbehörden." },
-    { "id": "bio_alchemie", "name": "Bio-Alchemie", "category": "biologie", "desc": "Nutzt Pilze, Fermentation, Insekten und biologische Kreisläufe zur Effizienzsteigerung." },
-    { "id": "ratten_kueche", "name": "Ratten-Küche", "category": "biologie", "desc": "Senkt Personalkosten drastisch bei hoher Qualität, erhöht aber Hygiene-Risiko ohne Tarnung." },
-    { "id": "schwarm_logistik", "name": "Schwarm-Logistik", "category": "biologie", "desc": "Dezentrale Mikro-Lieferketten über Ameisen, Vögel und Pheromon-Leitsysteme." },
-    { "id": "kult_hingabe", "name": "Kult-Hingabe", "category": "guru", "desc": "Schafft extrem loyale Anhänger, Spendenflüsse und ehrenamtliche Helfer." },
-    { "id": "religionsschutz", "name": "Religionsschutz", "category": "schutz", "desc": "Gewährt Steuerfreiheit und rechtlichen Schutz gegen Behörden-Eingriffe." },
-    { "id": "orbital_logistik", "name": "Orbital-Logistik", "category": "raumfahrt", "desc": "Verbindet Satellitendaten, Stratosphäre und Raketen für globale Express-Versorgung." },
-    { "id": "orbital_immunitaet", "name": "Orbital-Immunität", "category": "schutz", "desc": "Lagert Forschung, Produktion und Firmensitz außerhalb nationaler Gerichtsbarkeit aus." },
-    { "id": "medien_kontrolle", "name": "Medien-Kontrolle", "category": "specials", "desc": "Steuert öffentliche Wahrnehmung und entschärft geplante Skandal-Event-Ketten." }
+    {
+      "id": "heiss_geeignet",
+      "name": "Heiß-Eignung",
+      "category": "physik",
+      "desc": "Optimiert Nachfrage und Wärmehaltung in kalten und gemäßigten Regionen."
+    },
+    {
+      "id": "kalt_geeignet",
+      "name": "Kalt-Eignung",
+      "category": "physik",
+      "desc": "Ermöglicht verlustfreien Verkauf und hohe Nachfrage in heißen und tropischen Zonen."
+    },
+    {
+      "id": "gourmet_status",
+      "name": "Gourmet-Status",
+      "category": "markt",
+      "desc": "Steigert Prestige und Zahlungsbereitschaft in wohlhabenden Märkten."
+    },
+    {
+      "id": "hochkalorisch",
+      "name": "Hochkalorisch",
+      "category": "physik",
+      "desc": "Erhöht Sättigung und verdrängt Hauptmahlzeiten in Arbeiter- und Krisenregionen."
+    },
+    {
+      "id": "chemie_zusatz",
+      "name": "Industrie-Chemie",
+      "category": "industrie",
+      "desc": "Senkt Materialkosten oder steigert Haltbarkeit, reduziert aber Natürlichkeit."
+    },
+    {
+      "id": "ultra_haltbar",
+      "name": "Ultra-Haltbar",
+      "category": "physik",
+      "desc": "Ermöglicht Langstrecken-Logistik, Luftabwürfe, Raketen und Staatsreserven ohne Verderb."
+    },
+    {
+      "id": "gel_stabil",
+      "name": "Transport-Stabil",
+      "category": "physik",
+      "desc": "Verhindert Schwappen und Transportschäden bei Hochgeschwindigkeits- und Schwarm-Logistik."
+    },
+    {
+      "id": "suchterzeugend",
+      "name": "Suchterzeugend",
+      "category": "risiko",
+      "desc": "Vervielfacht Wiederkaufsrate und Umsatz, treibt aber den Fahndungsdruck an."
+    },
+    {
+      "id": "kuehlkette",
+      "name": "Kühlkette",
+      "category": "logistik",
+      "desc": "Reduziert Verderb auf langen Lieferwegen und in warmen Regionen."
+    },
+    {
+      "id": "auto_expansion",
+      "name": "Auto-Expansion",
+      "category": "logistik",
+      "desc": "Beschleunigt halb- und vollautomatische Eröffnung neuer Filialen."
+    },
+    {
+      "id": "festkost_sabotage",
+      "name": "Festkost-Sabotage",
+      "category": "markt",
+      "desc": "Bricht gezielt die lokale Resistenz von Burger-, Pizza- und Fast-Food-Ketten."
+    },
+    {
+      "id": "militaer_freigabe",
+      "name": "Militär-Freigabe",
+      "category": "militaer",
+      "desc": "Gewährt Zugang zu Armeekantinen, Konvois, Luftabwürfen und Staatsbudgets."
+    },
+    {
+      "id": "tarnung",
+      "name": "Tarnung",
+      "category": "mafia",
+      "desc": "Verbirgt fragwürdige Küchen, Lieferwege und Geldflüsse vor Behörden."
+    },
+    {
+      "id": "untergrund_netz",
+      "name": "Untergrund-Netz",
+      "category": "logistik",
+      "desc": "Nutzt Keller, Bunker, Kanalisationen und Tunnel abseits regulärer Straßen."
+    },
+    {
+      "id": "grenz_umgehung",
+      "name": "Grenz-Umgehung",
+      "category": "logistik",
+      "desc": "Überwindet geschlossene Grenzen, Zölle, Hafenblockaden und Behörden-Lockdowns."
+    },
+    {
+      "id": "staatsgeheimnis",
+      "name": "Staatsgeheimnis",
+      "category": "schutz",
+      "desc": "Entzieht Rezepturen und Anlagen im Namen der Sicherheit zivilen Prüfbehörden."
+    },
+    {
+      "id": "bio_alchemie",
+      "name": "Bio-Alchemie",
+      "category": "biologie",
+      "desc": "Nutzt Pilze, Fermentation, Insekten und biologische Kreisläufe zur Effizienzsteigerung."
+    },
+    {
+      "id": "ratten_kueche",
+      "name": "Ratten-Küche",
+      "category": "biologie",
+      "desc": "Senkt Personalkosten drastisch bei hoher Qualität, erhöht aber Hygiene-Risiko ohne Tarnung."
+    },
+    {
+      "id": "schwarm_logistik",
+      "name": "Schwarm-Logistik",
+      "category": "biologie",
+      "desc": "Dezentrale Mikro-Lieferketten über Ameisen, Vögel und Pheromon-Leitsysteme."
+    },
+    {
+      "id": "kult_hingabe",
+      "name": "Kult-Hingabe",
+      "category": "guru",
+      "desc": "Schafft extrem loyale Anhänger, Spendenflüsse und ehrenamtliche Helfer."
+    },
+    {
+      "id": "religionsschutz",
+      "name": "Religionsschutz",
+      "category": "schutz",
+      "desc": "Gewährt Steuerfreiheit und rechtlichen Schutz gegen Behörden-Eingriffe."
+    },
+    {
+      "id": "orbital_logistik",
+      "name": "Orbital-Logistik",
+      "category": "raumfahrt",
+      "desc": "Verbindet Satellitendaten, Stratosphäre und Raketen für globale Express-Versorgung."
+    },
+    {
+      "id": "orbital_immunitaet",
+      "name": "Orbital-Immunität",
+      "category": "schutz",
+      "desc": "Lagert Forschung, Produktion und Firmensitz außerhalb nationaler Gerichtsbarkeit aus."
+    },
+    {
+      "id": "medien_kontrolle",
+      "name": "Medien-Kontrolle",
+      "category": "specials",
+      "desc": "Steuert öffentliche Wahrnehmung und entschärft geplante Skandal-Event-Ketten."
+    },
+    {
+      "id": "pyro_treibstoff",
+      "name": "Pyro-Treibstoff",
+      "category": "chemie",
+      "desc": "Brennbare Brühen-Emulsionen für Arktis-Schmelze, Bio-Kraftstoff und Raketentriebwerke."
+    },
+    {
+      "id": "eis_schmelze",
+      "name": "Eisschmelze",
+      "category": "logistik",
+      "desc": "Thermale Kanäle tauen Permafrost und Packeis in Polarregionen dauerhaft auf."
+    },
+    {
+      "id": "erz_abbau",
+      "name": "Erz-Abbau",
+      "category": "industrie",
+      "desc": "Erschließt Eisen-, Stahl- und Lithium-Vorkommen über Spreng-Tagebau."
+    },
+    {
+      "id": "robotik",
+      "name": "Autonome Robotik",
+      "category": "industrie",
+      "desc": "Selbstgefertigte Küchen- und Lieferroboter senken Personal- und Großbaukosten."
+    },
+    {
+      "id": "ruestung",
+      "name": "Rüstungsfertigung",
+      "category": "macht",
+      "desc": "Verdeckte Waffenproduktion für Syndikate oder Verteidigungsministerien."
+    },
+    {
+      "id": "putsch_bereit",
+      "name": "Protektorat-Logistik",
+      "category": "macht",
+      "desc": "Ermöglicht die regionale Machtübernahme (Operation Suppen-Putsch)."
+    },
+    {
+      "id": "raumfahrt_kompatibel",
+      "name": "Raumfahrt-Kompatibel",
+      "category": "chemie",
+      "desc": "Erfüllt Kryo- und Sicherheitsstandards für Raketentreibstoff und Orbital-Supply."
+    }
   ],
   "pressures": [
     {
@@ -45,7 +207,12 @@
         "Aktiver Tag 'ratten_kueche' ohne ausreichende 'tarnung' oder 'artenschutz'",
         "Stark abgesenkte Natürlichkeit durch Chemie-Einsatz ohne Deklarationsschutz"
       ],
-      "mitigatedByTags": ["kuehlkette", "tarnung", "staatsgeheimnis", "religionsschutz"],
+      "mitigatedByTags": [
+        "kuehlkette",
+        "tarnung",
+        "staatsgeheimnis",
+        "religionsschutz"
+      ],
       "triggerEventId": "evt_hygiene_razzia"
     },
     {
@@ -60,7 +227,13 @@
         "Aktive Mafia-Infrastruktur und Schatten-Zellen",
         "Aggressive Trinkwasser-Übernahme oder Geldwäsche"
       ],
-      "mitigatedByTags": ["staatsgeheimnis", "orbital_immunitaet", "religionsschutz", "tarnung", "medien_kontrolle"],
+      "mitigatedByTags": [
+        "staatsgeheimnis",
+        "orbital_immunitaet",
+        "religionsschutz",
+        "tarnung",
+        "medien_kontrolle"
+      ],
       "triggerEventId": "evt_interpol_ermittlung"
     },
     {
@@ -75,7 +248,11 @@
         "Aktive Festkost-Sabotage und Verdrängungs-Methoden",
         "Hohe globale Marktdominanz ohne kartellrechtliche Absicherung"
       ],
-      "mitigatedByTags": ["medien_kontrolle", "orbital_immunitaet", "militaer_freigabe"],
+      "mitigatedByTags": [
+        "medien_kontrolle",
+        "orbital_immunitaet",
+        "militaer_freigabe"
+      ],
       "triggerEventId": "evt_kartell_offensive"
     },
     {
@@ -90,7 +267,13 @@
         "Zu schnelles manuelles Bauen teurer Flagship- oder Mega-Filialen",
         "Hohe Verderb-Verluste fressen die Gewinnmarge auf"
       ],
-      "mitigatedByTags": ["ratten_kueche", "kult_hingabe", "religionsschutz", "orbital_immunitaet", "auto_expansion"],
+      "mitigatedByTags": [
+        "ratten_kueche",
+        "kult_hingabe",
+        "religionsschutz",
+        "orbital_immunitaet",
+        "auto_expansion"
+      ],
       "triggerEventId": "evt_liquiditaets_krise"
     },
     {
@@ -155,43 +338,909 @@
     }
   ],
   "regions": [
-    { "id": "reg_de", "name": "Deutschland & Alpenraum", "continent": "Europa", "climate": "temperate", "wealth": "high", "populationM": 100, "fastFoodResistance": 30, "baseRentEur": 110, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_fr", "reg_it", "reg_scand", "reg_east_eu"], "seaRoutes": ["reg_uk", "reg_scand"], "airRoutes": ["reg_us", "reg_jp", "reg_me", "reg_cn"], "mapCoords": { "x": 512, "y": 148 } },
-    { "id": "reg_fr", "name": "Frankreich & Benelux", "continent": "Europa", "climate": "temperate", "wealth": "high", "populationM": 96, "fastFoodResistance": 45, "baseRentEur": 125, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_de", "reg_es", "reg_it"], "seaRoutes": ["reg_uk", "reg_us", "reg_nafr"], "airRoutes": ["reg_us", "reg_ca", "reg_sa_n", "reg_wafr"], "mapCoords": { "x": 484, "y": 162 } },
-    { "id": "reg_it", "name": "Italien", "continent": "Europa", "climate": "hot", "wealth": "high", "populationM": 60, "fastFoodResistance": 72, "baseRentEur": 115, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_de", "reg_fr", "reg_east_eu"], "seaRoutes": ["reg_es", "reg_nafr", "reg_me"], "airRoutes": ["reg_de", "reg_us", "reg_me"], "mapCoords": { "x": 518, "y": 184 } },
-    { "id": "reg_es", "name": "Spanien & Portugal", "continent": "Europa", "climate": "hot", "wealth": "medium", "populationM": 58, "fastFoodResistance": 40, "baseRentEur": 90, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_fr"], "seaRoutes": ["reg_it", "reg_nafr", "reg_mx", "reg_sa_n"], "airRoutes": ["reg_mx", "reg_sa_s", "reg_uk"], "mapCoords": { "x": 466, "y": 188 } },
-    { "id": "reg_uk", "name": "Großbritannien & Irland", "continent": "Europa", "climate": "temperate", "wealth": "high", "populationM": 73, "fastFoodResistance": 52, "baseRentEur": 130, "isIsland": true, "hasPort": true, "hasAirport": true, "neighbors": [], "seaRoutes": ["reg_fr", "reg_de", "reg_scand", "reg_is", "reg_us"], "airRoutes": ["reg_us", "reg_ca", "reg_in", "reg_au", "reg_es"], "mapCoords": { "x": 472, "y": 136 } },
-    { "id": "reg_scand", "name": "Skandinavien", "continent": "Europa", "climate": "cold", "wealth": "high", "populationM": 28, "fastFoodResistance": 35, "baseRentEur": 120, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_de", "reg_ru"], "seaRoutes": ["reg_de", "reg_uk", "reg_is", "reg_east_eu"], "airRoutes": ["reg_de", "reg_is", "reg_us"], "mapCoords": { "x": 526, "y": 100 } },
-    { "id": "reg_is", "name": "Island", "continent": "Europa", "climate": "cold", "wealth": "high", "populationM": 1, "fastFoodResistance": 20, "baseRentEur": 100, "isIsland": true, "hasPort": true, "hasAirport": true, "neighbors": [], "seaRoutes": ["reg_uk", "reg_scand", "reg_gl"], "airRoutes": ["reg_scand", "reg_ca"], "mapCoords": { "x": 438, "y": 88 } },
-    { "id": "reg_east_eu", "name": "Osteuropa & Balkan", "continent": "Europa", "climate": "temperate", "wealth": "medium", "populationM": 125, "fastFoodResistance": 25, "baseRentEur": 72, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_de", "reg_it", "reg_ru", "reg_me"], "seaRoutes": ["reg_scand", "reg_me"], "airRoutes": ["reg_de", "reg_ru", "reg_me"], "mapCoords": { "x": 556, "y": 158 } },
-    { "id": "reg_ru", "name": "Russland & Sibirien", "continent": "Europa/Asien", "climate": "cold", "wealth": "medium", "populationM": 144, "fastFoodResistance": 22, "baseRentEur": 78, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_scand", "reg_east_eu", "reg_casia", "reg_cn"], "seaRoutes": ["reg_jp", "reg_ca"], "airRoutes": ["reg_east_eu", "reg_cn", "reg_casia"], "mapCoords": { "x": 670, "y": 108 } },
-    { "id": "reg_gl", "name": "Grönland", "continent": "Arktis", "climate": "cold", "wealth": "medium", "populationM": 1, "fastFoodResistance": 15, "baseRentEur": 115, "isIsland": true, "hasPort": true, "hasAirport": false, "neighbors": [], "seaRoutes": ["reg_is", "reg_ca"], "airRoutes": [], "mapCoords": { "x": 388, "y": 62 } },
-    { "id": "reg_ca", "name": "Kanada", "continent": "Nordamerika", "climate": "cold", "wealth": "high", "populationM": 41, "fastFoodResistance": 60, "baseRentEur": 118, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_us"], "seaRoutes": ["reg_gl", "reg_ru", "reg_jp"], "airRoutes": ["reg_us", "reg_uk", "reg_fr", "reg_is"], "mapCoords": { "x": 228, "y": 112 } },
-    { "id": "reg_us", "name": "USA", "continent": "Nordamerika", "climate": "temperate", "wealth": "high", "populationM": 338, "fastFoodResistance": 88, "baseRentEur": 145, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_ca", "reg_mx"], "seaRoutes": ["reg_uk", "reg_fr", "reg_car", "reg_jp", "reg_au"], "airRoutes": ["reg_ca", "reg_uk", "reg_de", "reg_fr", "reg_it", "reg_scand", "reg_jp", "reg_mx", "reg_sa_n"], "mapCoords": { "x": 212, "y": 176 } },
-    { "id": "reg_mx", "name": "Mexiko & Mittelamerika", "continent": "Nordamerika", "climate": "hot", "wealth": "medium", "populationM": 182, "fastFoodResistance": 58, "baseRentEur": 68, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_us", "reg_sa_n"], "seaRoutes": ["reg_car", "reg_es", "reg_sa_s"], "airRoutes": ["reg_us", "reg_es", "reg_car", "reg_sa_n"], "mapCoords": { "x": 208, "y": 236 } },
-    { "id": "reg_car", "name": "Karibik", "continent": "Nordamerika", "climate": "tropical", "wealth": "medium", "populationM": 44, "fastFoodResistance": 38, "baseRentEur": 75, "isIsland": true, "hasPort": true, "hasAirport": true, "neighbors": [], "seaRoutes": ["reg_us", "reg_mx", "reg_sa_n"], "airRoutes": ["reg_mx", "reg_sa_n"], "mapCoords": { "x": 266, "y": 244 } },
-    { "id": "reg_sa_n", "name": "Brasilien & Nord-Südamerika", "continent": "Südamerika", "climate": "tropical", "wealth": "medium", "populationM": 308, "fastFoodResistance": 48, "baseRentEur": 70, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_mx", "reg_sa_s"], "seaRoutes": ["reg_car", "reg_es", "reg_wafr"], "airRoutes": ["reg_us", "reg_fr", "reg_mx", "reg_car", "reg_sa_s"], "mapCoords": { "x": 318, "y": 318 } },
-    { "id": "reg_sa_s", "name": "Anden & Süd-Südamerika", "continent": "Südamerika", "climate": "temperate", "wealth": "medium", "populationM": 132, "fastFoodResistance": 44, "baseRentEur": 72, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_sa_n"], "seaRoutes": ["reg_mx", "reg_nz", "reg_eafr"], "airRoutes": ["reg_es", "reg_sa_n", "reg_nz"], "mapCoords": { "x": 292, "y": 392 } },
-    { "id": "reg_me", "name": "Naher Osten & Türkei", "continent": "Asien", "climate": "hot", "wealth": "high", "populationM": 320, "fastFoodResistance": 42, "baseRentEur": 98, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_east_eu", "reg_nafr", "reg_casia", "reg_in"], "seaRoutes": ["reg_it", "reg_east_eu", "reg_in", "reg_eafr"], "airRoutes": ["reg_de", "reg_it", "reg_east_eu", "reg_in", "reg_nafr", "reg_sea"], "mapCoords": { "x": 588, "y": 212 } },
-    { "id": "reg_nafr", "name": "Nordafrika", "continent": "Afrika", "climate": "hot", "wealth": "low", "populationM": 260, "fastFoodResistance": 28, "baseRentEur": 55, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_me", "reg_wafr", "reg_eafr"], "seaRoutes": ["reg_fr", "reg_it", "reg_es"], "airRoutes": ["reg_me", "reg_wafr"], "mapCoords": { "x": 506, "y": 236 } },
-    { "id": "reg_wafr", "name": "West- & Zentralafrika", "continent": "Afrika", "climate": "tropical", "wealth": "low", "populationM": 620, "fastFoodResistance": 20, "baseRentEur": 45, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_nafr", "reg_eafr"], "seaRoutes": ["reg_sa_n", "reg_eafr"], "airRoutes": ["reg_fr", "reg_nafr", "reg_eafr"], "mapCoords": { "x": 496, "y": 302 } },
-    { "id": "reg_eafr", "name": "Ost- & Südafrika", "continent": "Afrika", "climate": "hot", "wealth": "low", "populationM": 540, "fastFoodResistance": 26, "baseRentEur": 52, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_nafr", "reg_wafr"], "seaRoutes": ["reg_me", "reg_wafr", "reg_mg", "reg_in", "reg_sa_s", "reg_au"], "airRoutes": ["reg_wafr", "reg_in", "reg_au"], "mapCoords": { "x": 558, "y": 348 } },
-    { "id": "reg_mg", "name": "Madagaskar", "continent": "Afrika", "climate": "tropical", "wealth": "low", "populationM": 31, "fastFoodResistance": 15, "baseRentEur": 42, "isIsland": true, "hasPort": true, "hasAirport": false, "neighbors": [], "seaRoutes": ["reg_eafr", "reg_in"], "airRoutes": [], "mapCoords": { "x": 602, "y": 374 } },
-    { "id": "reg_casia", "name": "Zentralasien", "continent": "Asien", "climate": "cold", "wealth": "low", "populationM": 82, "fastFoodResistance": 18, "baseRentEur": 50, "isIsland": false, "hasPort": false, "hasAirport": true, "neighbors": ["reg_ru", "reg_me", "reg_in", "reg_cn"], "seaRoutes": [], "airRoutes": ["reg_ru", "reg_cn"], "mapCoords": { "x": 656, "y": 178 } },
-    { "id": "reg_in", "name": "Indien & Südasien", "continent": "Asien", "climate": "hot", "wealth": "medium", "populationM": 1920, "fastFoodResistance": 50, "baseRentEur": 62, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_me", "reg_casia", "reg_cn", "reg_sea"], "seaRoutes": ["reg_me", "reg_eafr", "reg_mg", "reg_sea", "reg_au"], "airRoutes": ["reg_uk", "reg_me", "reg_eafr", "reg_sea", "reg_cn"], "mapCoords": { "x": 698, "y": 244 } },
-    { "id": "reg_cn", "name": "China & Ostasien", "continent": "Asien", "climate": "temperate", "wealth": "high", "populationM": 1465, "fastFoodResistance": 46, "baseRentEur": 95, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_ru", "reg_casia", "reg_in", "reg_sea"], "seaRoutes": ["reg_jp", "reg_sea", "reg_au"], "airRoutes": ["reg_de", "reg_ru", "reg_casia", "reg_in", "reg_jp", "reg_sea"], "mapCoords": { "x": 768, "y": 196 } },
-    { "id": "reg_jp", "name": "Japan", "continent": "Asien", "climate": "temperate", "wealth": "high", "populationM": 124, "fastFoodResistance": 64, "baseRentEur": 135, "isIsland": true, "hasPort": true, "hasAirport": true, "neighbors": [], "seaRoutes": ["reg_ru", "reg_cn", "reg_sea", "reg_ca", "reg_us", "reg_au"], "airRoutes": ["reg_de", "reg_us", "reg_cn", "reg_sea", "reg_au"], "mapCoords": { "x": 844, "y": 194 } },
-    { "id": "reg_sea", "name": "Südostasien", "continent": "Asien", "climate": "tropical", "wealth": "medium", "populationM": 690, "fastFoodResistance": 36, "baseRentEur": 60, "isIsland": false, "hasPort": true, "hasAirport": true, "neighbors": ["reg_in", "reg_cn"], "seaRoutes": ["reg_in", "reg_cn", "reg_jp", "reg_au"], "airRoutes": ["reg_me", "reg_in", "reg_cn", "reg_jp", "reg_au"], "mapCoords": { "x": 776, "y": 286 } },
-    { "id": "reg_au", "name": "Australien", "continent": "Ozeanien", "climate": "hot", "wealth": "high", "populationM": 27, "fastFoodResistance": 58, "baseRentEur": 122, "isIsland": true, "hasPort": true, "hasAirport": true, "neighbors": [], "seaRoutes": ["reg_us", "reg_eafr", "reg_in", "reg_cn", "reg_jp", "reg_sea", "reg_nz"], "airRoutes": ["reg_uk", "reg_eafr", "reg_jp", "reg_sea", "reg_nz"], "mapCoords": { "x": 826, "y": 382 } },
-    { "id": "reg_nz", "name": "Neuseeland", "continent": "Ozeanien", "climate": "temperate", "wealth": "high", "populationM": 5, "fastFoodResistance": 34, "baseRentEur": 108, "isIsland": true, "hasPort": true, "hasAirport": true, "neighbors": [], "seaRoutes": ["reg_au", "reg_sa_s"], "airRoutes": ["reg_au", "reg_sa_s"], "mapCoords": { "x": 896, "y": 424 } }
+    {
+      "id": "reg_de",
+      "name": "Deutschland & Alpenraum",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 100,
+      "fastFoodResistance": 30,
+      "baseRentEur": 110,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_fr",
+        "reg_it",
+        "reg_scand",
+        "reg_east_eu"
+      ],
+      "seaRoutes": [
+        "reg_uk",
+        "reg_scand"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_jp",
+        "reg_me",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 512,
+        "y": 148
+      }
+    },
+    {
+      "id": "reg_fr",
+      "name": "Frankreich & Benelux",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 96,
+      "fastFoodResistance": 45,
+      "baseRentEur": 125,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_de",
+        "reg_es",
+        "reg_it"
+      ],
+      "seaRoutes": [
+        "reg_uk",
+        "reg_us",
+        "reg_nafr"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_ca",
+        "reg_sa_n",
+        "reg_wafr"
+      ],
+      "mapCoords": {
+        "x": 484,
+        "y": 162
+      }
+    },
+    {
+      "id": "reg_it",
+      "name": "Italien",
+      "continent": "Europa",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 60,
+      "fastFoodResistance": 72,
+      "baseRentEur": 115,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_de",
+        "reg_fr",
+        "reg_east_eu"
+      ],
+      "seaRoutes": [
+        "reg_es",
+        "reg_nafr",
+        "reg_me"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_us",
+        "reg_me"
+      ],
+      "mapCoords": {
+        "x": 518,
+        "y": 184
+      }
+    },
+    {
+      "id": "reg_es",
+      "name": "Spanien & Portugal",
+      "continent": "Europa",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 58,
+      "fastFoodResistance": 40,
+      "baseRentEur": 90,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_fr"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "reg_nafr",
+        "reg_mx",
+        "reg_sa_n"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "reg_sa_s",
+        "reg_uk"
+      ],
+      "mapCoords": {
+        "x": 466,
+        "y": 188
+      }
+    },
+    {
+      "id": "reg_uk",
+      "name": "Großbritannien & Irland",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 73,
+      "fastFoodResistance": 52,
+      "baseRentEur": 130,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_fr",
+        "reg_de",
+        "reg_scand",
+        "reg_is",
+        "reg_us"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_ca",
+        "reg_in",
+        "reg_au",
+        "reg_es"
+      ],
+      "mapCoords": {
+        "x": 472,
+        "y": 136
+      }
+    },
+    {
+      "id": "reg_scand",
+      "name": "Skandinavien",
+      "continent": "Europa",
+      "climate": "cold",
+      "wealth": "high",
+      "populationM": 28,
+      "fastFoodResistance": 35,
+      "baseRentEur": 120,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_de",
+        "reg_ru"
+      ],
+      "seaRoutes": [
+        "reg_de",
+        "reg_uk",
+        "reg_is",
+        "reg_east_eu"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_is",
+        "reg_us"
+      ],
+      "mapCoords": {
+        "x": 526,
+        "y": 100
+      }
+    },
+    {
+      "id": "reg_is",
+      "name": "Island",
+      "continent": "Europa",
+      "climate": "cold",
+      "wealth": "high",
+      "populationM": 1,
+      "fastFoodResistance": 20,
+      "baseRentEur": 100,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_uk",
+        "reg_scand",
+        "reg_gl"
+      ],
+      "airRoutes": [
+        "reg_scand",
+        "reg_ca"
+      ],
+      "mapCoords": {
+        "x": 438,
+        "y": 88
+      }
+    },
+    {
+      "id": "reg_east_eu",
+      "name": "Osteuropa & Balkan",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 125,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_de",
+        "reg_it",
+        "reg_ru",
+        "reg_me"
+      ],
+      "seaRoutes": [
+        "reg_scand",
+        "reg_me"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "reg_me"
+      ],
+      "mapCoords": {
+        "x": 556,
+        "y": 158
+      }
+    },
+    {
+      "id": "reg_ru",
+      "name": "Russland & Sibirien",
+      "continent": "Europa/Asien",
+      "climate": "cold",
+      "wealth": "medium",
+      "populationM": 144,
+      "fastFoodResistance": 22,
+      "baseRentEur": 78,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_scand",
+        "reg_east_eu",
+        "reg_casia",
+        "reg_cn"
+      ],
+      "seaRoutes": [
+        "reg_jp",
+        "reg_ca"
+      ],
+      "airRoutes": [
+        "reg_east_eu",
+        "reg_cn",
+        "reg_casia"
+      ],
+      "mapCoords": {
+        "x": 670,
+        "y": 108
+      }
+    },
+    {
+      "id": "reg_gl",
+      "name": "Grönland",
+      "continent": "Arktis",
+      "climate": "cold",
+      "wealth": "medium",
+      "populationM": 1,
+      "fastFoodResistance": 15,
+      "baseRentEur": 115,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_is",
+        "reg_ca"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 388,
+        "y": 62
+      }
+    },
+    {
+      "id": "reg_ca",
+      "name": "Kanada",
+      "continent": "Nordamerika",
+      "climate": "cold",
+      "wealth": "high",
+      "populationM": 41,
+      "fastFoodResistance": 60,
+      "baseRentEur": 118,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_us"
+      ],
+      "seaRoutes": [
+        "reg_gl",
+        "reg_ru",
+        "reg_jp"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_uk",
+        "reg_fr",
+        "reg_is"
+      ],
+      "mapCoords": {
+        "x": 228,
+        "y": 112
+      }
+    },
+    {
+      "id": "reg_us",
+      "name": "USA",
+      "continent": "Nordamerika",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 338,
+      "fastFoodResistance": 88,
+      "baseRentEur": 145,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ca",
+        "reg_mx"
+      ],
+      "seaRoutes": [
+        "reg_uk",
+        "reg_fr",
+        "reg_car",
+        "reg_jp",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_ca",
+        "reg_uk",
+        "reg_de",
+        "reg_fr",
+        "reg_it",
+        "reg_scand",
+        "reg_jp",
+        "reg_mx",
+        "reg_sa_n"
+      ],
+      "mapCoords": {
+        "x": 212,
+        "y": 176
+      }
+    },
+    {
+      "id": "reg_mx",
+      "name": "Mexiko & Mittelamerika",
+      "continent": "Nordamerika",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 182,
+      "fastFoodResistance": 58,
+      "baseRentEur": 68,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_us",
+        "reg_sa_n"
+      ],
+      "seaRoutes": [
+        "reg_car",
+        "reg_es",
+        "reg_sa_s"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_es",
+        "reg_car",
+        "reg_sa_n"
+      ],
+      "mapCoords": {
+        "x": 208,
+        "y": 236
+      }
+    },
+    {
+      "id": "reg_car",
+      "name": "Karibik",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 44,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "reg_sa_n"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "reg_sa_n"
+      ],
+      "mapCoords": {
+        "x": 266,
+        "y": 244
+      }
+    },
+    {
+      "id": "reg_sa_n",
+      "name": "Brasilien & Nord-Südamerika",
+      "continent": "Südamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 308,
+      "fastFoodResistance": 48,
+      "baseRentEur": 70,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_mx",
+        "reg_sa_s"
+      ],
+      "seaRoutes": [
+        "reg_car",
+        "reg_es",
+        "reg_wafr"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_fr",
+        "reg_mx",
+        "reg_car",
+        "reg_sa_s"
+      ],
+      "mapCoords": {
+        "x": 318,
+        "y": 318
+      }
+    },
+    {
+      "id": "reg_sa_s",
+      "name": "Anden & Süd-Südamerika",
+      "continent": "Südamerika",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 132,
+      "fastFoodResistance": 44,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_sa_n"
+      ],
+      "seaRoutes": [
+        "reg_mx",
+        "reg_nz",
+        "reg_eafr"
+      ],
+      "airRoutes": [
+        "reg_es",
+        "reg_sa_n",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 292,
+        "y": 392
+      }
+    },
+    {
+      "id": "reg_me",
+      "name": "Naher Osten & Türkei",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 320,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_east_eu",
+        "reg_nafr",
+        "reg_casia",
+        "reg_in"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "reg_east_eu",
+        "reg_in",
+        "reg_eafr"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_it",
+        "reg_east_eu",
+        "reg_in",
+        "reg_nafr",
+        "reg_sea"
+      ],
+      "mapCoords": {
+        "x": 588,
+        "y": 212
+      }
+    },
+    {
+      "id": "reg_nafr",
+      "name": "Nordafrika",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 260,
+      "fastFoodResistance": 28,
+      "baseRentEur": 55,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_me",
+        "reg_wafr",
+        "reg_eafr"
+      ],
+      "seaRoutes": [
+        "reg_fr",
+        "reg_it",
+        "reg_es"
+      ],
+      "airRoutes": [
+        "reg_me",
+        "reg_wafr"
+      ],
+      "mapCoords": {
+        "x": 506,
+        "y": 236
+      }
+    },
+    {
+      "id": "reg_wafr",
+      "name": "West- & Zentralafrika",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 620,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_nafr",
+        "reg_eafr"
+      ],
+      "seaRoutes": [
+        "reg_sa_n",
+        "reg_eafr"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "reg_nafr",
+        "reg_eafr"
+      ],
+      "mapCoords": {
+        "x": 496,
+        "y": 302
+      }
+    },
+    {
+      "id": "reg_eafr",
+      "name": "Ost- & Südafrika",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 540,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_nafr",
+        "reg_wafr"
+      ],
+      "seaRoutes": [
+        "reg_me",
+        "reg_wafr",
+        "reg_mg",
+        "reg_in",
+        "reg_sa_s",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_wafr",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 558,
+        "y": 348
+      }
+    },
+    {
+      "id": "reg_mg",
+      "name": "Madagaskar",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 31,
+      "fastFoodResistance": 15,
+      "baseRentEur": 42,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_eafr",
+        "reg_in"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 602,
+        "y": 374
+      }
+    },
+    {
+      "id": "reg_casia",
+      "name": "Zentralasien",
+      "continent": "Asien",
+      "climate": "cold",
+      "wealth": "low",
+      "populationM": 82,
+      "fastFoodResistance": 18,
+      "baseRentEur": 50,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru",
+        "reg_me",
+        "reg_in",
+        "reg_cn"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_ru",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 656,
+        "y": 178
+      }
+    },
+    {
+      "id": "reg_in",
+      "name": "Indien & Südasien",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 1920,
+      "fastFoodResistance": 50,
+      "baseRentEur": 62,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_me",
+        "reg_casia",
+        "reg_cn",
+        "reg_sea"
+      ],
+      "seaRoutes": [
+        "reg_me",
+        "reg_eafr",
+        "reg_mg",
+        "reg_sea",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "reg_me",
+        "reg_eafr",
+        "reg_sea",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 698,
+        "y": 244
+      }
+    },
+    {
+      "id": "reg_cn",
+      "name": "China & Ostasien",
+      "continent": "Asien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 1465,
+      "fastFoodResistance": 46,
+      "baseRentEur": 95,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru",
+        "reg_casia",
+        "reg_in",
+        "reg_sea"
+      ],
+      "seaRoutes": [
+        "reg_jp",
+        "reg_sea",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "reg_casia",
+        "reg_in",
+        "reg_jp",
+        "reg_sea"
+      ],
+      "mapCoords": {
+        "x": 768,
+        "y": 196
+      }
+    },
+    {
+      "id": "reg_jp",
+      "name": "Japan",
+      "continent": "Asien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 124,
+      "fastFoodResistance": 64,
+      "baseRentEur": 135,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_ru",
+        "reg_cn",
+        "reg_sea",
+        "reg_ca",
+        "reg_us",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_us",
+        "reg_cn",
+        "reg_sea",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 844,
+        "y": 194
+      }
+    },
+    {
+      "id": "reg_sea",
+      "name": "Südostasien",
+      "continent": "Asien",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 690,
+      "fastFoodResistance": 36,
+      "baseRentEur": 60,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_in",
+        "reg_cn"
+      ],
+      "seaRoutes": [
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_me",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 776,
+        "y": 286
+      }
+    },
+    {
+      "id": "reg_au",
+      "name": "Australien",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 27,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_eafr",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_sea",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "reg_eafr",
+        "reg_jp",
+        "reg_sea",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 826,
+        "y": 382
+      }
+    },
+    {
+      "id": "reg_nz",
+      "name": "Neuseeland",
+      "continent": "Ozeanien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 5,
+      "fastFoodResistance": 34,
+      "baseRentEur": 108,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_au",
+        "reg_sa_s"
+      ],
+      "airRoutes": [
+        "reg_au",
+        "reg_sa_s"
+      ],
+      "mapCoords": {
+        "x": 896,
+        "y": 424
+      }
+    }
   ],
   "synergies": [
     {
       "id": "syn_mikro_kartell",
       "name": "Unsichtbares Mikro-Kartell",
-      "domains": ["mafia", "biologie"],
-      "requiredNodes": ["spc_mafia_kontakt", "inf_bio_ameisenstrassen", "rez_mafia_spezialgewuerz"],
-      "effects": { "revenueMult": 25, "expansionSpeed": 20 },
-      "pressureMod": { "fahndungsDruck": -0.45 },
+      "domains": [
+        "mafia",
+        "biologie"
+      ],
+      "requiredNodes": [
+        "spc_mafia_kontakt",
+        "inf_bio_ameisenstrassen",
+        "rez_mafia_spezialgewuerz"
+      ],
+      "effects": {
+        "revenueMult": 25,
+        "expansionSpeed": 20
+      },
+      "pressureMod": {
+        "fahndungsDruck": -0.45
+      },
       "hint": "Mafia-Kontakte + Schwarm-Logistik + illegales Gewürz.",
       "newsHeadline": "Zoll ratlos: Ameisenkolonnen schleusen winzige Gewürzkristalle durch Grenzkontrollen.",
       "desc": "Schmuggel-Ameisen tragen hochwirksame Mikro-Dosen unbemerkt über jede geschlossene Grenze."
@@ -199,10 +1248,22 @@
     {
       "id": "syn_sterne_untergrund",
       "name": "Geheimer 3-Sterne-Untergrund",
-      "domains": ["biologie", "mafia"],
-      "requiredNodes": ["spc_bio_ratten_koeche", "rez_bio_truffel_fond", "inf_mafia_waschsalon"],
-      "effects": { "revenueMult": 35, "prestige": 25 },
-      "pressureMod": { "hygieneDruck": -0.5 },
+      "domains": [
+        "biologie",
+        "mafia"
+      ],
+      "requiredNodes": [
+        "spc_bio_ratten_koeche",
+        "rez_bio_truffel_fond",
+        "inf_mafia_waschsalon"
+      ],
+      "effects": {
+        "revenueMult": 35,
+        "prestige": 25
+      },
+      "pressureMod": {
+        "hygieneDruck": -0.5
+      },
       "hint": "Tierische Spitzenköche + edler Trüffel-Fond + perfekte Fassade.",
       "newsHeadline": "Feinschmecker pilgern zu unscheinbaren Waschsalons – Kritiker rätseln über das Küchengeheimnis.",
       "desc": "Ratten kochen Spitzengastronomie hinter laufenden Waschmaschinen bei halbiertem Hygiene-Risiko."
@@ -210,9 +1271,20 @@
     {
       "id": "syn_ufo_sekte",
       "name": "UFO-Suppen-Sekte",
-      "domains": ["guru", "raumfahrt"],
-      "requiredNodes": ["spc_guru_start", "spc_raum_orbit_werbung", "rez_guru_pilz_elixier"],
-      "effects": { "demand": 35, "infRate": 18, "opCostMult": -15 },
+      "domains": [
+        "guru",
+        "raumfahrt"
+      ],
+      "requiredNodes": [
+        "spc_guru_start",
+        "spc_raum_orbit_werbung",
+        "rez_guru_pilz_elixier"
+      ],
+      "effects": {
+        "demand": 35,
+        "infRate": 18,
+        "opCostMult": -15
+      },
       "hint": "Suppen-Guru + leuchtende Botschaft am Nachthimmel + mystische Pilzbrühe.",
       "newsHeadline": "Leuchtendes Suppen-Symbol am Nachthimmel: Millionen deuten Orbit-Werbung als kosmische Berufung.",
       "desc": "Himmelszeichen und Pilz-Rituale verschmelzen zu explosivem, kostenlosem Massenwachstum."
@@ -220,9 +1292,19 @@
     {
       "id": "syn_kanal_pioniere",
       "name": "Taktische Kanal-Pioniere",
-      "domains": ["militaer", "biologie"],
-      "requiredNodes": ["inf_mil_konvoi", "inf_bio_ratten_kanal", "rez_mil_feldration"],
-      "effects": { "expansionSpeed": 30, "spoilageReduction": 25 },
+      "domains": [
+        "militaer",
+        "biologie"
+      ],
+      "requiredNodes": [
+        "inf_mil_konvoi",
+        "inf_bio_ratten_kanal",
+        "rez_mil_feldration"
+      ],
+      "effects": {
+        "expansionSpeed": 30,
+        "spoilageReduction": 25
+      },
       "hint": "Militär-Versorgung + unterirdische Nager-Routen + Armeeration.",
       "newsHeadline": "Versorgungsengpass unterlaufen: Abgeriegelte Metropolen melden rätselhafte Vollversorgung aus der Kanalisation.",
       "desc": "Kombinierte Konvoi- und Kanalisationslogistik umgeht städtische Blockaden verlustfrei."
@@ -230,9 +1312,20 @@
     {
       "id": "syn_schwerelos_schwarm",
       "name": "Schwerelosigkeits-Schwarm",
-      "domains": ["raumfahrt", "biologie"],
-      "requiredNodes": ["inf_raum_orbital_labor", "inf_bio_ameisenstrassen", "rez_raum_algen"],
-      "effects": { "opCostMult": -28, "rndRate": 14, "expansionSpeed": 25 },
+      "domains": [
+        "raumfahrt",
+        "biologie"
+      ],
+      "requiredNodes": [
+        "inf_raum_orbital_labor",
+        "inf_bio_ameisenstrassen",
+        "rez_raum_algen"
+      ],
+      "effects": {
+        "opCostMult": -28,
+        "rndRate": 14,
+        "expansionSpeed": 25
+      },
       "hint": "Orbitales Labor + Ameisen-Logistik + autarke Algen-Suppe.",
       "newsHeadline": "Biologisches Wunder im Orbit: Selbstversorgende Algen-Kulturen beliefern globale Ameisen-Terminals.",
       "desc": "Vollautomatische, nahezu kostenfreie Produktion vom Orbit bis zum Bürgersteig."
@@ -240,10 +1333,21 @@
     {
       "id": "syn_verschlusssache",
       "name": "Militärische Verschlusssache",
-      "domains": ["militaer", "mafia"],
-      "requiredNodes": ["spc_mil_staatsgeheimnis", "rez_mafia_spezialgewuerz", "inf_mil_bunker"],
-      "effects": { "revenueMult": 30 },
-      "pressureMod": { "fahndungsDruck": -0.55 },
+      "domains": [
+        "militaer",
+        "mafia"
+      ],
+      "requiredNodes": [
+        "spc_mil_staatsgeheimnis",
+        "rez_mafia_spezialgewuerz",
+        "inf_mil_bunker"
+      ],
+      "effects": {
+        "revenueMult": 30
+      },
+      "pressureMod": {
+        "fahndungsDruck": -0.55
+      },
       "hint": "Höchste Geheimhaltungsstufe + illegale Zutat + Bunker-Küche.",
       "newsHeadline": "Gesundheitsamt an Bunkertor abgewiesen: Rezeptur offiziell als nationale Sicherheitssache eingestuft.",
       "desc": "Schützt hochprofitable Sucht-Rezepturen unter militärischem Sperrvermerk vor jedem Zugriff."
@@ -251,9 +1355,19 @@
     {
       "id": "syn_heiliger_kreuzzug",
       "name": "Kreuzzug der Kelle",
-      "domains": ["guru", "militaer"],
-      "requiredNodes": ["spc_guru_gemeinschaft", "spc_mil_soeldner", "rez_mil_adrenalin_bruehe"],
-      "effects": { "fastFoodBreak": 40, "expansionSpeed": 28 },
+      "domains": [
+        "guru",
+        "militaer"
+      ],
+      "requiredNodes": [
+        "spc_guru_gemeinschaft",
+        "spc_mil_soeldner",
+        "rez_mil_adrenalin_bruehe"
+      ],
+      "effects": {
+        "fastFoodBreak": 40,
+        "expansionSpeed": 28
+      },
       "hint": "Geschlossene Gemeinschaft + private Einsatzkräfte + Stimulanz-Brühe.",
       "newsHeadline": "Fast-Food-Verbände schlagen Alarm: Hochmotivierte Suppen-Missionare verdrängen Konkurrenz im Rekordtempo.",
       "desc": "Verdrängt selbst hartnäckigste Burger- und Pizza-Hochburgen in kürzester Zeit."
@@ -261,9 +1375,17 @@
     {
       "id": "syn_pheromon_autobahn",
       "name": "Pheromon-Autobahn",
-      "domains": ["biologie"],
-      "requiredNodes": ["rez_bio_pheromon_dampf", "inf_bio_ameisenstrassen"],
-      "effects": { "demand": 28, "expansionSpeed": 30 },
+      "domains": [
+        "biologie"
+      ],
+      "requiredNodes": [
+        "rez_bio_pheromon_dampf",
+        "inf_bio_ameisenstrassen"
+      ],
+      "effects": {
+        "demand": 28,
+        "expansionSpeed": 30
+      },
       "hint": "Duft-Lockstoff aus dem Rezept-Tab + Ameisen-Infrastruktur.",
       "newsHeadline": "Passanten laufen wie ferngesteuert entlang winziger Ameisenpfade direkt in Suppen-Filialen.",
       "desc": "Kunden folgen unbewusst den Pheromon-Spuren der Lieferameisen direkt an die Theke."
@@ -271,9 +1393,19 @@
     {
       "id": "syn_polar_ausgleich",
       "name": "Orbitaler Temperaturausgleich",
-      "domains": ["raumfahrt", "gastro"],
-      "requiredNodes": ["inf_raum_waermestrahler", "rez_borscht", "inf_raum_mond_kantine"],
-      "effects": { "demand": 30, "prestige": 25 },
+      "domains": [
+        "raumfahrt",
+        "gastro"
+      ],
+      "requiredNodes": [
+        "inf_raum_waermestrahler",
+        "rez_borscht",
+        "inf_raum_mond_kantine"
+      ],
+      "effects": {
+        "demand": 30,
+        "prestige": 25
+      },
       "hint": "Wärme aus dem All + osteuropäischer Winter-Klassiker + Prestige-Außenposten.",
       "newsHeadline": "Grönland erlebt kulinarischen Boom: Wärmestrahler verwandeln Eiswüsten in dampfende Suppen-Meilen.",
       "desc": "Hebt sämtliche Kälte-Nachteile auf und sorgt für Boom-Umsätze in Polarregionen."
@@ -281,10 +1413,22 @@
     {
       "id": "syn_steuerfreie_waesche",
       "name": "Steuerfreie Sakral-Finanzen",
-      "domains": ["mafia", "guru"],
-      "requiredNodes": ["spc_mafia_geldwaesche", "inf_guru_tempel"],
-      "effects": { "revenueMult": 32, "opCostMult": -22 },
-      "pressureMod": { "kostenDruck": -0.4, "fahndungsDruck": -0.25 },
+      "domains": [
+        "mafia",
+        "guru"
+      ],
+      "requiredNodes": [
+        "spc_mafia_geldwaesche",
+        "inf_guru_tempel"
+      ],
+      "effects": {
+        "revenueMult": 32,
+        "opCostMult": -22
+      },
+      "pressureMod": {
+        "kostenDruck": -0.4,
+        "fahndungsDruck": -0.25
+      },
       "hint": "Unterwelt-Finanzkreislauf + steuerbefreite Tempel-Filialen.",
       "newsHeadline": "Finanzbehörden prüfen Rekordspenden in Suppen-Tempeln – Rechtslage bleibt wasserdicht.",
       "desc": "Schleust Unterwelt-Einnahmen als steuerfreie religiöse Spenden durch den Tempelbetrieb."
@@ -292,10 +1436,21 @@
     {
       "id": "syn_grosse_abhaengigkeit",
       "name": "Die Große Abhängigkeit",
-      "domains": ["industrie", "mafia"],
-      "requiredNodes": ["inf_ind_trinkwasser", "rez_mafia_spezialgewuerz"],
-      "effects": { "demand": 50, "revenueMult": 35 },
-      "pressureMod": { "fahndungsDruck": 0.35 },
+      "domains": [
+        "industrie",
+        "mafia"
+      ],
+      "requiredNodes": [
+        "inf_ind_trinkwasser",
+        "rez_mafia_spezialgewuerz"
+      ],
+      "effects": {
+        "demand": 50,
+        "revenueMult": 35
+      },
+      "pressureMod": {
+        "fahndungsDruck": 0.35
+      },
       "hint": "Kommunale Wasserleitung + extrem süchtig machende Rezeptur.",
       "newsHeadline": "EILMELDUNG: Leitungswasser schmeckt nach würziger Brühe – Verbraucher drehen Hähne nicht mehr zu!",
       "desc": "Katapultiert den Marktanteil in die Höhe, löst aber scharfe Reaktionen der Behörden aus."
@@ -303,9 +1458,18 @@
     {
       "id": "syn_erfrischungs_schauer",
       "name": "Erfrischender Gewitter-Schauer",
-      "domains": ["gastro", "raumfahrt"],
-      "requiredNodes": ["rez_gazpacho", "inf_raum_wetterballon"],
-      "effects": { "demand": 26, "spoilageReduction": 25 },
+      "domains": [
+        "gastro",
+        "raumfahrt"
+      ],
+      "requiredNodes": [
+        "rez_gazpacho",
+        "inf_raum_wetterballon"
+      ],
+      "effects": {
+        "demand": 26,
+        "spoilageReduction": 25
+      },
       "hint": "Spanische Kaltsuppe + Höhen-Ballonlogistik.",
       "newsHeadline": "Wüsten-Metropolen jubeln über gekühlten Gazpacho-Abwurf aus der Stratosphäre.",
       "desc": "Bricht den Klima-Widerstand heißer Regionen dauerhaft und halbiert Hitze-Verderb."
@@ -313,10 +1477,20 @@
     {
       "id": "syn_skandal_immunitaet",
       "name": "Skandal-Immunität",
-      "domains": ["mafia", "industrie"],
-      "requiredNodes": ["spc_mafia_streik", "rez_ind_ewig_haltbar"],
-      "effects": { "opCostMult": -15 },
-      "pressureMod": { "hygieneDruck": -0.5 },
+      "domains": [
+        "mafia",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "spc_mafia_streik",
+        "rez_ind_ewig_haltbar"
+      ],
+      "effects": {
+        "opCostMult": -15
+      },
+      "pressureMod": {
+        "hygieneDruck": -0.5
+      },
       "hint": "Lahmgelegtes Gesundheitsamt + unbegrenzt haltbare Industrie-Suppe.",
       "newsHeadline": "Während Prüfer streiken, füllen unsterbliche Industrie-Brühen unkontrolliert alle Lager.",
       "desc": "Chemie-Zutaten erzeugen praktisch keinen Hygiene-Druck mehr."
@@ -324,9 +1498,18 @@
     {
       "id": "syn_zahnloses_imperium",
       "name": "Zahnloses Imperium",
-      "domains": ["industrie", "mafia"],
-      "requiredNodes": ["spc_ind_zahnarzt", "rez_mafia_kauen_blocker"],
-      "effects": { "fastFoodBreak": 38, "demand": 22 },
+      "domains": [
+        "industrie",
+        "mafia"
+      ],
+      "requiredNodes": [
+        "spc_ind_zahnarzt",
+        "rez_mafia_kauen_blocker"
+      ],
+      "effects": {
+        "fastFoodBreak": 38,
+        "demand": 22
+      },
       "hint": "Zahnarzt-Lobby + Untergrund-Appetitblocker gegen feste Nahrung.",
       "newsHeadline": "Zahnärzte feiern Trendwende: Kauen gilt in Großstädten plötzlich als völlig veraltet.",
       "desc": "Burger- und Pizza-Ketten verlieren passiv jede Woche Marktanteile."
@@ -334,9 +1517,20 @@
     {
       "id": "syn_groenland_warm",
       "name": "Operation Grönland-Warm",
-      "domains": ["mafia", "militaer", "gastro"],
-      "requiredNodes": ["inf_mafia_uboote", "inf_mil_vulkan_kessel", "rez_borscht"],
-      "effects": { "expansionSpeed": 30, "demand": 24 },
+      "domains": [
+        "mafia",
+        "militaer",
+        "gastro"
+      ],
+      "requiredNodes": [
+        "inf_mafia_uboote",
+        "inf_mil_vulkan_kessel",
+        "rez_borscht"
+      ],
+      "effects": {
+        "expansionSpeed": 30,
+        "demand": 24
+      },
       "hint": "Schmuggel-U-Boote + Erdwärme-Kessel + deftiger Borscht.",
       "newsHeadline": "Trotz Eisblockade dampft es an den Fjorden: Isolierte Polarinseln melden 100 % Suppenversorgung.",
       "desc": "Knackt abgeschottete Kälte-Inseln selbst bei vollständiger Hafensperre."
@@ -344,10 +1538,21 @@
     {
       "id": "syn_suopdeutsche_waesche",
       "name": "Redaktionelle Reinwaschung",
-      "domains": ["industrie", "biologie"],
-      "requiredNodes": ["spc_ind_suopdeutsche", "spc_bio_ratten_koeche"],
-      "effects": { "prestige": 20, "infRate": 10 },
-      "pressureMod": { "hygieneDruck": -0.35 },
+      "domains": [
+        "industrie",
+        "biologie"
+      ],
+      "requiredNodes": [
+        "spc_ind_suopdeutsche",
+        "spc_bio_ratten_koeche"
+      ],
+      "effects": {
+        "prestige": 20,
+        "infRate": 10
+      },
+      "pressureMod": {
+        "hygieneDruck": -0.35
+      },
       "hint": "Übernommene Leitzeitung + tierische Küchenchefs.",
       "newsHeadline": "Suopdeutsche Zeitung titelt: „Warum Nager in der Sterneküche der neue Hygienestandard sind!“",
       "desc": "Schönt Ratten-Berichte zu gefeierten Tierschutz-Reportagen."
@@ -355,10 +1560,22 @@
     {
       "id": "syn_orbit_kartell",
       "name": "Exterritoriales Kartell",
-      "domains": ["raumfahrt", "mafia"],
-      "requiredNodes": ["spc_raum_auslagerung", "rez_mafia_gold_extrakt", "inf_raum_raketen"],
-      "effects": { "revenueMult": 40, "expansionSpeed": 30 },
-      "pressureMod": { "fahndungsDruck": -0.5 },
+      "domains": [
+        "raumfahrt",
+        "mafia"
+      ],
+      "requiredNodes": [
+        "spc_raum_auslagerung",
+        "rez_mafia_gold_extrakt",
+        "inf_raum_raketen"
+      ],
+      "effects": {
+        "revenueMult": 40,
+        "expansionSpeed": 30
+      },
+      "pressureMod": {
+        "fahndungsDruck": -0.5
+      },
       "hint": "Forschung im Orbit + hochreines Kartell-Extrakt + Express-Raketen.",
       "newsHeadline": "Interpol machtlos: Hochkonzentrierte Extrakte landen per Privatrakete direkt aus dem All.",
       "desc": "Verbindet maximale Sucht-Umsätze mit vollständiger juristischer Unangreifbarkeit."
@@ -366,9 +1583,18 @@
     {
       "id": "syn_abwurf_notreserve",
       "name": "Globale Luftbrücke",
-      "domains": ["militaer"],
-      "requiredNodes": ["inf_mil_luftabwurf", "rez_mil_notfall_gel", "spc_mil_notreserve"],
-      "effects": { "expansionSpeed": 35, "revenueMult": 24 },
+      "domains": [
+        "militaer"
+      ],
+      "requiredNodes": [
+        "inf_mil_luftabwurf",
+        "rez_mil_notfall_gel",
+        "spc_mil_notreserve"
+      ],
+      "effects": {
+        "expansionSpeed": 35,
+        "revenueMult": 24
+      },
       "hint": "Fallschirm-Abwurf + stoßfestes Gel + staatliche Reservekäufe.",
       "newsHeadline": "Fallschirme verdunkeln den Himmel: Staatsfinanzierte Suppen-Abwürfe erreichen jedes Dorf.",
       "desc": "Macht Luftabwürfe selbstfinanzierend und durchbricht jede Insel-Isolation."
@@ -376,10 +1602,21 @@
     {
       "id": "syn_spiritueller_schutzschild",
       "name": "Heiliges Sakrament",
-      "domains": ["guru", "mafia"],
-      "requiredNodes": ["spc_guru_religion", "rez_mafia_taurin"],
-      "effects": { "revenueMult": 22, "infRate": 10 },
-      "pressureMod": { "fahndungsDruck": -0.35 },
+      "domains": [
+        "guru",
+        "mafia"
+      ],
+      "requiredNodes": [
+        "spc_guru_religion",
+        "rez_mafia_taurin"
+      ],
+      "effects": {
+        "revenueMult": 22,
+        "infRate": 10
+      },
+      "pressureMod": {
+        "fahndungsDruck": -0.35
+      },
       "hint": "Anerkannte Glaubensgemeinschaft + starker Energie-Sud.",
       "newsHeadline": "Behörden stoppen Prüfung: Extrem belebende Ritual-Brühe steht unter verfassungsrechtlichem Schutz.",
       "desc": "Tarnt stark bindende Zusätze als geschützte spirituelle Zeremonie."
@@ -387,9 +1624,19 @@
     {
       "id": "syn_prepper_bunker_boom",
       "name": "Endzeit-Vorrats-Boom",
-      "domains": ["guru", "militaer"],
-      "requiredNodes": ["inf_guru_prepper_dorf", "rez_mil_bunker_konserve", "spc_mil_zivilschutz"],
-      "effects": { "revenueMult": 28, "spoilageReduction": 30 },
+      "domains": [
+        "guru",
+        "militaer"
+      ],
+      "requiredNodes": [
+        "inf_guru_prepper_dorf",
+        "rez_mil_bunker_konserve",
+        "spc_mil_zivilschutz"
+      ],
+      "effects": {
+        "revenueMult": 28,
+        "spoilageReduction": 30
+      },
       "hint": "Vorrats-Dörfer + Langzeit-Konserve + Zivilschutz-Empfehlung.",
       "newsHeadline": "Bürger hamstern 300-Tage-Suppendosen: Vorrats-Kommunen melden ausverkaufte Lager.",
       "desc": "Kunden kaufen Jahresvorräte im Voraus und stabilisieren deine Liquidität enorm."
@@ -397,9 +1644,18 @@
     {
       "id": "syn_raketen_kaffeepause",
       "name": "40-Minuten-Wachmacher",
-      "domains": ["raumfahrt", "mafia"],
-      "requiredNodes": ["inf_raum_raketen", "rez_mafia_espresso"],
-      "effects": { "demand": 22, "revenueMult": 20 },
+      "domains": [
+        "raumfahrt",
+        "mafia"
+      ],
+      "requiredNodes": [
+        "inf_raum_raketen",
+        "rez_mafia_espresso"
+      ],
+      "effects": {
+        "demand": 22,
+        "revenueMult": 20
+      },
       "hint": "Suborbitale Raketen + doppelter Espresso-Sud.",
       "newsHeadline": "Büroviertel bestellen kochend heiße Wachmacher-Brühe per Überschall-Kapsel zur Mittagspause.",
       "desc": "Erschließt wohlhabende Business-Metropolen im Rekordtempo."
@@ -407,9 +1663,20 @@
     {
       "id": "syn_gourmet_pilger",
       "name": "Kulinarische Wallfahrt",
-      "domains": ["guru", "biologie"],
-      "requiredNodes": ["inf_guru_kloster_kueche", "rez_bio_gedaechtnis", "spc_bio_gourmet_orden"],
-      "effects": { "prestige": 35, "revenueMult": 30, "infRate": 12 },
+      "domains": [
+        "guru",
+        "biologie"
+      ],
+      "requiredNodes": [
+        "inf_guru_kloster_kueche",
+        "rez_bio_gedaechtnis",
+        "spc_bio_gourmet_orden"
+      ],
+      "effects": {
+        "prestige": 35,
+        "revenueMult": 30,
+        "infRate": 12
+      },
       "hint": "Bergkloster + Erinnerungs-Brühe + Spitzen-Orden.",
       "newsHeadline": "Weinende Restaurantkritiker im Suppen-Kloster: „Diese Brühe schmeckt wie meine Kindheit!“",
       "desc": "Erzeugt unerschütterliches Prestige in anspruchsvollen Märkten wie Frankreich und Japan."
@@ -417,10 +1684,22 @@
     {
       "id": "syn_kaserne_vollautomatik",
       "name": "Normierte Armee-Großküche",
-      "domains": ["militaer", "industrie"],
-      "requiredNodes": ["inf_mil_kaserne", "inf_ind_roboter_kelle", "rez_mil_eisen_fond"],
-      "effects": { "opCostMult": -32, "demand": 18 },
-      "pressureMod": { "kostenDruck": -0.35 },
+      "domains": [
+        "militaer",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "inf_mil_kaserne",
+        "inf_ind_roboter_kelle",
+        "rez_mil_eisen_fond"
+      ],
+      "effects": {
+        "opCostMult": -32,
+        "demand": 18
+      },
+      "pressureMod": {
+        "kostenDruck": -0.35
+      },
       "hint": "Kasernen-Netz + Roboter-Kellen + robuster Protein-Sud.",
       "newsHeadline": "Effizienzrekord: Vollautomatisierte Kantinen geben 50.000 Portionen pro Stunde aus.",
       "desc": "Drückt die laufenden Betriebskosten pro Schüssel auf ein absolutes Minimum."
@@ -428,10 +1707,21 @@
     {
       "id": "syn_wurstketten_crash",
       "name": "Börsen-Beben der Festkost",
-      "domains": ["industrie"],
-      "requiredNodes": ["spc_ind_wurstketten", "spc_ind_kartell_trick", "rez_ind_universal_fluessig"],
-      "effects": { "fastFoodBreak": 45, "revenueMult": 26 },
-      "pressureMod": { "konkurrenzDruck": -0.4 },
+      "domains": [
+        "industrie"
+      ],
+      "requiredNodes": [
+        "spc_ind_wurstketten",
+        "spc_ind_kartell_trick",
+        "rez_ind_universal_fluessig"
+      ],
+      "effects": {
+        "fastFoodBreak": 45,
+        "revenueMult": 26
+      },
+      "pressureMod": {
+        "konkurrenzDruck": -0.4
+      },
       "hint": "Börsenmanöver + Besteck-Knappheit + Vollwert-Flüssignahrung.",
       "newsHeadline": "Schwarzer Freitag für Burger-Aktien: Ohne Gabeln und Messer bleiben nur noch Löffel!",
       "desc": "Zerschlägt die finanzielle Basis der globalen Fast-Food-Verbände."
@@ -439,10 +1729,22 @@
     {
       "id": "syn_myzel_kuehlkette",
       "name": "Lebende Null-Strom-Kühlung",
-      "domains": ["biologie", "industrie"],
-      "requiredNodes": ["inf_bio_pilz_kuehler", "rez_bio_ferment", "inf_ind_kuehlhafen"],
-      "effects": { "spoilageReduction": 40, "opCostMult": -20 },
-      "pressureMod": { "hygieneDruck": -0.25 },
+      "domains": [
+        "biologie",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "inf_bio_pilz_kuehler",
+        "rez_bio_ferment",
+        "inf_ind_kuehlhafen"
+      ],
+      "effects": {
+        "spoilageReduction": 40,
+        "opCostMult": -20
+      },
+      "pressureMod": {
+        "hygieneDruck": -0.25
+      },
       "hint": "Myzel-Kühlhäuser + Lebend-Fermentation + Übersee-Terminals.",
       "newsHeadline": "Frachtschiffe schalten Kühlaggregate ab – lebende Pilzwände halten Millionen Liter frisch.",
       "desc": "Eliminiert Verderb auf langen Seerouten ohne steigende Energiekosten."
@@ -450,10 +1752,22 @@
     {
       "id": "syn_tauben_schmuggel",
       "name": "Gefiederte Blockadebrecher",
-      "domains": ["biologie", "mafia"],
-      "requiredNodes": ["inf_bio_brieftauben", "rez_mafia_mikro_dosis", "spc_mafia_zoll_blind"],
-      "effects": { "expansionSpeed": 24, "revenueMult": 18 },
-      "pressureMod": { "fahndungsDruck": -0.2 },
+      "domains": [
+        "biologie",
+        "mafia"
+      ],
+      "requiredNodes": [
+        "inf_bio_brieftauben",
+        "rez_mafia_mikro_dosis",
+        "spc_mafia_zoll_blind"
+      ],
+      "effects": {
+        "expansionSpeed": 24,
+        "revenueMult": 18
+      },
+      "pressureMod": {
+        "fahndungsDruck": -0.2
+      },
       "hint": "Brieftauben-Kurier + ultraleichte Kristalle + blinder Zoll.",
       "newsHeadline": "Tausende Tauben steuern gleichzeitig Suppen-Bistros an – Zollbehörden schauen weg.",
       "desc": "Versorgt gesperrte Stadtzentren mit hochprofitablen Konzentrat-Kapseln."
@@ -461,9 +1775,20 @@
     {
       "id": "syn_astronauten_fasten",
       "name": "Kosmisches Heilfasten",
-      "domains": ["raumfahrt", "guru"],
-      "requiredNodes": ["spc_raum_astronauten_pr", "rez_guru_detox", "inf_guru_retreat"],
-      "effects": { "prestige": 26, "revenueMult": 24, "infRate": 10 },
+      "domains": [
+        "raumfahrt",
+        "guru"
+      ],
+      "requiredNodes": [
+        "spc_raum_astronauten_pr",
+        "rez_guru_detox",
+        "inf_guru_retreat"
+      ],
+      "effects": {
+        "prestige": 26,
+        "revenueMult": 24,
+        "infRate": 10
+      },
       "hint": "Astronauten-Werbung + 7-Tage-Detox + Yoga-Retreats.",
       "newsHeadline": "Neuer Promi-Trend: „Schwerelosigkeits-Fasten“ füllt Luxus-Retreats weltweit.",
       "desc": "Kombiniert High-Tech-Prestige mit esoterischer Hochpreis-Marge."
@@ -471,9 +1796,19 @@
     {
       "id": "syn_drohnen_schwarm_kombo",
       "name": "Hybrider Himmelsschwarm",
-      "domains": ["militaer", "biologie"],
-      "requiredNodes": ["inf_mil_drohnen_schwarm", "spc_bio_schwarm_ki", "inf_bio_schwarm_drohnen"],
-      "effects": { "expansionSpeed": 42, "demand": 22 },
+      "domains": [
+        "militaer",
+        "biologie"
+      ],
+      "requiredNodes": [
+        "inf_mil_drohnen_schwarm",
+        "spc_bio_schwarm_ki",
+        "inf_bio_schwarm_drohnen"
+      ],
+      "effects": {
+        "expansionSpeed": 42,
+        "demand": 22
+      },
       "hint": "Militär-Drohnen + Schwarmintelligenz + Zugvogel-Staffel.",
       "newsHeadline": "Zugvögel fliegen in perfekter Formation mit Lieferdrohnen – jede Insel weltweit erreicht.",
       "desc": "Löst sämtliche Insel- und Reichweitenprobleme auf der gesamten Weltkarte."
@@ -481,9 +1816,20 @@
     {
       "id": "syn_satelliten_hunger",
       "name": "Prädiktive Hunger-Steuerung",
-      "domains": ["raumfahrt", "industrie"],
-      "requiredNodes": ["inf_raum_sat_radar", "spc_raum_sat_daten", "inf_ind_auto_franchise"],
-      "effects": { "expansionSpeed": 35, "revenueMult": 22, "opCostMult": -15 },
+      "domains": [
+        "raumfahrt",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "inf_raum_sat_radar",
+        "spc_raum_sat_daten",
+        "inf_ind_auto_franchise"
+      ],
+      "effects": {
+        "expansionSpeed": 35,
+        "revenueMult": 22,
+        "opCostMult": -15
+      },
       "hint": "Hunger-Satellit + Nachfrageanalyse + Autonomes Franchise.",
       "newsHeadline": "Filialen öffnen Minuten bevor der Hunger einsetzt: Satelliten sagen Essenszeiten exakt voraus.",
       "desc": "Optimiert die vollautomatische Expansion auf maximalen Gewinn pro Filiale."
@@ -491,10 +1837,21 @@
     {
       "id": "syn_artenschutz_ratten",
       "name": "Unantastbares Küchen-Biotop",
-      "domains": ["biologie"],
-      "requiredNodes": ["spc_bio_artenschutz", "spc_bio_ratten_koeche", "inf_bio_ratten_kanal"],
-      "effects": { "opCostMult": -28, "prestige": 18 },
-      "pressureMod": { "hygieneDruck": -0.45 },
+      "domains": [
+        "biologie"
+      ],
+      "requiredNodes": [
+        "spc_bio_artenschutz",
+        "spc_bio_ratten_koeche",
+        "inf_bio_ratten_kanal"
+      ],
+      "effects": {
+        "opCostMult": -28,
+        "prestige": 18
+      },
+      "pressureMod": {
+        "hygieneDruck": -0.45
+      },
       "hint": "Artenschutz-Immunität + Ratten-Sterneköche + Kanalisations-Express.",
       "newsHeadline": "Gerichtsurteil: Ratten-Küchen dürfen wegen seltener Nager-Population nicht geschlossen werden.",
       "desc": "Neutralisiert das größte Risiko der Ratten-Ökonomie auf vollkommen legalem Weg."
@@ -502,9 +1859,20 @@
     {
       "id": "syn_solare_wuesten_bruehe",
       "name": "Wüsten-Oasen-Netzwerk",
-      "domains": ["raumfahrt", "gastro"],
-      "requiredNodes": ["inf_raum_solar_kueche", "rez_kokos_curry", "inf_kalt_theke"],
-      "effects": { "demand": 24, "opCostMult": -18, "spoilageReduction": 25 },
+      "domains": [
+        "raumfahrt",
+        "gastro"
+      ],
+      "requiredNodes": [
+        "inf_raum_solar_kueche",
+        "rez_kokos_curry",
+        "inf_kalt_theke"
+      ],
+      "effects": {
+        "demand": 24,
+        "opCostMult": -18,
+        "spoilageReduction": 25
+      },
       "hint": "Solarküchen + Tropen-Rezept + Eis-Suppen-Theken.",
       "newsHeadline": "Klimarekord in Nordafrika und Nahost: Solarbetriebene Kaltsuppen-Oasen verdrängen Straßencafés.",
       "desc": "Macht heiße und tropische Regionen zu deinen profitabelsten Wachstumsmärkten."
@@ -512,10 +1880,22 @@
     {
       "id": "syn_tunnel_syndikat",
       "name": "Unterwelt-U-Bahn",
-      "domains": ["mafia", "biologie"],
-      "requiredNodes": ["inf_mafia_tunnel_imperium", "inf_bio_maulwurf", "spc_mafia_kartell_pakt"],
-      "effects": { "expansionSpeed": 38, "opCostMult": -20 },
-      "pressureMod": { "fahndungsDruck": -0.3 },
+      "domains": [
+        "mafia",
+        "biologie"
+      ],
+      "requiredNodes": [
+        "inf_mafia_tunnel_imperium",
+        "inf_bio_maulwurf",
+        "spc_mafia_kartell_pakt"
+      ],
+      "effects": {
+        "expansionSpeed": 38,
+        "opCostMult": -20
+      },
+      "pressureMod": {
+        "fahndungsDruck": -0.3
+      },
       "hint": "Schmuggel-U-Bahn + Maulwurf-Tunnelbohrer + Syndikats-Pakt.",
       "newsHeadline": "Geologen registrieren mysteriöses Rumpeln unter jeder europäischen Großstadt.",
       "desc": "Erschafft ein unaufhaltsames unterirdisches Versorgungsnetz über ganze Kontinente."
@@ -523,9 +1903,20 @@
     {
       "id": "syn_quanten_mission",
       "name": "Allgegenwärtiges Wunder",
-      "domains": ["raumfahrt", "guru"],
-      "requiredNodes": ["rez_raum_quanten_suppe", "spc_guru_heilige_kelle", "inf_guru_pilgerzentrum"],
-      "effects": { "demand": 40, "prestige": 35, "infRate": 20 },
+      "domains": [
+        "raumfahrt",
+        "guru"
+      ],
+      "requiredNodes": [
+        "rez_raum_quanten_suppe",
+        "spc_guru_heilige_kelle",
+        "inf_guru_pilgerzentrum"
+      ],
+      "effects": {
+        "demand": 40,
+        "prestige": 35,
+        "infRate": 20
+      },
       "hint": "Gleichzeitig heiße & kalte Quanten-Suppe + Weltreligion + Pilger-Metropolen.",
       "newsHeadline": "Physiker und Gläubige vereint: „Wunder-Brühe“ passt Temperatur jedem Gast individuell an!",
       "desc": "Erzeugt eine globale Sogwirkung ohne jede klimatische oder kulturelle Hürde."
@@ -533,10 +1924,22 @@
     {
       "id": "syn_staats_pipeline",
       "name": "Kritische Brühen-Infrastruktur",
-      "domains": ["militaer", "industrie"],
-      "requiredNodes": ["inf_mil_festungs_netz", "inf_ind_pipeline", "spc_ind_grundrecht"],
-      "effects": { "opCostMult": -25, "demand": 30 },
-      "pressureMod": { "konkurrenzDruck": -0.45 },
+      "domains": [
+        "militaer",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "inf_mil_festungs_netz",
+        "inf_ind_pipeline",
+        "spc_ind_grundrecht"
+      ],
+      "effects": {
+        "opCostMult": -25,
+        "demand": 30
+      },
+      "pressureMod": {
+        "konkurrenzDruck": -0.45
+      },
       "hint": "Notversorgungs-Netz + Suppen-Pipelines + Suppen-Grundrecht.",
       "newsHeadline": "Parlamente schützen Suppen-Pipelines per Gesetz – Abschaltung gilt fortan als Landesverrat.",
       "desc": "Sichert dein weltweites Pipeline-Netz dauerhaft gegen Kartell- und Wettbewerbsklagen."
@@ -544,9 +1947,20 @@
     {
       "id": "syn_chrisnet_elixier",
       "name": "Exklusiver ChrisNet-Kult",
-      "domains": ["gastro", "guru"],
-      "requiredNodes": ["spc_chrisnet_vip", "rez_guru_aura_elixier", "inf_flagship"],
-      "effects": { "revenueMult": 28, "prestige": 24, "infRate": 10 },
+      "domains": [
+        "gastro",
+        "guru"
+      ],
+      "requiredNodes": [
+        "spc_chrisnet_vip",
+        "rez_guru_aura_elixier",
+        "inf_flagship"
+      ],
+      "effects": {
+        "revenueMult": 28,
+        "prestige": 24,
+        "infRate": 10
+      },
       "hint": "VIP-Club + Goldenes Aura-Elixier + Flagship-Restaurant.",
       "newsHeadline": "Kilometerlange Schlangen vor Flagships: „Kein VIP-Status? Keine goldene Suppe für dich!“",
       "desc": "Vervielfacht die Einnahmen deiner repräsentativen Großstadt-Filialen."
@@ -554,9 +1968,19 @@
     {
       "id": "syn_eisbrecher_sub",
       "name": "Arktische Doppel-Flotte",
-      "domains": ["militaer", "industrie"],
-      "requiredNodes": ["inf_mil_eisbrecher", "inf_ind_frachtschiff", "rez_ind_selbstwaermer"],
-      "effects": { "expansionSpeed": 28, "spoilageReduction": 25 },
+      "domains": [
+        "militaer",
+        "industrie"
+      ],
+      "requiredNodes": [
+        "inf_mil_eisbrecher",
+        "inf_ind_frachtschiff",
+        "rez_ind_selbstwaermer"
+      ],
+      "effects": {
+        "expansionSpeed": 28,
+        "spoilageReduction": 25
+      },
       "hint": "Suppen-Eisbrecher + Supertanker + Selbstwärme-Dose.",
       "newsHeadline": "Nordostpassage im Dauerbetrieb: Dampfende Tanker öffnen alle Polarhäfen für den Welthandel.",
       "desc": "Beschleunigt den Seehandel zwischen Europa, Asien, Kanada und der Arktis enorm."
@@ -564,9 +1988,19 @@
     {
       "id": "syn_nanobot_medien",
       "name": "Perfektes Medien-Produkt",
-      "domains": ["industrie"],
-      "requiredNodes": ["rez_ind_nanobot_kraeuter", "spc_ind_medien_monopol", "rez_ind_geschmacks_ki"],
-      "effects": { "demand": 34, "revenueMult": 28, "prestige": 20 },
+      "domains": [
+        "industrie"
+      ],
+      "requiredNodes": [
+        "rez_ind_nanobot_kraeuter",
+        "spc_ind_medien_monopol",
+        "rez_ind_geschmacks_ki"
+      ],
+      "effects": {
+        "demand": 34,
+        "revenueMult": 28,
+        "prestige": 20
+      },
       "hint": "Nanobot-Petersilie + Medien-Konglomerat + Algorithmische Synthese.",
       "newsHeadline": "Jede Schüssel exakt auf den Geschmack des TV-Publikums abgestimmt – Konkurrenz chancenlos.",
       "desc": "Verknüpft datengetriebene Rezept-KI mit lückenloser globaler Medienkontrolle."
@@ -574,10 +2008,23 @@
     {
       "id": "syn_mond_steuerparadies",
       "name": "Steuerparadies Mare Tranquillitatis",
-      "domains": ["raumfahrt", "mafia"],
-      "requiredNodes": ["inf_raum_mond_kantine", "spc_raum_steuer_orbit", "inf_mafia_bank_turm"],
-      "effects": { "revenueMult": 42, "opCostMult": -30 },
-      "pressureMod": { "kostenDruck": -0.5, "fahndungsDruck": -0.35 },
+      "domains": [
+        "raumfahrt",
+        "mafia"
+      ],
+      "requiredNodes": [
+        "inf_raum_mond_kantine",
+        "spc_raum_steuer_orbit",
+        "inf_mafia_bank_turm"
+      ],
+      "effects": {
+        "revenueMult": 42,
+        "opCostMult": -30
+      },
+      "pressureMod": {
+        "kostenDruck": -0.5,
+        "fahndungsDruck": -0.35
+      },
       "hint": "Mond-Kantine + Off-Planet-Firmensitz + Offshore-Suppen-Bank.",
       "newsHeadline": "Finanzminister fassungslos: Weltgrößte Restaurantkette meldet offiziellen Steuersitz auf dem Mond an.",
       "desc": "Beseitigt finanzielle Engpässe und Steuerprüfungen für den Rest des Spiels."
@@ -585,9 +2032,20 @@
     {
       "id": "syn_bio_biosphaere_orbit",
       "name": "Planetares Öko-Monopol",
-      "domains": ["biologie", "raumfahrt"],
-      "requiredNodes": ["inf_bio_biosphaere", "inf_raum_klima_ring", "rez_bio_welt_myzel"],
-      "effects": { "demand": 38, "spoilageReduction": 50, "opCostMult": -28 },
+      "domains": [
+        "biologie",
+        "raumfahrt"
+      ],
+      "requiredNodes": [
+        "inf_bio_biosphaere",
+        "inf_raum_klima_ring",
+        "rez_bio_welt_myzel"
+      ],
+      "effects": {
+        "demand": 38,
+        "spoilageReduction": 50,
+        "opCostMult": -28
+      },
       "hint": "Suppen-Biosphären + Orbitaler Wetter-Ring + Endlos-Kultur.",
       "newsHeadline": "Vom Äquator bis zum Polarkreis: Selbstregenerierende Suppen-Ökosysteme machen Landwirtschaft überflüssig.",
       "desc": "Verderb fällt global auf null und jede Klimazone wird zur Spitzenregion."
@@ -595,9 +2053,20 @@
     {
       "id": "syn_sporen_erwachen",
       "name": "Atmosphärische Bekehrung",
-      "domains": ["biologie", "guru"],
-      "requiredNodes": ["rez_bio_sporen_aroma", "spc_guru_welt_erwachen", "inf_guru_heil_brunnen"],
-      "effects": { "demand": 36, "expansionSpeed": 34, "fastFoodBreak": 25 },
+      "domains": [
+        "biologie",
+        "guru"
+      ],
+      "requiredNodes": [
+        "rez_bio_sporen_aroma",
+        "spc_guru_welt_erwachen",
+        "inf_guru_heil_brunnen"
+      ],
+      "effects": {
+        "demand": 36,
+        "expansionSpeed": 34,
+        "fastFoodBreak": 25
+      },
       "hint": "Duft-Sporen + Globales Erwachen + öffentliche Brühen-Brunnen.",
       "newsHeadline": "Geheimnisvoller Kräuterduft liegt über ganzen Kontinenten – Millionen strömen zu den Brunnen.",
       "desc": "Löst eine unaufhaltsame weltweite Welle der freiwilligen Konvertierung aus."
@@ -605,10 +2074,22 @@
     {
       "id": "syn_flotten_immunitaet",
       "name": "Souveräne Weltmeere",
-      "domains": ["militaer", "raumfahrt"],
-      "requiredNodes": ["inf_mil_flugzeugtraeger", "spc_raum_exterritorial", "rez_raum_dunkle_bruehe"],
-      "effects": { "expansionSpeed": 35, "revenueMult": 32 },
-      "pressureMod": { "fahndungsDruck": -0.55 },
+      "domains": [
+        "militaer",
+        "raumfahrt"
+      ],
+      "requiredNodes": [
+        "inf_mil_flugzeugtraeger",
+        "spc_raum_exterritorial",
+        "rez_raum_dunkle_bruehe"
+      ],
+      "effects": {
+        "expansionSpeed": 35,
+        "revenueMult": 32
+      },
+      "pressureMod": {
+        "fahndungsDruck": -0.55
+      },
       "hint": "Schwimmender Suppen-Träger + Exterritoriale Souveränität + Zero-G-Sud.",
       "newsHeadline": "Weder zu Land, zu Wasser noch im All greifbar: Behörden-Allianz verliert jedes Druckmittel.",
       "desc": "Macht dein globales Imperium nahezu vollständig immun gegen Behördenmaßnahmen."
@@ -616,10 +2097,22 @@
     {
       "id": "syn_beton_embargo",
       "name": "Totale Fast-Food-Blockade",
-      "domains": ["mafia", "militaer"],
-      "requiredNodes": ["spc_mafia_beton_croutons", "spc_mil_belagerung", "inf_mafia_hafen_monopol"],
-      "effects": { "fastFoodBreak": 55, "expansionSpeed": 28 },
-      "pressureMod": { "konkurrenzDruck": -0.45 },
+      "domains": [
+        "mafia",
+        "militaer"
+      ],
+      "requiredNodes": [
+        "spc_mafia_beton_croutons",
+        "spc_mil_belagerung",
+        "inf_mafia_hafen_monopol"
+      ],
+      "effects": {
+        "fastFoodBreak": 55,
+        "expansionSpeed": 28
+      },
+      "pressureMod": {
+        "konkurrenzDruck": -0.45
+      },
       "hint": "Unterwelt-Verdrängung + Militär-Embargo + Hafenmonopol.",
       "newsHeadline": "Kein Brötchen, kein Käse erreicht mehr die Häfen: Internationale Burger-Ketten melden Insolvenz an.",
       "desc": "Bricht selbst die extremste Fast-Food-Resistenz (USA & Italien) im Eiltempo."
@@ -627,9 +2120,20 @@
     {
       "id": "syn_ramen_akademie",
       "name": "Fernöstliche Perfektion",
-      "domains": ["gastro", "biologie"],
-      "requiredNodes": ["rez_ramen_tare", "spc_bio_tier_gewerkschaft", "rez_bio_ratatouille_krone"],
-      "effects": { "prestige": 40, "revenueMult": 32, "fastFoodBreak": 24 },
+      "domains": [
+        "gastro",
+        "biologie"
+      ],
+      "requiredNodes": [
+        "rez_ramen_tare",
+        "spc_bio_tier_gewerkschaft",
+        "rez_bio_ratatouille_krone"
+      ],
+      "effects": {
+        "prestige": 40,
+        "revenueMult": 32,
+        "fastFoodBreak": 24
+      },
       "hint": "Umami-Ramen-Tare + Ratatouille-Akademie + 3-Sterne-Ratten-Meisterwerk.",
       "newsHeadline": "Tokio verneigt sich: Geheime Spitzenköche definieren die Kunst der Umami-Brühe völlig neu.",
       "desc": "Erobert die anspruchsvollsten asiatischen Märkte mit Rekordmargen."
@@ -637,10 +2141,23 @@
     {
       "id": "syn_keller_tempel",
       "name": "Unzerstörbarer Untergrund-Kult",
-      "domains": ["mafia", "guru"],
-      "requiredNodes": ["inf_mafia_speakeasy", "spc_guru_missionare", "rez_guru_klarheit"],
-      "effects": { "expansionSpeed": 30, "demand": 24, "infRate": 12 },
-      "pressureMod": { "fahndungsDruck": -0.3 },
+      "domains": [
+        "mafia",
+        "guru"
+      ],
+      "requiredNodes": [
+        "inf_mafia_speakeasy",
+        "spc_guru_missionare",
+        "rez_guru_klarheit"
+      ],
+      "effects": {
+        "expansionSpeed": 30,
+        "demand": 24,
+        "infRate": 12
+      },
+      "pressureMod": {
+        "fahndungsDruck": -0.3
+      },
       "hint": "Geheime Speakeasy-Keller + Missionare + Elixier der inneren Klarheit.",
       "newsHeadline": "Selbst in komplett abgeriegelten Städten versammeln sich abends tausende Suppen-Anhänger im Verborgenen.",
       "desc": "Hält Wachstum und Einnahmen selbst während schwerster Behörden-Lockdowns auf Volldampf."
@@ -648,12 +2165,188 @@
     {
       "id": "syn_weltnorm_monopol",
       "name": "Absolute Flüssig-Ordnung",
-      "domains": ["industrie", "guru", "raumfahrt"],
-      "requiredNodes": ["spc_ind_weltnorm", "spc_guru_festkost_tabu", "spc_raum_klima_monopol"],
-      "effects": { "fastFoodBreak": 60, "expansionSpeed": 45, "demand": 35 },
+      "domains": [
+        "industrie",
+        "guru",
+        "raumfahrt"
+      ],
+      "requiredNodes": [
+        "spc_ind_weltnorm",
+        "spc_guru_festkost_tabu",
+        "spc_raum_klima_monopol"
+      ],
+      "effects": {
+        "fastFoodBreak": 60,
+        "expansionSpeed": 45,
+        "demand": 35
+      },
       "hint": "ISO-Weltstandard + Spirituelles Festkost-Tabu + Orbitales Handels-Monopol.",
       "newsHeadline": "Historischer Meilenstein: Gesetz, Glaube und Weltraum-Logistik erklären Suppe zur globalen Einheitsnahrung.",
       "desc": "Das ultimative Endspiel-Zahnrad – treibt die letzten Prozente Richtung 100 % Weltmarktanteil."
+    },
+    {
+      "id": "syn_pyro_hochofen",
+      "name": "Hochofen-Befeuerung",
+      "domains": [
+        "pyro",
+        "explosiv"
+      ],
+      "requiredNodes": [
+        "rez_pyro_brennwert",
+        "inf_exp_hochofen"
+      ],
+      "effects": {
+        "opCostMult": -0.08,
+        "expansionSpeed": 10
+      },
+      "hint": "Brennbare Brühe speist eigene Hochöfen ohne Stromkosten.",
+      "newsHeadline": "Wärme-Durchbruch: Eigene Hochöfen laufen jetzt mit Chili-Brühe!",
+      "desc": "Schmilzt Erz ohne externe Energie und senkt globale Betriebskosten um 8 %."
+    },
+    {
+      "id": "syn_pyro_militaer",
+      "name": "Taktisches Brand-Gulasch",
+      "domains": [
+        "pyro",
+        "militaer"
+      ],
+      "requiredNodes": [
+        "rez_pyro_brand_gulasch",
+        "spc_pyro_ruestungs_fuel"
+      ],
+      "effects": {
+        "revenueMult": 0.12,
+        "fastFoodBreak": 10
+      },
+      "pressureMod": {
+        "militaerInteresse": 8
+      },
+      "hint": "Militär zahlt extreme Rüstungsprämien für hochkalorische Thermoratio.",
+      "newsHeadline": "Verteidigungsministerium ordert Großchargen Brand-Gulasch!",
+      "desc": "Steigert Einnahmen um 12 % durch exklusive Spezialverträge."
+    },
+    {
+      "id": "syn_pyro_guru",
+      "name": "Das Wunder der brennenden Schüssel",
+      "domains": [
+        "pyro",
+        "guru"
+      ],
+      "requiredNodes": [
+        "spc_pyro_wunder_schuessel",
+        "spc_pyro_feuerschau"
+      ],
+      "effects": {
+        "demand": 15,
+        "infRate": 0.18
+      },
+      "pressureMod": {
+        "guruResonanz": 10
+      },
+      "hint": "Flambierte Brühe lässt spirituelle Retreats rasant wachsen.",
+      "newsHeadline": "Tausende pilgern zur ewig brennenden Suppen-Schüssel!",
+      "desc": "Verdoppelt die Anziehungskraft von Tempeln und erhöht Einfluss deutlich."
+    },
+    {
+      "id": "syn_pyro_raumfahrt",
+      "name": "Suppen-Booster-Stufe",
+      "domains": [
+        "pyro",
+        "raumfahrt"
+      ],
+      "requiredNodes": [
+        "rez_pyro_raketentreibstoff",
+        "inf_pyro_kryo_tanklager"
+      ],
+      "effects": {
+        "expansionSpeed": 20,
+        "opCostMult": -0.06
+      },
+      "hint": "Kryogener Suppen-Treibstoff senkt Raumfahrtkosten um 60 %.",
+      "newsHeadline": "Erster Orbitalstart mit biologischem Brühen-Raketentreibstoff!",
+      "desc": "Macht Raketenstarts und die Mond-Kantine wirtschaftlich tragfähig."
+    },
+    {
+      "id": "syn_exp_mafia",
+      "name": "Schwerbewaffnetes Hafensyndikat",
+      "domains": [
+        "explosiv",
+        "mafia"
+      ],
+      "requiredNodes": [
+        "inf_exp_schmiede",
+        "spc_exp_syndikat_waffen"
+      ],
+      "effects": {
+        "fastFoodBreak": 25,
+        "demand": 10
+      },
+      "pressureMod": {
+        "fahndungsDruck": 12
+      },
+      "hint": "Bewaffnete Hafenreviere fegen Fast-Food-Resistenz hinweg.",
+      "newsHeadline": "Machtwechsel in den Hafenbezirken: Konkurrenz zieht ab!",
+      "desc": "Bricht regionale Konkurrenz-Wälle massiv, zieht aber Fahndungsdruck an."
+    },
+    {
+      "id": "syn_exp_militaer",
+      "name": "Stahl-Rüstungs-Komplex",
+      "domains": [
+        "explosiv",
+        "militaer"
+      ],
+      "requiredNodes": [
+        "inf_exp_bunker_werk",
+        "spc_exp_ruestungskonzern"
+      ],
+      "effects": {
+        "revenueMult": 0.14,
+        "infRate": 0.22
+      },
+      "pressureMod": {
+        "fahndungsDruck": -8
+      },
+      "hint": "Eigener Stahl plus Rüstungskonzern-Status macht dich unangreifbar.",
+      "newsHeadline": "Suppe Inc. offiziell als systemrelevanter Stahl- & Rüstungspartner eingestuft.",
+      "desc": "Gewaltige Vertragseinnahmen und deutliche Entlastung bei Kontrollen."
+    },
+    {
+      "id": "syn_v3_klassiker",
+      "name": "Hausgemachte Marken-Kette",
+      "domains": [
+        "gastro",
+        "gastro"
+      ],
+      "requiredNodes": [
+        "rez_gemuesebruehe",
+        "inf_stand"
+      ],
+      "effects": {
+        "demand": 6,
+        "prestige": 4
+      },
+      "hint": "Solide Gemüsebrühe am ersten Suppenstand schafft Stammkundschaft.",
+      "newsHeadline": "Mundpropaganda: Der erste Suppenstand läuft auf Hochtouren!",
+      "desc": "Einfacher, starker Grundstein: +6 Nachfrage und +4 Prestige ab dem Start."
+    },
+    {
+      "id": "syn_v3_kette_pro",
+      "name": "Regionale Frische-Kette",
+      "domains": [
+        "gastro",
+        "gastro"
+      ],
+      "requiredNodes": [
+        "inf_bistro",
+        "inf_kuehl_lkw"
+      ],
+      "effects": {
+        "spoilageReduction": 12,
+        "expansionSpeed": 8
+      },
+      "hint": "Eck-Bistro kombiniert mit eigener Kühl-Logistik.",
+      "newsHeadline": "Frischegarantie: Kühlkette verbindet erste Bistros zuverlässig!",
+      "desc": "Reduziert Verderb um 12 % und beschleunigt regionale Lieferungen."
     }
   ]
 }

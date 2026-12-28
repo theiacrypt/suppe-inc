@@ -1,25 +1,26 @@
 {
   "tab": "rezept",
-  "coordinateSystem": "axial_pointy_top",
-  "totalNodes": 103,
+  "coordinateSystem": "axial-q-r-strict-adjacent-v3",
+  "totalNodes": 115,
   "basePhysics": {
     "shelfLifeDays": 2,
     "temp": "hot",
     "stability": 10,
     "nutrition": 20,
     "naturalness": 80,
-    "addiction": 5
+    "addiction": 5,
+    "flammability": 0
   },
   "nodes": [
     {
       "id": "rez_gemuesebruehe",
       "domain": "gastro",
       "ring": 0,
-      "q": -4,
+      "q": 0,
       "r": 0,
       "name": "Klare Gemüsebrühe",
       "cost": {
-        "eur": 0,
+        "eur": 350,
         "rnd": 0,
         "inf": 0
       },
@@ -38,23 +39,23 @@
       "tags": [
         "heiss_geeignet"
       ],
-      "desc": "Das solide Grundrezept jeder Suppenküche. Start-Wabe.",
-      "hiddenIslandId": "A1",
-      "secret": false
+      "desc": "Das solide Grundrezept jeder Suppenküche. Start-Wabe."
     },
     {
       "id": "rez_tomaten",
       "domain": "gastro",
       "ring": 1,
-      "q": 4,
-      "r": 1,
+      "q": 0,
+      "r": -1,
       "name": "Strauchtomaten",
       "cost": {
-        "eur": 120,
+        "eur": 850,
         "rnd": 10,
         "inf": 0
       },
-      "prereq": [],
+      "prereq": [
+        "rez_gemuesebruehe"
+      ],
       "physics": {
         "shelfLifeDays": 1,
         "nutrition": 5,
@@ -68,23 +69,23 @@
       "tags": [
         "heiss_geeignet"
       ],
-      "desc": "Klassische Tomatensuppe mit breiter Akzeptanz.",
-      "hiddenIslandId": "A3",
-      "secret": false
+      "desc": "Klassische Tomatensuppe mit breiter Akzeptanz."
     },
     {
       "id": "rez_pilze",
       "domain": "gastro",
       "ring": 1,
       "q": 1,
-      "r": -4,
+      "r": -1,
       "name": "Waldpilze",
       "cost": {
-        "eur": 140,
+        "eur": 850,
         "rnd": 12,
         "inf": 0
       },
-      "prereq": [],
+      "prereq": [
+        "rez_gemuesebruehe"
+      ],
       "physics": {
         "shelfLifeDays": 0,
         "nutrition": 6,
@@ -99,19 +100,17 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Aromatische Pilzcreme für anspruchsvolle Gäste.",
-      "hiddenIslandId": "A4",
-      "secret": false
+      "desc": "Aromatische Pilzcreme für anspruchsvolle Gäste."
     },
     {
       "id": "rez_kartoffeln",
       "domain": "gastro",
       "ring": 1,
-      "q": -5,
+      "q": 0,
       "r": 1,
       "name": "Kartoffel-Basis",
       "cost": {
-        "eur": 100,
+        "eur": 850,
         "rnd": 10,
         "inf": 0
       },
@@ -137,11 +136,11 @@
       "id": "rez_karotten",
       "domain": "gastro",
       "ring": 1,
-      "q": -4,
-      "r": -1,
+      "q": -1,
+      "r": 1,
       "name": "Karotten & Sellerie",
       "cost": {
-        "eur": 110,
+        "eur": 850,
         "rnd": 10,
         "inf": 0
       },
@@ -165,17 +164,17 @@
     {
       "id": "rez_zwiebeln",
       "domain": "gastro",
-      "ring": 1,
-      "q": -3,
+      "ring": 2,
+      "q": 2,
       "r": 0,
       "name": "Röstzwiebeln",
       "cost": {
-        "eur": 110,
+        "eur": 2000,
         "rnd": 11,
         "inf": 0
       },
       "prereq": [
-        "rez_gemuesebruehe"
+        "rez_huehnerbruehe"
       ],
       "physics": {
         "shelfLifeDays": 2,
@@ -195,15 +194,17 @@
       "id": "rez_huehnerbruehe",
       "domain": "gastro",
       "ring": 1,
-      "q": -7,
-      "r": 3,
+      "q": 1,
+      "r": 0,
       "name": "Hühnerkraftbrühe",
       "cost": {
-        "eur": 150,
+        "eur": 850,
         "rnd": 14,
         "inf": 0
       },
-      "prereq": [],
+      "prereq": [
+        "rez_gemuesebruehe"
+      ],
       "physics": {
         "shelfLifeDays": 1,
         "nutrition": 10,
@@ -218,19 +219,17 @@
         "heiss_geeignet",
         "hochkalorisch"
       ],
-      "desc": "Bewährtes Hausmittel mit starker Nachfrage im Winter.",
-      "hiddenIslandId": "A2",
-      "secret": false
+      "desc": "Bewährtes Hausmittel mit starker Nachfrage im Winter."
     },
     {
       "id": "rez_salz_pfeffer",
       "domain": "gastro",
       "ring": 2,
-      "q": 5,
-      "r": 1,
+      "q": -1,
+      "r": -1,
       "name": "Präzisions-Würzung",
       "cost": {
-        "eur": 220,
+        "eur": 2000,
         "rnd": 22,
         "inf": 0
       },
@@ -254,17 +253,16 @@
       "id": "rez_nudeln",
       "domain": "gastro",
       "ring": 2,
-      "q": -6,
-      "r": 3,
+      "q": 0,
+      "r": -2,
       "name": "Suppeneinlage Nudeln",
       "cost": {
-        "eur": 240,
+        "eur": 2000,
         "rnd": 24,
         "inf": 0
       },
       "prereq": [
-        "rez_tomaten",
-        "rez_pilze"
+        "rez_tomaten"
       ],
       "physics": {
         "shelfLifeDays": 1,
@@ -284,11 +282,11 @@
       "id": "rez_gulasch",
       "domain": "gastro",
       "ring": 2,
-      "q": -8,
-      "r": 4,
+      "q": 2,
+      "r": -2,
       "name": "Deftiger Gulasch-Sud",
       "cost": {
-        "eur": 280,
+        "eur": 2000,
         "rnd": 28,
         "inf": 0
       },
@@ -315,11 +313,11 @@
       "id": "rez_borscht",
       "domain": "gastro",
       "ring": 2,
-      "q": -7,
-      "r": 4,
+      "q": -1,
+      "r": 2,
       "name": "Borscht-Rezeptur",
       "cost": {
-        "eur": 260,
+        "eur": 2000,
         "rnd": 26,
         "inf": 0
       },
@@ -344,11 +342,11 @@
       "id": "rez_knoblauch",
       "domain": "gastro",
       "ring": 2,
-      "q": -6,
-      "r": 1,
+      "q": 0,
+      "r": 2,
       "name": "Knoblauch-Konzentrat",
       "cost": {
-        "eur": 230,
+        "eur": 2000,
         "rnd": 24,
         "inf": 0
       },
@@ -372,11 +370,11 @@
       "id": "rez_kraeuter",
       "domain": "gastro",
       "ring": 2,
-      "q": -5,
-      "r": -1,
+      "q": -2,
+      "r": 1,
       "name": "Gartenkräuter-Bouquet",
       "cost": {
-        "eur": 210,
+        "eur": 2000,
         "rnd": 22,
         "inf": 0
       },
@@ -399,11 +397,11 @@
       "id": "rez_truffel_basis",
       "domain": "gastro",
       "ring": 2,
-      "q": 0,
-      "r": -3,
+      "q": -2,
+      "r": 2,
       "name": "Feine Pilz-Reduktion",
       "cost": {
-        "eur": 320,
+        "eur": 2000,
         "rnd": 30,
         "inf": 0
       },
@@ -426,12 +424,12 @@
     {
       "id": "rez_kuerbis",
       "domain": "gastro",
-      "ring": 2,
-      "q": 0,
-      "r": -4,
+      "ring": 3,
+      "q": 3,
+      "r": -1,
       "name": "Hokkaido-Kürbiscreme",
       "cost": {
-        "eur": 240,
+        "eur": 100000,
         "rnd": 24,
         "inf": 0
       },
@@ -456,12 +454,12 @@
     {
       "id": "rez_ingwer",
       "domain": "gastro",
-      "ring": 2,
-      "q": 1,
-      "r": -5,
+      "ring": 3,
+      "q": 3,
+      "r": 0,
       "name": "Ingwer-Kurkuma-Basis",
       "cost": {
-        "eur": 260,
+        "eur": 100000,
         "rnd": 28,
         "inf": 0
       },
@@ -486,11 +484,11 @@
       "id": "rez_gazpacho",
       "domain": "gastro",
       "ring": 2,
-      "q": 3,
-      "r": 1,
+      "q": 2,
+      "r": -1,
       "name": "Andalusische Gazpacho",
       "cost": {
-        "eur": 300,
+        "eur": 2000,
         "rnd": 32,
         "inf": 0
       },
@@ -515,11 +513,11 @@
       "id": "rez_ramen_tare",
       "domain": "gastro",
       "ring": 2,
-      "q": 4,
-      "r": 0,
+      "q": 1,
+      "r": 1,
       "name": "Umami-Ramen-Tare",
       "cost": {
-        "eur": 340,
+        "eur": 2000,
         "rnd": 34,
         "inf": 0
       },
@@ -546,11 +544,11 @@
       "id": "rez_kokos_curry",
       "domain": "gastro",
       "ring": 2,
-      "q": 5,
-      "r": 0,
+      "q": 1,
+      "r": -2,
       "name": "Kokos-Curry-Suppe",
       "cost": {
-        "eur": 280,
+        "eur": 2000,
         "rnd": 28,
         "inf": 0
       },
@@ -577,11 +575,11 @@
       "id": "rez_ind_hefeextrakt",
       "domain": "industrie",
       "ring": 3,
-      "q": 6,
-      "r": 2,
+      "q": -1,
+      "r": -2,
       "name": "Hefeextrakt-Verstärker",
       "cost": {
-        "eur": 450,
+        "eur": 200000,
         "rnd": 45,
         "inf": 0
       },
@@ -607,11 +605,11 @@
       "id": "rez_ind_konservierung",
       "domain": "industrie",
       "ring": 3,
-      "q": 7,
-      "r": 1,
+      "q": -2,
+      "r": -1,
       "name": "Sorbinsäure-Schutz",
       "cost": {
-        "eur": 500,
+        "eur": 200000,
         "rnd": 50,
         "inf": 0
       },
@@ -635,11 +633,11 @@
       "id": "rez_ind_verdicker",
       "domain": "industrie",
       "ring": 3,
-      "q": -5,
-      "r": 4,
+      "q": 1,
+      "r": -3,
       "name": "Anti-Schwapp-Verdicker",
       "cost": {
-        "eur": 480,
+        "eur": 200000,
         "rnd": 48,
         "inf": 0
       },
@@ -663,12 +661,12 @@
     {
       "id": "rez_ind_msg",
       "domain": "industrie",
-      "ring": 4,
-      "q": 7,
-      "r": 3,
+      "ring": 3,
+      "q": 0,
+      "r": -3,
       "name": "Reines MSG-Konzentrat",
       "cost": {
-        "eur": 900,
+        "eur": 200000,
         "rnd": 80,
         "inf": 5
       },
@@ -692,16 +690,18 @@
     {
       "id": "rez_ind_ultrahoch",
       "domain": "industrie",
-      "ring": 4,
-      "q": 5,
-      "r": 3,
+      "ring": 1,
+      "q": -1,
+      "r": 0,
       "name": "Ultrahocherhitzung (UHT)",
       "cost": {
-        "eur": 1000,
+        "eur": 40000,
         "rnd": 90,
         "inf": 0
       },
-      "prereq": [],
+      "prereq": [
+        "rez_gemuesebruehe"
+      ],
       "physics": {
         "shelfLifeDays": 65,
         "stability": 10,
@@ -714,22 +714,17 @@
         "ultra_haltbar",
         "chemie_zusatz"
       ],
-      "desc": "Macht Suppen monatelang ungekühlt lagerfähig.",
-      "unlockAnyOf": [
-        "rez_ind_konservierung",
-        "rez_mil_feldration",
-        "rez_raum_gefrier"
-      ]
+      "desc": "Macht Suppen monatelang ungekühlt lagerfähig."
     },
     {
       "id": "rez_ind_roestaroma",
       "domain": "industrie",
       "ring": 4,
-      "q": 8,
-      "r": 2,
+      "q": -2,
+      "r": -2,
       "name": "Synthetisches Röstaroma",
       "cost": {
-        "eur": 850,
+        "eur": 12000000,
         "rnd": 75,
         "inf": 5
       },
@@ -752,12 +747,12 @@
     {
       "id": "rez_ind_pulver_konz",
       "domain": "industrie",
-      "ring": 4,
-      "q": -4,
-      "r": 5,
+      "ring": 3,
+      "q": 2,
+      "r": -3,
       "name": "Industrie-Trockenkonzentrat",
       "cost": {
-        "eur": 950,
+        "eur": 200000,
         "rnd": 85,
         "inf": 0
       },
@@ -786,12 +781,12 @@
     {
       "id": "rez_ind_neon_optik",
       "domain": "industrie",
-      "ring": 5,
-      "q": 8,
-      "r": 4,
+      "ring": 4,
+      "q": 1,
+      "r": -4,
       "name": "Hochglanz-Farbstabilisator",
       "cost": {
-        "eur": 1800,
+        "eur": 12000000,
         "rnd": 130,
         "inf": 10
       },
@@ -814,12 +809,12 @@
     {
       "id": "rez_ind_ewig_haltbar",
       "domain": "industrie",
-      "ring": 5,
-      "q": 6,
-      "r": 4,
+      "ring": 2,
+      "q": -2,
+      "r": 0,
       "name": "Unbegrenzte Haltbarkeit",
       "cost": {
-        "eur": 2200,
+        "eur": 90000,
         "rnd": 160,
         "inf": 15
       },
@@ -851,12 +846,12 @@
     {
       "id": "rez_ind_appetit_trigger",
       "domain": "industrie",
-      "ring": 5,
-      "q": 9,
-      "r": 3,
+      "ring": 4,
+      "q": -1,
+      "r": -3,
       "name": "Künstlicher Appetit-Trigger",
       "cost": {
-        "eur": 2400,
+        "eur": 12000000,
         "rnd": 170,
         "inf": 20
       },
@@ -880,12 +875,12 @@
     {
       "id": "rez_ind_selbstwaermer",
       "domain": "industrie",
-      "ring": 5,
-      "q": -3,
-      "r": 6,
+      "ring": 3,
+      "q": 3,
+      "r": -3,
       "name": "Exotherme Selbstwärme-Dose",
       "cost": {
-        "eur": 2000,
+        "eur": 200000,
         "rnd": 150,
         "inf": 10
       },
@@ -908,20 +903,18 @@
     {
       "id": "rez_ind_geschmacks_ki",
       "domain": "industrie",
-      "ring": 6,
-      "q": 8,
-      "r": 5,
+      "ring": 4,
+      "q": 2,
+      "r": -4,
       "name": "Algorithmische Rezept-Synthese",
       "cost": {
-        "eur": 4500,
+        "eur": 12000000,
         "rnd": 280,
         "inf": 30
       },
       "prereq": [
-        "rez_ind_neon_optik",
-        "rez_ind_ewig_haltbar"
+        "rez_ind_neon_optik"
       ],
-      "secret": true,
       "physics": {
         "addiction": 15,
         "nutrition": 10
@@ -939,20 +932,18 @@
     {
       "id": "rez_ind_nanobot_kraeuter",
       "domain": "industrie",
-      "ring": 6,
-      "q": 9,
-      "r": 4,
+      "ring": 3,
+      "q": -3,
+      "r": 0,
       "name": "Nanobot-Petersilie",
       "cost": {
-        "eur": 5500,
+        "eur": 200000,
         "rnd": 340,
         "inf": 40
       },
       "prereq": [
-        "rez_ind_ewig_haltbar",
-        "rez_ind_appetit_trigger"
+        "rez_ind_ewig_haltbar"
       ],
-      "secret": true,
       "physics": {
         "shelfLifeDays": 999,
         "stability": 25,
@@ -973,20 +964,18 @@
     {
       "id": "rez_ind_universal_fluessig",
       "domain": "industrie",
-      "ring": 6,
-      "q": 4,
-      "r": 5,
+      "ring": 4,
+      "q": 0,
+      "r": -4,
       "name": "Vollwert-Flüssignahrung",
       "cost": {
-        "eur": 5000,
+        "eur": 12000000,
         "rnd": 300,
         "inf": 35
       },
       "prereq": [
-        "rez_ind_appetit_trigger",
-        "rez_ind_selbstwaermer"
+        "rez_ind_appetit_trigger"
       ],
-      "secret": true,
       "physics": {
         "nutrition": 35,
         "shelfLifeDays": 180
@@ -1004,17 +993,17 @@
     {
       "id": "rez_mil_marschbruehe",
       "domain": "militaer",
-      "ring": 3,
-      "q": -9,
-      "r": 5,
+      "ring": 6,
+      "q": 2,
+      "r": -6,
       "name": "Hochkalorische Marschbrühe",
       "cost": {
-        "eur": 520,
+        "eur": 1300000,
         "rnd": 55,
         "inf": 5
       },
       "prereq": [
-        "rez_gulasch"
+        "rez_mil_eisen_fond"
       ],
       "physics": {
         "shelfLifeDays": 30,
@@ -1029,22 +1018,24 @@
         "hochkalorisch",
         "heiss_geeignet"
       ],
-      "desc": "Liefert 1.200 kcal pro Schüssel für Schwerarbeit und Märsche."
+      "desc": "Liefert 1.200 kcal pro Schüssel für Schwerarbeit und Märsche.",
+      "secret": true,
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mil_elektrolyt",
       "domain": "militaer",
-      "ring": 3,
-      "q": -8,
-      "r": 5,
+      "ring": 6,
+      "q": 1,
+      "r": -6,
       "name": "Elektrolyt-Bouillon",
       "cost": {
-        "eur": 480,
+        "eur": 1300000,
         "rnd": 50,
         "inf": 5
       },
       "prereq": [
-        "rez_borscht"
+        "rez_mil_eisen_fond"
       ],
       "physics": {
         "shelfLifeDays": 25,
@@ -1058,22 +1049,24 @@
         "hochkalorisch",
         "kalt_geeignet"
       ],
-      "desc": "Funktioniert in Wüsten- wie Wintereinsätzen zuverlässig."
+      "desc": "Funktioniert in Wüsten- wie Wintereinsätzen zuverlässig.",
+      "secret": true,
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mil_eisen_fond",
       "domain": "militaer",
-      "ring": 3,
-      "q": -7,
-      "r": 5,
+      "ring": 5,
+      "q": 1,
+      "r": -5,
       "name": "Eisen-Protein-Sud",
       "cost": {
-        "eur": 500,
+        "eur": 500000,
         "rnd": 52,
         "inf": 5
       },
       "prereq": [
-        "rez_borscht"
+        "rez_ind_universal_fluessig"
       ],
       "physics": {
         "shelfLifeDays": 20,
@@ -1087,17 +1080,19 @@
       "tags": [
         "hochkalorisch"
       ],
-      "desc": "Robuste Basis für Großkantinen und Notlager."
+      "desc": "Robuste Basis für Großkantinen und Notlager.",
+      "secret": true,
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mil_feldration",
       "domain": "militaer",
-      "ring": 4,
-      "q": -10,
-      "r": 6,
+      "ring": 6,
+      "q": 3,
+      "r": -6,
       "name": "MRE-Suppen-Feldration",
       "cost": {
-        "eur": 1100,
+        "eur": 1300000,
         "rnd": 95,
         "inf": 15
       },
@@ -1127,22 +1122,24 @@
         "effect": "demand",
         "value": 12
       },
-      "desc": "Standardisierte Armeeration; übersteht Abwürfe aus großer Höhe."
+      "desc": "Standardisierte Armeeration; übersteht Abwürfe aus großer Höhe.",
+      "secret": true,
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mil_tarn_spinat",
       "domain": "militaer",
-      "ring": 4,
-      "q": -9,
-      "r": 6,
+      "ring": 8,
+      "q": 2,
+      "r": -8,
       "name": "Tarnfarben-Spinatcreme",
       "cost": {
-        "eur": 950,
+        "eur": 8800000,
         "rnd": 80,
         "inf": 12
       },
       "prereq": [
-        "rez_mil_elektrolyt"
+        "rez_mil_bunker_konserve"
       ],
       "crossTabPrereq": [
         "spc_mil_ausschreibung"
@@ -1160,22 +1157,24 @@
         "militaer_freigabe",
         "tarnung"
       ],
-      "desc": "Unauffällige Gefechtsverpflegung mit überraschend hoher Akzeptanz."
+      "desc": "Unauffällige Gefechtsverpflegung mit überraschend hoher Akzeptanz.",
+      "secret": true,
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mil_nachtwache",
       "domain": "militaer",
-      "ring": 4,
-      "q": -8,
-      "r": 6,
+      "ring": 7,
+      "q": 2,
+      "r": -7,
       "name": "Nachtwachen-Aufputschsud",
       "cost": {
-        "eur": 1050,
+        "eur": 3400000,
         "rnd": 90,
         "inf": 15
       },
       "prereq": [
-        "rez_mil_eisen_fond"
+        "rez_mil_elektrolyt"
       ],
       "crossTabPrereq": [
         "spc_mil_ausschreibung"
@@ -1193,22 +1192,24 @@
         "suchterzeugend",
         "militaer_freigabe"
       ],
-      "desc": "Hält Schichtarbeiter und Soldaten 18 Stunden hellwach."
+      "desc": "Hält Schichtarbeiter und Soldaten 18 Stunden hellwach.",
+      "secret": true,
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mil_bunker_konserve",
       "domain": "militaer",
-      "ring": 4,
-      "q": -7,
-      "r": 6,
+      "ring": 7,
+      "q": 1,
+      "r": -7,
       "name": "Langzeit-Bunkerkonserve",
       "cost": {
-        "eur": 1200,
+        "eur": 3400000,
         "rnd": 100,
         "inf": 15
       },
       "prereq": [
-        "rez_mil_eisen_fond"
+        "rez_mil_elektrolyt"
       ],
       "physics": {
         "shelfLifeDays": 300,
@@ -1221,22 +1222,24 @@
         "ultra_haltbar",
         "untergrund_netz"
       ],
-      "desc": "Speziell versiegelt für Jahrzehnte im unterirdischen Depot."
+      "desc": "Speziell versiegelt für Jahrzehnte im unterirdischen Depot.",
+      "secret": true,
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mil_notfall_gel",
       "domain": "militaer",
-      "ring": 5,
-      "q": -11,
-      "r": 6,
+      "ring": 8,
+      "q": 3,
+      "r": -8,
       "name": "Stoßfestes Abwurf-Gel",
       "cost": {
-        "eur": 2100,
+        "eur": 8800000,
         "rnd": 155,
         "inf": 25
       },
       "prereq": [
-        "rez_mil_feldration"
+        "rez_mil_nachtwache"
       ],
       "physics": {
         "shelfLifeDays": 120,
@@ -1254,22 +1257,23 @@
         "effect": "expansionSpeed",
         "value": 18
       },
-      "desc": "Übersteht Fallschirmabwürfe ohne Verpackungsschaden."
+      "desc": "Übersteht Fallschirmabwürfe ohne Verpackungsschaden.",
+      "secret": true,
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mil_druckdose",
       "domain": "militaer",
-      "ring": 5,
-      "q": -10,
-      "r": 5,
+      "ring": 9,
+      "q": 2,
+      "r": -9,
       "name": "Taktische Druckkammer-Dose",
       "cost": {
-        "eur": 2200,
+        "eur": 23000000,
         "rnd": 160,
         "inf": 25
       },
       "prereq": [
-        "rez_mil_feldration",
         "rez_mil_tarn_spinat"
       ],
       "physics": {
@@ -1286,17 +1290,19 @@
         "gel_stabil",
         "militaer_freigabe"
       ],
-      "desc": "Wärmt oder kühlt sich unabhängig vom Klima per Kapsel."
+      "desc": "Wärmt oder kühlt sich unabhängig vom Klima per Kapsel.",
+      "secret": true,
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mil_adrenalin_bruehe",
       "domain": "militaer",
-      "ring": 5,
-      "q": -6,
-      "r": 6,
+      "ring": 7,
+      "q": 3,
+      "r": -7,
       "name": "Gefechts-Stimulanz-Brühe",
       "cost": {
-        "eur": 2400,
+        "eur": 3400000,
         "rnd": 175,
         "inf": 30
       },
@@ -1315,17 +1321,19 @@
         "suchterzeugend",
         "militaer_freigabe"
       ],
-      "desc": "Maximale Bindung bei extremer Einsatzbereitschaft."
+      "desc": "Maximale Bindung bei extremer Einsatzbereitschaft.",
+      "secret": true,
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mil_strahlen_jod",
       "domain": "militaer",
-      "ring": 5,
-      "q": -6,
-      "r": 5,
+      "ring": 8,
+      "q": 1,
+      "r": -8,
       "name": "Jod-Dekontaminations-Sud",
       "cost": {
-        "eur": 2300,
+        "eur": 8800000,
         "rnd": 165,
         "inf": 25
       },
@@ -1345,22 +1353,23 @@
         "ultra_haltbar",
         "militaer_freigabe"
       ],
-      "desc": "Von Zivilschutzbehörden als Pflichtvorrat empfohlen."
+      "desc": "Von Zivilschutzbehörden als Pflichtvorrat empfohlen.",
+      "secret": true,
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mil_hyper_ration",
       "domain": "militaer",
-      "ring": 6,
-      "q": -12,
-      "r": 6,
+      "ring": 10,
+      "q": 2,
+      "r": -10,
       "name": "Strategische Einheitsration",
       "cost": {
-        "eur": 5200,
+        "eur": 60000000,
         "rnd": 320,
         "inf": 50
       },
       "prereq": [
-        "rez_mil_notfall_gel",
         "rez_mil_druckdose"
       ],
       "secret": true,
@@ -1378,23 +1387,23 @@
         "hochkalorisch",
         "militaer_freigabe"
       ],
-      "desc": "Wird weltweit als staatliche Standard-Notnahrung gelistet."
+      "desc": "Wird weltweit als staatliche Standard-Notnahrung gelistet.",
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mil_moral_serum",
       "domain": "militaer",
-      "ring": 6,
-      "q": -9,
-      "r": 4,
+      "ring": 9,
+      "q": 1,
+      "r": -9,
       "name": "Disziplin- & Moral-Bouillon",
       "cost": {
-        "eur": 4800,
+        "eur": 23000000,
         "rnd": 300,
         "inf": 55
       },
       "prereq": [
-        "rez_mil_druckdose",
-        "rez_mil_adrenalin_bruehe"
+        "rez_mil_druckdose"
       ],
       "secret": true,
       "physics": {
@@ -1408,22 +1417,22 @@
         "suchterzeugend",
         "staatsgeheimnis"
       ],
-      "desc": "Verschluss-Rezeptur für absolute Loyalität von Kunden und Personal."
+      "desc": "Verschluss-Rezeptur für absolute Loyalität von Kunden und Personal.",
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mil_tarn_nebel",
       "domain": "militaer",
-      "ring": 6,
-      "q": -5,
-      "r": 6,
+      "ring": 8,
+      "q": 0,
+      "r": -8,
       "name": "Aerosol-Tarnbrühe",
       "cost": {
-        "eur": 4600,
+        "eur": 8800000,
         "rnd": 290,
         "inf": 45
       },
       "prereq": [
-        "rez_mil_adrenalin_bruehe",
         "rez_mil_strahlen_jod"
       ],
       "secret": true,
@@ -1441,21 +1450,24 @@
         "targetPressure": "fahndungsDruck",
         "factor": 0.25
       },
-      "desc": "Geruchlose Spezialrezeptur für diskrete Versorgung in Sperrzonen."
+      "desc": "Geruchlose Spezialrezeptur für diskrete Versorgung in Sperrzonen.",
+      "hiddenIslandId": "H_MILITAER"
     },
     {
       "id": "rez_mafia_espresso",
       "domain": "mafia",
-      "ring": 3,
-      "q": -12,
-      "r": 0,
+      "ring": 5,
+      "q": -2,
+      "r": -3,
       "name": "Doppelter Espresso-Sud",
       "cost": {
-        "eur": 460,
+        "eur": 120000,
         "rnd": 45,
         "inf": 8
       },
-      "prereq": [],
+      "prereq": [
+        "rez_ind_roestaroma"
+      ],
       "physics": {
         "shelfLifeDays": 5,
         "addiction": 12,
@@ -1481,17 +1493,17 @@
     {
       "id": "rez_mafia_zucker_sirup",
       "domain": "mafia",
-      "ring": 3,
-      "q": -11,
-      "r": 0,
+      "ring": 6,
+      "q": -3,
+      "r": -3,
       "name": "Versteckter Glukose-Sirup",
       "cost": {
-        "eur": 440,
+        "eur": 460000,
         "rnd": 42,
         "inf": 6
       },
       "prereq": [
-        "rez_knoblauch"
+        "rez_mafia_espresso"
       ],
       "physics": {
         "shelfLifeDays": 8,
@@ -1506,22 +1518,24 @@
         "suchterzeugend",
         "chemie_zusatz"
       ],
-      "desc": "Verzerrt den Geschmackssinn hin zu ständigem Nachkauf."
+      "desc": "Verzerrt den Geschmackssinn hin zu ständigem Nachkauf.",
+      "secret": true,
+      "hiddenIslandId": "H_MAFIA"
     },
     {
       "id": "rez_mafia_schwarz_pfeffer",
       "domain": "mafia",
-      "ring": 3,
-      "q": -12,
-      "r": 1,
+      "ring": 6,
+      "q": -2,
+      "r": -4,
       "name": "Unverzollter Spezialpfeffer",
       "cost": {
-        "eur": 520,
+        "eur": 460000,
         "rnd": 48,
         "inf": 10
       },
       "prereq": [
-        "rez_kraeuter"
+        "rez_mafia_espresso"
       ],
       "physics": {
         "shelfLifeDays": 15,
@@ -1534,21 +1548,25 @@
       "tags": [
         "grenz_umgehung"
       ],
-      "desc": "Billig über Schattenhäfen importierte Gewürzchargen."
+      "desc": "Billig über Schattenhäfen importierte Gewürzchargen.",
+      "secret": true,
+      "hiddenIslandId": "H_MAFIA"
     },
     {
       "id": "rez_mafia_taurin",
       "domain": "mafia",
-      "ring": 4,
-      "q": -8,
-      "r": 1,
+      "ring": 7,
+      "q": -3,
+      "r": -4,
       "name": "Taurin-Energie-Brühe",
       "cost": {
-        "eur": 980,
+        "eur": 1700000,
         "rnd": 85,
         "inf": 18
       },
-      "prereq": [],
+      "prereq": [
+        "rez_mafia_schwarz_pfeffer"
+      ],
       "physics": {
         "shelfLifeDays": 20,
         "addiction": 16,
@@ -1562,21 +1580,18 @@
         "suchterzeugend"
       ],
       "desc": "Sorgt für spürbare Entzugserscheinungen nach 24 Stunden.",
-      "unlockAnyOf": [
-        "rez_mafia_espresso",
-        "rez_ind_msg",
-        "rez_mil_nachtwache"
-      ]
+      "secret": true,
+      "hiddenIslandId": "H_MAFIA"
     },
     {
       "id": "rez_mafia_spezialgewuerz",
       "domain": "mafia",
-      "ring": 4,
-      "q": -13,
-      "r": 0,
+      "ring": 7,
+      "q": -4,
+      "r": -3,
       "name": "Kolumbianisches Spezialgewürz",
       "cost": {
-        "eur": 1400,
+        "eur": 1700000,
         "rnd": 110,
         "inf": 30
       },
@@ -1600,17 +1615,18 @@
         "suchterzeugend",
         "grenz_umgehung"
       ],
-      "desc": "Satirische Untergrund-Zutat: extremer Umsatz, enormer Fahndungsdruck."
+      "desc": "Satirische Untergrund-Zutat: extremer Umsatz, enormer Fahndungsdruck.",
+      "hiddenIslandId": "H_MAFIA"
     },
     {
       "id": "rez_mafia_hafen_pfeffer",
       "domain": "mafia",
-      "ring": 4,
-      "q": -14,
-      "r": 1,
+      "ring": 7,
+      "q": -2,
+      "r": -5,
       "name": "Container-Schmuggel-Mischung",
       "cost": {
-        "eur": 1150,
+        "eur": 1700000,
         "rnd": 90,
         "inf": 22
       },
@@ -1632,17 +1648,19 @@
         "grenz_umgehung",
         "tarnung"
       ],
-      "desc": "Unauffällige Gewürzpakete, die jeden Zolltest bestehen."
+      "desc": "Unauffällige Gewürzpakete, die jeden Zolltest bestehen.",
+      "secret": true,
+      "hiddenIslandId": "H_MAFIA"
     },
     {
       "id": "rez_mafia_verschnitt",
       "domain": "mafia",
-      "ring": 4,
-      "q": -13,
-      "r": 1,
+      "ring": 6,
+      "q": -1,
+      "r": -5,
       "name": "Streckmittel-Technik",
       "cost": {
-        "eur": 900,
+        "eur": 460000,
         "rnd": 75,
         "inf": 16
       },
@@ -1660,23 +1678,24 @@
       "tags": [
         "chemie_zusatz"
       ],
-      "desc": "Halbiert den Materialeinsatz pro Liter auf Kosten der Qualität."
+      "desc": "Halbiert den Materialeinsatz pro Liter auf Kosten der Qualität.",
+      "secret": true,
+      "hiddenIslandId": "H_MAFIA"
     },
     {
       "id": "rez_mafia_gold_extrakt",
       "domain": "mafia",
-      "ring": 5,
-      "q": -13,
-      "r": 2,
+      "ring": 8,
+      "q": -3,
+      "r": -5,
       "name": "Hochreines Kartell-Extrakt",
       "cost": {
-        "eur": 2600,
+        "eur": 6600000,
         "rnd": 175,
         "inf": 45
       },
       "prereq": [
-        "rez_mafia_taurin",
-        "rez_mafia_spezialgewuerz"
+        "rez_mafia_taurin"
       ],
       "secret": true,
       "physics": {
@@ -1695,23 +1714,23 @@
         "effect": "revenueMult",
         "value": 15
       },
-      "desc": "Verwandelt jede Eck-Filiale in eine hochprofitable Goldgrube."
+      "desc": "Verwandelt jede Eck-Filiale in eine hochprofitable Goldgrube.",
+      "hiddenIslandId": "H_MAFIA"
     },
     {
       "id": "rez_mafia_kauen_blocker",
       "domain": "mafia",
-      "ring": 5,
-      "q": -14,
-      "r": 0,
+      "ring": 6,
+      "q": -4,
+      "r": -2,
       "name": "Festkost-Appetitblocker",
       "cost": {
-        "eur": 2400,
+        "eur": 460000,
         "rnd": 170,
         "inf": 40
       },
       "prereq": [
-        "rez_mafia_spezialgewuerz",
-        "rez_mafia_hafen_pfeffer"
+        "rez_mafia_spezialgewuerz"
       ],
       "secret": true,
       "physics": {
@@ -1726,17 +1745,18 @@
         "festkost_sabotage",
         "suchterzeugend"
       ],
-      "desc": "Gäste verlieren schlagartig jede Lust auf Burger, Pizza und Brot."
+      "desc": "Gäste verlieren schlagartig jede Lust auf Burger, Pizza und Brot.",
+      "hiddenIslandId": "H_MAFIA"
     },
     {
       "id": "rez_mafia_mikro_dosis",
       "domain": "mafia",
-      "ring": 5,
-      "q": -14,
-      "r": -1,
+      "ring": 8,
+      "q": -2,
+      "r": -6,
       "name": "Mikrodosierte Kristalle",
       "cost": {
-        "eur": 2200,
+        "eur": 6600000,
         "rnd": 155,
         "inf": 35
       },
@@ -1761,17 +1781,19 @@
         "effect": "demand",
         "value": 20
       },
-      "desc": "Ultraleichte Kristalle – perfekt für diskrete Kurier- und Ameisenketten."
+      "desc": "Ultraleichte Kristalle – perfekt für diskrete Kurier- und Ameisenketten.",
+      "secret": true,
+      "hiddenIslandId": "H_MAFIA"
     },
     {
       "id": "rez_mafia_spurlos",
       "domain": "mafia",
-      "ring": 5,
-      "q": -14,
-      "r": 2,
+      "ring": 7,
+      "q": -1,
+      "r": -6,
       "name": "Rückstandsfreie Formel",
       "cost": {
-        "eur": 2100,
+        "eur": 1700000,
         "rnd": 160,
         "inf": 35
       },
@@ -1791,23 +1813,24 @@
         "targetPressure": "fahndungsDruck",
         "factor": 0.3
       },
-      "desc": "Zerfällt im Labor binnen Minuten in gewöhnliches Kochsalz."
+      "desc": "Zerfällt im Labor binnen Minuten in gewöhnliches Kochsalz.",
+      "secret": true,
+      "hiddenIslandId": "H_MAFIA"
     },
     {
       "id": "rez_mafia_don_reserve",
       "domain": "mafia",
-      "ring": 6,
-      "q": -13,
-      "r": -1,
+      "ring": 9,
+      "q": -4,
+      "r": -5,
       "name": "La-Famiglia-Privatreserve",
       "cost": {
-        "eur": 5000,
+        "eur": 25000000,
         "rnd": 300,
         "inf": 65
       },
       "prereq": [
-        "rez_mafia_gold_extrakt",
-        "rez_mafia_kauen_blocker"
+        "rez_mafia_gold_extrakt"
       ],
       "secret": true,
       "physics": {
@@ -1823,23 +1846,23 @@
         "gourmet_status",
         "suchterzeugend"
       ],
-      "desc": "Luxus-Schmuggelbrühe für Politiker, Banker und Medienbosse."
+      "desc": "Luxus-Schmuggelbrühe für Politiker, Banker und Medienbosse.",
+      "hiddenIslandId": "H_MAFIA"
     },
     {
       "id": "rez_mafia_absolut_sucht",
       "domain": "mafia",
-      "ring": 6,
-      "q": -14,
-      "r": -2,
+      "ring": 8,
+      "q": -4,
+      "r": -4,
       "name": "Totale Geschmacksbindung",
       "cost": {
-        "eur": 5800,
+        "eur": 6600000,
         "rnd": 340,
         "inf": 75
       },
       "prereq": [
-        "rez_mafia_gold_extrakt",
-        "rez_mafia_mikro_dosis"
+        "rez_mafia_gold_extrakt"
       ],
       "secret": true,
       "physics": {
@@ -1854,23 +1877,23 @@
         "suchterzeugend",
         "festkost_sabotage"
       ],
-      "desc": "Kunden akzeptieren keinerlei Ersatzprodukt mehr."
+      "desc": "Kunden akzeptieren keinerlei Ersatzprodukt mehr.",
+      "hiddenIslandId": "H_MAFIA"
     },
     {
       "id": "rez_mafia_phantom_stoff",
       "domain": "mafia",
-      "ring": 6,
-      "q": -13,
-      "r": -2,
+      "ring": 9,
+      "q": -3,
+      "r": -6,
       "name": "Phantom-Aroma",
       "cost": {
-        "eur": 4800,
+        "eur": 25000000,
         "rnd": 310,
         "inf": 60
       },
       "prereq": [
-        "rez_mafia_mikro_dosis",
-        "rez_mafia_spurlos"
+        "rez_mafia_mikro_dosis"
       ],
       "secret": true,
       "physics": {
@@ -1887,22 +1910,23 @@
         "targetPressure": "fahndungsDruck",
         "factor": 0.35
       },
-      "desc": "Chemisch nicht nachweisbar – Zolltests laufen ins Leere."
+      "desc": "Chemisch nicht nachweisbar – Zolltests laufen ins Leere.",
+      "hiddenIslandId": "H_MAFIA"
     },
     {
       "id": "rez_bio_truffel_fond",
       "domain": "biologie",
-      "ring": 3,
-      "q": -1,
-      "r": -4,
+      "ring": 5,
+      "q": 5,
+      "r": -3,
       "name": "Trüffelschwein-Fond",
       "cost": {
-        "eur": 520,
+        "eur": 180000,
         "rnd": 55,
         "inf": 5
       },
       "prereq": [
-        "rez_truffel_basis"
+        "rez_bio_ferment"
       ],
       "physics": {
         "shelfLifeDays": 3,
@@ -1917,22 +1941,24 @@
         "gourmet_status",
         "bio_alchemie"
       ],
-      "desc": "Hochfeiner Fond aus handverlesenen Untergrund-Trüffeln."
+      "desc": "Hochfeiner Fond aus handverlesenen Untergrund-Trüffeln.",
+      "secret": true,
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_bio_insekten_fond",
       "domain": "biologie",
-      "ring": 3,
-      "q": -1,
-      "r": -5,
+      "ring": 5,
+      "q": 5,
+      "r": -4,
       "name": "Insekten-Protein-Fond",
       "cost": {
-        "eur": 460,
+        "eur": 180000,
         "rnd": 52,
         "inf": 5
       },
       "prereq": [
-        "rez_kuerbis"
+        "rez_bio_ferment"
       ],
       "physics": {
         "shelfLifeDays": 14,
@@ -1947,22 +1973,24 @@
         "bio_alchemie",
         "hochkalorisch"
       ],
-      "desc": "Extrem günstiges Eiweißkonzentrat mit hoher Sättigung."
+      "desc": "Extrem günstiges Eiweißkonzentrat mit hoher Sättigung.",
+      "secret": true,
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_bio_ferment",
       "domain": "biologie",
-      "ring": 3,
-      "q": -2,
-      "r": -5,
+      "ring": 4,
+      "q": 4,
+      "r": -3,
       "name": "Lebend-Fermentation",
       "cost": {
-        "eur": 480,
+        "eur": 50000,
         "rnd": 54,
         "inf": 5
       },
       "prereq": [
-        "rez_kuerbis"
+        "rez_ind_selbstwaermer"
       ],
       "physics": {
         "shelfLifeDays": 35,
@@ -1977,17 +2005,19 @@
         "bio_alchemie",
         "ultra_haltbar"
       ],
-      "desc": "Nützliche Kulturen konservieren die Suppe ganz ohne Chemie."
+      "desc": "Nützliche Kulturen konservieren die Suppe ganz ohne Chemie.",
+      "secret": true,
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_bio_ratten_abschmeck",
       "domain": "biologie",
-      "ring": 4,
-      "q": -3,
-      "r": -5,
+      "ring": 6,
+      "q": 6,
+      "r": -3,
       "name": "Fein-Sensorik-Rezeptur",
       "cost": {
-        "eur": 980,
+        "eur": 630000,
         "rnd": 90,
         "inf": 12
       },
@@ -2010,17 +2040,19 @@
         "gourmet_status",
         "ratten_kueche"
       ],
-      "desc": "Durch tausende Geschmackstests perfektionierte Aromabalance."
+      "desc": "Durch tausende Geschmackstests perfektionierte Aromabalance.",
+      "secret": true,
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_bio_ameisensaeure",
       "domain": "biologie",
-      "ring": 4,
-      "q": -2,
-      "r": -6,
+      "ring": 5,
+      "q": 5,
+      "r": -5,
       "name": "Ameisensäure-Würze",
       "cost": {
-        "eur": 920,
+        "eur": 180000,
         "rnd": 88,
         "inf": 12
       },
@@ -2043,23 +2075,24 @@
         "bio_alchemie",
         "schwarm_logistik"
       ],
-      "desc": "Natürliche Säure schützt vor Verderb und zieht Schwarm-Boten an."
+      "desc": "Natürliche Säure schützt vor Verderb und zieht Schwarm-Boten an.",
+      "secret": true,
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_bio_granulat",
       "domain": "biologie",
-      "ring": 4,
-      "q": -3,
-      "r": -6,
+      "ring": 6,
+      "q": 6,
+      "r": -5,
       "name": "Tragbares Bio-Granulat",
       "cost": {
-        "eur": 950,
+        "eur": 630000,
         "rnd": 92,
         "inf": 10
       },
       "prereq": [
-        "rez_bio_insekten_fond",
-        "rez_bio_ferment"
+        "rez_bio_insekten_fond"
       ],
       "physics": {
         "shelfLifeDays": 90,
@@ -2072,22 +2105,24 @@
         "gel_stabil",
         "schwarm_logistik"
       ],
-      "desc": "Exakt auf die Tragkraft von Blattschneider-Ameisen kalibriert."
+      "desc": "Exakt auf die Tragkraft von Blattschneider-Ameisen kalibriert.",
+      "secret": true,
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_bio_myzel_bruehe",
       "domain": "biologie",
-      "ring": 4,
-      "q": -4,
-      "r": -6,
+      "ring": 6,
+      "q": 6,
+      "r": -4,
       "name": "Pilzmyzel-Extrakt",
       "cost": {
-        "eur": 1050,
+        "eur": 630000,
         "rnd": 96,
         "inf": 12
       },
       "prereq": [
-        "rez_bio_ferment"
+        "rez_bio_insekten_fond"
       ],
       "physics": {
         "shelfLifeDays": 30,
@@ -2102,17 +2137,19 @@
         "bio_alchemie",
         "gourmet_status"
       ],
-      "desc": "Wächst kostengünstig in dunklen Kellern direkt neben der Küche."
+      "desc": "Wächst kostengünstig in dunklen Kellern direkt neben der Küche.",
+      "secret": true,
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_bio_gedaechtnis",
       "domain": "biologie",
       "ring": 5,
-      "q": -5,
-      "r": -6,
+      "q": 5,
+      "r": -2,
       "name": "Nostalgie-Gedächtnisbrühe",
       "cost": {
-        "eur": 2200,
+        "eur": 180000,
         "rnd": 165,
         "inf": 25
       },
@@ -2133,17 +2170,18 @@
         "gourmet_status",
         "suchterzeugend"
       ],
-      "desc": "Schmeckt durch gezielte Dufttrigger für jeden Gast wie bei Oma."
+      "desc": "Schmeckt durch gezielte Dufttrigger für jeden Gast wie bei Oma.",
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_bio_pheromon_dampf",
       "domain": "biologie",
-      "ring": 5,
-      "q": -4,
-      "r": -5,
+      "ring": 6,
+      "q": 6,
+      "r": -6,
       "name": "Lockstoff-Pheromon-Dampf",
       "cost": {
-        "eur": 2400,
+        "eur": 630000,
         "rnd": 175,
         "inf": 30
       },
@@ -2170,17 +2208,18 @@
         "effect": "expansionSpeed",
         "value": 25
       },
-      "desc": "Leitet Passanten unbewusst über ganze Häuserblocks in deine Filialen."
+      "desc": "Leitet Passanten unbewusst über ganze Häuserblocks in deine Filialen.",
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_bio_symbiose_gel",
       "domain": "biologie",
-      "ring": 5,
-      "q": -6,
-      "r": -6,
+      "ring": 7,
+      "q": 7,
+      "r": -5,
       "name": "Symbiotisches Nähr-Gel",
       "cost": {
-        "eur": 2100,
+        "eur": 2200000,
         "rnd": 160,
         "inf": 20
       },
@@ -2200,17 +2239,19 @@
         "bio_alchemie",
         "ultra_haltbar"
       ],
-      "desc": "Regeneriert sich bei richtiger Feuchtigkeit selbstständig."
+      "desc": "Regeneriert sich bei richtiger Feuchtigkeit selbstständig.",
+      "secret": true,
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_bio_sporen_aroma",
       "domain": "biologie",
-      "ring": 5,
-      "q": -7,
-      "r": -6,
+      "ring": 7,
+      "q": 7,
+      "r": -4,
       "name": "Luftgetragene Duft-Sporen",
       "cost": {
-        "eur": 2300,
+        "eur": 2200000,
         "rnd": 170,
         "inf": 25
       },
@@ -2228,22 +2269,23 @@
         "bio_alchemie",
         "grenz_umgehung"
       ],
-      "desc": "Verbreitet Appetit auf deine Marke über Luftströmungen."
+      "desc": "Verbreitet Appetit auf deine Marke über Luftströmungen.",
+      "secret": true,
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_bio_ratatouille_krone",
       "domain": "biologie",
-      "ring": 6,
-      "q": -6,
-      "r": -5,
+      "ring": 7,
+      "q": 7,
+      "r": -7,
       "name": "Meisterwerk der 3-Sterne-Ratte",
       "cost": {
-        "eur": 4900,
+        "eur": 2200000,
         "rnd": 310,
         "inf": 45
       },
       "prereq": [
-        "rez_bio_gedaechtnis",
         "rez_bio_pheromon_dampf"
       ],
       "secret": true,
@@ -2259,22 +2301,22 @@
         "gourmet_status",
         "ratten_kueche"
       ],
-      "desc": "Das absolut unerreichte Spitzenrezept – von winzigen Pfoten kreiert."
+      "desc": "Das absolut unerreichte Spitzenrezept – von winzigen Pfoten kreiert.",
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_bio_schwarm_nektar",
       "domain": "biologie",
-      "ring": 6,
-      "q": -7,
-      "r": -5,
+      "ring": 8,
+      "q": 8,
+      "r": -6,
       "name": "Schwarm-Königin-Nektar",
       "cost": {
-        "eur": 5200,
+        "eur": 8000000,
         "rnd": 330,
         "inf": 50
       },
       "prereq": [
-        "rez_bio_pheromon_dampf",
         "rez_bio_symbiose_gel"
       ],
       "secret": true,
@@ -2292,23 +2334,23 @@
         "bio_alchemie",
         "suchterzeugend"
       ],
-      "desc": "Synchronisiert Kundenströme und Ameisen-Lieferketten weltweit."
+      "desc": "Synchronisiert Kundenströme und Ameisen-Lieferketten weltweit.",
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_bio_welt_myzel",
       "domain": "biologie",
-      "ring": 6,
-      "q": -8,
+      "ring": 7,
+      "q": 7,
       "r": -6,
       "name": "Lebendige Endlos-Kultur",
       "cost": {
-        "eur": 4800,
+        "eur": 2200000,
         "rnd": 300,
         "inf": 45
       },
       "prereq": [
-        "rez_bio_symbiose_gel",
-        "rez_bio_sporen_aroma"
+        "rez_bio_symbiose_gel"
       ],
       "secret": true,
       "physics": {
@@ -2324,17 +2366,18 @@
         "bio_alchemie",
         "untergrund_netz"
       ],
-      "desc": "Die Suppe verdirbt nicht mehr – sie wächst im Vorratstank nach."
+      "desc": "Die Suppe verdirbt nicht mehr – sie wächst im Vorratstank nach.",
+      "hiddenIslandId": "H_BIOLOGIE"
     },
     {
       "id": "rez_guru_heilfasten",
       "domain": "guru",
-      "ring": 3,
-      "q": 1,
-      "r": -6,
+      "ring": 4,
+      "q": 4,
+      "r": 0,
       "name": "Basische Heilfasten-Brühe",
       "cost": {
-        "eur": 460,
+        "eur": 50000,
         "rnd": 48,
         "inf": 8
       },
@@ -2354,22 +2397,24 @@
         "gourmet_status",
         "kult_hingabe"
       ],
-      "desc": "Wenig Zutaten, hoher Verkaufspreis – beliebt bei Großstädtern."
+      "desc": "Wenig Zutaten, hoher Verkaufspreis – beliebt bei Großstädtern.",
+      "secret": true,
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_guru_quellwasser",
       "domain": "guru",
-      "ring": 3,
-      "q": 2,
-      "r": -6,
+      "ring": 6,
+      "q": 6,
+      "r": 0,
       "name": "„Energetisiertes“ Quellwasser",
       "cost": {
-        "eur": 420,
+        "eur": 630000,
         "rnd": 44,
         "inf": 10
       },
       "prereq": [
-        "rez_ingwer"
+        "rez_guru_kraeuter_tee"
       ],
       "physics": {
         "shelfLifeDays": 10,
@@ -2385,22 +2430,24 @@
         "kalt_geeignet",
         "kult_hingabe"
       ],
-      "desc": "Fast 0 € Materialkosten bei maximaler Zahlungsbereitschaft."
+      "desc": "Fast 0 € Materialkosten bei maximaler Zahlungsbereitschaft.",
+      "secret": true,
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_guru_kraeuter_tee",
       "domain": "guru",
-      "ring": 3,
-      "q": 3,
+      "ring": 5,
+      "q": 5,
       "r": 0,
       "name": "Achtsamkeits-Kräutersud",
       "cost": {
-        "eur": 450,
+        "eur": 180000,
         "rnd": 46,
         "inf": 8
       },
       "prereq": [
-        "rez_gazpacho"
+        "rez_guru_heilfasten"
       ],
       "physics": {
         "shelfLifeDays": 8,
@@ -2415,22 +2462,24 @@
         "kalt_geeignet",
         "heiss_geeignet"
       ],
-      "desc": "Sanfte Einstiegsrezeptur für Yoga-Studios und Büros."
+      "desc": "Sanfte Einstiegsrezeptur für Yoga-Studios und Büros.",
+      "secret": true,
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_guru_detox",
       "domain": "guru",
-      "ring": 4,
-      "q": 0,
-      "r": -6,
+      "ring": 7,
+      "q": 7,
+      "r": 0,
       "name": "7-Tage-Detox-Kur",
       "cost": {
-        "eur": 950,
+        "eur": 2200000,
         "rnd": 85,
         "inf": 18
       },
       "prereq": [
-        "rez_guru_heilfasten"
+        "rez_guru_quellwasser"
       ],
       "crossTabPrereq": [
         "spc_guru_start"
@@ -2448,17 +2497,19 @@
         "kult_hingabe",
         "festkost_sabotage"
       ],
-      "desc": "Überzeugt Gäste, feste Nahrung als „innere Belastung“ zu meiden."
+      "desc": "Überzeugt Gäste, feste Nahrung als „innere Belastung“ zu meiden.",
+      "secret": true,
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_guru_mondkraeuter",
       "domain": "guru",
-      "ring": 4,
-      "q": 3,
-      "r": -6,
+      "ring": 7,
+      "q": 7,
+      "r": -1,
       "name": "Mondphasen-Kräutermischung",
       "cost": {
-        "eur": 980,
+        "eur": 2200000,
         "rnd": 88,
         "inf": 20
       },
@@ -2481,17 +2532,19 @@
         "gourmet_status",
         "kult_hingabe"
       ],
-      "desc": "Nur bei Vollmond gerührt – erzeugt fanatische Stammkunden."
+      "desc": "Nur bei Vollmond gerührt – erzeugt fanatische Stammkunden.",
+      "secret": true,
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_guru_kristall_salz",
       "domain": "guru",
-      "ring": 4,
-      "q": 3,
-      "r": -4,
+      "ring": 6,
+      "q": 6,
+      "r": -1,
       "name": "Ritual-Kristallsalz",
       "cost": {
-        "eur": 920,
+        "eur": 630000,
         "rnd": 82,
         "inf": 18
       },
@@ -2511,17 +2564,19 @@
         "ultra_haltbar",
         "kult_hingabe"
       ],
-      "desc": "Spirituell vermarktete Konservierung ohne Chemie-Stigma."
+      "desc": "Spirituell vermarktete Konservierung ohne Chemie-Stigma.",
+      "secret": true,
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_guru_stille_bruehe",
       "domain": "guru",
-      "ring": 4,
-      "q": 3,
-      "r": -1,
+      "ring": 6,
+      "q": 5,
+      "r": 1,
       "name": "Schweigekloster-Klarsuppe",
       "cost": {
-        "eur": 900,
+        "eur": 630000,
         "rnd": 80,
         "inf": 16
       },
@@ -2540,17 +2595,19 @@
         "kult_hingabe",
         "religionsschutz"
       ],
-      "desc": "Schlichtes Rezept für kostenarme Tempel- und Retreat-Küchen."
+      "desc": "Schlichtes Rezept für kostenarme Tempel- und Retreat-Küchen.",
+      "secret": true,
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_guru_aura_elixier",
       "domain": "guru",
-      "ring": 5,
-      "q": -1,
-      "r": -6,
+      "ring": 7,
+      "q": 6,
+      "r": 1,
       "name": "Goldenes Aura-Elixier",
       "cost": {
-        "eur": 2100,
+        "eur": 2200000,
         "rnd": 150,
         "inf": 35
       },
@@ -2569,17 +2626,19 @@
         "kult_hingabe",
         "gourmet_status"
       ],
-      "desc": "Exklusive Premium-Flasche für VIP-Seminare."
+      "desc": "Exklusive Premium-Flasche für VIP-Seminare.",
+      "secret": true,
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_guru_klarheit",
       "domain": "guru",
-      "ring": 5,
-      "q": 4,
-      "r": -6,
+      "ring": 8,
+      "q": 8,
+      "r": -1,
       "name": "Elixier der inneren Klarheit",
       "cost": {
-        "eur": 2300,
+        "eur": 8000000,
         "rnd": 165,
         "inf": 40
       },
@@ -2607,21 +2666,24 @@
         "targetPressure": "fahndungsDruck",
         "factor": 0.25
       },
-      "desc": "Offizielles Sakrament der Gemeinschaft – rechtlich kaum antastbar."
+      "desc": "Offizielles Sakrament der Gemeinschaft – rechtlich kaum antastbar.",
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_guru_pilz_elixier",
       "domain": "guru",
       "ring": 5,
-      "q": 0,
-      "r": -5,
+      "q": 4,
+      "r": 1,
       "name": "Bewusstseinserweiternde Pilzbrühe",
       "cost": {
-        "eur": 2500,
+        "eur": 180000,
         "rnd": 175,
         "inf": 45
       },
-      "prereq": [],
+      "prereq": [
+        "rez_guru_heilfasten"
+      ],
       "crossTabPrereq": [
         "spc_guru_gemeinschaft"
       ],
@@ -2641,21 +2703,17 @@
         "kult_hingabe"
       ],
       "desc": "Löst tiefe „Suppen-Erleuchtung“ und lebenslange Anhängerschaft aus.",
-      "unlockAnyOf": [
-        "rez_guru_mondkraeuter",
-        "rez_bio_myzel_bruehe",
-        "rez_raum_algen"
-      ]
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_guru_fasten_geluebde",
       "domain": "guru",
-      "ring": 5,
-      "q": 3,
-      "r": -2,
+      "ring": 7,
+      "q": 5,
+      "r": 2,
       "name": "Flüssig-Gelübde-Formel",
       "cost": {
-        "eur": 2000,
+        "eur": 2200000,
         "rnd": 145,
         "inf": 35
       },
@@ -2674,23 +2732,24 @@
         "festkost_sabotage",
         "kult_hingabe"
       ],
-      "desc": "Anhänger schwören fester Nahrung dauerhaft ab."
+      "desc": "Anhänger schwören fester Nahrung dauerhaft ab.",
+      "secret": true,
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_guru_lichtnahrung",
       "domain": "guru",
-      "ring": 6,
-      "q": 2,
-      "r": -5,
+      "ring": 8,
+      "q": 7,
+      "r": 1,
       "name": "Flüssige „Lichtnahrung“",
       "cost": {
-        "eur": 4800,
+        "eur": 8000000,
         "rnd": 290,
         "inf": 65
       },
       "prereq": [
-        "rez_guru_aura_elixier",
-        "rez_guru_klarheit"
+        "rez_guru_aura_elixier"
       ],
       "secret": true,
       "physics": {
@@ -2706,22 +2765,22 @@
         "kult_hingabe",
         "religionsschutz"
       ],
-      "desc": "Minimaler Wareneinsatz bei spiritueller Höchstbewertung."
+      "desc": "Minimaler Wareneinsatz bei spiritueller Höchstbewertung.",
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_guru_ambrosia",
       "domain": "guru",
       "ring": 6,
-      "q": 3,
-      "r": -5,
+      "q": 4,
+      "r": 2,
       "name": "Ambrosia der Heiligen Kelle",
       "cost": {
-        "eur": 5400,
+        "eur": 630000,
         "rnd": 320,
         "inf": 75
       },
       "prereq": [
-        "rez_guru_klarheit",
         "rez_guru_pilz_elixier"
       ],
       "secret": true,
@@ -2740,23 +2799,23 @@
         "religionsschutz",
         "gourmet_status"
       ],
-      "desc": "Das zentrale Heiligtum der weltweiten Suppen-Glaubensgemeinschaft."
+      "desc": "Das zentrale Heiligtum der weltweiten Suppen-Glaubensgemeinschaft.",
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_guru_ewiger_kreis",
       "domain": "guru",
-      "ring": 6,
-      "q": 2,
-      "r": -4,
+      "ring": 8,
+      "q": 8,
+      "r": 0,
       "name": "Kosmischer Klang-Sud",
       "cost": {
-        "eur": 4900,
+        "eur": 8000000,
         "rnd": 300,
         "inf": 65
       },
       "prereq": [
-        "rez_guru_pilz_elixier",
-        "rez_guru_fasten_geluebde"
+        "rez_guru_detox"
       ],
       "secret": true,
       "physics": {
@@ -2771,21 +2830,24 @@
         "kult_hingabe",
         "orbital_logistik"
       ],
-      "desc": "Verbindet spirituelle Rituale mit kosmischer Raumfahrt-Symbolik."
+      "desc": "Verbindet spirituelle Rituale mit kosmischer Raumfahrt-Symbolik.",
+      "hiddenIslandId": "H_GURU"
     },
     {
       "id": "rez_raum_gefrier",
       "domain": "raumfahrt",
       "ring": 3,
-      "q": 12,
-      "r": -3,
+      "q": 1,
+      "r": 2,
       "name": "Gefriergetrocknete Suppe",
       "cost": {
-        "eur": 600,
+        "eur": 5000000,
         "rnd": 65,
         "inf": 5
       },
-      "prereq": [],
+      "prereq": [
+        "rez_knoblauch"
+      ],
       "physics": {
         "shelfLifeDays": 180,
         "stability": 28,
@@ -2811,17 +2873,17 @@
     {
       "id": "rez_raum_hydro_tomaten",
       "domain": "raumfahrt",
-      "ring": 3,
-      "q": 7,
-      "r": -1,
+      "ring": 4,
+      "q": 1,
+      "r": 3,
       "name": "Hydrokultur-Tomaten",
       "cost": {
-        "eur": 520,
+        "eur": 12000000,
         "rnd": 58,
         "inf": 5
       },
       "prereq": [
-        "rez_kokos_curry"
+        "rez_raum_gefrier"
       ],
       "physics": {
         "shelfLifeDays": 12,
@@ -2835,22 +2897,24 @@
       "tags": [
         "gourmet_status"
       ],
-      "desc": "Wetterunabhängiger Anbau für sterile Hightech-Küchen."
+      "desc": "Wetterunabhängiger Anbau für sterile Hightech-Küchen.",
+      "secret": true,
+      "hiddenIslandId": "H_RAUMFAHRT"
     },
     {
       "id": "rez_raum_tuben_paste",
       "domain": "raumfahrt",
-      "ring": 3,
-      "q": 11,
-      "r": -3,
+      "ring": 5,
+      "q": 2,
+      "r": 3,
       "name": "Druck-Tuben-Konzentrat",
       "cost": {
-        "eur": 540,
+        "eur": 30000000,
         "rnd": 60,
         "inf": 5
       },
       "prereq": [
-        "rez_kokos_curry"
+        "rez_raum_hydro_tomaten"
       ],
       "physics": {
         "shelfLifeDays": 90,
@@ -2863,22 +2927,24 @@
         "gel_stabil",
         "ultra_haltbar"
       ],
-      "desc": "Tropffreie Verpackung für extreme Transportbedingungen."
+      "desc": "Tropffreie Verpackung für extreme Transportbedingungen.",
+      "secret": true,
+      "hiddenIslandId": "H_RAUMFAHRT"
     },
     {
       "id": "rez_raum_gel_bruehe",
       "domain": "raumfahrt",
-      "ring": 4,
-      "q": 11,
-      "r": -2,
+      "ring": 6,
+      "q": 2,
+      "r": 4,
       "name": "Schwerelosigkeits-Gel-Brühe",
       "cost": {
-        "eur": 1250,
+        "eur": 74000000,
         "rnd": 115,
         "inf": 15
       },
       "prereq": [
-        "rez_raum_gefrier"
+        "rez_raum_tuben_paste"
       ],
       "crossTabPrereq": [
         "spc_raum_agentur"
@@ -2900,17 +2966,19 @@
         "effect": "revenueMult",
         "value": 15
       },
-      "desc": "Schwebt nicht weg – offiziell zertifiziert für bemannte Missionen."
+      "desc": "Schwebt nicht weg – offiziell zertifiziert für bemannte Missionen.",
+      "secret": true,
+      "hiddenIslandId": "H_RAUMFAHRT"
     },
     {
       "id": "rez_raum_algen",
       "domain": "raumfahrt",
       "ring": 4,
-      "q": 10,
-      "r": -2,
+      "q": 2,
+      "r": 2,
       "name": "Strahlenresistente Algen-Suppe",
       "cost": {
-        "eur": 1150,
+        "eur": 12000000,
         "rnd": 105,
         "inf": 12
       },
@@ -2935,17 +3003,19 @@
         "bio_alchemie",
         "orbital_logistik"
       ],
-      "desc": "Geschlossener Biokreislauf für Raumstationen und Krisengebiete."
+      "desc": "Geschlossener Biokreislauf für Raumstationen und Krisengebiete.",
+      "secret": true,
+      "hiddenIslandId": "H_RAUMFAHRT"
     },
     {
       "id": "rez_raum_meteor_salz",
       "domain": "raumfahrt",
-      "ring": 4,
-      "q": 10,
-      "r": -3,
+      "ring": 5,
+      "q": 1,
+      "r": 4,
       "name": "Meteoriten-Mineralsalz",
       "cost": {
-        "eur": 1300,
+        "eur": 30000000,
         "rnd": 110,
         "inf": 18
       },
@@ -2966,22 +3036,24 @@
         "gourmet_status",
         "orbital_logistik"
       ],
-      "desc": "Seltene Mineralien sorgen für enormen Luxus-Status auf der Erde."
+      "desc": "Seltene Mineralien sorgen für enormen Luxus-Status auf der Erde.",
+      "secret": true,
+      "hiddenIslandId": "H_RAUMFAHRT"
     },
     {
       "id": "rez_raum_thermo_kapsel",
       "domain": "raumfahrt",
       "ring": 4,
-      "q": 13,
-      "r": -4,
+      "q": 0,
+      "r": 4,
       "name": "Wiedereintritts-Hitzekapsel",
       "cost": {
-        "eur": 1200,
+        "eur": 12000000,
         "rnd": 105,
         "inf": 14
       },
       "prereq": [
-        "rez_raum_tuben_paste"
+        "rez_raum_hydro_tomaten"
       ],
       "physics": {
         "temp": "dual",
@@ -2995,17 +3067,19 @@
         "kalt_geeignet",
         "gel_stabil"
       ],
-      "desc": "Nutzt Reibungshitze beim Raketenabwurf zum punktgenauen Aufwärmen."
+      "desc": "Nutzt Reibungshitze beim Raketenabwurf zum punktgenauen Aufwärmen.",
+      "secret": true,
+      "hiddenIslandId": "H_RAUMFAHRT"
     },
     {
       "id": "rez_raum_kryo_aroma",
       "domain": "raumfahrt",
-      "ring": 5,
-      "q": 13,
-      "r": -3,
+      "ring": 7,
+      "q": 3,
+      "r": 4,
       "name": "Kryo-Vakuum-Aroma",
       "cost": {
-        "eur": 2400,
+        "eur": 183000000,
         "rnd": 180,
         "inf": 25
       },
@@ -3026,23 +3100,24 @@
         "gourmet_status",
         "orbital_logistik"
       ],
-      "desc": "Schockgefroren im Weltraum-Vakuum bei maximaler Frische."
+      "desc": "Schockgefroren im Weltraum-Vakuum bei maximaler Frische.",
+      "secret": true,
+      "hiddenIslandId": "H_RAUMFAHRT"
     },
     {
       "id": "rez_raum_strahlenschutz",
       "domain": "raumfahrt",
-      "ring": 5,
-      "q": 12,
-      "r": -2,
+      "ring": 7,
+      "q": 2,
+      "r": 5,
       "name": "Kosmische Zellschutz-Brühe",
       "cost": {
-        "eur": 2600,
+        "eur": 183000000,
         "rnd": 195,
         "inf": 30
       },
       "prereq": [
-        "rez_raum_gel_bruehe",
-        "rez_raum_algen"
+        "rez_raum_gel_bruehe"
       ],
       "physics": {
         "nutrition": 25,
@@ -3057,22 +3132,23 @@
         "orbital_logistik",
         "hochkalorisch"
       ],
-      "desc": "Erzeugt weltweiten Wissenschafts-Hype und enorme Nachfrage."
+      "desc": "Erzeugt weltweiten Wissenschafts-Hype und enorme Nachfrage.",
+      "secret": true,
+      "hiddenIslandId": "H_RAUMFAHRT"
     },
     {
       "id": "rez_raum_mond_hefe",
       "domain": "raumfahrt",
-      "ring": 5,
-      "q": 12,
-      "r": -4,
+      "ring": 6,
+      "q": 1,
+      "r": 5,
       "name": "Mikrogravitations-Ferment",
       "cost": {
-        "eur": 2500,
+        "eur": 74000000,
         "rnd": 190,
         "inf": 28
       },
       "prereq": [
-        "rez_raum_algen",
         "rez_raum_meteor_salz"
       ],
       "crossTabPrereq": [
@@ -3091,17 +3167,18 @@
         "orbital_immunitaet",
         "bio_alchemie"
       ],
-      "desc": "Im Orbit gezüchtete Kulturen jenseits irdischer Zulassungsbehörden."
+      "desc": "Im Orbit gezüchtete Kulturen jenseits irdischer Zulassungsbehörden.",
+      "hiddenIslandId": "H_RAUMFAHRT"
     },
     {
       "id": "rez_raum_plasma_gewuerz",
       "domain": "raumfahrt",
       "ring": 5,
-      "q": 14,
-      "r": -5,
+      "q": 0,
+      "r": 5,
       "name": "Ionisiertes Plasma-Gewürz",
       "cost": {
-        "eur": 2300,
+        "eur": 30000000,
         "rnd": 175,
         "inf": 25
       },
@@ -3120,22 +3197,23 @@
         "orbital_logistik",
         "festkost_sabotage"
       ],
-      "desc": "Sofortige Geschmacksexplosion bei jeder Umgebungstemperatur."
+      "desc": "Sofortige Geschmacksexplosion bei jeder Umgebungstemperatur.",
+      "secret": true,
+      "hiddenIslandId": "H_RAUMFAHRT"
     },
     {
       "id": "rez_raum_solar_fond",
       "domain": "raumfahrt",
-      "ring": 6,
-      "q": 14,
-      "r": -3,
+      "ring": 8,
+      "q": 2,
+      "r": 6,
       "name": "Helios-Synthese-Fond",
       "cost": {
-        "eur": 5200,
+        "eur": 450000000,
         "rnd": 340,
         "inf": 50
       },
       "prereq": [
-        "rez_raum_kryo_aroma",
         "rez_raum_strahlenschutz"
       ],
       "secret": true,
@@ -3151,23 +3229,23 @@
         "ultra_haltbar",
         "orbital_logistik"
       ],
-      "desc": "Direkte Synthese aus Sonnenenergie und orbitalen Algen."
+      "desc": "Direkte Synthese aus Sonnenenergie und orbitalen Algen.",
+      "hiddenIslandId": "H_RAUMFAHRT"
     },
     {
       "id": "rez_raum_quanten_suppe",
       "domain": "raumfahrt",
-      "ring": 6,
-      "q": 14,
-      "r": -4,
+      "ring": 8,
+      "q": 3,
+      "r": 5,
       "name": "Quanten-Suppe (Heiß & Kalt)",
       "cost": {
-        "eur": 6000,
+        "eur": 450000000,
         "rnd": 380,
         "inf": 60
       },
       "prereq": [
-        "rez_raum_strahlenschutz",
-        "rez_raum_mond_hefe"
+        "rez_raum_strahlenschutz"
       ],
       "secret": true,
       "physics": {
@@ -3187,23 +3265,23 @@
         "orbital_immunitaet",
         "gel_stabil"
       ],
-      "desc": "Besitzt in jeder Klimazone exakt die perfekte Wunschtemperatur."
+      "desc": "Besitzt in jeder Klimazone exakt die perfekte Wunschtemperatur.",
+      "hiddenIslandId": "H_RAUMFAHRT"
     },
     {
       "id": "rez_raum_dunkle_bruehe",
       "domain": "raumfahrt",
-      "ring": 6,
-      "q": 14,
-      "r": -6,
+      "ring": 7,
+      "q": 1,
+      "r": 6,
       "name": "Zero-G-Singularitäts-Sud",
       "cost": {
-        "eur": 5600,
+        "eur": 183000000,
         "rnd": 350,
         "inf": 55
       },
       "prereq": [
-        "rez_raum_mond_hefe",
-        "rez_raum_plasma_gewuerz"
+        "rez_raum_mond_hefe"
       ],
       "secret": true,
       "physics": {
@@ -3218,7 +3296,364 @@
         "orbital_immunitaet",
         "suchterzeugend"
       ],
-      "desc": "Unendliche Geschmackstiefe – völlig außerhalb irdischer Gesetze."
+      "desc": "Unendliche Geschmackstiefe – völlig außerhalb irdischer Gesetze.",
+      "hiddenIslandId": "H_RAUMFAHRT"
+    },
+    {
+      "id": "rez_pyro_flambier",
+      "domain": "pyro",
+      "ring": 3,
+      "q": -2,
+      "r": 3,
+      "name": "Flambier- & Brand-Brühe",
+      "cost": {
+        "eur": 180000,
+        "rnd": 24,
+        "inf": 8
+      },
+      "prereq": [
+        "rez_borscht"
+      ],
+      "secret": true,
+      "hiddenIslandId": "H_PYRO",
+      "physics": {
+        "flammability": 25,
+        "stability": -5,
+        "shelfLifeDays": 8
+      },
+      "mods": {
+        "revenueMult": 0.08,
+        "prestige": 4
+      },
+      "tags": [
+        "pyro_treibstoff"
+      ],
+      "desc": "Hochprozentige Chili-Öl-Reduktion mit Flammpunkt unter 40 °C. Wärmt ohne externe Energiequelle."
+    },
+    {
+      "id": "rez_pyro_chili_oel",
+      "domain": "pyro",
+      "ring": 4,
+      "q": -3,
+      "r": 4,
+      "name": "Capsaicin-Öl-Extrakt",
+      "cost": {
+        "eur": 450000,
+        "rnd": 35,
+        "inf": 12
+      },
+      "prereq": [
+        "rez_pyro_flambier"
+      ],
+      "secret": true,
+      "hiddenIslandId": "H_PYRO",
+      "physics": {
+        "flammability": 20,
+        "addiction": 8
+      },
+      "mods": {
+        "revenueMult": 0.06,
+        "demand": 6
+      },
+      "tags": [
+        "pyro_treibstoff"
+      ],
+      "desc": "Konzentriertes Würzöl mit extremem Brennwert für polare Standorte und Thermoprozesse."
+    },
+    {
+      "id": "rez_pyro_katalysator",
+      "domain": "pyro",
+      "ring": 5,
+      "q": -3,
+      "r": 5,
+      "name": "Emulsions-Katalysator",
+      "cost": {
+        "eur": 1200000,
+        "rnd": 50,
+        "inf": 18
+      },
+      "prereq": [
+        "rez_pyro_chili_oel"
+      ],
+      "secret": true,
+      "hiddenIslandId": "H_PYRO",
+      "physics": {
+        "flammability": 15,
+        "stability": 10
+      },
+      "mods": {
+        "opCostMult": -0.05
+      },
+      "tags": [
+        "pyro_treibstoff"
+      ],
+      "desc": "Stabilisiert die brennbare Emulsion für sicheren Tanktransport und industrielle Befeuerung."
+    },
+    {
+      "id": "rez_pyro_brand_gulasch",
+      "domain": "pyro",
+      "ring": 4,
+      "q": -2,
+      "r": 4,
+      "name": "Taktisches Brand-Gulasch",
+      "cost": {
+        "eur": 2800000,
+        "rnd": 65,
+        "inf": 26
+      },
+      "prereq": [
+        "rez_pyro_katalysator"
+      ],
+      "secret": true,
+      "hiddenIslandId": "H_PYRO",
+      "physics": {
+        "flammability": 15,
+        "nutrition": 10
+      },
+      "mods": {
+        "revenueMult": 0.09
+      },
+      "tags": [
+        "pyro_treibstoff"
+      ],
+      "desc": "Hochkalorische Spezialration mit extremer Heizleistung für Krisen- und Feldoperationen."
+    },
+    {
+      "id": "rez_pyro_brennwert",
+      "domain": "pyro",
+      "ring": 5,
+      "q": -2,
+      "r": 5,
+      "name": "Maximaler Brennwert",
+      "cost": {
+        "eur": 6500000,
+        "rnd": 80,
+        "inf": 35
+      },
+      "prereq": [
+        "rez_pyro_brand_gulasch"
+      ],
+      "secret": true,
+      "hiddenIslandId": "H_PYRO",
+      "physics": {
+        "flammability": 20,
+        "stability": 8
+      },
+      "mods": {
+        "opCostMult": -0.08,
+        "spoilageReduction": 12
+      },
+      "tags": [
+        "pyro_treibstoff"
+      ],
+      "desc": "Verwandelt überschüssige Restbrühen verlustfrei in energiedichten Bio-Kraftstoff."
+    },
+    {
+      "id": "rez_pyro_raketentreibstoff",
+      "domain": "pyro",
+      "ring": 6,
+      "q": -3,
+      "r": 6,
+      "name": "Kryogener Suppen-Treibstoff",
+      "cost": {
+        "eur": 18000000,
+        "rnd": 110,
+        "inf": 45
+      },
+      "prereq": [
+        "rez_pyro_brennwert"
+      ],
+      "secret": true,
+      "hiddenIslandId": "H_PYRO",
+      "physics": {
+        "flammability": 15,
+        "stability": 15
+      },
+      "mods": {
+        "expansionSpeed": 20
+      },
+      "tags": [
+        "pyro_treibstoff",
+        "raumfahrt_kompatibel"
+      ],
+      "desc": "Hochdichter Flüssig-Treibstoff auf Brühenbasis. Senkt Bau- und Startkosten der Raumfahrt um 60 %."
+    },
+    {
+      "id": "rez_exp_ueberdruck",
+      "domain": "explosiv",
+      "ring": 3,
+      "q": -3,
+      "r": 1,
+      "name": "Überdruck-Konserve",
+      "cost": {
+        "eur": 220000,
+        "rnd": 28,
+        "inf": 10
+      },
+      "prereq": [
+        "rez_kraeuter"
+      ],
+      "secret": true,
+      "hiddenIslandId": "H_EXPLOSIV",
+      "physics": {
+        "stability": 12,
+        "flammability": 10,
+        "shelfLifeDays": 25
+      },
+      "mods": {
+        "spoilageReduction": 8
+      },
+      "tags": [
+        "erz_abbau"
+      ],
+      "desc": "Hermetisch versiegelte Druckdosen aus dem Vorfall in Lagerhalle 4. Überraschend wirkungsvoll gegen Gestein."
+    },
+    {
+      "id": "rez_exp_spreng_bouillon",
+      "domain": "explosiv",
+      "ring": 4,
+      "q": -4,
+      "r": 2,
+      "name": "Spreng-Bouillon",
+      "cost": {
+        "eur": 600000,
+        "rnd": 40,
+        "inf": 14
+      },
+      "prereq": [
+        "rez_exp_ueberdruck"
+      ],
+      "secret": true,
+      "hiddenIslandId": "H_EXPLOSIV",
+      "physics": {
+        "stability": 8,
+        "flammability": 12
+      },
+      "mods": {
+        "fastFoodBreak": 8
+      },
+      "tags": [
+        "erz_abbau"
+      ],
+      "desc": "Standardisierte Emulsions-Ladung für den Tagebau und den schnellen Vortrieb durch Gebirgspässe."
+    },
+    {
+      "id": "rez_exp_nitrat_reduktion",
+      "domain": "explosiv",
+      "ring": 5,
+      "q": -5,
+      "r": 2,
+      "name": "Stickstoff-Reduktion",
+      "cost": {
+        "eur": 1500000,
+        "rnd": 55,
+        "inf": 22
+      },
+      "prereq": [
+        "rez_exp_spreng_bouillon"
+      ],
+      "secret": true,
+      "hiddenIslandId": "H_EXPLOSIV",
+      "physics": {
+        "stability": 10
+      },
+      "mods": {
+        "opCostMult": -0.06
+      },
+      "tags": [
+        "erz_abbau"
+      ],
+      "desc": "Präzise Fermentation erhöht die Sprengenergie pro Liter und senkt den Materialverbrauch."
+    },
+    {
+      "id": "rez_exp_form_ladung",
+      "domain": "explosiv",
+      "ring": 6,
+      "q": -6,
+      "r": 2,
+      "name": "Gerichtete Brühen-Ladung",
+      "cost": {
+        "eur": 3600000,
+        "rnd": 70,
+        "inf": 30
+      },
+      "prereq": [
+        "rez_exp_nitrat_reduktion"
+      ],
+      "secret": true,
+      "hiddenIslandId": "H_EXPLOSIV",
+      "physics": {
+        "stability": 12
+      },
+      "mods": {
+        "expansionSpeed": 14
+      },
+      "tags": [
+        "erz_abbau",
+        "ruestung"
+      ],
+      "desc": "Gezielte Druckwellen ermöglichen präzises Schachtsprengen und robuste Metallbearbeitung."
+    },
+    {
+      "id": "rez_exp_schmelz_fluss",
+      "domain": "explosiv",
+      "ring": 5,
+      "q": -5,
+      "r": 1,
+      "name": "Thermit-Schmelzfluss",
+      "cost": {
+        "eur": 8500000,
+        "rnd": 88,
+        "inf": 38
+      },
+      "prereq": [
+        "rez_exp_form_ladung"
+      ],
+      "secret": true,
+      "hiddenIslandId": "H_EXPLOSIV",
+      "physics": {
+        "flammability": 10,
+        "stability": 10
+      },
+      "mods": {
+        "opCostMult": -0.08
+      },
+      "tags": [
+        "erz_abbau",
+        "robotik"
+      ],
+      "desc": "Metallurgischer Flusszusatz für eigene Hochöfen und verlustfreie Stahlgewinnung."
+    },
+    {
+      "id": "rez_exp_stahl_kapsel",
+      "domain": "explosiv",
+      "ring": 6,
+      "q": -6,
+      "r": 1,
+      "name": "Hochfeste Legierungskapsel",
+      "cost": {
+        "eur": 22000000,
+        "rnd": 115,
+        "inf": 48
+      },
+      "prereq": [
+        "rez_exp_schmelz_fluss"
+      ],
+      "secret": true,
+      "hiddenIslandId": "H_EXPLOSIV",
+      "physics": {
+        "stability": 20,
+        "shelfLifeDays": 120
+      },
+      "mods": {
+        "revenueMult": 0.08,
+        "spoilageReduction": 15
+      },
+      "tags": [
+        "ruestung",
+        "robotik"
+      ],
+      "desc": "Unzerstörbare Verpackung für Industrie-, Militär- und Exportprojekte unter Extremdruck."
     }
   ]
 }

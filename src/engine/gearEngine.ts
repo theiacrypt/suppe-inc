@@ -33,7 +33,19 @@ const ALL_DOMAINS: DomainId[] = [
   'biologie',
   'guru',
   'raumfahrt',
+  'pyro',
+  'explosiv',
 ];
+
+export const SECRET_DOMAIN_IDS: ReadonlySet<DomainId> = new Set<DomainId>([
+  'militaer',
+  'mafia',
+  'biologie',
+  'guru',
+  'raumfahrt',
+  'pyro',
+  'explosiv',
+]);
 
 const MAX_RISK_MITIGATION = 0.9;
 
@@ -360,14 +372,31 @@ export function isNodeVisibleInFog(
   state: GameState,
   node: {
     id: string;
+    domain?: DomainId;
     prereq: string[];
     unlockAnyOf?: string[];
     revealCondition?: { nodes?: string[]; minFacilities?: number; minTotalRevenue?: number; eventGate?: string };
     hiddenIslandId?: string;
+    secret?: boolean;
   }
 ): boolean {
   const owned = new Set(state.unlockedNodes);
   if (owned.has(node.id)) return true;
+
+  // v3.0 Strict anti-spoiler rule: secret domains NEVER appear until discovered via tipping event!
+  if (node.domain && SECRET_DOMAIN_IDS.has(node.domain)) {
+    const discovered = state.discoveredSecrets ?? [];
+    if (!discovered.includes(node.domain)) {
+      return false;
+    }
+    // Once secret domain is discovered, show its entire arm cleanly (or unlocked + 1-step frontier)
+    const isArmRoot = node.prereq.length === 0 || node.prereq.some((pid) => {
+      const p = NODE_MAP[pid];
+      return p && !SECRET_DOMAIN_IDS.has(p.domain);
+    });
+    if (isArmRoot) return true;
+    return node.prereq.some((id) => owned.has(id)) || (node.unlockAnyOf?.some((id) => owned.has(id)) ?? false);
+  }
 
   const isAnchor = (node.prereq?.length ?? 0) === 0 && (!node.unlockAnyOf || node.unlockAnyOf.length === 0);
   if (isAnchor) {
@@ -390,8 +419,8 @@ export function isNodeVisibleInFog(
 }
 
 /**
- * Returns only the domains that the player has actually unlocked or spotted on the map/tree.
- * Keeps spoiler domains completely hidden from filter menus and heatmap selectors.
+ * Returns only the domains that the player has actually discovered or unlocked.
+ * Keeps secret domains completely hidden from filter menus and heatmap selectors.
  */
 export function getDiscoveredDomains(state: GameState): DomainId[] {
   const found = new Set<DomainId>(['gastro']);
@@ -399,11 +428,9 @@ export function getDiscoveredDomains(state: GameState): DomainId[] {
     const n = NODE_MAP[id];
     if (n) found.add(n.domain);
   }
-  // If a domain event gate was unlocked, consider that domain discovered too
-  if (state.unlockedEventGates.includes('evt_militaer_anfrage')) found.add('militaer');
-  if (state.unlockedEventGates.includes('evt_unterwelt_angebot')) found.add('mafia');
-  if (state.unlockedEventGates.includes('evt_guru_resonanz')) found.add('guru');
-  if (state.unlockedEventGates.includes('evt_raumfahrt_interesse')) found.add('raumfahrt');
+  for (const dom of state.discoveredSecrets ?? []) {
+    found.add(dom);
+  }
   return ALL_DOMAINS.filter((d) => found.has(d));
 }
 
@@ -416,6 +443,8 @@ export function getDominantDomain(unlockedNodes: string[]): DomainId {
     biologie: 0,
     guru: 0,
     raumfahrt: 0,
+    pyro: 0,
+    explosiv: 0,
   };
 
   for (const nodeId of new Set(unlockedNodes)) {

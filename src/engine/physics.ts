@@ -15,6 +15,8 @@ export interface PhysicsThresholds {
   raketen: boolean;
   militaerInterest: boolean;
   raumfahrtInterest: boolean;
+  pyroInterest: boolean;
+  explosivInterest: boolean;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -27,6 +29,7 @@ export function computeSoupPhysics(unlockedNodes: string[]): SoupPhysics {
   let nutrition = BASE_PHYSICS.nutrition;
   let naturalness = BASE_PHYSICS.naturalness;
   let addiction = BASE_PHYSICS.addiction;
+  let flammability = BASE_PHYSICS.flammability ?? 0;
 
   let sawHot = BASE_PHYSICS.temp === 'hot';
   let sawCold = BASE_PHYSICS.temp === 'cold';
@@ -43,6 +46,7 @@ export function computeSoupPhysics(unlockedNodes: string[]): SoupPhysics {
     if (delta.nutrition !== undefined) nutrition += delta.nutrition;
     if (delta.naturalness !== undefined) naturalness += delta.naturalness;
     if (delta.addiction !== undefined) addiction += delta.addiction;
+    if (delta.flammability !== undefined) flammability += delta.flammability;
 
     if (delta.temp === 'dual') {
       sawDual = true;
@@ -69,6 +73,7 @@ export function computeSoupPhysics(unlockedNodes: string[]): SoupPhysics {
     nutrition: clamp(Math.round(nutrition), 0, 100),
     naturalness: clamp(Math.round(naturalness), 0, 100),
     addiction: clamp(Math.round(addiction), 0, 100),
+    flammability: clamp(Math.round(flammability), 0, 100),
   };
 }
 
@@ -133,5 +138,7 @@ export function getPhysicsThresholds(physics: SoupPhysics): PhysicsThresholds {
     raketen: physics.stability >= 80,
     militaerInterest: physics.shelfLifeDays >= 30 && physics.nutrition >= 55,
     raumfahrtInterest: physics.stability >= 45 && physics.shelfLifeDays >= 90,
+    pyroInterest: physics.flammability >= 20,
+    explosivInterest: physics.flammability >= 40 && physics.stability >= 35,
   };
 }

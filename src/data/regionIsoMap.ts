@@ -367,12 +367,53 @@ export function getRegionIdForIso(
   countryName?: string
 ): string {
   const padded = padIsoCode(isoNum);
-  if (padded && ISO_TO_REGION[padded]) {
-    return ISO_TO_REGION[padded];
+  const baseReg =
+    (padded && ISO_TO_REGION[padded]) ||
+    (countryName && NAME_TO_REGION[countryName]) ||
+    null;
+
+  // Exclave filter: when pixel coordinates are known, reassign overseas territories
+  // belonging to European/distant ISO codes to their true geographic region.
+  if (baseReg && fallbackLon !== undefined && fallbackLat !== undefined) {
+    // France (250): French Guiana, Caribbean (Guadeloupe/Martinique), Reunion/Mayotte, St. Pierre, Pacific
+    if (padded === '250') {
+      if (fallbackLon < -40 && fallbackLat < 10) return 'reg_sa_n'; // French Guiana
+      if (fallbackLon < -40 && fallbackLat >= 10 && fallbackLat < 30) return 'reg_car'; // Guadeloupe / Martinique
+      if (fallbackLon < -40 && fallbackLat >= 30) return 'reg_ca'; // St. Pierre & Miquelon
+      if (fallbackLon > 35 && fallbackLat < 0) return 'reg_mg'; // Réunion / Mayotte
+      if (fallbackLon > 130 || fallbackLon < -120) return 'reg_nz'; // Pacific territories
+    }
+    // Netherlands (528): Caribbean islands
+    if (padded === '528' && fallbackLon < -40) return 'reg_car';
+    // United Kingdom (826): Caribbean, South Atlantic, Pacific
+    if (padded === '826') {
+      if (fallbackLon < -40 && fallbackLat > 0 && fallbackLat < 30) return 'reg_car';
+      if (fallbackLon < -40 && fallbackLat <= 0) return 'reg_sa_s';
+      if (fallbackLon > 100 || fallbackLon < -100) return 'reg_nz';
+    }
+    // Portugal (620) & Spain (724): keep Azores/Madeira/Canaries near parent, only remap extreme far outliers
+    if (padded === '208' && fallbackLon < -15 && fallbackLat > 55) return 'reg_gl'; // Greenland tagged as Denmark
+    // General anti-teleport guard: if a European region code appears in the Americas, Asia-Pacific, or Sub-Saharan Africa
+    const isEuroRegion =
+      baseReg === 'reg_fr' ||
+      baseReg === 'reg_de' ||
+      baseReg === 'reg_it' ||
+      baseReg === 'reg_es' ||
+      baseReg === 'reg_uk' ||
+      baseReg === 'reg_scand' ||
+      baseReg === 'reg_east_eu';
+    if (isEuroRegion) {
+      if (fallbackLon < -35 || fallbackLon > 55 || fallbackLat < 22) {
+        return getNearestRegionByLonLat(fallbackLon, fallbackLat);
+      }
+    }
+    // Russia (643) stays reg_ru across Eurasia
+    // USA (840): Alaska/Hawaii stay reg_us unless far western Pacific
+    if (padded === '840' && fallbackLon > 130 && fallbackLat < 25) return 'reg_au';
+    return baseReg;
   }
-  if (countryName && NAME_TO_REGION[countryName]) {
-    return NAME_TO_REGION[countryName];
-  }
+
+  if (baseReg) return baseReg;
   if (fallbackLon !== undefined && fallbackLat !== undefined) {
     return getNearestRegionByLonLat(fallbackLon, fallbackLat);
   }

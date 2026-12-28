@@ -19,6 +19,8 @@ export const SPECIAL_DOMAINS: DomainId[] = [
   'biologie',
   'guru',
   'raumfahrt',
+  'pyro',
+  'explosiv',
 ];
 
 function clamp(v: number, min: number, max: number): number {
@@ -65,6 +67,25 @@ export function createInitialDomainSubsystems(): DomainSubsystemsState {
       spaceportCount: 0,
       avgLaunchEfficiency: 0.75,
       rocketsLaunched: 0,
+    },
+    pyro: {
+      flammabilityRating: 0,
+      fuelStockLiters: 0,
+      dailyFuelProducedLiters: 0,
+      arcticMeltPct: 0,
+      rocketFuelActive: false,
+      fireIncidents: 0,
+    },
+    explosiv: {
+      oreTons: 0,
+      dailyOreMined: 0,
+      steelTons: 0,
+      dailySteelSmelted: 0,
+      weaponsStock: 0,
+      dailyWeaponsProduced: 0,
+      robotsActive: 0,
+      coupsExecuted: 0,
+      embargoCount: 0,
     },
   };
 }
@@ -425,6 +446,90 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
     ? prev.space.rocketsLaunched + Math.max(1, spaceportCount)
     : prev.space.rocketsLaunched;
 
+  // ---------------------------------------------------------------------------
+  // 6. PYRO: Flammability, fuel refinery, Arctic melt, rocket fuel
+  // ---------------------------------------------------------------------------
+  const flammabilityRating = state.physics.flammability ?? 0;
+  const hasRefinery = owned.has('inf_pyro_raffinerie');
+  const hasArcticMelt = owned.has('inf_pyro_eis_schmelze') || owned.has('inf_pyro_polar_hafen');
+  const rocketFuelActive = owned.has('rez_pyro_raketentreibstoff');
+  const hasFireIns = owned.has('spc_pyro_versicherung') || owned.has('inf_pyro_brennkessel');
+
+  const dailyFuelProducedLiters = hasRefinery
+    ? Math.round(180 + Math.max(0, state.finance.spoilageLossEur) * 0.4 + flammabilityRating * 4)
+    : flammabilityRating >= 20
+    ? Math.round(flammabilityRating * 1.2)
+    : 0;
+  const fuelStockLiters = Math.round((prev.pyro?.fuelStockLiters ?? 0) + dailyFuelProducedLiters);
+  const arcticMeltPct = hasArcticMelt
+    ? round2(clamp((prev.pyro?.arcticMeltPct ?? 0) + (owned.has('inf_pyro_polar_hafen') ? 1.8 : 0.9), 0, 100))
+    : prev.pyro?.arcticMeltPct ?? 0;
+
+  let fireIncidents = prev.pyro?.fireIncidents ?? 0;
+  if (flammabilityRating >= 55 && !hasFireIns && state.day % 18 === 0 && updatedFacilities.length > 0) {
+    fireIncidents += 1;
+    extraAuthoritiesDelta += 1.2;
+    extraPrestigeHit += 2;
+    bonusNews.push({
+      id: `news_pyro_fire_${state.day}`,
+      day: state.day,
+      headline: 'Küchenbrand durch hochprozentige Chili-Emulsion! Feuerwehr rückt aus.',
+      category: 'warning',
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 7. EXPLOSIV: Ore mining, smelting to steel, weapons armory, robotics
+  // ---------------------------------------------------------------------------
+  let dailyOreMined = 0;
+  let smelterCount = 0;
+  let armoryCount = 0;
+  for (const fac of updatedFacilities) {
+    if (fac.role === 'mine') {
+      const oreRich = (grid.ore[getCellIndex(fac.gx, fac.gy)] ?? 20) / 100;
+      dailyOreMined += 14 + oreRich * 42;
+    } else if (fac.role === 'smelter') {
+      smelterCount += 1;
+    } else if (fac.role === 'armory') {
+      armoryCount += 1;
+    }
+  }
+  const hasBunkerMill = owned.has('inf_exp_bunker_werk');
+  if (hasBunkerMill) {
+    dailyOreMined *= 1.5;
+  }
+  dailyOreMined = round2(dailyOreMined);
+  let oreTons = round2((prev.explosiv?.oreTons ?? 0) + dailyOreMined);
+  let dailySteelSmelted = 0;
+  if (smelterCount > 0 && oreTons > 0) {
+    const pyroBonus = owned.has('rez_pyro_brennwert') ? 1.5 : 1.0;
+    const maxSmelt = smelterCount * 22 * pyroBonus * (hasBunkerMill ? 2 : 1);
+    const usedOre = Math.min(oreTons, maxSmelt * 1.4);
+    oreTons = round2(oreTons - usedOre);
+    dailySteelSmelted = round2(usedOre / 1.4);
+  }
+  let steelTons = round2((prev.explosiv?.steelTons ?? 0) + dailySteelSmelted);
+  let dailyWeaponsProduced = 0;
+  if (armoryCount > 0 && steelTons > 0) {
+    const maxW = armoryCount * 15 * (hasBunkerMill ? 2 : 1);
+    const usedSteel = Math.min(steelTons, maxW * 1.1);
+    steelTons = round2(steelTons - usedSteel);
+    dailyWeaponsProduced = round2(usedSteel / 1.1);
+  }
+  const weaponsStock = round2((prev.explosiv?.weaponsStock ?? 0) + dailyWeaponsProduced);
+  const robotsActive = owned.has('inf_exp_roboter_fabrik')
+    ? Math.max(prev.explosiv?.robotsActive ?? 0, Math.min(500, Math.floor(steelTons * 0.8 + updatedFacilities.length)))
+    : prev.explosiv?.robotsActive ?? 0;
+
+  // Ore market sales income when metal trading unlocked
+  if (owned.has('spc_exp_rohstoff_boerse') && dailySteelSmelted > 0) {
+    extraEurDelta += round2(dailySteelSmelted * 1450);
+  }
+  // Weapons arms-dealer premium income
+  if (owned.has('spc_exp_ruestungskonzern') && dailyWeaponsProduced > 0) {
+    extraEurDelta += round2(dailyWeaponsProduced * 4800);
+  }
+
   return {
     domainSystems: {
       mafia: {
@@ -462,6 +567,25 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
         avgLaunchEfficiency,
         rocketsLaunched,
       },
+      pyro: {
+        flammabilityRating,
+        fuelStockLiters,
+        dailyFuelProducedLiters,
+        arcticMeltPct,
+        rocketFuelActive,
+        fireIncidents,
+      },
+      explosiv: {
+        oreTons,
+        dailyOreMined,
+        steelTons,
+        dailySteelSmelted,
+        weaponsStock,
+        dailyWeaponsProduced,
+        robotsActive,
+        coupsExecuted: prev.explosiv?.coupsExecuted ?? 0,
+        embargoCount: prev.explosiv?.embargoCount ?? 0,
+      },
     },
     placedFacilities: updatedFacilities,
     regionCultUpdates,
@@ -471,4 +595,29 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
     extraPrestigeHit: round2(extraPrestigeHit),
     antFrostActive,
   };
+}
+
+export function canExecuteRegionalCoup(
+  state: GameState,
+  regionId: string
+): { allowed: boolean; reason?: string } {
+  const rs = state.regions[regionId];
+  if (!rs) return { allowed: false, reason: 'Region unbekannt.' };
+  if (rs.regimeStatus === 'coup') return { allowed: false, reason: 'Bereits ein Suppen-Protektorat.' };
+  if (!state.unlockedNodes.includes('spc_exp_putsch')) {
+    return { allowed: false, reason: 'Erfordert Operation Suppen-Putsch.' };
+  }
+  const hasWeapons = (state.domainSystems?.explosiv?.weaponsStock ?? 0) >= 25;
+  if (!hasWeapons) {
+    return { allowed: false, reason: 'Mindestens 25 Waffen-Einheiten benötigt.' };
+  }
+  const hasLever =
+    state.unlockedNodes.includes('spc_exp_syndikat_waffen') ||
+    state.unlockedNodes.includes('spc_exp_ruestungskonzern') ||
+    (state.domainSystems?.guru?.cultFollowers ?? 0) >= 2500 ||
+    state.placedFacilities.some((f) => f.regionId === regionId && (f.role === 'military' || f.role === 'temple' || f.role === 'launder'));
+  if (!hasLever) {
+    return { allowed: false, reason: 'Benötigt Machthebel (Mafia, Militär oder Guru) in der Region.' };
+  }
+  return { allowed: true };
 }

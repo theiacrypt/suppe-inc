@@ -88,6 +88,7 @@ export interface LoadedWorldAssets {
   authority720: Uint8Array;
   underworld720: Uint8Array;
   guru720: Uint8Array;
+  ore720?: Uint8Array;
   temps720: Int8Array[]; // 12 arrays (Jan..Dez °C, length TEX_SIZE)
   manifest: MapManifest;
   cities: CityPoint[];
@@ -159,7 +160,45 @@ export interface WorldGridData {
   military: Float32Array; // 0..100 strategic choke/base intensity
   burnout: Float32Array; // 0..100 urban stress/wellness affinity
   orbital: Float32Array; // 0..100 equatorial rocket launch window
+  ore: Float32Array; // 0..100 iron/steel/lithium deposit richness
+  landmassId: Int16Array; // -1 for water, >=0 connected landmass component ID
   regionCells: number[][]; // pre-indexed playable land cells per region index
+}
+
+function computeLandmassComponents(terrain: Uint8Array): Int16Array {
+  const comp = new Int16Array(GRID_SIZE).fill(-1);
+  const queue = new Int32Array(GRID_SIZE);
+  let nextId = 0;
+
+  for (let start = 0; start < GRID_SIZE; start++) {
+    if (terrain[start] === 0 || comp[start] !== -1) continue;
+    const id = nextId++;
+    comp[start] = id;
+    let qHead = 0;
+    let qTail = 0;
+    queue[qTail++] = start;
+
+    while (qHead < qTail) {
+      const curr = queue[qHead++];
+      const cx = curr % GRID_W;
+      const cy = Math.floor(curr / GRID_W);
+
+      for (let dy = -1; dy <= 1; dy++) {
+        const ny = cy + dy;
+        if (ny < 0 || ny >= GRID_H) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = (cx + dx + GRID_W) % GRID_W; // wrap antimeridian
+          const ni = ny * GRID_W + nx;
+          if (terrain[ni] !== 0 && comp[ni] === -1) {
+            comp[ni] = id;
+            queue[qTail++] = ni;
+          }
+        }
+      }
+    }
+  }
+  return comp;
 }
 
 let cachedGrid: WorldGridData | null = null;
@@ -201,6 +240,7 @@ function buildGridFromAssets(assets: LoadedWorldAssets): {
   const military = new Float32Array(GRID_SIZE);
   const burnout = new Float32Array(GRID_SIZE);
   const orbital = new Float32Array(GRID_SIZE);
+  const ore = new Float32Array(GRID_SIZE);
   const regionCells: number[][] = REGIONS.map(() => []);
   const temps360: Float32Array[] = Array.from(
     { length: 12 },
@@ -355,8 +395,25 @@ function buildGridFromAssets(assets: LoadedWorldAssets): {
         4,
         100
       );
+
+      // 9. Ore / Lithium / Rare-Earth deposit richness (0..100)
+      if (assets.ore720 && assets.ore720.byteLength === TEX_SIZE) {
+        let oreSum = 0;
+        let oWeight = 0;
+        for (let s = 0; s < 4; s++) {
+          const ti = baseTexIdx + subOffsets[s];
+          if (assets.terrain720[ti] === 0) continue;
+          oreSum += assets.ore720[ti];
+          oWeight++;
+        }
+        ore[idx] = oWeight > 0 ? clamp(((oreSum / oWeight) / 255) * 100, 0, 100) : 0;
+      } else {
+        ore[idx] = bestTerrain === 3 ? clamp(22 + Math.max(0, noise) * 40, 0, 100) : 0;
+      }
     }
   }
+
+  const landmassId = computeLandmassComponents(terrain);
 
   return {
     grid: {
@@ -374,6 +431,8 @@ function buildGridFromAssets(assets: LoadedWorldAssets): {
       military,
       burnout,
       orbital,
+      ore,
+      landmassId,
       regionCells,
     },
     temps360,
@@ -398,6 +457,7 @@ function buildBootstrapGrid(): WorldGridData {
   const military = new Float32Array(GRID_SIZE);
   const burnout = new Float32Array(GRID_SIZE);
   const orbital = new Float32Array(GRID_SIZE);
+  const ore = new Float32Array(GRID_SIZE);
   const regionCells: number[][] = REGIONS.map(() => []);
 
   for (let gy = 0; gy < GRID_H; gy++) {
@@ -438,6 +498,9 @@ function buildBootstrapGrid(): WorldGridData {
           reg.wealth === 'high' ? 72 : reg.wealth === 'medium' ? 46 : 30;
         ecosystem[idx] = clamp(pop * 70 + 18, 10, 95);
         burnout[idx] = reg.wealth === 'high' ? 48 : reg.wealth === 'medium' ? 26 : 12;
+        ore[idx] = ['reg_au', 'reg_sa_n', 'reg_sa_s', 'reg_scand', 'reg_ru', 'reg_cn', 'reg_eafr'].includes(reg.id)
+          ? 70
+          : 15;
       }
     }
     // Guarantee at least one playable cell even if anchors overlap
@@ -449,6 +512,8 @@ function buildBootstrapGrid(): WorldGridData {
       population[idx] = 0.5;
     }
   }
+
+  const landmassId = computeLandmassComponents(terrain);
 
   return {
     width: GRID_W,
@@ -465,6 +530,8 @@ function buildBootstrapGrid(): WorldGridData {
     military,
     burnout,
     orbital,
+    ore,
+    landmassId,
     regionCells,
   };
 }
@@ -555,6 +622,7 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       authBuf,
       underBuf,
       guruBuf,
+      oreBuf,
       manifest,
       cities,
       hubs,
@@ -568,6 +636,7 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       fetchBinary(`${normalizedBase}/authorities_base.bin`),
       fetchBinary(`${normalizedBase}/underworld_base.bin`),
       fetchBinary(`${normalizedBase}/guru_resonance.bin`),
+      fetchBinary(`${normalizedBase}/ore_deposits.bin`).catch(() => null),
       fetchJson<MapManifest>(`${normalizedBase}/manifest.json`),
       fetchJson<CityPoint[]>(`${normalizedBase}/cities_lod.json`),
       fetchJson<TransportHubsData>(`${normalizedBase}/transport_hubs.json`),
@@ -583,6 +652,7 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       authority720: new Uint8Array(authBuf),
       underworld720: new Uint8Array(underBuf),
       guru720: new Uint8Array(guruBuf),
+      ore720: oreBuf ? new Uint8Array(oreBuf) : undefined,
       temps720: tempBufs.map((b) => new Int8Array(b)),
       manifest,
       cities,
@@ -1014,4 +1084,38 @@ export function computeOperationalGridLayers(state: GameState): OperationalGridL
   }
 
   return { coverage, cannibalization, deliveryDays, spoilage, dynamicComp };
+}
+
+/** True if both cells lie on the same contiguous landmass (8-neighbor connected component). */
+export function areCellsOnSameLandmass(gx1: number, gy1: number, gx2: number, gy2: number): boolean {
+  const grid = getWorldGrid();
+  const c1 = grid.landmassId[getCellIndex(gx1, gy1)];
+  const c2 = grid.landmassId[getCellIndex(gx2, gy2)];
+  return c1 >= 0 && c1 === c2;
+}
+
+/** Approximate angular distance in degrees between two 360x180 grid cells (1 cell = 1 deg). */
+export function getCellDistanceDeg(gx1: number, gy1: number, gx2: number, gy2: number): number {
+  let dx = Math.abs(gx1 - gx2);
+  if (dx > GRID_W / 2) dx = GRID_W - dx;
+  const dy = gy1 - gy2;
+  return Math.hypot(dx, dy);
+}
+
+/** Ore/lithium/rare-earth deposit richness (0..100) at a 360x180 cell. */
+export function getCellOre(gx: number, gy: number): number {
+  const grid = getWorldGrid();
+  return grid.ore[getCellIndex(gx, gy)] ?? 0;
+}
+
+/** Average ore richness (0..1) across a region's land cells. */
+export function getRegionAvgOre(regionId: string): number {
+  const ri = REGIONS.findIndex((r) => r.id === regionId);
+  if (ri < 0) return 0;
+  const grid = getWorldGrid();
+  const cells = grid.regionCells[ri];
+  if (!cells || cells.length === 0) return 0;
+  let sum = 0;
+  for (let i = 0; i < cells.length; i++) sum += grid.ore[cells[i]];
+  return clamp(sum / cells.length / 100, 0, 1);
 }

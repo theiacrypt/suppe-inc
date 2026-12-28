@@ -1,5 +1,6 @@
 import { NODE_MAP, REGION_MAP, REGIONS } from '../data';
 import {
+  canExecuteRegionalCoup,
   createInitialDomainSubsystems,
   updateDomainSubsystems,
 } from './domainSystems';
@@ -33,6 +34,7 @@ import {
   canBuildOnCell,
   findBestBuildCellInRegion,
   getNearestRegionId,
+  getRegionAvgOre,
   getSeasonInfo,
 } from './worldGrid';
 import {
@@ -89,6 +91,8 @@ function createInitialRegions(): Record<string, RegionState> {
       cannibalizationPct: 0,
       hubSupplyRatio: 1.0,
       cultFollowers: 0,
+      regimeStatus: 'normal',
+      oreDeposit: getRegionAvgOre(r.id),
     };
   }
   return map;
@@ -223,7 +227,7 @@ export function createNewGameState(
   const cleanName = companyName.trim() || 'Suppe Inc.';
 
   return {
-    version: 4,
+    version: 5,
     gameMode: 'standard',
     phase: 'select_hq',
     companyName: cleanName,
@@ -241,6 +245,8 @@ export function createNewGameState(
 
     unlockedNodes,
     unlockedEventGates: [],
+    discoveredSecrets: [],
+    declinedSecrets: [],
     activeSynergies: synergies.map((s) => s.id),
     unlockedAchievements: [],
 
@@ -505,6 +511,22 @@ export function purchaseNode(
     'UNLOCK',
     `${node.name} (${node.domain}, ${node.cost.eur} €${isMafia && nextDirty !== state.domainSystems.mafia.dirtyEur ? ' inkl. Dirty' : ''})`
   );
+  nextTelemetry = {
+    ...nextTelemetry,
+    unlockTimeline: [
+      ...(nextTelemetry.unlockTimeline ?? []),
+      {
+        day: state.day,
+        nodeId: node.id,
+        domain: node.domain,
+        costEur: node.cost.eur,
+        eurBefore: Math.round(state.eur),
+        eurAfter: Math.round(recomputed.eur),
+        dailyProfitBefore: Math.round(state.finance.netProfitEur),
+        dailyProfitAfter: Math.round(recomputed.finance.netProfitEur),
+      },
+    ],
+  };
   tempState = { ...tempState, telemetry: nextTelemetry };
 
   for (const syn of newSynergies) {
@@ -561,11 +583,11 @@ export function advanceDay(state: GameState): GameState {
   const synergies = evaluateSynergies(state.unlockedNodes);
   const mods = aggregateModifiers(state.unlockedNodes, synergies);
 
-  // 2. Decrement region blockades
+  // 2. Decrement region blockades & embargoes
   const unblockedNews: NewsItem[] = [];
   const tickedRegions: Record<string, RegionState> = {};
   for (const r of REGIONS) {
-    const rs = state.regions[r.id];
+    let rs = state.regions[r.id];
     if (rs.isBlocked && rs.blockadeDaysLeft > 0) {
       const nextDays = rs.blockadeDaysLeft - 1;
       const cleared = nextDays <= 0;
@@ -578,14 +600,21 @@ export function advanceDay(state: GameState): GameState {
           regionId: r.id,
         });
       }
-      tickedRegions[r.id] = {
+      rs = {
         ...rs,
         isBlocked: !cleared,
         blockadeDaysLeft: Math.max(0, nextDays),
       };
-    } else {
-      tickedRegions[r.id] = rs;
     }
+    if (rs.regimeStatus === 'embargo' && (rs.embargoDaysLeft ?? 0) > 0) {
+      const nextEmb = (rs.embargoDaysLeft ?? 0) - 1;
+      rs = {
+        ...rs,
+        regimeStatus: nextEmb <= 0 ? 'normal' : 'embargo',
+        embargoDaysLeft: Math.max(0, nextEmb),
+      };
+    }
+    tickedRegions[r.id] = rs;
   }
 
   let current: GameState = {
@@ -952,4 +981,92 @@ export function claimRegionMilestone(state: GameState, regionId: string): GameSt
     },
     news: mergeNews(state.news, [newsItem]),
   };
+}
+
+export function executeRegionalCoup(
+  state: GameState,
+  regionId: string
+): { ok: boolean; error?: string; state: GameState } {
+  const check = canExecuteRegionalCoup(state, regionId);
+  if (!check.allowed) {
+    return { ok: false, error: check.reason ?? 'Putsch derzeit nicht möglich.', state };
+  }
+  const region = REGION_MAP[regionId];
+  if (!region) {
+    return { ok: false, error: 'Region unbekannt.', state };
+  }
+
+  const nextRegions: Record<string, RegionState> = { ...state.regions };
+  // Target becomes Suppen-Protektorat (0% tax/rent/hygiene, resistance 0, fast-food banned!)
+  nextRegions[regionId] = {
+    ...nextRegions[regionId],
+    regimeStatus: 'coup',
+    isBlocked: false,
+    blockadeDaysLeft: 0,
+    embargoDaysLeft: 0,
+    marketShare: Math.max(nextRegions[regionId].marketShare, 45),
+  };
+
+  // International shockwave: neighboring regions impose embargoes unless already couped
+  let newEmbargoes = 0;
+  for (const nbId of region.neighbors) {
+    const nb = nextRegions[nbId];
+    if (nb && nb.regimeStatus === 'normal') {
+      nextRegions[nbId] = {
+        ...nb,
+        regimeStatus: 'embargo',
+        embargoDaysLeft: 20,
+      };
+      newEmbargoes += 1;
+    }
+  }
+
+  const fahndungBump = 18;
+  const authBump = 8.5;
+  const nextPressures = {
+    ...state.pressures,
+    fahndungsDruck: {
+      ...state.pressures.fahndungsDruck,
+      value: clamp(round2((state.pressures.fahndungsDruck?.value ?? 0) + fahndungBump), 0, 100),
+    },
+  };
+
+  const draft: GameState = {
+    ...state,
+    regions: nextRegions,
+    pressures: nextPressures,
+    authoritiesLevel: clamp(round2(state.authoritiesLevel + authBump), 0, 100),
+    domainSystems: {
+      ...state.domainSystems,
+      explosiv: {
+        ...state.domainSystems.explosiv,
+        weaponsStock: Math.max(0, round2((state.domainSystems.explosiv?.weaponsStock ?? 0) - 25)),
+        coupsExecuted: (state.domainSystems.explosiv?.coupsExecuted ?? 0) + 1,
+        embargoCount: (state.domainSystems.explosiv?.embargoCount ?? 0) + newEmbargoes,
+      },
+    },
+    news: mergeNews(state.news, [
+      {
+        id: `news_coup_${regionId}_${state.day}`,
+        day: state.day,
+        headline: `PUTSCH in ${region.name}! Suppen-Protektorat errichtet – ${newEmbargoes} Nachbarregionen verhängen Handelsembargos.`,
+        category: 'crisis',
+        regionId,
+      },
+    ]),
+    telemetry: {
+      ...recordTelemetryAction(
+        state,
+        'SYSTEM',
+        `COUP ${regionId}: Protektorat errichtet (+${authBump} Behörden, ${newEmbargoes} Embargos)`
+      ),
+      authoritiesEventsLast10Days: [
+        ...(state.telemetry?.authoritiesEventsLast10Days ?? []).filter((e) => state.day - e.day <= 10),
+        { day: state.day, delta: authBump },
+      ],
+    },
+  };
+
+  const recomputed = recomputeDerivedState(draft, false);
+  return { ok: true, state: recomputed };
 }

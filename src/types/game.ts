@@ -5,7 +5,9 @@ export type DomainId =
   | 'mafia'
   | 'biologie'
   | 'guru'
-  | 'raumfahrt';
+  | 'raumfahrt'
+  | 'pyro'
+  | 'explosiv';
 
 export type TabId = 'rezept' | 'infrastruktur' | 'specials';
 
@@ -32,6 +34,10 @@ export type PressureId =
 
 export type RouteType = 'land' | 'sea' | 'air' | 'ant' | 'military' | 'rocket';
 
+export type TransportClass = 'local' | 'land' | 'sea' | 'air' | 'secret';
+
+export type RegimeStatus = 'normal' | 'embargo' | 'coup';
+
 /** Terrain types in the 360x180 deterministic world grid */
 export type TerrainType = 0 | 1 | 2 | 3 | 4 | 5;
 // 0=water, 1=coast, 2=plains, 3=mountain, 4=desert, 5=arctic
@@ -49,7 +55,8 @@ export type HeatmapId =
   | 'ecosystem'
   | 'military'
   | 'burnout'
-  | 'orbital';
+  | 'orbital'
+  | 'ore';
 
 export type FacilityRole =
   | 'retail'
@@ -59,7 +66,10 @@ export type FacilityRole =
   | 'military'
   | 'spaceport'
   | 'satellite'
-  | 'carrier';
+  | 'carrier'
+  | 'mine'
+  | 'smelter'
+  | 'armory';
 
 export interface NodeCost {
   eur: number;
@@ -74,6 +84,7 @@ export interface NodePhysicsDelta {
   nutrition?: number;
   naturalness?: number;
   addiction?: number;
+  flammability?: number;
 }
 
 export interface NodeMods {
@@ -153,6 +164,7 @@ export interface BasePhysics {
   nutrition: number;
   naturalness: number;
   addiction: number;
+  flammability?: number;
 }
 
 export interface TreeData {
@@ -234,6 +246,7 @@ export interface SoupPhysics {
   nutrition: number; // 0..100
   naturalness: number; // 0..100
   addiction: number; // 0..100
+  flammability: number; // 0..100
 }
 
 export interface AggregatedModifiers {
@@ -283,6 +296,9 @@ export interface PlacedFacility {
   dailySpoilageRate: number; // 0..1
   deliveryDays: number;
   sightingScore: number; // local rat sighting / visibility
+  transportClass?: TransportClass;
+  hubDistanceDeg?: number;
+  supplyBlockedReason?: string;
 }
 
 export interface DomainSubsystemsState {
@@ -321,6 +337,25 @@ export interface DomainSubsystemsState {
     avgLaunchEfficiency: number; // 0.5..1.0 (equator best)
     rocketsLaunched: number;
   };
+  pyro: {
+    flammabilityRating: number; // 0..100
+    fuelStockLiters: number;
+    dailyFuelProducedLiters: number;
+    arcticMeltPct: number; // 0..100
+    rocketFuelActive: boolean;
+    fireIncidents: number;
+  };
+  explosiv: {
+    oreTons: number;
+    dailyOreMined: number;
+    steelTons: number;
+    dailySteelSmelted: number;
+    weaponsStock: number;
+    dailyWeaponsProduced: number;
+    robotsActive: number;
+    coupsExecuted: number;
+    embargoCount: number;
+  };
 }
 
 export interface RegionState {
@@ -348,6 +383,13 @@ export interface RegionState {
   cannibalizationPct: number; // 0..100
   hubSupplyRatio: number; // 0..1
   cultFollowers: number;
+  // v3.0 logistics, ore & regime extensions
+  regimeStatus: RegimeStatus;
+  oreDeposit: number; // 0..1 regional richness
+  embargoDaysLeft?: number;
+  hasPortHub?: boolean;
+  hasAirportHub?: boolean;
+  arcticMelted?: boolean;
 }
 
 export interface PressureCause {
@@ -443,6 +485,7 @@ export interface DailyFinanceReport {
   rentEur: number;
   staffEur: number;
   logisticsEur: number;
+  overheadEur?: number;
   totalCostsEur: number;
   netProfitEur: number;
   totalPortions: number;
@@ -491,6 +534,11 @@ export interface BuildPreview {
   hubSupplyRatio: number;
   role: FacilityRole;
   payWithDirtyCash?: boolean;
+  // v3.0 connectivity & transport
+  transportClass?: TransportClass;
+  hubDistanceDeg?: number;
+  connectivityBlocked?: boolean;
+  blockedReason?: string;
 }
 
 export interface BalanceFlag {
@@ -501,9 +549,97 @@ export interface BalanceFlag {
     | 'NO_CANNIBALIZATION'
     | 'DEAD_DOMAINS'
     | 'HUB_OVERLOAD'
-    | 'DIRTY_CASH_STALL';
+    | 'DIRTY_CASH_STALL'
+    | 'MARGIN_UNREALISTIC'
+    | 'INSTANT_ROI'
+    | 'TELEPORT_SUPPLY'
+    | 'UPGRADE_TOO_CHEAP'
+    | 'ZERO_SYNERGY_RUN'
+    | 'UNINTENDED_SECRET_LEAK';
   severity: 'info' | 'warn' | 'critical';
   message: string;
+}
+
+export interface AuthoritiesBreakdown {
+  total: number;
+  dailyNetDelta: number;
+  fromHygiene: number;
+  fromFahndung: number;
+  fromKonkurrenz: number;
+  fromKosten: number;
+  fromCoups: number;
+  fromEventsLast10Days: number;
+  mitigatedByDefense: number;
+}
+
+export interface TelemetryUnlockEntry {
+  day: number;
+  nodeId: string;
+  domain: DomainId;
+  costEur: number;
+  eurBefore: number;
+  eurAfter: number;
+  dailyProfitBefore: number;
+  dailyProfitAfter: number;
+}
+
+export interface TelemetryBuildEntry {
+  day: number;
+  tierKey: string;
+  regionId: string;
+  gx: number;
+  gy: number;
+  costEur: number;
+  isAuto: boolean;
+  hubId: string | null;
+  distanceDeg: number;
+  transportType: TransportClass;
+}
+
+export interface TelemetryEventEntry {
+  day: number;
+  eventId: string;
+  triggerCause: string;
+  optionsOffered: string[];
+  chosenOption: string;
+  wasGearCounter: boolean;
+  authoritiesDelta: number;
+  cashDelta: number;
+}
+
+export interface TelemetryPriceChangeEntry {
+  day: number;
+  regionId: string;
+  fromMult: number;
+  toMult: number;
+}
+
+export interface TelemetrySecretDiscoveryEntry {
+  day: number;
+  domain: DomainId;
+  eventId: string;
+  triggerCondition: string;
+  outcome: 'offered' | 'accepted' | 'declined';
+}
+
+export interface RegionMatrixRow {
+  regionId: string;
+  sharePct: number;
+  facilityCount: number;
+  hubCount: number;
+  undersuppliedCount: number;
+  avgDeliveryDays: number;
+  avgSpoilagePct: number;
+  dailyRevenue: number;
+  dailyProfit: number;
+  priceMult: number;
+  localResistance: number;
+  regimeStatus: RegimeStatus;
+}
+
+export interface RegionMatrixSnapshot {
+  day: number;
+  rows: RegionMatrixRow[];
 }
 
 export interface TelemetrySnapshot {
@@ -525,6 +661,7 @@ export interface TelemetrySnapshot {
   staff: number;
   ingredients: number;
   logistics: number;
+  overhead?: number;
   spoilageLoss: number;
   spoilagePct: number;
   cannibalizationPct: number;
@@ -541,6 +678,7 @@ export interface TelemetrySnapshot {
   topPressureCauses: Record<PressureId, string[]>;
   tagCount: number;
   synergyCount: number;
+  authoritiesBreakdown?: AuthoritiesBreakdown;
 }
 
 export interface TelemetryActionEntry {
@@ -569,8 +707,18 @@ export interface TelemetryDiagnostics {
 }
 
 export interface TelemetryState {
+  schemaVersion?: number; // 5 in v3.0
   snapshots: TelemetrySnapshot[];
+  last10DaysSnapshots?: TelemetrySnapshot[];
   actions: TelemetryActionEntry[];
+  // v3.0 separate unclipped event streams
+  unlockTimeline: TelemetryUnlockEntry[];
+  buildTimeline: TelemetryBuildEntry[];
+  eventLedger: TelemetryEventEntry[];
+  priceChanges: TelemetryPriceChangeEntry[];
+  secretDiscoveries: TelemetrySecretDiscoveryEntry[];
+  regionMatrix: RegionMatrixSnapshot[];
+  authoritiesEventsLast10Days: Array<{ day: number; delta: number }>;
   currentLossStreakDays: number;
   diagnostics: TelemetryDiagnostics;
 }
@@ -614,9 +762,10 @@ export interface StoryModalItem {
 }
 
 export interface GameState {
-  version: number; // 4 in v4.0
+  version: number; // 5 in v3.0
   gameMode?: GameMode;
   phase: 'menu' | 'select_hq' | 'playing' | 'victory' | 'defeat';
+  victoryKind?: 'standard' | 'world_dictatorship';
   companyName: string;
   difficulty: DifficultyId;
   day: number;
@@ -632,6 +781,8 @@ export interface GameState {
 
   unlockedNodes: string[]; // all node IDs across all 3 tabs
   unlockedEventGates: string[];
+  discoveredSecrets: DomainId[];
+  declinedSecrets: DomainId[];
   activeSynergies: string[];
   unlockedAchievements: string[];
 
@@ -829,63 +980,100 @@ export const HEATMAP_META: HeatmapMeta[] = [
     legendLow: 'Polar (teuer)',
     legendHigh: 'Äquator / Spot',
   },
+  {
+    id: 'ore',
+    name: 'Erze & Seltene Erden',
+    short: 'Rohstoffe',
+    category: 'domain',
+    requiredDomain: 'explosiv',
+    desc: 'Eisen-, Stahl- & Lithium-Lagerstätten (Australien, Brasilien, Schweden, Anden, China).',
+    legendLow: 'Taubes Gestein',
+    legendHigh: 'Erz-Hotspot',
+  },
 ];
 
 /** Additional specialized map-placeable infrastructure roles unlocked by skill nodes */
 export const SPECIAL_MAP_TIERS: FacilityTier[] = [
   {
     key: 'zentralkueche',
-    buildCostEur: 950,
+    buildCostEur: 65000,
     capacity: 4200,
-    upkeepEur: 140,
-    reachRadius: 5,
+    upkeepEur: 1400,
+    reachRadius: 12,
     role: 'hub',
     unlockNodeId: 'inf_zentralkueche',
   },
   {
     key: 'grosskueche',
-    buildCostEur: 2200,
+    buildCostEur: 420000,
     capacity: 14000,
-    upkeepEur: 290,
-    reachRadius: 7,
+    upkeepEur: 5800,
+    reachRadius: 25,
     role: 'hub',
     unlockNodeId: 'inf_ind_grosskueche',
   },
   {
     key: 'waschsalon',
-    buildCostEur: 1100,
+    buildCostEur: 120000,
     capacity: 600,
-    upkeepEur: 75,
+    upkeepEur: 1800,
     reachRadius: 3,
     role: 'launder',
     unlockNodeId: 'inf_mafia_waschsalon',
   },
   {
     key: 'startplatz',
-    buildCostEur: 3200,
+    buildCostEur: 45000000,
     capacity: 8000,
-    upkeepEur: 240,
-    reachRadius: 6,
+    upkeepEur: 180000,
+    reachRadius: 20,
     role: 'spaceport',
     unlockNodeId: 'inf_raum_startplatz',
   },
   {
     key: 'satellit',
-    buildCostEur: 2800,
+    buildCostEur: 18000000,
     capacity: 0,
-    upkeepEur: 120,
-    reachRadius: 12,
+    upkeepEur: 65000,
+    reachRadius: 30,
     role: 'satellite',
     unlockNodeId: 'inf_raum_sat_radar',
   },
   {
     key: 'traeger',
-    buildCostEur: 4800,
+    buildCostEur: 25000000,
     capacity: 5500,
-    upkeepEur: 260,
-    reachRadius: 8,
+    upkeepEur: 140000,
+    reachRadius: 18,
     role: 'carrier',
     unlockNodeId: 'inf_mil_flugzeugtraeger',
+  },
+  {
+    key: 'spreng_tagebau',
+    buildCostEur: 350000,
+    capacity: 0,
+    upkeepEur: 4200,
+    reachRadius: 5,
+    role: 'mine',
+    unlockNodeId: 'inf_exp_tagebau',
+  },
+  {
+    key: 'hochofen',
+    buildCostEur: 1800000,
+    capacity: 0,
+    upkeepEur: 12000,
+    reachRadius: 6,
+    role: 'smelter',
+    unlockNodeId: 'inf_exp_hochofen',
+  },
+  {
+    key: 'ruestungsschmiede',
+    buildCostEur: 8500000,
+    capacity: 0,
+    upkeepEur: 45000,
+    reachRadius: 6,
+    role: 'armory',
+    unlockNodeId: 'inf_exp_schmiede',
   },
 ];
 
@@ -949,6 +1137,22 @@ export const DOMAIN_META: Record<
     border: '#22d3ee',
     text: '#67e8f9',
   },
+  pyro: {
+    label: 'Thermochemie & Pyro',
+    short: 'Pyro',
+    color: '#f97316',
+    bg: 'rgba(249, 115, 22, 0.18)',
+    border: '#fb923c',
+    text: '#fdba74',
+  },
+  explosiv: {
+    label: 'Bergbau & Explosiv',
+    short: 'Explosiv',
+    color: '#eab308',
+    bg: 'rgba(234, 179, 8, 0.18)',
+    border: '#facc15',
+    text: '#fef08a',
+  },
 };
 
 export const DIFFICULTY_CONFIG: Record<
@@ -967,19 +1171,19 @@ export const DIFFICULTY_CONFIG: Record<
 > = {
   relaxed: {
     label: 'Entspannt',
-    desc: 'Großzügiges Startbudget, mildere Kontrollen und geduldige Gesundheitsämter.',
-    startEur: 1400,
+    desc: 'Großzügiges Startkapital, mildere Konkurrenz und geduldige Gesundheitsämter.',
+    startEur: 9000,
     startRnd: 25,
     startInf: 15,
     pressureMult: 0.72,
     resistanceMult: 0.88,
-    revenueMult: 1.2,
-    costMult: 0.88,
+    revenueMult: 1.15,
+    costMult: 0.9,
   },
   standard: {
     label: 'Standard',
-    desc: 'Das vorgesehene Konzern-Erlebnis mit harter Gastro-Glasdecke und echtem Sparten-Zwang.',
-    startEur: 950,
+    desc: 'Realistische Gastronomie-Margen, echte Lieferketten und anspruchsvolle Expansion.',
+    startEur: 5000,
     startRnd: 18,
     startInf: 12,
     pressureMult: 1.0,
@@ -989,13 +1193,13 @@ export const DIFFICULTY_CONFIG: Record<
   },
   crisis: {
     label: 'Konzern-Krise',
-    desc: 'Knappe Liquidität, aggressive Fast-Food-Verbände und wachsame Ermittler.',
-    startEur: 700,
+    desc: 'Knappe Liquidität, aggressive Fast-Food-Verbände und strenge Kontrollen.',
+    startEur: 3000,
     startRnd: 12,
     startInf: 8,
     pressureMult: 1.32,
     resistanceMult: 1.18,
-    revenueMult: 0.9,
-    costMult: 1.14,
+    revenueMult: 0.92,
+    costMult: 1.12,
   },
 };

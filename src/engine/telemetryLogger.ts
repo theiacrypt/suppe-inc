@@ -1,11 +1,13 @@
-import { FACILITY_TIER_LABELS, NODE_MAP, REGION_MAP } from '../data';
+import { FACILITY_TIER_LABELS, FACILITY_TIER_MAP, NODE_MAP, REGION_MAP, REGIONS } from '../data';
 import { getActiveSpecialDomains } from './domainSystems';
 import { getSeasonInfo } from './worldGrid';
 import type {
+  AuthoritiesBreakdown,
   BalanceFlag,
   DomainId,
   GameState,
   PressureId,
+  RegionMatrixRow,
   TelemetryActionEntry,
   TelemetryDiagnostics,
   TelemetrySnapshot,
@@ -14,6 +16,7 @@ import type {
 
 const MAX_ACTION_ENTRIES = 250;
 const SNAPSHOT_INTERVAL_DAYS = 10;
+const REGION_MATRIX_INTERVAL_DAYS = 30;
 
 const ALL_PRESSURE_IDS: PressureId[] = [
   'hygieneDruck',
@@ -33,7 +36,19 @@ const SPECIAL_DOMAIN_IDS: DomainId[] = [
   'biologie',
   'guru',
   'raumfahrt',
+  'pyro',
+  'explosiv',
 ];
+
+const SECRET_DOMAIN_IDS = new Set<DomainId>([
+  'militaer',
+  'mafia',
+  'biologie',
+  'guru',
+  'raumfahrt',
+  'pyro',
+  'explosiv',
+]);
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
@@ -45,8 +60,17 @@ function round2(n: number): number {
 
 export function createInitialTelemetry(): TelemetryState {
   return {
+    schemaVersion: 5,
     snapshots: [],
+    last10DaysSnapshots: [],
     actions: [],
+    unlockTimeline: [],
+    buildTimeline: [],
+    eventLedger: [],
+    priceChanges: [],
+    secretDiscoveries: [],
+    regionMatrix: [],
+    authoritiesEventsLast10Days: [],
     currentLossStreakDays: 0,
     diagnostics: {
       firstPositiveCashflowDay: null,
@@ -63,6 +87,8 @@ export function createInitialTelemetry(): TelemetryState {
         biologie: 0,
         guru: 0,
         raumfahrt: 0,
+        pyro: 0,
+        explosiv: 0,
       },
       peakSpoilagePct: 0,
       peakCannibalizationPct: 0,
@@ -96,6 +122,70 @@ export function recordTelemetryAction(
     ...prev,
     actions: trimmed,
   };
+}
+
+export function computeAuthoritiesBreakdown(state: GameState): AuthoritiesBreakdown {
+  const fromHygiene = round2(Math.max(0, (state.pressures.hygieneDruck?.dailyDelta ?? 0) * 0.25));
+  const fromFahndung = round2(Math.max(0, (state.pressures.fahndungsDruck?.dailyDelta ?? 0) * 0.35));
+  const fromKonkurrenz = round2(Math.max(0, (state.pressures.konkurrenzDruck?.dailyDelta ?? 0) * 0.15));
+  const fromKosten = round2(Math.max(0, (state.pressures.kostenDruck?.dailyDelta ?? 0) * 0.18));
+  const coupCount = Object.values(state.regions).filter((r) => r.regimeStatus === 'coup').length;
+  const fromCoups = round2(coupCount * 0.18);
+
+  const recentEvts = (state.telemetry?.authoritiesEventsLast10Days ?? []).filter(
+    (e) => state.day - e.day <= 10
+  );
+  const fromEventsLast10Days = round2(recentEvts.reduce((acc, e) => acc + e.delta, 0));
+
+  const mitFactor =
+    (state.mods.riskMitigationByPressure?.hygieneDruck ?? 0) +
+    (state.mods.riskMitigationByPressure?.fahndungsDruck ?? 0);
+  const mitigatedByDefense = round2(-Math.min(1.5, mitFactor * 0.45));
+
+  const dailyNetDelta = round2(
+    fromHygiene + fromFahndung + fromKonkurrenz + fromKosten + fromCoups + mitigatedByDefense
+  );
+
+  return {
+    total: round2(state.authoritiesLevel),
+    dailyNetDelta,
+    fromHygiene,
+    fromFahndung,
+    fromKonkurrenz,
+    fromKosten,
+    fromCoups,
+    fromEventsLast10Days,
+    mitigatedByDefense,
+  };
+}
+
+function buildRegionMatrixRows(state: GameState): RegionMatrixRow[] {
+  const rows: RegionMatrixRow[] = [];
+  for (const r of REGIONS) {
+    const rs = state.regions[r.id];
+    if (!rs) continue;
+    const facs = state.placedFacilities.filter((f) => f.regionId === r.id);
+    if (facs.length === 0 && rs.marketShare <= 0 && rs.regimeStatus === 'normal') continue;
+    const hubCount = facs.filter(
+      (f) => f.role === 'hub' || f.role === 'carrier' || f.role === 'spaceport'
+    ).length;
+    const undersuppliedCount = facs.filter((f) => f.supplyRatio < 0.98 && f.role !== 'satellite').length;
+    rows.push({
+      regionId: r.id,
+      sharePct: round1(rs.marketShare),
+      facilityCount: facs.length,
+      hubCount,
+      undersuppliedCount,
+      avgDeliveryDays: round1(rs.effectiveDeliveryDays),
+      avgSpoilagePct: round1(rs.spoilageRate * 100),
+      dailyRevenue: Math.round(rs.dailyRevenueEur),
+      dailyProfit: Math.round(rs.dailyProfitEur),
+      priceMult: round2(rs.priceMultiplier),
+      localResistance: Math.round(r.fastFoodResistance + rs.dynamicCompetitionBonus),
+      regimeStatus: rs.regimeStatus ?? 'normal',
+    });
+  }
+  return rows;
 }
 
 function buildSnapshot(state: GameState): TelemetrySnapshot {
@@ -136,6 +226,7 @@ function buildSnapshot(state: GameState): TelemetrySnapshot {
     staff: Math.round(state.finance.staffEur),
     ingredients: Math.round(state.finance.ingredientsEur),
     logistics: Math.round(state.finance.logisticsEur),
+    overhead: Math.round(state.finance.overheadEur ?? 0),
     spoilageLoss: Math.round(state.finance.spoilageLossEur),
     spoilagePct: round1(state.finance.avgSpoilageRate * 100),
     cannibalizationPct: round1(state.finance.cannibalizationPct),
@@ -152,6 +243,7 @@ function buildSnapshot(state: GameState): TelemetrySnapshot {
     topPressureCauses,
     tagCount: Object.keys(state.mods.activeTags).length,
     synergyCount: state.activeSynergies.length,
+    authoritiesBreakdown: computeAuthoritiesBreakdown(state),
   };
 }
 
@@ -160,18 +252,46 @@ export function recordTelemetrySnapshotIfDue(
   force = false
 ): TelemetryState {
   const prev = state.telemetry ?? createInitialTelemetry();
+  const snap = buildSnapshot(state);
+
+  // Rolling last-10-individual-days buffer (always updated once per day)
+  const prevLast10 = prev.last10DaysSnapshots ?? [];
+  const nextLast10 = [
+    ...prevLast10.filter((s) => s.day !== snap.day),
+    snap,
+  ].slice(-10);
+
+  // 30-day Region Matrix
+  const prevMatrix = prev.regionMatrix ?? [];
+  const matrixDue = force || state.day % REGION_MATRIX_INTERVAL_DAYS === 0;
+  const nextMatrix = matrixDue
+    ? [
+        ...prevMatrix.filter((m) => m.day !== state.day),
+        { day: state.day, rows: buildRegionMatrixRows(state) },
+      ]
+    : prevMatrix;
+
   const isDue =
     force ||
     prev.snapshots.length === 0 ||
     state.day === 1 ||
     state.day % SNAPSHOT_INTERVAL_DAYS === 0;
 
-  if (!isDue) return prev;
+  if (!isDue) {
+    return {
+      ...prev,
+      last10DaysSnapshots: nextLast10,
+      regionMatrix: nextMatrix,
+    };
+  }
 
-  const snap = buildSnapshot(state);
   const last = prev.snapshots[prev.snapshots.length - 1];
   if (last && last.day === snap.day && !force) {
-    return prev;
+    return {
+      ...prev,
+      last10DaysSnapshots: nextLast10,
+      regionMatrix: nextMatrix,
+    };
   }
 
   const nextSnaps =
@@ -182,6 +302,8 @@ export function recordTelemetrySnapshotIfDue(
   return {
     ...prev,
     snapshots: nextSnaps,
+    last10DaysSnapshots: nextLast10,
+    regionMatrix: nextMatrix,
   };
 }
 
@@ -191,6 +313,9 @@ function getNextExpensiveAvailableUpgradeEur(state: GameState): number {
 
   for (const node of Object.values(NODE_MAP)) {
     if (owned.has(node.id)) continue;
+    if (SECRET_DOMAIN_IDS.has(node.domain) && !(state.discoveredSecrets ?? []).includes(node.domain)) {
+      continue;
+    }
     const prereqsMet = (node.prereq ?? []).every((p) => owned.has(p));
     const crossMet = (node.crossTabPrereq ?? []).every((p) => owned.has(p));
     const gateMet = !node.eventGate || state.unlockedEventGates.includes(node.eventGate);
@@ -227,6 +352,7 @@ function computeBalanceFlags(
   diag: TelemetryDiagnostics
 ): BalanceFlag[] {
   const flags: BalanceFlag[] = [];
+  const tel = state.telemetry ?? createInitialTelemetry();
   const activeSpecials = getActiveSpecialDomains(state.unlockedNodes);
 
   if (diag.daysTooMuchCash >= 15) {
@@ -237,15 +363,7 @@ function computeBalanceFlags(
     });
   }
 
-  if (diag.gastroOnlyMaxShare > 50) {
-    flags.push({
-      code: 'GASTRO_BYPASS',
-      severity: 'critical',
-      message: `Reine Gastro erreichte ${diag.gastroOnlyMaxShare.toFixed(1)} % Weltmarktanteil (Ziel-Glasdecke: ~35–44 %).`,
-    });
-  }
-
-  if (state.day >= 120 && diag.peakAuthoritiesLevel < 40) {
+  if (state.day >= 120 && diag.peakAuthoritiesLevel < 35) {
     flags.push({
       code: 'LOW_AUTHORITY_PRESSURE',
       severity: 'warn',
@@ -259,17 +377,6 @@ function computeBalanceFlags(
       severity: 'warn',
       message: `${state.finance.totalFacilities} Filialen, aber Peak-Kannibalisierung nur ${diag.peakCannibalizationPct.toFixed(1)} %.`,
     });
-  }
-
-  if (state.day >= 160) {
-    const unused = SPECIAL_DOMAIN_IDS.filter((d) => !activeSpecials.includes(d));
-    if (unused.length >= 5) {
-      flags.push({
-        code: 'DEAD_DOMAINS',
-        severity: 'info',
-        message: `Erst ${activeSpecials.length}/6 Spezial-Sparten aktiv (unberührt: ${unused.join(', ')}).`,
-      });
-    }
   }
 
   if (diag.overloadedHubDays >= 5) {
@@ -292,6 +399,84 @@ function computeBalanceFlags(
     });
   }
 
+  // --- v3.0 Precision Diagnostic Flags ---
+  const highMarginSnaps = tel.snapshots.filter((s) => s.grossRevenue > 500 && s.profitMarginPct > 45);
+  if (highMarginSnaps.length >= 3) {
+    flags.push({
+      code: 'MARGIN_UNREALISTIC',
+      severity: 'critical',
+      message: `Gewinnmarge lag an ${highMarginSnaps.length} Messpunkten über 45 % (Zielkorridor: 12–32 %).`,
+    });
+  }
+
+  // INSTANT_ROI: average payback < 8 days for any retail tier
+  const tierProfits = new Map<string, { sum: number; count: number }>();
+  for (const fac of state.placedFacilities) {
+    if (fac.role !== 'retail' || fac.dailyProfitEur <= 0) continue;
+    const entry = tierProfits.get(fac.tierKey) ?? { sum: 0, count: 0 };
+    entry.sum += fac.dailyProfitEur;
+    entry.count += 1;
+    tierProfits.set(fac.tierKey, entry);
+  }
+  for (const [tierKey, info] of tierProfits.entries()) {
+    const tier = FACILITY_TIER_MAP[tierKey];
+    if (!tier) continue;
+    const avgProfit = info.sum / info.count;
+    const payback = tier.buildCostEur / avgProfit;
+    if (payback < 8) {
+      flags.push({
+        code: 'INSTANT_ROI',
+        severity: 'critical',
+        message: `Gebäudetyp '${FACILITY_TIER_LABELS[tierKey] ?? tierKey}' amortisiert sich im Schnitt in ${payback.toFixed(1)} Tagen (< 8 T.).`,
+      });
+    }
+  }
+
+  // TELEPORT_SUPPLY: any supplied facility connected over >25° with local/land only
+  const teleported = state.placedFacilities.filter(
+    (f) => f.hubId && (f.hubDistanceDeg ?? 0) > 25 && (f.transportClass === 'local')
+  );
+  if (teleported.length > 0) {
+    flags.push({
+      code: 'TELEPORT_SUPPLY',
+      severity: 'critical',
+      message: `${teleported.length} Filiale(n) werden über >25° ohne Fern-/See-/Luft-Technologie beliefert.`,
+    });
+  }
+
+  // UPGRADE_TOO_CHEAP: ring >= 4 upgrade costs < 15% of daily profit
+  const cheapUpgrades = (tel.unlockTimeline ?? []).filter((u) => {
+    const node = NODE_MAP[u.nodeId];
+    return node && node.ring >= 4 && u.dailyProfitBefore > 1000 && u.costEur < u.dailyProfitBefore * 0.15;
+  });
+  if (cheapUpgrades.length > 0) {
+    flags.push({
+      code: 'UPGRADE_TOO_CHEAP',
+      severity: 'warn',
+      message: `${cheapUpgrades.length} Ring-4+-Upgrade(s) kosteten weniger als 15 % eines Tagesgewinns.`,
+    });
+  }
+
+  // ZERO_SYNERGY_RUN: >40 upgrades unlocked, 0 synergies triggered
+  if (state.unlockedNodes.length >= 40 && state.activeSynergies.length === 0) {
+    flags.push({
+      code: 'ZERO_SYNERGY_RUN',
+      severity: 'critical',
+      message: `${state.unlockedNodes.length} Upgrades freigeschaltet, aber 0 Synergien ausgelöst!`,
+    });
+  }
+
+  // UNINTENDED_SECRET_LEAK: secret node unlocked before domain was accepted in discoveredSecrets
+  const disc = new Set(state.discoveredSecrets ?? []);
+  const leaked = activeSpecials.filter((d) => SECRET_DOMAIN_IDS.has(d) && !disc.has(d));
+  if (leaked.length > 0) {
+    flags.push({
+      code: 'UNINTENDED_SECRET_LEAK',
+      severity: 'critical',
+      message: `Secret-Domäne(n) aktiv ohne vorherige Entdeckung/Annahme: ${leaked.join(', ')}.`,
+    });
+  }
+
   return flags;
 }
 
@@ -302,7 +487,17 @@ export function updateTelemetryDiagnostics(
   const prev = state.telemetry ?? createInitialTelemetry();
   const d = prev.diagnostics;
 
-  const spendByDomain: Record<DomainId, number> = { ...d.spendByDomain };
+  const spendByDomain: Record<DomainId, number> = {
+    gastro: d.spendByDomain?.gastro ?? 0,
+    industrie: d.spendByDomain?.industrie ?? 0,
+    militaer: d.spendByDomain?.militaer ?? 0,
+    mafia: d.spendByDomain?.mafia ?? 0,
+    biologie: d.spendByDomain?.biologie ?? 0,
+    guru: d.spendByDomain?.guru ?? 0,
+    raumfahrt: d.spendByDomain?.raumfahrt ?? 0,
+    pyro: d.spendByDomain?.pyro ?? 0,
+    explosiv: d.spendByDomain?.explosiv ?? 0,
+  };
   if (spendDelta && spendDelta.eur > 0) {
     spendByDomain[spendDelta.domain] = round2(
       (spendByDomain[spendDelta.domain] ?? 0) + spendDelta.eur
@@ -399,98 +594,121 @@ export function formatTelemetryMarkdown(state: GameState): string {
   const tel = state.telemetry ?? createInitialTelemetry();
   const d = tel.diagnostics;
   const f = state.finance;
-  const activeSpecials = getActiveSpecialDomains(state.unlockedNodes);
   const season = getSeasonInfo(state.day);
+  const discovered = state.discoveredSecrets ?? [];
+  const declined = state.declinedSecrets ?? [];
 
   const lines: string[] = [];
-  lines.push(`# Suppe Inc. v2.0 Telemetrie — ${state.companyName}`);
+  lines.push(`# Suppe Inc. v3.0 Balancing-Report — ${state.companyName}`);
+  lines.push('');
+  lines.push('## 1. Run-Überblick');
   lines.push(
-    `**Tag:** ${state.day} (${season.monthName}, ${season.seasonLabel}) | **Phase:** ${state.phase} | **Schwierigkeit:** ${state.difficulty} | **Modus:** ${state.mods.expansionMode}`
+    `- **Dauer:** Tag ${state.day} (${season.monthName}, ${season.seasonLabel}) | **Ergebnis:** ${state.phase}${state.victoryKind ? ` (${state.victoryKind})` : ''} | **Schwierigkeit:** ${state.difficulty}`
   );
   lines.push(
-    `**Weltmarkt:** ${state.globalMarketShare.toFixed(1)} % | **Behörden:** ${state.authoritiesLevel.toFixed(1)} % | **Cash:** ${Math.round(state.eur)} € | **Schwarzgeld:** ${Math.round(state.domainSystems.mafia.dirtyEur)} € (Wäsche: ${Math.round(state.domainSystems.mafia.launderingCapacityPerDay)} €/T.)`
+    `- **Dominante Sparte:** ${state.stats.dominantDomain} | **Weltmarkt:** ${state.globalMarketShare.toFixed(1)} % | **Behörden:** ${state.authoritiesLevel.toFixed(1)} % | **Cash:** ${Math.round(state.eur)} €`
   );
   lines.push(
-    `**F&E:** ${state.rnd.toFixed(1)} (+${f.rndGain.toFixed(2)}/T.) | **INF:** ${state.inf.toFixed(1)} (+${f.infGain.toFixed(2)}/T.) | **Nodes:** ${state.unlockedNodes.length} | **Synergien:** ${state.activeSynergies.length} | **Filialen:** ${f.totalFacilities}`
+    `- **Entdeckte Secrets:** ${discovered.length > 0 ? discovered.join(', ') : 'keine (reine Gastro)'} | **Abgelehnte Secrets:** ${declined.length > 0 ? declined.join(', ') : 'keine'}`
+  );
+  lines.push(
+    `- **Nodes:** ${state.unlockedNodes.length} | **Synergien:** ${state.activeSynergies.length} | **Filialen:** ${f.totalFacilities} | **Unterversorgt:** ${f.undersuppliedCount}`
   );
   lines.push('');
 
-  // Sample up to 20 snapshots evenly
+  // Phase table (~25-day intervals)
   const snaps = tel.snapshots;
-  const sampled: TelemetrySnapshot[] = [];
-  if (snaps.length <= 20) {
-    sampled.push(...snaps);
+  const phaseSnaps: TelemetrySnapshot[] = [];
+  if (snaps.length <= 16) {
+    phaseSnaps.push(...snaps);
   } else {
-    for (let i = 0; i < 20; i++) {
-      const idx = Math.round((i / 19) * (snaps.length - 1));
-      sampled.push(snaps[idx]);
+    for (let i = 0; i < snaps.length; i++) {
+      if (i === 0 || i === snaps.length - 1 || snaps[i].day % 25 === 0 || snaps[i].day % 30 === 0) {
+        phaseSnaps.push(snaps[i]);
+      }
     }
   }
 
-  lines.push('## Verlaufs-Snapshots (10-Tage-Takt)');
-  lines.push('| Tag | Markt % | Behörden % | Cash € | Dirty € | Profit €/T. | Marge % | Verderb % | Kannib % | Filialen | Hubs (Ausl.) |');
-  lines.push('|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
-  for (const s of sampled) {
+  lines.push('## 2. Phasen-Verlauf (~25-Tage-Takt)');
+  lines.push('| Tag | Markt % | Behörden % | Kasse € | Netto/T. | Marge % | Hubs | Unterv. | Top-Treiber |');
+  lines.push('|---:|---:|---:|---:|---:|---:|---:|---:|---|');
+  for (const s of phaseSnaps) {
+    const ab = s.authoritiesBreakdown;
+    let topDriver = '—';
+    if (ab) {
+      const pairs: Array<[string, number]> = [
+        ['Hygiene', ab.fromHygiene],
+        ['Fahndung', ab.fromFahndung],
+        ['Konkurrenz', ab.fromKonkurrenz],
+        ['Kosten', ab.fromKosten],
+        ['Putsch', ab.fromCoups],
+      ];
+      pairs.sort((a, b) => b[1] - a[1]);
+      if (pairs[0][1] > 0) topDriver = `${pairs[0][0]} (+${pairs[0][1]})`;
+    }
     lines.push(
-      `| ${s.day} | ${s.globalMarketShare.toFixed(1)} | ${s.authoritiesLevel.toFixed(1)} | ${s.eur} | ${s.dirtyEur} | ${s.netProfit} | ${s.profitMarginPct.toFixed(1)} | ${s.spoilagePct.toFixed(1)} | ${s.cannibalizationPct.toFixed(1)} | ${s.totalFacilities} | ${s.hubCount} (${s.avgHubUtilizationPct.toFixed(0)}%) |`
+      `| ${s.day} | ${s.globalMarketShare.toFixed(1)} | ${s.authoritiesLevel.toFixed(1)} | ${s.eur} | ${s.netProfit} | ${s.profitMarginPct.toFixed(1)} | ${s.hubCount} | ${s.undersuppliedCount} | ${topDriver} |`
     );
   }
   lines.push('');
 
-  lines.push('## Aktuelle P&L (Tagesbilanz)');
-  lines.push(
-    `- Bruttoumsatz: **${Math.round(f.grossRevenueEur)} €** | Verderb: **-${Math.round(f.spoilageLossEur)} €** (${(f.avgSpoilageRate * 100).toFixed(1)} %) | Netto: **${Math.round(f.netRevenueEur)} €**`
-  );
-  lines.push(
-    `- Zutaten: **${Math.round(f.ingredientsEur)} €** | Miete: **${Math.round(f.rentEur)} €** | Personal: **${Math.round(f.staffEur)} €** | Logistik: **${Math.round(f.logisticsEur)} €** | Tribut: **${Math.round(f.tributeEur)} €**`
-  );
-  lines.push(
-    `- Reingewinn: **${Math.round(f.netProfitEur)} €** (${f.profitMarginPct.toFixed(1)} %) | Portionen: **${f.totalPortions}** | Kannibalisierung: **${f.cannibalizationPct.toFixed(1)} %**`
-  );
+  // ROI Audit Table
+  lines.push('## 3. ROI-Audit der Gebäudetypen');
+  lines.push('| Gebäudetyp | Anzahl | Baukosten € | Ø Gewinn/T. | Amortisation |');
+  lines.push('|---|---:|---:|---:|---:|');
+  const roiMap = new Map<string, { count: number; sumProfit: number }>();
+  for (const fac of state.placedFacilities) {
+    const cur = roiMap.get(fac.tierKey) ?? { count: 0, sumProfit: 0 };
+    cur.count += 1;
+    cur.sumProfit += fac.dailyProfitEur;
+    roiMap.set(fac.tierKey, cur);
+  }
+  if (roiMap.size === 0) {
+    lines.push('| (keine Anlagen) | 0 | 0 | 0 | — |');
+  } else {
+    for (const [k, info] of roiMap.entries()) {
+      const tier = FACILITY_TIER_MAP[k];
+      const cost = tier?.buildCostEur ?? 0;
+      const avg = info.sumProfit / info.count;
+      const payback = avg > 0 && cost > 0 ? `${(cost / avg).toFixed(1)} T.` : '—';
+      lines.push(`| ${FACILITY_TIER_LABELS[k] ?? k} | ${info.count} | ${cost} | ${Math.round(avg)} | ${payback} |`);
+    }
+  }
   lines.push('');
 
-  lines.push('## Sparten-Mix & Ausgaben');
-  const spendParts = (Object.entries(d.spendByDomain) as Array<[DomainId, number]>).map(
-    ([dom, eur]) => `${dom}: ${Math.round(eur)} €`
-  );
-  lines.push(`- Aktive Spezial-Sparten (${activeSpecials.length}/6): **${activeSpecials.length > 0 ? activeSpecials.join(', ') : 'nur Gastro'}**`);
-  lines.push(`- Investitionen: ${spendParts.join(' | ')}`);
+  // Top-5 Authority Drivers
+  const abNow = computeAuthoritiesBreakdown(state);
+  lines.push('## 4. Top-5-Gründe für den Behördenanstieg (aktuell)');
+  const authDrivers: Array<[string, number]> = (
+    [
+      ['Fahndungsdruck', abNow.fromFahndung],
+      ['Hygienedruck', abNow.fromHygiene],
+      ['Kostendruck (Liquidität)', abNow.fromKosten],
+      ['Konkurrenzdruck', abNow.fromKonkurrenz],
+      ['Regionale Putsche', abNow.fromCoups],
+    ] as Array<[string, number]>
+  ).sort((a, b) => b[1] - a[1]);
+  for (const [label, val] of authDrivers) {
+    lines.push(`- **${label}:** +${val.toFixed(2)}/Tag`);
+  }
+  lines.push(`- Events (letzte 10 Tage): **${abNow.fromEventsLast10Days >= 0 ? '+' : ''}${abNow.fromEventsLast10Days.toFixed(1)}** | Abwehr-Dämpfung: **${abNow.mitigatedByDefense.toFixed(2)}/Tag**`);
   lines.push('');
 
-  lines.push('## Engpässe & Diagnostik');
-  lines.push(
-    `- Erstes Plus: Tag ${d.firstPositiveCashflowDay ?? '—'} | Snowball (>100k/T.): Tag ${d.snowballDay ?? '—'} | Längste Verlustserie: ${d.longestLossStreakDays} T.`
-  );
-  lines.push(
-    `- Peak-Verderb: ${d.peakSpoilagePct.toFixed(1)} % | Peak-Kannib.: ${d.peakCannibalizationPct.toFixed(1)} % | Hub-Überlastung: ${d.overloadedHubDays} T. | Schlechteste Route: ${d.worstRouteLabel}`
-  );
-  lines.push(
-    `- Peak-Behörden: ${d.peakAuthoritiesLevel.toFixed(1)} % | Tage >70 %: ${d.daysAbove70Authorities} | Gear-Konter vs. Standard: ${d.gearCountersUsed}/${d.standardResponsesUsed}`
-  );
-  lines.push(
-    `- Gastro-only Peak: ${d.gastroOnlyMaxShare.toFixed(1)} % | Max Idle Cash: ${Math.round(d.maxIdleCashEur)} € (${d.daysTooMuchCash} T. >10×)`
-  );
-  lines.push('');
-
-  lines.push('## Balance-Flags');
+  // Warning Flags
+  lines.push('## 5. Automatische Balance-Warnflags');
   if (d.flags.length === 0) {
     lines.push('- Keine Auffälligkeiten.');
   } else {
     for (const fl of d.flags) {
-      lines.push(`- **[${fl.severity.toUpperCase()} ${fl.code}]** ${fl.message}`);
+      lines.push(`- **[FLAG: ${fl.code}]** (${fl.severity.toUpperCase()}) ${fl.message}`);
     }
   }
   lines.push('');
 
-  lines.push('## Letzte 12 Aktionen / Ereignisse');
-  const recent = tel.actions.slice(-12);
-  if (recent.length === 0) {
-    lines.push('- (keine Aktionen erfasst)');
-  } else {
-    for (const a of recent) {
-      lines.push(`- T${a.day} [${a.kind}] ${a.summary}`);
-    }
-  }
+  lines.push('## Chronik-Umfang (ungekürzt in JSON v5)');
+  lines.push(
+    `- Unlocks: **${(tel.unlockTimeline ?? []).length}** | Bauten: **${(tel.buildTimeline ?? []).length}** | Events: **${(tel.eventLedger ?? []).length}** | Preis-Commits: **${(tel.priceChanges ?? []).length}** | Secret-Events: **${(tel.secretDiscoveries ?? []).length}**`
+  );
 
   return lines.join('\n');
 }
@@ -498,17 +716,23 @@ export function formatTelemetryMarkdown(state: GameState): string {
 export function exportTelemetryJson(state: GameState): string {
   const tel = state.telemetry ?? createInitialTelemetry();
   const payload = {
+    schemaVersion: 5,
     version: state.version,
     exportedAt: `day_${state.day}`,
     companyName: state.companyName,
     difficulty: state.difficulty,
     phase: state.phase,
+    victoryKind: state.victoryKind ?? null,
+    endReason: state.endReason ?? null,
     day: state.day,
     globalMarketShare: state.globalMarketShare,
     authoritiesLevel: state.authoritiesLevel,
+    authoritiesBreakdown: computeAuthoritiesBreakdown(state),
     eur: state.eur,
     rnd: state.rnd,
     inf: state.inf,
+    discoveredSecrets: state.discoveredSecrets ?? [],
+    declinedSecrets: state.declinedSecrets ?? [],
     activeSpecialDomains: getActiveSpecialDomains(state.unlockedNodes),
     unlockedNodes: state.unlockedNodes,
     activeSynergies: state.activeSynergies,
@@ -518,8 +742,17 @@ export function exportTelemetryJson(state: GameState): string {
     facilityTierLabels: FACILITY_TIER_LABELS,
     placedFacilities: state.placedFacilities,
     snapshots: tel.snapshots,
+    last10DaysSnapshots: tel.last10DaysSnapshots ?? [],
+    regionMatrix: tel.regionMatrix ?? [],
+    unlockTimeline: tel.unlockTimeline ?? [],
+    buildTimeline: tel.buildTimeline ?? [],
+    eventLedger: tel.eventLedger ?? [],
+    priceChanges: tel.priceChanges ?? [],
+    secretDiscoveries: tel.secretDiscoveries ?? [],
     actions: tel.actions,
     diagnostics: tel.diagnostics,
   };
   return JSON.stringify(payload, null, 2);
 }
+
+export const ALL_SPECIAL_DOMAIN_IDS = SPECIAL_DOMAIN_IDS;

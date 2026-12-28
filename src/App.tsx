@@ -23,6 +23,7 @@ import {
   claimRegionMilestone,
   createNewGameState,
   dismissStoryModal,
+  executeRegionalCoup,
   purchaseNode,
   resolveActiveEvent,
   selectHqAtCell,
@@ -525,12 +526,32 @@ export function App() {
     [showToast]
   );
 
-  const handleSetRegionPrice = useCallback((regionId: string, multiplier: number) => {
-    setGameState((prev) => {
-      if (!prev) return prev;
-      return setRegionPrice(prev, regionId, multiplier);
-    });
-  }, []);
+  const handleSetRegionPrice = useCallback(
+    (regionId: string, multiplier: number, commit = true) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        return setRegionPrice(prev, regionId, multiplier, commit);
+      });
+    },
+    []
+  );
+
+  const handleExecuteCoup = useCallback(
+    (regionId: string) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const res = executeRegionalCoup(prev, regionId);
+        if (!res.ok) {
+          showToast(res.error ?? 'Putsch derzeit nicht möglich.', 'warn');
+          return prev;
+        }
+        soundEngine.playCash();
+        showToast('Suppen-Protektorat errichtet!');
+        return res.state;
+      });
+    },
+    [showToast]
+  );
 
   const handleSelectTier = useCallback((tierKey: string) => {
     setGameState((prev) => (prev ? { ...prev, selectedFacilityTierKey: tierKey } : prev));
@@ -849,6 +870,7 @@ export function App() {
             onBuildFacility={handleBuildFacility}
             onSelectTier={handleSelectTier}
             onSetRegionPrice={handleSetRegionPrice}
+            onExecuteCoup={handleExecuteCoup}
             onClaimMilestone={handleClaimMilestone}
           />
         )}

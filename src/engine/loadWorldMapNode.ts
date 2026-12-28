@@ -35,6 +35,7 @@ export function loadWorldMapAssetsSync(
     temps720.push(readInt8(path.join(mapDir, fileName)));
   }
 
+  const orePath = path.join(mapDir, 'ore_deposits.bin');
   const assets: LoadedWorldAssets = {
     terrain720: readUint8(path.join(mapDir, 'terrain_mask.bin')),
     region720: readUint8(path.join(mapDir, 'region_mask.bin')),
@@ -44,6 +45,7 @@ export function loadWorldMapAssetsSync(
     authority720: readUint8(path.join(mapDir, 'authorities_base.bin')),
     underworld720: readUint8(path.join(mapDir, 'underworld_base.bin')),
     guru720: readUint8(path.join(mapDir, 'guru_resonance.bin')),
+    ore720: fs.existsSync(orePath) ? readUint8(orePath) : undefined,
     temps720,
     manifest: readJson<MapManifest>(path.join(mapDir, 'manifest.json')),
     cities: readJson<CityPoint[]>(path.join(mapDir, 'cities_lod.json')),

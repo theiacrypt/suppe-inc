@@ -841,6 +841,100 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     ],
   },
 
+  evt_tipping_pyro: {
+    id: 'evt_tipping_pyro',
+    title: 'Laborbericht: Flammpunkt 38 °C',
+    category: 'domain_gate',
+    triggerReason: 'Ungewöhnliche Emulsions-Hitze bei hoher Konzentration.',
+    body: 'Qualitätsprüfung: Ihre scharfe Chili-Öl-Reduktion hat einen Flammpunkt von 38 °C erreicht. Ein Laborant fragt vorsichtig, ob die Charge sofort verdünnt – oder der Brennwert gezielt untersucht werden soll.',
+    options: [
+      {
+        id: 'opt_tipping_pyro_accept',
+        label: 'Brennwert gezielt optimieren',
+        desc: 'Erforsche das thermochemische Potenzial der Emulsion abseits normaler Küche.',
+        branchDomain: 'pyro',
+        effects: {
+          rndDelta: 12,
+          unlockEventGate: 'evt_tipping_pyro',
+          newsText: 'Forschungsteam protokolliert neuartige brennbare Emulsion – neuer Sektor verfügbar.',
+        },
+      },
+      {
+        id: 'opt_tipping_pyro_decline',
+        label: 'Verdünnen & stabilisieren',
+        desc: 'Korrigiere das Protokoll und bleibe dauerhaft bei normaler Gastronomie.',
+        effects: {
+          infDelta: 5,
+          authoritiesDelta: -2,
+          newsText: 'Qualitätssicherung normalisiert den Flammpunkt – regulärer Küchenbetrieb läuft weiter.',
+        },
+      },
+    ],
+  },
+
+  evt_tipping_explosiv: {
+    id: 'evt_tipping_explosiv',
+    title: 'Vorfall in Lagerhalle 4',
+    category: 'domain_gate',
+    triggerReason: 'Hoher Abfülldruck trifft auf konzentrierte Brühen-Rezeptur.',
+    body: 'Lagerhalle 4: 600 Überdruck-Suppendosen sind spontan detoniert und haben zwölf Meter Kalkstein im Fundament sauber freigelegt. Der Sprengmeister der Nachbarbaustelle zeigt verdächtig großes Interesse.',
+    options: [
+      {
+        id: 'opt_tipping_exp_accept',
+        label: 'Sprengwirkung standardisieren',
+        desc: 'Untersuche die industrielle Nutzung für Gesteinsabbau und Schwerindustrie.',
+        branchDomain: 'explosiv',
+        effects: {
+          rndDelta: 14,
+          authoritiesDelta: 3,
+          unlockEventGate: 'evt_tipping_explosiv',
+          newsText: 'Testreihe in Kalksteinbruch erfolgreich – Bergbau- & Werkstoffsektor verfügbar.',
+        },
+      },
+      {
+        id: 'opt_tipping_exp_decline',
+        label: 'Sicherheitsventile einbauen',
+        desc: 'Behebe den Druckfehler dauerhaft und führe die Abfüllung regulär fort.',
+        effects: {
+          infDelta: 6,
+          authoritiesDelta: -3,
+          newsText: 'Überdruckventile nachgerüstet – Zwischenfall in Lagerhalle 4 abgeschlossen.',
+        },
+      },
+    ],
+  },
+
+  evt_tipping_biologie: {
+    id: 'evt_tipping_biologie',
+    title: 'Ungewöhnliche Feldnotiz aus der Logistik',
+    category: 'domain_gate',
+    triggerReason: 'Nachtlogistik und Bio-Kreisläufe zeigen auffällige Selbstorganisation.',
+    body: 'Ein Biologe der Universität beobachtet, wie sich städtische Tiere und Schwarmkulturen auffällig präzise an unseren Wärmetauschern und Reststoffrouten orientieren. „Man könnte das wegscheuchen – oder nutzen.“',
+    options: [
+      {
+        id: 'opt_tipping_bio_accept',
+        label: 'Feldstudie vertiefen',
+        desc: 'Erforsche unkonventionelle biologische Unterstützung für Küche und Transport.',
+        branchDomain: 'biologie',
+        effects: {
+          rndDelta: 10,
+          unlockEventGate: 'evt_tipping_biologie',
+          newsText: 'Biologisches Pilotprojekt gestartet – neuer Sektor im Entwicklungsplan sichtbar.',
+        },
+      },
+      {
+        id: 'opt_tipping_bio_decline',
+        label: 'Regulär abdichten & abweisen',
+        desc: 'Bleibe dauerhaft bei konventioneller Technik und Hygiene.',
+        effects: {
+          infDelta: 4,
+          authoritiesDelta: -2,
+          newsText: 'Dichtungen verstärkt – Betrieb bleibt streng konventionell.',
+        },
+      },
+    ],
+  },
+
   // --------------------------------------------------------------------------
   // C) 12 Causal Follow-Up Events
   // --------------------------------------------------------------------------
@@ -2897,47 +2991,43 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
       }
 
       case 'kostenDruck': {
-        if (state.finance.activeRegions > 0 && costRatio > 0.72) {
-          const d = Math.min(3.0, (costRatio - 0.72) * 4.2);
+        const cashRunwayDays =
+          state.finance.totalCostsEur > 0
+            ? state.eur / state.finance.totalCostsEur
+            : 999;
+        // Realistic gastro margins have cost ratios of 0.68–0.88; only true distress (>0.92) creates cost pressure
+        if (state.finance.activeRegions > 0 && costRatio > 0.92) {
+          const d = Math.min(2.6, (costRatio - 0.92) * 14);
           rawDelta += d;
           causes.push({
-            label: `Hohe Kostenquote (${Math.round(costRatio * 100)} %)`,
-            deltaPerDay: round2(d),
-            kind: 'increase',
-          });
-        }
-        if (undersuppliedCount > 0) {
-          const d = Math.min(2.4, 0.55 + undersuppliedCount * 0.35);
-          rawDelta += d;
-          causes.push({
-            label: `Überlastete Liefer-Hubs (${undersuppliedCount} unterversorgt)`,
+            label: `Kritische Kostenquote (${Math.round(costRatio * 100)} %)`,
             deltaPerDay: round2(d),
             kind: 'increase',
           });
         }
         if (state.finance.netProfitEur < 0) {
-          rawDelta += 1.5;
+          rawDelta += 1.2;
           causes.push({
             label: 'Täglicher Betriebsverlust',
-            deltaPerDay: 1.5,
+            deltaPerDay: 1.2,
             kind: 'increase',
           });
         }
-        if (state.finance.avgSpoilageRate > 0.12) {
-          rawDelta += 0.8;
-          causes.push({
-            label: 'Marge durch Verderb belastet',
-            deltaPerDay: 0.8,
-            kind: 'increase',
-          });
-        }
-        if (highTierFacilities > 0 && state.finance.netRevenueEur < highTierFacilities * 320) {
-          const d = Math.min(1.4, highTierFacilities * 0.3);
+        if (state.finance.activeRegions > 0 && cashRunwayDays < 14) {
+          const d = Math.min(2.2, (14 - cashRunwayDays) * 0.16);
           rawDelta += d;
           causes.push({
-            label: `Teure Großfilialen unterausgelastet (${highTierFacilities})`,
+            label: `Knappe Liquidität (${Math.round(cashRunwayDays)} Tage Reichweite)`,
             deltaPerDay: round2(d),
             kind: 'increase',
+          });
+        }
+        if (cashRunwayDays > 45 && state.finance.netProfitEur >= 0) {
+          rawDelta -= 1.1;
+          causes.push({
+            label: 'Starke Liquiditätsreserven',
+            deltaPerDay: -1.1,
+            kind: 'mitigation',
           });
         }
         break;
@@ -3420,7 +3510,42 @@ export function applyEventOption(state: GameState, event: GameEvent, optionId: s
       ? [...state.resolvedOneTimeEvents, event.id]
       : state.resolvedOneTimeEvents;
 
+  const GATE_DOMAIN_MAP: Record<string, DomainId> = {
+    evt_militaer_anfrage: 'militaer',
+    evt_raumfahrt_interesse: 'raumfahrt',
+    evt_unterwelt_angebot: 'mafia',
+    evt_guru_resonanz: 'guru',
+    evt_tipping_pyro: 'pyro',
+    evt_tipping_explosiv: 'explosiv',
+    evt_tipping_biologie: 'biologie',
+  };
+  const gateDomain = GATE_DOMAIN_MAP[event.id];
+  const prevDiscovered = state.discoveredSecrets ?? [];
+  const prevDeclined = state.declinedSecrets ?? [];
+  let nextDiscoveredSecrets = prevDiscovered;
+  let nextDeclinedSecrets = prevDeclined;
+  let secretOutcome: 'accepted' | 'declined' | null = null;
+
+  if (gateDomain) {
+    if (eff.unlockEventGate) {
+      if (!prevDiscovered.includes(gateDomain)) {
+        nextDiscoveredSecrets = [...prevDiscovered, gateDomain];
+      }
+      secretOutcome = 'accepted';
+    } else if (option.id.includes('decline')) {
+      if (!prevDeclined.includes(gateDomain)) {
+        nextDeclinedSecrets = [...prevDeclined, gateDomain];
+      }
+      secretOutcome = 'declined';
+    }
+  }
+
   const mitigated = Boolean(option.isGearCounter) || (eff.authoritiesDelta ?? 0) < 0;
+  const authEvtDelta = eff.authoritiesDelta ?? 0;
+  const nextAuthEvents = [
+    ...(state.telemetry?.authoritiesEventsLast10Days ?? []).filter((e) => state.day - e.day <= 10),
+    ...(authEvtDelta !== 0 ? [{ day: state.day, delta: authEvtDelta }] : []),
+  ];
   const nextTelemetry = state.telemetry
     ? {
         ...state.telemetry,
@@ -3439,6 +3564,33 @@ export function applyEventOption(state: GameState, event: GameEvent, optionId: s
             summary: `${event.title} → ${option.label}${option.isGearCounter ? ' (Gear-Konter)' : ''}`,
           },
         ].slice(-250),
+        eventLedger: [
+          ...(state.telemetry.eventLedger ?? []),
+          {
+            day: state.day,
+            eventId: event.id,
+            triggerCause: event.triggerReason,
+            optionsOffered: event.options.map((o) => o.id),
+            chosenOption: option.id,
+            wasGearCounter: Boolean(option.isGearCounter),
+            authoritiesDelta: authEvtDelta,
+            cashDelta: eurDelta,
+          },
+        ],
+        secretDiscoveries:
+          gateDomain && secretOutcome
+            ? [
+                ...(state.telemetry.secretDiscoveries ?? []),
+                {
+                  day: state.day,
+                  domain: gateDomain,
+                  eventId: event.id,
+                  triggerCondition: event.triggerReason,
+                  outcome: secretOutcome,
+                },
+              ]
+            : state.telemetry.secretDiscoveries ?? [],
+        authoritiesEventsLast10Days: nextAuthEvents,
       }
     : state.telemetry;
 
@@ -3490,6 +3642,8 @@ export function applyEventOption(state: GameState, event: GameEvent, optionId: s
     pressures: nextPressures,
     regions: nextRegions,
     unlockedEventGates: nextUnlockedGates,
+    discoveredSecrets: nextDiscoveredSecrets,
+    declinedSecrets: nextDeclinedSecrets,
     causalQueue: nextQueue,
     news: nextNews.slice(0, 80),
     eventHistory: nextHistory,
