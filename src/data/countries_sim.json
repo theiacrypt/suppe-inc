@@ -1,0 +1,6880 @@
+{
+  "total": 189,
+  "regions": [
+    {
+      "id": "reg_ru",
+      "name": "Russland",
+      "continent": "Europa/Asien",
+      "climate": "cold",
+      "wealth": "medium",
+      "populationM": 1095.4,
+      "fastFoodResistance": 22,
+      "baseRentEur": 78,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ca",
+        "reg_gl",
+        "reg_us",
+        "c_578",
+        "c_246",
+        "reg_is",
+        "c_752",
+        "c_233",
+        "c_428",
+        "c_112",
+        "c_440",
+        "c_398",
+        "c_616",
+        "reg_cn",
+        "c_804",
+        "c_496",
+        "c_268",
+        "c_031"
+      ],
+      "seaRoutes": [
+        "reg_jp",
+        "reg_ca"
+      ],
+      "airRoutes": [
+        "c_616",
+        "reg_cn",
+        "c_398"
+      ],
+      "mapCoords": {
+        "x": 683,
+        "y": 78
+      }
+    },
+    {
+      "id": "reg_ca",
+      "name": "Kanada",
+      "continent": "Nordamerika",
+      "climate": "cold",
+      "wealth": "high",
+      "populationM": 564.7,
+      "fastFoodResistance": 60,
+      "baseRentEur": 118,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru",
+        "reg_us"
+      ],
+      "seaRoutes": [
+        "reg_gl",
+        "reg_ru",
+        "reg_jp"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_uk",
+        "reg_fr",
+        "reg_is"
+      ],
+      "mapCoords": {
+        "x": 227,
+        "y": 79
+      }
+    },
+    {
+      "id": "reg_us",
+      "name": "USA",
+      "continent": "Nordamerika",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 698.4,
+      "fastFoodResistance": 88,
+      "baseRentEur": 145,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru",
+        "reg_ca",
+        "reg_mx"
+      ],
+      "seaRoutes": [
+        "reg_uk",
+        "reg_fr",
+        "c_192",
+        "reg_jp",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_ca",
+        "reg_uk",
+        "reg_de",
+        "reg_fr",
+        "reg_it",
+        "c_752",
+        "reg_jp",
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 198,
+        "y": 129
+      }
+    },
+    {
+      "id": "reg_cn",
+      "name": "China",
+      "continent": "Asien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 735,
+      "fastFoodResistance": 46,
+      "baseRentEur": 95,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru",
+        "c_496",
+        "c_398",
+        "c_408",
+        "c_417",
+        "c_762",
+        "c_004",
+        "c_586",
+        "c_u238",
+        "reg_in",
+        "c_524",
+        "c_064",
+        "c_104",
+        "c_704",
+        "c_418"
+      ],
+      "seaRoutes": [
+        "reg_jp",
+        "c_360",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_398",
+        "reg_in",
+        "reg_jp",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 788,
+        "y": 148
+      }
+    },
+    {
+      "id": "reg_au",
+      "name": "Australien",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 183.8,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "c_710",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_710",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 874,
+        "y": 321
+      }
+    },
+    {
+      "id": "reg_gl",
+      "name": "Grönland",
+      "continent": "Arktis",
+      "climate": "cold",
+      "wealth": "medium",
+      "populationM": 0.5,
+      "fastFoodResistance": 15,
+      "baseRentEur": 115,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru"
+      ],
+      "seaRoutes": [
+        "reg_is",
+        "reg_ca"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 385,
+        "y": 42
+      }
+    },
+    {
+      "id": "reg_in",
+      "name": "Indien",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 307.9,
+      "fastFoodResistance": 50,
+      "baseRentEur": 62,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_cn",
+        "c_586",
+        "c_u238",
+        "c_524",
+        "c_104",
+        "c_064",
+        "c_050"
+      ],
+      "seaRoutes": [
+        "c_792",
+        "c_710",
+        "reg_mg",
+        "c_360",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_792",
+        "c_710",
+        "c_360",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 721,
+        "y": 187
+      }
+    },
+    {
+      "id": "reg_mx",
+      "name": "Mexiko",
+      "continent": "Nordamerika",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 147.8,
+      "fastFoodResistance": 58,
+      "baseRentEur": 68,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_us",
+        "c_084",
+        "c_320"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_es",
+        "c_192",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 215,
+        "y": 183
+      }
+    },
+    {
+      "id": "reg_fr",
+      "name": "Frankreich",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 71.7,
+      "fastFoodResistance": 45,
+      "baseRentEur": 125,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_056",
+        "c_442",
+        "reg_de",
+        "c_756",
+        "reg_it",
+        "reg_es"
+      ],
+      "seaRoutes": [
+        "reg_uk",
+        "reg_us",
+        "c_818"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_ca",
+        "c_076",
+        "c_566"
+      ],
+      "mapCoords": {
+        "x": 507,
+        "y": 121
+      }
+    },
+    {
+      "id": "reg_es",
+      "name": "Spanien",
+      "continent": "Europa",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 47.8,
+      "fastFoodResistance": 40,
+      "baseRentEur": 90,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_fr",
+        "c_620",
+        "c_504"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_818",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_032",
+        "reg_uk"
+      ],
+      "mapCoords": {
+        "x": 490,
+        "y": 138
+      }
+    },
+    {
+      "id": "reg_mg",
+      "name": "Madagaskar",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 39,
+      "fastFoodResistance": 15,
+      "baseRentEur": 42,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "c_710",
+        "reg_in"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 630,
+        "y": 304
+      }
+    },
+    {
+      "id": "reg_de",
+      "name": "Deutschland",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 58,
+      "fastFoodResistance": 30,
+      "baseRentEur": 110,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_208",
+        "c_528",
+        "c_616",
+        "c_203",
+        "c_056",
+        "c_442",
+        "reg_fr",
+        "c_040",
+        "c_756"
+      ],
+      "seaRoutes": [
+        "reg_uk",
+        "c_752"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_jp",
+        "c_792",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 529,
+        "y": 108
+      }
+    },
+    {
+      "id": "reg_jp",
+      "name": "Japan",
+      "continent": "Asien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 48.4,
+      "fastFoodResistance": 64,
+      "baseRentEur": 135,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_ru",
+        "reg_cn",
+        "c_360",
+        "reg_ca",
+        "reg_us",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_us",
+        "reg_cn",
+        "c_360",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 883,
+        "y": 146
+      }
+    },
+    {
+      "id": "reg_uk",
+      "name": "Vereinigtes Königreich",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 39.6,
+      "fastFoodResistance": 52,
+      "baseRentEur": 130,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_372"
+      ],
+      "seaRoutes": [
+        "reg_fr",
+        "reg_de",
+        "c_752",
+        "reg_is",
+        "reg_us"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_ca",
+        "reg_in",
+        "reg_au",
+        "reg_es"
+      ],
+      "mapCoords": {
+        "x": 492,
+        "y": 100
+      }
+    },
+    {
+      "id": "reg_it",
+      "name": "Italien",
+      "continent": "Europa",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 32.8,
+      "fastFoodResistance": 72,
+      "baseRentEur": 115,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_040",
+        "c_756",
+        "c_705",
+        "reg_fr"
+      ],
+      "seaRoutes": [
+        "reg_es",
+        "c_818",
+        "c_792"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_us",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 533,
+        "y": 131
+      }
+    },
+    {
+      "id": "reg_nz",
+      "name": "Neuseeland",
+      "continent": "Ozeanien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 18.7,
+      "fastFoodResistance": 34,
+      "baseRentEur": 108,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 972,
+        "y": 366
+      }
+    },
+    {
+      "id": "reg_is",
+      "name": "Island",
+      "continent": "Europa",
+      "climate": "cold",
+      "wealth": "high",
+      "populationM": 2.8,
+      "fastFoodResistance": 20,
+      "baseRentEur": 100,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru"
+      ],
+      "seaRoutes": [
+        "reg_uk",
+        "c_752",
+        "reg_gl"
+      ],
+      "airRoutes": [
+        "c_752",
+        "reg_ca"
+      ],
+      "mapCoords": {
+        "x": 449,
+        "y": 69
+      }
+    },
+    {
+      "id": "c_076",
+      "name": "Brasilien",
+      "continent": "Südamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 488.1,
+      "fastFoodResistance": 48,
+      "baseRentEur": 70,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_328",
+        "c_862",
+        "c_740",
+        "c_170",
+        "c_604",
+        "c_068",
+        "c_600",
+        "c_032",
+        "c_858"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_566"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_fr",
+        "reg_mx",
+        "c_192",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 353,
+        "y": 280
+      }
+    },
+    {
+      "id": "c_398",
+      "name": "Kasachstan",
+      "continent": "Asien",
+      "climate": "cold",
+      "wealth": "low",
+      "populationM": 171.5,
+      "fastFoodResistance": 18,
+      "baseRentEur": 50,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru",
+        "reg_cn",
+        "c_860",
+        "c_417",
+        "c_795"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_ru",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 687,
+        "y": 116
+      }
+    },
+    {
+      "id": "c_032",
+      "name": "Argentinien",
+      "continent": "Südamerika",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 163.2,
+      "fastFoodResistance": 44,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_068",
+        "c_600",
+        "c_152",
+        "c_076",
+        "c_858"
+      ],
+      "seaRoutes": [
+        "reg_mx",
+        "reg_nz",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_es",
+        "c_076",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 319,
+        "y": 348
+      }
+    },
+    {
+      "id": "c_012",
+      "name": "Algerien",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 50,
+      "fastFoodResistance": 28,
+      "baseRentEur": 55,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_788",
+        "c_504",
+        "c_434",
+        "c_732",
+        "c_478",
+        "c_466",
+        "c_562"
+      ],
+      "seaRoutes": [
+        "reg_fr",
+        "reg_it",
+        "reg_es"
+      ],
+      "airRoutes": [
+        "c_792",
+        "c_566"
+      ],
+      "mapCoords": {
+        "x": 507,
+        "y": 172
+      }
+    },
+    {
+      "id": "c_180",
+      "name": "DR Kongo",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 138.6,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_140",
+        "c_728",
+        "c_178",
+        "c_800",
+        "c_646",
+        "c_108",
+        "c_024",
+        "c_834",
+        "c_894"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 566,
+        "y": 258
+      }
+    },
+    {
+      "id": "c_496",
+      "name": "Mongolei",
+      "continent": "Asien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 48.1,
+      "fastFoodResistance": 46,
+      "baseRentEur": 95,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru",
+        "reg_cn"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_398",
+        "reg_in",
+        "reg_jp",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 786,
+        "y": 120
+      }
+    },
+    {
+      "id": "c_682",
+      "name": "Saudi-Arabien",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 58.9,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_400",
+        "c_368",
+        "c_414",
+        "c_818",
+        "c_634",
+        "c_784",
+        "c_512",
+        "c_887"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_818",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 624,
+        "y": 183
+      }
+    },
+    {
+      "id": "c_729",
+      "name": "Sudan",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 75.7,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_818",
+        "c_434",
+        "c_148",
+        "c_232",
+        "c_231",
+        "c_728",
+        "c_140"
+      ],
+      "seaRoutes": [
+        "c_792",
+        "c_566",
+        "reg_mg",
+        "reg_in",
+        "c_032",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 583,
+        "y": 206
+      }
+    },
+    {
+      "id": "c_364",
+      "name": "Iran",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 90.9,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_792",
+        "c_051",
+        "c_031",
+        "c_795",
+        "c_368",
+        "c_004",
+        "c_586"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_818",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 651,
+        "y": 160
+      }
+    },
+    {
+      "id": "c_360",
+      "name": "Indonesien",
+      "continent": "Asien",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 132.8,
+      "fastFoodResistance": 36,
+      "baseRentEur": 60,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_458",
+        "c_598",
+        "c_626"
+      ],
+      "seaRoutes": [
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_792",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 826,
+        "y": 256
+      }
+    },
+    {
+      "id": "c_434",
+      "name": "Libyen",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 19,
+      "fastFoodResistance": 28,
+      "baseRentEur": 55,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_788",
+        "c_818",
+        "c_012",
+        "c_562",
+        "c_148",
+        "c_729"
+      ],
+      "seaRoutes": [
+        "reg_fr",
+        "reg_it",
+        "reg_es"
+      ],
+      "airRoutes": [
+        "c_792",
+        "c_566"
+      ],
+      "mapCoords": {
+        "x": 550,
+        "y": 175
+      }
+    },
+    {
+      "id": "c_710",
+      "name": "Südafrika",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 74.9,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_716",
+        "c_072",
+        "c_508",
+        "c_516",
+        "c_748",
+        "c_426"
+      ],
+      "seaRoutes": [
+        "c_792",
+        "c_566",
+        "reg_mg",
+        "reg_in",
+        "c_032",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 570,
+        "y": 331
+      }
+    },
+    {
+      "id": "c_148",
+      "name": "Tschad",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 39.1,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_434",
+        "c_562",
+        "c_729",
+        "c_566",
+        "c_120",
+        "c_140"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 552,
+        "y": 207
+      }
+    },
+    {
+      "id": "c_604",
+      "name": "Peru",
+      "continent": "Südamerika",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 62.6,
+      "fastFoodResistance": 44,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_170",
+        "c_218",
+        "c_076",
+        "c_068",
+        "c_152"
+      ],
+      "seaRoutes": [
+        "reg_mx",
+        "reg_nz",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_es",
+        "c_076",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 293,
+        "y": 275
+      }
+    },
+    {
+      "id": "c_466",
+      "name": "Mali",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 32.8,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_478",
+        "c_012",
+        "c_562",
+        "c_854",
+        "c_686",
+        "c_324",
+        "c_384"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 490,
+        "y": 202
+      }
+    },
+    {
+      "id": "c_024",
+      "name": "Angola",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 72.8,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_178",
+        "c_180",
+        "c_894",
+        "c_516",
+        "c_072"
+      ],
+      "seaRoutes": [
+        "c_792",
+        "c_566",
+        "reg_mg",
+        "reg_in",
+        "c_032",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 549,
+        "y": 284
+      }
+    },
+    {
+      "id": "c_562",
+      "name": "Niger",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 30.4,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_012",
+        "c_434",
+        "c_148",
+        "c_466",
+        "c_854",
+        "c_566",
+        "c_204"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 526,
+        "y": 202
+      }
+    },
+    {
+      "id": "c_170",
+      "name": "Kolumbien",
+      "continent": "Südamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 75.5,
+      "fastFoodResistance": 48,
+      "baseRentEur": 70,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_862",
+        "c_591",
+        "c_076",
+        "c_218",
+        "c_604"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_566"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_fr",
+        "reg_mx",
+        "c_192",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 297,
+        "y": 239
+      }
+    },
+    {
+      "id": "c_231",
+      "name": "Äthiopien",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 58.5,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_232",
+        "c_729",
+        "c_262",
+        "c_u58",
+        "c_728",
+        "c_706",
+        "c_404"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 610,
+        "y": 226
+      }
+    },
+    {
+      "id": "c_068",
+      "name": "Bolivien",
+      "continent": "Südamerika",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 48.5,
+      "fastFoodResistance": 44,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_076",
+        "c_604",
+        "c_152",
+        "c_600",
+        "c_032"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_es",
+        "c_076",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 320,
+        "y": 296
+      }
+    },
+    {
+      "id": "c_818",
+      "name": "Ägypten",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 52.4,
+      "fastFoodResistance": 28,
+      "baseRentEur": 55,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_434",
+        "c_275",
+        "c_376",
+        "c_400",
+        "c_682",
+        "c_729"
+      ],
+      "seaRoutes": [
+        "reg_fr",
+        "reg_it",
+        "reg_es"
+      ],
+      "airRoutes": [
+        "c_792",
+        "c_566"
+      ],
+      "mapCoords": {
+        "x": 583,
+        "y": 176
+      }
+    },
+    {
+      "id": "c_478",
+      "name": "Mauretanien",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 9.2,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_012",
+        "c_732",
+        "c_504",
+        "c_466",
+        "c_686"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 471,
+        "y": 194
+      }
+    },
+    {
+      "id": "c_578",
+      "name": "Norwegen",
+      "continent": "Europa",
+      "climate": "cold",
+      "wealth": "high",
+      "populationM": 33.6,
+      "fastFoodResistance": 35,
+      "baseRentEur": 120,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru",
+        "c_246",
+        "c_752"
+      ],
+      "seaRoutes": [
+        "reg_de",
+        "reg_uk",
+        "reg_is",
+        "c_616"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_is",
+        "reg_us"
+      ],
+      "mapCoords": {
+        "x": 542,
+        "y": 60
+      }
+    },
+    {
+      "id": "c_792",
+      "name": "Türkei",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 74,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_100",
+        "c_268",
+        "c_300",
+        "c_051",
+        "c_364",
+        "c_760",
+        "c_368"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_818",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 598,
+        "y": 142
+      }
+    },
+    {
+      "id": "c_586",
+      "name": "Pakistan",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 72.3,
+      "fastFoodResistance": 50,
+      "baseRentEur": 62,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_762",
+        "c_004",
+        "reg_cn",
+        "c_u238",
+        "reg_in",
+        "c_364"
+      ],
+      "seaRoutes": [
+        "c_792",
+        "c_710",
+        "reg_mg",
+        "c_360",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_792",
+        "c_710",
+        "c_360",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 693,
+        "y": 167
+      }
+    },
+    {
+      "id": "c_834",
+      "name": "Tansania",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 64.9,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_800",
+        "c_404",
+        "c_646",
+        "c_108",
+        "c_180",
+        "c_894",
+        "c_454",
+        "c_508"
+      ],
+      "seaRoutes": [
+        "c_792",
+        "c_566",
+        "reg_mg",
+        "reg_in",
+        "c_032",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 597,
+        "y": 267
+      }
+    },
+    {
+      "id": "c_152",
+      "name": "Chile",
+      "continent": "Südamerika",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 33.8,
+      "fastFoodResistance": 44,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_604",
+        "c_068",
+        "c_032"
+      ],
+      "seaRoutes": [
+        "reg_mx",
+        "reg_nz",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_es",
+        "c_076",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 302,
+        "y": 355
+      }
+    },
+    {
+      "id": "c_566",
+      "name": "Nigeria",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 75.2,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_562",
+        "c_148",
+        "c_120",
+        "c_204"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 522,
+        "y": 223
+      }
+    },
+    {
+      "id": "c_862",
+      "name": "Venezuela",
+      "continent": "Südamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 49.7,
+      "fastFoodResistance": 48,
+      "baseRentEur": 70,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_170",
+        "c_328",
+        "c_076"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_566"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_fr",
+        "reg_mx",
+        "c_192",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 316,
+        "y": 230
+      }
+    },
+    {
+      "id": "c_804",
+      "name": "Ukraine",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 55.4,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru",
+        "c_112",
+        "c_616",
+        "c_703",
+        "c_642",
+        "c_498",
+        "c_348"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 587,
+        "y": 114
+      }
+    },
+    {
+      "id": "c_516",
+      "name": "Namibia",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 15.1,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_024",
+        "c_894",
+        "c_072",
+        "c_710"
+      ],
+      "seaRoutes": [
+        "c_792",
+        "c_566",
+        "reg_mg",
+        "reg_in",
+        "c_032",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 548,
+        "y": 312
+      }
+    },
+    {
+      "id": "c_508",
+      "name": "Mosambik",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 45.6,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_834",
+        "c_454",
+        "c_894",
+        "c_716",
+        "c_710",
+        "c_748"
+      ],
+      "seaRoutes": [
+        "c_792",
+        "c_566",
+        "reg_mg",
+        "reg_in",
+        "c_032",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 599,
+        "y": 298
+      }
+    },
+    {
+      "id": "c_004",
+      "name": "Afghanistan",
+      "continent": "Asien",
+      "climate": "cold",
+      "wealth": "low",
+      "populationM": 43.7,
+      "fastFoodResistance": 18,
+      "baseRentEur": 50,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_762",
+        "c_795",
+        "c_860",
+        "c_586",
+        "reg_cn",
+        "c_364"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_ru",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 683,
+        "y": 156
+      }
+    },
+    {
+      "id": "c_894",
+      "name": "Sambia",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 39.4,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_834",
+        "c_180",
+        "c_454",
+        "c_024",
+        "c_508",
+        "c_716",
+        "c_516",
+        "c_072"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 577,
+        "y": 287
+      }
+    },
+    {
+      "id": "c_246",
+      "name": "Finnland",
+      "continent": "Europa",
+      "climate": "cold",
+      "wealth": "high",
+      "populationM": 40.4,
+      "fastFoodResistance": 35,
+      "baseRentEur": 120,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_578",
+        "reg_ru"
+      ],
+      "seaRoutes": [
+        "reg_de",
+        "reg_uk",
+        "reg_is",
+        "c_616"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_is",
+        "reg_us"
+      ],
+      "mapCoords": {
+        "x": 573,
+        "y": 71
+      }
+    },
+    {
+      "id": "c_104",
+      "name": "Myanmar",
+      "continent": "Asien",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 48.8,
+      "fastFoodResistance": 36,
+      "baseRentEur": 60,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_cn",
+        "reg_in",
+        "c_050",
+        "c_418",
+        "c_764"
+      ],
+      "seaRoutes": [
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_792",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 768,
+        "y": 191
+      }
+    },
+    {
+      "id": "c_504",
+      "name": "Marokko",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 23.7,
+      "fastFoodResistance": 28,
+      "baseRentEur": 55,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_es",
+        "c_012",
+        "c_732",
+        "c_478"
+      ],
+      "seaRoutes": [
+        "reg_fr",
+        "reg_it",
+        "reg_es"
+      ],
+      "airRoutes": [
+        "c_792",
+        "c_566"
+      ],
+      "mapCoords": {
+        "x": 476,
+        "y": 167
+      }
+    },
+    {
+      "id": "c_752",
+      "name": "Schweden",
+      "continent": "Europa",
+      "climate": "cold",
+      "wealth": "high",
+      "populationM": 38.3,
+      "fastFoodResistance": 35,
+      "baseRentEur": 120,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_578",
+        "reg_ru"
+      ],
+      "seaRoutes": [
+        "reg_de",
+        "reg_uk",
+        "reg_is",
+        "c_616"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_is",
+        "reg_us"
+      ],
+      "mapCoords": {
+        "x": 543,
+        "y": 81
+      }
+    },
+    {
+      "id": "c_072",
+      "name": "Botswana",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 11.1,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_024",
+        "c_516",
+        "c_894",
+        "c_716",
+        "c_710"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 566,
+        "y": 312
+      }
+    },
+    {
+      "id": "c_140",
+      "name": "Central African Rep.",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 25.8,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_148",
+        "c_729",
+        "c_728",
+        "c_120",
+        "c_180",
+        "c_178"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 557,
+        "y": 232
+      }
+    },
+    {
+      "id": "c_728",
+      "name": "Südsudan",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 29.7,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_729",
+        "c_231",
+        "c_140",
+        "c_404",
+        "c_180",
+        "c_800"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 584,
+        "y": 230
+      }
+    },
+    {
+      "id": "c_795",
+      "name": "Turkmenistan",
+      "continent": "Asien",
+      "climate": "cold",
+      "wealth": "low",
+      "populationM": 8.9,
+      "fastFoodResistance": 18,
+      "baseRentEur": 50,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_398",
+        "c_860",
+        "c_364",
+        "c_004"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_ru",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 665,
+        "y": 141
+      }
+    },
+    {
+      "id": "c_860",
+      "name": "Usbekistan",
+      "continent": "Asien",
+      "climate": "cold",
+      "wealth": "low",
+      "populationM": 15,
+      "fastFoodResistance": 18,
+      "baseRentEur": 50,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_398",
+        "c_795",
+        "c_417",
+        "c_762",
+        "c_004"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_ru",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 676,
+        "y": 134
+      }
+    },
+    {
+      "id": "c_404",
+      "name": "Kenia",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 45.4,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_231",
+        "c_728",
+        "c_800",
+        "c_706",
+        "c_834"
+      ],
+      "seaRoutes": [
+        "c_792",
+        "c_566",
+        "reg_mg",
+        "reg_in",
+        "c_032",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 605,
+        "y": 248
+      }
+    },
+    {
+      "id": "c_764",
+      "name": "Thailand",
+      "continent": "Asien",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 41.4,
+      "fastFoodResistance": 36,
+      "baseRentEur": 60,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_104",
+        "c_418",
+        "c_116",
+        "c_458"
+      ],
+      "seaRoutes": [
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_792",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 780,
+        "y": 208
+      }
+    },
+    {
+      "id": "c_368",
+      "name": "Irak",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 32.3,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_792",
+        "c_760",
+        "c_364",
+        "c_400",
+        "c_682",
+        "c_414"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_de",
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_818",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 622,
+        "y": 158
+      }
+    },
+    {
+      "id": "c_616",
+      "name": "Polen",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 38.6,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru",
+        "c_440",
+        "c_112",
+        "reg_de",
+        "c_203",
+        "c_804",
+        "c_703"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 554,
+        "y": 105
+      }
+    },
+    {
+      "id": "c_887",
+      "name": "Jemen",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 19.7,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_682",
+        "c_512"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_818",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 632,
+        "y": 206
+      }
+    },
+    {
+      "id": "c_706",
+      "name": "Somalia",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 25.7,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_u58",
+        "c_231",
+        "c_404"
+      ],
+      "seaRoutes": [
+        "c_792",
+        "c_566",
+        "reg_mg",
+        "reg_in",
+        "c_032",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 627,
+        "y": 237
+      }
+    },
+    {
+      "id": "c_120",
+      "name": "Kamerun",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 29.8,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_148",
+        "c_566",
+        "c_140",
+        "c_266",
+        "c_226",
+        "c_178"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 535,
+        "y": 234
+      }
+    },
+    {
+      "id": "c_598",
+      "name": "Papua-Neuguinea",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 23.5,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_360"
+      ],
+      "seaRoutes": [
+        "reg_us",
+        "c_710",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_710",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 903,
+        "y": 268
+      }
+    },
+    {
+      "id": "c_600",
+      "name": "Paraguay",
+      "continent": "Südamerika",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 20.7,
+      "fastFoodResistance": 44,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_068",
+        "c_076",
+        "c_032"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_es",
+        "c_076",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 338,
+        "y": 315
+      }
+    },
+    {
+      "id": "c_716",
+      "name": "Simbabwe",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 22.7,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_894",
+        "c_508",
+        "c_072",
+        "c_710"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 583,
+        "y": 303
+      }
+    },
+    {
+      "id": "c_112",
+      "name": "Belarus",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 20.5,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_428",
+        "reg_ru",
+        "c_440",
+        "c_616",
+        "c_804"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 578,
+        "y": 101
+      }
+    },
+    {
+      "id": "c_704",
+      "name": "Vietnam",
+      "continent": "Asien",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 28.4,
+      "fastFoodResistance": 36,
+      "baseRentEur": 60,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_cn",
+        "c_418",
+        "c_116"
+      ],
+      "seaRoutes": [
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_792",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 795,
+        "y": 204
+      }
+    },
+    {
+      "id": "c_512",
+      "name": "Oman",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 15,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_784",
+        "c_682",
+        "c_887"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_818",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 656,
+        "y": 193
+      }
+    },
+    {
+      "id": "c_384",
+      "name": "Elfenbeinküste",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 23.2,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_466",
+        "c_854",
+        "c_324",
+        "c_288",
+        "c_430"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 485,
+        "y": 229
+      }
+    },
+    {
+      "id": "c_178",
+      "name": "Congo",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 22.3,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_140",
+        "c_180",
+        "c_120",
+        "c_266",
+        "c_024"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 542,
+        "y": 252
+      }
+    },
+    {
+      "id": "c_642",
+      "name": "Rumänien",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 20,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_804",
+        "c_498",
+        "c_348",
+        "c_688",
+        "c_100"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 569,
+        "y": 123
+      }
+    },
+    {
+      "id": "c_458",
+      "name": "Malaysia",
+      "continent": "Asien",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 24.1,
+      "fastFoodResistance": 36,
+      "baseRentEur": 60,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_764",
+        "c_096",
+        "c_360"
+      ],
+      "seaRoutes": [
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_792",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 805,
+        "y": 239
+      }
+    },
+    {
+      "id": "c_608",
+      "name": "Philippinen",
+      "continent": "Asien",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 23.6,
+      "fastFoodResistance": 36,
+      "baseRentEur": 60,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_792",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 841,
+        "y": 217
+      }
+    },
+    {
+      "id": "c_854",
+      "name": "Burkina Faso",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 16,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_466",
+        "c_562",
+        "c_204",
+        "c_288",
+        "c_768",
+        "c_384"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 495,
+        "y": 216
+      }
+    },
+    {
+      "id": "c_417",
+      "name": "Kirgisistan",
+      "continent": "Asien",
+      "climate": "cold",
+      "wealth": "low",
+      "populationM": 16.4,
+      "fastFoodResistance": 18,
+      "baseRentEur": 50,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_398",
+        "reg_cn",
+        "c_860",
+        "c_762"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_ru",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 707,
+        "y": 135
+      }
+    },
+    {
+      "id": "c_218",
+      "name": "Ecuador",
+      "continent": "Südamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 14.8,
+      "fastFoodResistance": 48,
+      "baseRentEur": 70,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_170",
+        "c_604"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_566"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_fr",
+        "reg_mx",
+        "c_192",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 281,
+        "y": 254
+      }
+    },
+    {
+      "id": "c_266",
+      "name": "Gabon",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 12.7,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_120",
+        "c_226",
+        "c_178"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 533,
+        "y": 252
+      }
+    },
+    {
+      "id": "c_800",
+      "name": "Uganda",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 20,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_728",
+        "c_404",
+        "c_180",
+        "c_646",
+        "c_834"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 590,
+        "y": 246
+      }
+    },
+    {
+      "id": "c_418",
+      "name": "Laos",
+      "continent": "Asien",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 13.3,
+      "fastFoodResistance": 36,
+      "baseRentEur": 60,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_cn",
+        "c_704",
+        "c_104",
+        "c_764",
+        "c_116"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "c_792",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 788,
+        "y": 199
+      }
+    },
+    {
+      "id": "c_324",
+      "name": "Guinea",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 13.5,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_686",
+        "c_466",
+        "c_624",
+        "c_694",
+        "c_384",
+        "c_430"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 470,
+        "y": 221
+      }
+    },
+    {
+      "id": "c_288",
+      "name": "Ghana",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 19.3,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_854",
+        "c_768",
+        "c_384"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 497,
+        "y": 228
+      }
+    },
+    {
+      "id": "c_760",
+      "name": "Syrien",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 14.2,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_792",
+        "c_368",
+        "c_422",
+        "c_400",
+        "c_376"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_818",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 607,
+        "y": 153
+      }
+    },
+    {
+      "id": "c_858",
+      "name": "Uruguay",
+      "continent": "Südamerika",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 16.8,
+      "fastFoodResistance": 44,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_076",
+        "c_032"
+      ],
+      "seaRoutes": [
+        "reg_mx",
+        "reg_nz",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_es",
+        "c_076",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 345,
+        "y": 341
+      }
+    },
+    {
+      "id": "c_686",
+      "name": "Senegal",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 12.9,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_478",
+        "c_466",
+        "c_270",
+        "c_624",
+        "c_324"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 460,
+        "y": 210
+      }
+    },
+    {
+      "id": "c_328",
+      "name": "Guyana",
+      "continent": "Südamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 7,
+      "fastFoodResistance": 48,
+      "baseRentEur": 70,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_862",
+        "c_076",
+        "c_740"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_566"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_fr",
+        "reg_mx",
+        "c_192",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 336,
+        "y": 237
+      }
+    },
+    {
+      "id": "c_116",
+      "name": "Kambodscha",
+      "continent": "Asien",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 15.9,
+      "fastFoodResistance": 36,
+      "baseRentEur": 60,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_764",
+        "c_418",
+        "c_704"
+      ],
+      "seaRoutes": [
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_792",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 791,
+        "y": 215
+      }
+    },
+    {
+      "id": "c_788",
+      "name": "Tunesien",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 12.4,
+      "fastFoodResistance": 28,
+      "baseRentEur": 55,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_012",
+        "c_434"
+      ],
+      "seaRoutes": [
+        "reg_fr",
+        "reg_it",
+        "reg_es"
+      ],
+      "airRoutes": [
+        "c_792",
+        "c_566"
+      ],
+      "mapCoords": {
+        "x": 527,
+        "y": 155
+      }
+    },
+    {
+      "id": "c_u58",
+      "name": "Somaliland",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 5.8,
+      "fastFoodResistance": 30,
+      "baseRentEur": 110,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_262",
+        "c_706",
+        "c_231"
+      ],
+      "seaRoutes": [
+        "reg_uk",
+        "c_752"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_jp",
+        "c_792",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 628,
+        "y": 223
+      }
+    },
+    {
+      "id": "c_762",
+      "name": "Tadschikistan",
+      "continent": "Asien",
+      "climate": "cold",
+      "wealth": "low",
+      "populationM": 6.9,
+      "fastFoodResistance": 18,
+      "baseRentEur": 50,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_860",
+        "c_417",
+        "reg_cn",
+        "c_004",
+        "c_586"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_ru",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 697,
+        "y": 143
+      }
+    },
+    {
+      "id": "c_524",
+      "name": "Nepal",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 14.3,
+      "fastFoodResistance": 50,
+      "baseRentEur": 62,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_cn",
+        "reg_in"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_uk",
+        "c_792",
+        "c_710",
+        "c_360",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 733,
+        "y": 172
+      }
+    },
+    {
+      "id": "c_300",
+      "name": "Griechenland",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 12.5,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_807",
+        "c_100",
+        "c_792",
+        "c_008"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 564,
+        "y": 141
+      }
+    },
+    {
+      "id": "c_740",
+      "name": "Suriname",
+      "continent": "Südamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 5.2,
+      "fastFoodResistance": 48,
+      "baseRentEur": 70,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_328",
+        "c_076"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_566"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_fr",
+        "reg_mx",
+        "c_192",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 345,
+        "y": 239
+      }
+    },
+    {
+      "id": "c_100",
+      "name": "Bulgarien",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 12.8,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_642",
+        "c_688",
+        "c_807",
+        "c_792",
+        "c_300"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 570,
+        "y": 131
+      }
+    },
+    {
+      "id": "c_408",
+      "name": "Nordkorea",
+      "continent": "Asien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 12.5,
+      "fastFoodResistance": 46,
+      "baseRentEur": 95,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_cn",
+        "c_410"
+      ],
+      "seaRoutes": [
+        "reg_jp",
+        "c_360",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_398",
+        "reg_in",
+        "reg_jp",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 853,
+        "y": 138
+      }
+    },
+    {
+      "id": "c_050",
+      "name": "Bangladesch",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 16.5,
+      "fastFoodResistance": 50,
+      "baseRentEur": 62,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_in",
+        "c_104"
+      ],
+      "seaRoutes": [
+        "c_792",
+        "c_710",
+        "reg_mg",
+        "c_360",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_792",
+        "c_710",
+        "c_360",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 750,
+        "y": 184
+      }
+    },
+    {
+      "id": "c_558",
+      "name": "Nicaragua",
+      "continent": "Nordamerika",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 8.1,
+      "fastFoodResistance": 58,
+      "baseRentEur": 68,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_340",
+        "c_188"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_es",
+        "c_192",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 264,
+        "y": 214
+      }
+    },
+    {
+      "id": "c_348",
+      "name": "Ungarn",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 10,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_703",
+        "c_804",
+        "c_040",
+        "c_642",
+        "c_705",
+        "c_191",
+        "c_688"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 554,
+        "y": 119
+      }
+    },
+    {
+      "id": "c_620",
+      "name": "Portugal",
+      "continent": "Europa",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 10,
+      "fastFoodResistance": 40,
+      "baseRentEur": 90,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_es"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_818",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_032",
+        "reg_uk"
+      ],
+      "mapCoords": {
+        "x": 475,
+        "y": 141
+      }
+    },
+    {
+      "id": "c_410",
+      "name": "Südkorea",
+      "continent": "Asien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 12.7,
+      "fastFoodResistance": 46,
+      "baseRentEur": 95,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_408"
+      ],
+      "seaRoutes": [
+        "reg_jp",
+        "c_360",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_398",
+        "reg_in",
+        "reg_jp",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 855,
+        "y": 149
+      }
+    },
+    {
+      "id": "c_372",
+      "name": "Irland",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 8.9,
+      "fastFoodResistance": 52,
+      "baseRentEur": 130,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_uk"
+      ],
+      "seaRoutes": [
+        "reg_fr",
+        "reg_de",
+        "c_752",
+        "reg_is",
+        "reg_us"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_ca",
+        "reg_in",
+        "reg_au",
+        "reg_es"
+      ],
+      "mapCoords": {
+        "x": 477,
+        "y": 102
+      }
+    },
+    {
+      "id": "c_320",
+      "name": "Guatemala",
+      "continent": "Nordamerika",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 9.3,
+      "fastFoodResistance": 58,
+      "baseRentEur": 68,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_mx",
+        "c_084",
+        "c_340",
+        "c_222"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_es",
+        "c_192",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 249,
+        "y": 206
+      }
+    },
+    {
+      "id": "c_232",
+      "name": "Eritrea",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 6.6,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_729",
+        "c_231",
+        "c_262"
+      ],
+      "seaRoutes": [
+        "c_792",
+        "c_566",
+        "reg_mg",
+        "reg_in",
+        "c_032",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 608,
+        "y": 208
+      }
+    },
+    {
+      "id": "c_454",
+      "name": "Malawi",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 7.8,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_834",
+        "c_894",
+        "c_508"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 595,
+        "y": 287
+      }
+    },
+    {
+      "id": "c_192",
+      "name": "Kuba",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 8.6,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 280,
+        "y": 190
+      }
+    },
+    {
+      "id": "c_204",
+      "name": "Benin",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 10.4,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_562",
+        "c_854",
+        "c_566",
+        "c_768"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 506,
+        "y": 224
+      }
+    },
+    {
+      "id": "c_040",
+      "name": "Österreich",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 10.1,
+      "fastFoodResistance": 30,
+      "baseRentEur": 110,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_203",
+        "reg_de",
+        "c_703",
+        "c_348",
+        "c_756",
+        "reg_it",
+        "c_705"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_us",
+        "reg_jp",
+        "c_792",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 539,
+        "y": 118
+      }
+    },
+    {
+      "id": "c_440",
+      "name": "Litauen",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 6.6,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_428",
+        "reg_ru",
+        "c_112",
+        "c_616"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 566,
+        "y": 96
+      }
+    },
+    {
+      "id": "c_203",
+      "name": "Tschechien",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 10.7,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_de",
+        "c_616",
+        "c_703",
+        "c_040"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 542,
+        "y": 112
+      }
+    },
+    {
+      "id": "c_340",
+      "name": "Honduras",
+      "continent": "Nordamerika",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 7.3,
+      "fastFoodResistance": 58,
+      "baseRentEur": 68,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_320",
+        "c_558",
+        "c_222"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_es",
+        "c_192",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 260,
+        "y": 209
+      }
+    },
+    {
+      "id": "c_031",
+      "name": "Aserbaidschan",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 7.1,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru",
+        "c_268",
+        "c_051",
+        "c_364"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_818",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 632,
+        "y": 138
+      }
+    },
+    {
+      "id": "c_428",
+      "name": "Lettland",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 5.9,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_233",
+        "reg_ru",
+        "c_440",
+        "c_112"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 570,
+        "y": 92
+      }
+    },
+    {
+      "id": "c_400",
+      "name": "Jordanien",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 7.5,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_760",
+        "c_368",
+        "c_376",
+        "c_275",
+        "c_682",
+        "c_818"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_de",
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_818",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 602,
+        "y": 163
+      }
+    },
+    {
+      "id": "c_732",
+      "name": "W. Sahara",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 0.5,
+      "fastFoodResistance": 28,
+      "baseRentEur": 55,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "c_504",
+        "c_012",
+        "c_478"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 467,
+        "y": 182
+      }
+    },
+    {
+      "id": "c_688",
+      "name": "Serbien",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 7.2,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_348",
+        "c_191",
+        "c_642",
+        "c_070",
+        "c_u130",
+        "c_100",
+        "c_499",
+        "c_807"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 558,
+        "y": 127
+      }
+    },
+    {
+      "id": "c_430",
+      "name": "Liberia",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 5.5,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_324",
+        "c_694",
+        "c_384"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 474,
+        "y": 232
+      }
+    },
+    {
+      "id": "c_268",
+      "name": "Georgien",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 2.8,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "reg_ru",
+        "c_792",
+        "c_031",
+        "c_051"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 621,
+        "y": 133
+      }
+    },
+    {
+      "id": "c_191",
+      "name": "Kroatien",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 6,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_705",
+        "c_348",
+        "c_688",
+        "c_070"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 546,
+        "y": 125
+      }
+    },
+    {
+      "id": "c_233",
+      "name": "Estland",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 5.7,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_ru",
+        "c_428"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 571,
+        "y": 87
+      }
+    },
+    {
+      "id": "c_208",
+      "name": "Dänemark",
+      "continent": "Europa",
+      "climate": "cold",
+      "wealth": "high",
+      "populationM": 6.9,
+      "fastFoodResistance": 35,
+      "baseRentEur": 120,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_de"
+      ],
+      "seaRoutes": [
+        "reg_de",
+        "reg_uk",
+        "reg_is",
+        "c_616"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_is",
+        "reg_us"
+      ],
+      "mapCoords": {
+        "x": 528,
+        "y": 95
+      }
+    },
+    {
+      "id": "c_703",
+      "name": "Slowakei",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 5.7,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "c_203",
+        "c_616",
+        "c_348",
+        "c_804",
+        "c_040"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 554,
+        "y": 114
+      }
+    },
+    {
+      "id": "c_591",
+      "name": "Panama",
+      "continent": "Nordamerika",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 5.5,
+      "fastFoodResistance": 58,
+      "baseRentEur": 68,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_188",
+        "c_170"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_es",
+        "c_192",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 278,
+        "y": 226
+      }
+    },
+    {
+      "id": "c_694",
+      "name": "Sierra Leone",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 4.5,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_324",
+        "c_430"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 468,
+        "y": 226
+      }
+    },
+    {
+      "id": "c_784",
+      "name": "Ver. Arabische Emirate",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 4,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_512",
+        "c_682"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_818",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 651,
+        "y": 184
+      }
+    },
+    {
+      "id": "c_144",
+      "name": "Sri Lanka",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 5.5,
+      "fastFoodResistance": 50,
+      "baseRentEur": 62,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "c_792",
+        "c_710",
+        "reg_mg",
+        "c_360",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_792",
+        "c_710",
+        "c_360",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 724,
+        "y": 229
+      }
+    },
+    {
+      "id": "c_070",
+      "name": "Bosnien & Herzegowina",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 4.5,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_191",
+        "c_688",
+        "c_499"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 550,
+        "y": 127
+      }
+    },
+    {
+      "id": "c_768",
+      "name": "Togo",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 5.1,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_854",
+        "c_288",
+        "c_204"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 503,
+        "y": 226
+      }
+    },
+    {
+      "id": "c_528",
+      "name": "Niederlande",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 6.1,
+      "fastFoodResistance": 45,
+      "baseRentEur": 125,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_de",
+        "c_056"
+      ],
+      "seaRoutes": [
+        "reg_uk",
+        "reg_us",
+        "c_818"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_ca",
+        "c_076",
+        "c_566"
+      ],
+      "mapCoords": {
+        "x": 516,
+        "y": 104
+      }
+    },
+    {
+      "id": "c_756",
+      "name": "Schweiz",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 5,
+      "fastFoodResistance": 30,
+      "baseRentEur": 110,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": true,
+      "neighbors": [
+        "reg_fr",
+        "reg_de",
+        "c_040",
+        "reg_it"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [
+        "reg_us",
+        "reg_jp",
+        "c_792",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 523,
+        "y": 120
+      }
+    },
+    {
+      "id": "c_056",
+      "name": "Belgien",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 6.1,
+      "fastFoodResistance": 45,
+      "baseRentEur": 125,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_528",
+        "reg_fr",
+        "reg_de",
+        "c_442"
+      ],
+      "seaRoutes": [
+        "reg_uk",
+        "reg_us",
+        "c_818"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_ca",
+        "c_076",
+        "c_566"
+      ],
+      "mapCoords": {
+        "x": 513,
+        "y": 109
+      }
+    },
+    {
+      "id": "c_498",
+      "name": "Moldau",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 3.1,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "c_804",
+        "c_642"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 579,
+        "y": 119
+      }
+    },
+    {
+      "id": "c_214",
+      "name": "Dominikanische Republik",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 4.2,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_332"
+      ],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 305,
+        "y": 197
+      }
+    },
+    {
+      "id": "c_188",
+      "name": "Costa Rica",
+      "continent": "Nordamerika",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 3.1,
+      "fastFoodResistance": 58,
+      "baseRentEur": 68,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_558",
+        "c_591"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_032"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 266,
+        "y": 222
+      }
+    },
+    {
+      "id": "c_158",
+      "name": "Taiwan",
+      "continent": "Asien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 3.1,
+      "fastFoodResistance": 46,
+      "baseRentEur": 95,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_jp",
+        "c_360",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_ru",
+        "c_398",
+        "reg_in",
+        "reg_jp",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 836,
+        "y": 184
+      }
+    },
+    {
+      "id": "c_332",
+      "name": "Haiti",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 3.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_214"
+      ],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 299,
+        "y": 197
+      }
+    },
+    {
+      "id": "c_064",
+      "name": "Bhutan",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 3.1,
+      "fastFoodResistance": 50,
+      "baseRentEur": 62,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "reg_cn",
+        "reg_in"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 751,
+        "y": 174
+      }
+    },
+    {
+      "id": "c_051",
+      "name": "Armenien",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 2.4,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "c_268",
+        "c_031",
+        "c_792",
+        "c_364"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 625,
+        "y": 138
+      }
+    },
+    {
+      "id": "c_426",
+      "name": "Lesotho",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 2.2,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "c_710"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 578,
+        "y": 332
+      }
+    },
+    {
+      "id": "c_008",
+      "name": "Albanien",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 2.3,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_499",
+        "c_u130",
+        "c_807",
+        "c_300"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 556,
+        "y": 136
+      }
+    },
+    {
+      "id": "c_807",
+      "name": "Nordmazedonien",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 2.3,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "c_688",
+        "c_u130",
+        "c_100",
+        "c_008",
+        "c_300"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 560,
+        "y": 134
+      }
+    },
+    {
+      "id": "c_624",
+      "name": "Guinea-Bissau",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 2.1,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_686",
+        "c_324"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 458,
+        "y": 217
+      }
+    },
+    {
+      "id": "c_090",
+      "name": "Salomonen",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 1.8,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "c_710",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_710",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 943,
+        "y": 274
+      }
+    },
+    {
+      "id": "c_705",
+      "name": "Slowenien",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 2,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_040",
+        "c_348",
+        "c_191",
+        "reg_it"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 541,
+        "y": 122
+      }
+    },
+    {
+      "id": "c_646",
+      "name": "Rwanda",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 2.3,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "c_800",
+        "c_180",
+        "c_834",
+        "c_108"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 583,
+        "y": 256
+      }
+    },
+    {
+      "id": "c_108",
+      "name": "Burundi",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 2.2,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "c_646",
+        "c_180",
+        "c_834"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 583,
+        "y": 259
+      }
+    },
+    {
+      "id": "c_376",
+      "name": "Israel",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 2.5,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_422",
+        "c_760",
+        "c_275",
+        "c_400",
+        "c_818"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 598,
+        "y": 162
+      }
+    },
+    {
+      "id": "c_226",
+      "name": "Eq. Guinea",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 1.8,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_120",
+        "c_266"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 529,
+        "y": 245
+      }
+    },
+    {
+      "id": "c_414",
+      "name": "Kuwait",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.8,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_368",
+        "c_682"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 632,
+        "y": 169
+      }
+    },
+    {
+      "id": "c_222",
+      "name": "El Salvador",
+      "continent": "Nordamerika",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 1.9,
+      "fastFoodResistance": 58,
+      "baseRentEur": 68,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_320",
+        "c_340"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_032"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 253,
+        "y": 212
+      }
+    },
+    {
+      "id": "c_262",
+      "name": "Djibouti",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 1.2,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_232",
+        "c_231",
+        "c_u58"
+      ],
+      "seaRoutes": [
+        "c_792",
+        "c_566",
+        "reg_mg",
+        "reg_in",
+        "c_032",
+        "reg_au"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 618,
+        "y": 217
+      }
+    },
+    {
+      "id": "c_626",
+      "name": "Timor-Leste",
+      "continent": "Asien",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 1.3,
+      "fastFoodResistance": 36,
+      "baseRentEur": 60,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_360"
+      ],
+      "seaRoutes": [
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 849,
+        "y": 275
+      }
+    },
+    {
+      "id": "c_499",
+      "name": "Montenegro",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 1.1,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_070",
+        "c_688",
+        "c_u130",
+        "c_008"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 553,
+        "y": 131
+      }
+    },
+    {
+      "id": "c_u130",
+      "name": "Kosovo",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 1.2,
+      "fastFoodResistance": 30,
+      "baseRentEur": 110,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "c_688",
+        "c_499",
+        "c_008",
+        "c_807"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 558,
+        "y": 131
+      }
+    },
+    {
+      "id": "c_540",
+      "name": "New Caledonia",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 1,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "c_710",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_710",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 961,
+        "y": 310
+      }
+    },
+    {
+      "id": "c_084",
+      "name": "Belize",
+      "continent": "Nordamerika",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 1,
+      "fastFoodResistance": 58,
+      "baseRentEur": 68,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "reg_mx",
+        "c_320"
+      ],
+      "seaRoutes": [
+        "c_192",
+        "reg_es",
+        "c_032"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 254,
+        "y": 202
+      }
+    },
+    {
+      "id": "c_238",
+      "name": "Falkland Is.",
+      "continent": "Südamerika",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 0.6,
+      "fastFoodResistance": 44,
+      "baseRentEur": 72,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_mx",
+        "reg_nz",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_es",
+        "c_076",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 336,
+        "y": 394
+      }
+    },
+    {
+      "id": "c_748",
+      "name": "eSwatini",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 0.9,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "c_710",
+        "c_508"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 588,
+        "y": 324
+      }
+    },
+    {
+      "id": "c_422",
+      "name": "Lebanon",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 1,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_760",
+        "c_376"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 599,
+        "y": 156
+      }
+    },
+    {
+      "id": "c_388",
+      "name": "Jamaika",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 285,
+        "y": 199
+      }
+    },
+    {
+      "id": "c_270",
+      "name": "Gambia",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 0.9,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_686"
+      ],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 457,
+        "y": 213
+      }
+    },
+    {
+      "id": "c_242",
+      "name": "Fidschi",
+      "continent": "Ozeanien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.8,
+      "fastFoodResistance": 34,
+      "baseRentEur": 108,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 996,
+        "y": 298
+      }
+    },
+    {
+      "id": "c_548",
+      "name": "Vanuatu",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.5,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "c_710",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_710",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 966,
+        "y": 295
+      }
+    },
+    {
+      "id": "c_630",
+      "name": "Puerto Rico",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.8,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 316,
+        "y": 199
+      }
+    },
+    {
+      "id": "c_634",
+      "name": "Qatar",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.8,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [
+        "c_682"
+      ],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_818",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 642,
+        "y": 180
+      }
+    },
+    {
+      "id": "c_275",
+      "name": "Palestine",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.9,
+      "fastFoodResistance": 30,
+      "baseRentEur": 110,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_376",
+        "c_400",
+        "c_818"
+      ],
+      "seaRoutes": [
+        "reg_uk",
+        "c_752"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 597,
+        "y": 162
+      }
+    },
+    {
+      "id": "c_044",
+      "name": "Bahamas",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.6,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 287,
+        "y": 184
+      }
+    },
+    {
+      "id": "c_239",
+      "name": "S. Geo. and the Is.",
+      "continent": "Südamerika",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 0.5,
+      "fastFoodResistance": 44,
+      "baseRentEur": 72,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_mx",
+        "reg_nz",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_es",
+        "c_076",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 399,
+        "y": 401
+      }
+    },
+    {
+      "id": "c_780",
+      "name": "Trinidad and Tobago",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.5,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 330,
+        "y": 221
+      }
+    },
+    {
+      "id": "c_260",
+      "name": "Fr. S. Antarctic Lands",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.5,
+      "fastFoodResistance": 30,
+      "baseRentEur": 110,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_uk",
+        "c_752"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_jp",
+        "c_792",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 694,
+        "y": 387
+      }
+    },
+    {
+      "id": "c_u185",
+      "name": "N. Cyprus",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.5,
+      "fastFoodResistance": 30,
+      "baseRentEur": 110,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_196"
+      ],
+      "seaRoutes": [
+        "reg_uk",
+        "c_752"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 593,
+        "y": 152
+      }
+    },
+    {
+      "id": "c_196",
+      "name": "Zypern",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "medium",
+      "populationM": 0.5,
+      "fastFoodResistance": 25,
+      "baseRentEur": 72,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_u185"
+      ],
+      "seaRoutes": [
+        "c_752",
+        "c_792"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 592,
+        "y": 153
+      }
+    },
+    {
+      "id": "c_096",
+      "name": "Brunei",
+      "continent": "Asien",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.5,
+      "fastFoodResistance": 36,
+      "baseRentEur": 60,
+      "isIsland": false,
+      "hasPort": true,
+      "hasAirport": false,
+      "neighbors": [
+        "c_458"
+      ],
+      "seaRoutes": [
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "reg_au"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 819,
+        "y": 238
+      }
+    },
+    {
+      "id": "c_850",
+      "name": "U.S. Virgin Is.",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.5,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 320,
+        "y": 201
+      }
+    },
+    {
+      "id": "c_136",
+      "name": "Cayman Is.",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.5,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 278,
+        "y": 195
+      }
+    },
+    {
+      "id": "c_882",
+      "name": "Samoa",
+      "continent": "Ozeanien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.5,
+      "fastFoodResistance": 34,
+      "baseRentEur": 108,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 22,
+        "y": 288
+      }
+    },
+    {
+      "id": "c_670",
+      "name": "St. Vin. and Gren.",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.5,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 330,
+        "y": 213
+      }
+    },
+    {
+      "id": "c_480",
+      "name": "Mauritius",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 0.5,
+      "fastFoodResistance": 15,
+      "baseRentEur": 42,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "c_710",
+        "reg_in"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 660,
+        "y": 306
+      }
+    },
+    {
+      "id": "c_442",
+      "name": "Luxemburg",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.5,
+      "fastFoodResistance": 45,
+      "baseRentEur": 125,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "reg_de",
+        "c_056",
+        "reg_fr"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 517,
+        "y": 112
+      }
+    },
+    {
+      "id": "c_296",
+      "name": "Kiribati",
+      "continent": "Ozeanien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.5,
+      "fastFoodResistance": 34,
+      "baseRentEur": 108,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 63,
+        "y": 245
+      }
+    },
+    {
+      "id": "c_258",
+      "name": "Fr. Polynesia",
+      "continent": "Ozeanien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.5,
+      "fastFoodResistance": 34,
+      "baseRentEur": 108,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 85,
+        "y": 299
+      }
+    },
+    {
+      "id": "c_248",
+      "name": "Åland",
+      "continent": "Europa",
+      "climate": "cold",
+      "wealth": "high",
+      "populationM": 0.5,
+      "fastFoodResistance": 35,
+      "baseRentEur": 120,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_de",
+        "reg_uk",
+        "reg_is",
+        "c_616"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_is",
+        "reg_us"
+      ],
+      "mapCoords": {
+        "x": 555,
+        "y": 83
+      }
+    },
+    {
+      "id": "c_234",
+      "name": "Faeroe Is.",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.5,
+      "fastFoodResistance": 52,
+      "baseRentEur": 130,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_fr",
+        "reg_de",
+        "c_752",
+        "reg_is",
+        "reg_us"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_ca",
+        "reg_in",
+        "reg_au",
+        "reg_es"
+      ],
+      "mapCoords": {
+        "x": 481,
+        "y": 77
+      }
+    },
+    {
+      "id": "c_174",
+      "name": "Comoros",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 0.5,
+      "fastFoodResistance": 15,
+      "baseRentEur": 42,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "c_710",
+        "reg_in"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 620,
+        "y": 283
+      }
+    },
+    {
+      "id": "c_132",
+      "name": "Cabo Verde",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 0.5,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 434,
+        "y": 208
+      }
+    },
+    {
+      "id": "c_u238",
+      "name": "Siachen Glacier",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.5,
+      "fastFoodResistance": 30,
+      "baseRentEur": 110,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "reg_cn",
+        "c_586",
+        "reg_in"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 715,
+        "y": 152
+      }
+    }
+  ],
+  "countryLonLat": {
+    "reg_ru": {
+      "lon": 65.89,
+      "lat": 62.02
+    },
+    "reg_ca": {
+      "lon": -98.26,
+      "lat": 61.39
+    },
+    "reg_us": {
+      "lon": -108.79,
+      "lat": 43.7
+    },
+    "reg_cn": {
+      "lon": 103.76,
+      "lat": 36.55
+    },
+    "reg_au": {
+      "lon": 134.47,
+      "lat": -25.72
+    },
+    "reg_gl": {
+      "lon": -41.23,
+      "lat": 74.72
+    },
+    "reg_in": {
+      "lon": 79.64,
+      "lat": 22.85
+    },
+    "reg_mx": {
+      "lon": -102.61,
+      "lat": 24
+    },
+    "reg_fr": {
+      "lon": 2.61,
+      "lat": 46.54
+    },
+    "reg_es": {
+      "lon": -3.55,
+      "lat": 40.3
+    },
+    "reg_mg": {
+      "lon": 46.68,
+      "lat": -19.4
+    },
+    "reg_de": {
+      "lon": 10.33,
+      "lat": 51.07
+    },
+    "reg_jp": {
+      "lon": 137.79,
+      "lat": 37.46
+    },
+    "reg_uk": {
+      "lon": -2.89,
+      "lat": 54.04
+    },
+    "reg_it": {
+      "lon": 11.99,
+      "lat": 42.89
+    },
+    "reg_nz": {
+      "lon": 169.84,
+      "lat": -41.67
+    },
+    "reg_is": {
+      "lon": -18.53,
+      "lat": 65.01
+    },
+    "c_076": {
+      "lon": -53.09,
+      "lat": -10.78
+    },
+    "c_398": {
+      "lon": 67.32,
+      "lat": 48.15
+    },
+    "c_032": {
+      "lon": -65.2,
+      "lat": -35.4
+    },
+    "c_012": {
+      "lon": 2.66,
+      "lat": 28.16
+    },
+    "c_180": {
+      "lon": 23.62,
+      "lat": -2.9
+    },
+    "c_496": {
+      "lon": 103.1,
+      "lat": 46.84
+    },
+    "c_682": {
+      "lon": 44.49,
+      "lat": 24.14
+    },
+    "c_729": {
+      "lon": 29.96,
+      "lat": 15.98
+    },
+    "c_364": {
+      "lon": 54.3,
+      "lat": 32.52
+    },
+    "c_360": {
+      "lon": 117.36,
+      "lat": -2.22
+    },
+    "c_434": {
+      "lon": 18.01,
+      "lat": 27.05
+    },
+    "c_710": {
+      "lon": 25.13,
+      "lat": -29
+    },
+    "c_148": {
+      "lon": 18.64,
+      "lat": 15.37
+    },
+    "c_604": {
+      "lon": -74.4,
+      "lat": -9.13
+    },
+    "c_466": {
+      "lon": -3.64,
+      "lat": 17.34
+    },
+    "c_024": {
+      "lon": 17.6,
+      "lat": -12.36
+    },
+    "c_562": {
+      "lon": 9.3,
+      "lat": 17.42
+    },
+    "c_170": {
+      "lon": -73.09,
+      "lat": 3.94
+    },
+    "c_231": {
+      "lon": 39.51,
+      "lat": 8.64
+    },
+    "c_068": {
+      "lon": -64.67,
+      "lat": -16.72
+    },
+    "c_818": {
+      "lon": 29.87,
+      "lat": 26.5
+    },
+    "c_478": {
+      "lon": -10.38,
+      "lat": 20.25
+    },
+    "c_578": {
+      "lon": 15.23,
+      "lat": 68.52
+    },
+    "c_792": {
+      "lon": 35.12,
+      "lat": 39.04
+    },
+    "c_586": {
+      "lon": 69.43,
+      "lat": 30.02
+    },
+    "c_834": {
+      "lon": 34.86,
+      "lat": -6.28
+    },
+    "c_152": {
+      "lon": -71.34,
+      "lat": -37.71
+    },
+    "c_566": {
+      "lon": 8.08,
+      "lat": 9.61
+    },
+    "c_862": {
+      "lon": -66.16,
+      "lat": 7.08
+    },
+    "c_804": {
+      "lon": 31.29,
+      "lat": 49.14
+    },
+    "c_516": {
+      "lon": 17.19,
+      "lat": -22.19
+    },
+    "c_508": {
+      "lon": 35.55,
+      "lat": -17.31
+    },
+    "c_004": {
+      "lon": 65.92,
+      "lat": 33.79
+    },
+    "c_894": {
+      "lon": 27.8,
+      "lat": -13.46
+    },
+    "c_246": {
+      "lon": 26.27,
+      "lat": 64.46
+    },
+    "c_104": {
+      "lon": 96.45,
+      "lat": 21.12
+    },
+    "c_504": {
+      "lon": -8.48,
+      "lat": 29.83
+    },
+    "c_752": {
+      "lon": 15.36,
+      "lat": 60.81
+    },
+    "c_072": {
+      "lon": 23.8,
+      "lat": -22.22
+    },
+    "c_140": {
+      "lon": 20.39,
+      "lat": 6.54
+    },
+    "c_728": {
+      "lon": 30.15,
+      "lat": 7.31
+    },
+    "c_795": {
+      "lon": 59.31,
+      "lat": 39.14
+    },
+    "c_860": {
+      "lon": 63.19,
+      "lat": 41.69
+    },
+    "c_404": {
+      "lon": 37.83,
+      "lat": 0.62
+    },
+    "c_764": {
+      "lon": 100.94,
+      "lat": 15.16
+    },
+    "c_368": {
+      "lon": 43.79,
+      "lat": 33.02
+    },
+    "c_616": {
+      "lon": 19.4,
+      "lat": 52.17
+    },
+    "c_887": {
+      "lon": 47.49,
+      "lat": 15.93
+    },
+    "c_706": {
+      "lon": 45.74,
+      "lat": 4.79
+    },
+    "c_120": {
+      "lon": 12.72,
+      "lat": 5.74
+    },
+    "c_598": {
+      "lon": 145.22,
+      "lat": -6.52
+    },
+    "c_600": {
+      "lon": -58.41,
+      "lat": -23.31
+    },
+    "c_716": {
+      "lon": 29.93,
+      "lat": -18.99
+    },
+    "c_112": {
+      "lon": 28.1,
+      "lat": 53.56
+    },
+    "c_704": {
+      "lon": 106.31,
+      "lat": 16.73
+    },
+    "c_512": {
+      "lon": 56.12,
+      "lat": 20.69
+    },
+    "c_384": {
+      "lon": -5.55,
+      "lat": 7.66
+    },
+    "c_178": {
+      "lon": 15.19,
+      "lat": -0.88
+    },
+    "c_642": {
+      "lon": 24.93,
+      "lat": 45.86
+    },
+    "c_458": {
+      "lon": 109.88,
+      "lat": 3.88
+    },
+    "c_608": {
+      "lon": 122.9,
+      "lat": 11.77
+    },
+    "c_854": {
+      "lon": -1.76,
+      "lat": 12.31
+    },
+    "c_417": {
+      "lon": 74.53,
+      "lat": 41.48
+    },
+    "c_218": {
+      "lon": -78.89,
+      "lat": -1.42
+    },
+    "c_266": {
+      "lon": 11.83,
+      "lat": -0.57
+    },
+    "c_800": {
+      "lon": 32.42,
+      "lat": 1.3
+    },
+    "c_418": {
+      "lon": 103.67,
+      "lat": 18.5
+    },
+    "c_324": {
+      "lon": -10.96,
+      "lat": 10.45
+    },
+    "c_288": {
+      "lon": -1.24,
+      "lat": 8.05
+    },
+    "c_760": {
+      "lon": 38.54,
+      "lat": 35.09
+    },
+    "c_858": {
+      "lon": -55.97,
+      "lat": -32.83
+    },
+    "c_686": {
+      "lon": -14.52,
+      "lat": 14.31
+    },
+    "c_328": {
+      "lon": -58.99,
+      "lat": 4.77
+    },
+    "c_116": {
+      "lon": 104.85,
+      "lat": 12.7
+    },
+    "c_788": {
+      "lon": 9.58,
+      "lat": 34.22
+    },
+    "c_u58": {
+      "lon": 46.19,
+      "lat": 9.74
+    },
+    "c_762": {
+      "lon": 71.05,
+      "lat": 38.48
+    },
+    "c_524": {
+      "lon": 83.87,
+      "lat": 28.24
+    },
+    "c_300": {
+      "lon": 22.92,
+      "lat": 39.16
+    },
+    "c_740": {
+      "lon": -55.93,
+      "lat": 4.14
+    },
+    "c_100": {
+      "lon": 25.29,
+      "lat": 42.75
+    },
+    "c_408": {
+      "lon": 127.19,
+      "lat": 40.24
+    },
+    "c_050": {
+      "lon": 90.14,
+      "lat": 23.79
+    },
+    "c_558": {
+      "lon": -85.09,
+      "lat": 12.85
+    },
+    "c_348": {
+      "lon": 19.49,
+      "lat": 47.19
+    },
+    "c_620": {
+      "lon": -9.05,
+      "lat": 39.38
+    },
+    "c_410": {
+      "lon": 127.86,
+      "lat": 36.46
+    },
+    "c_372": {
+      "lon": -8.19,
+      "lat": 53.18
+    },
+    "c_320": {
+      "lon": -90.3,
+      "lat": 15.86
+    },
+    "c_232": {
+      "lon": 38.94,
+      "lat": 15.26
+    },
+    "c_454": {
+      "lon": 34.37,
+      "lat": -13.29
+    },
+    "c_192": {
+      "lon": -79.24,
+      "lat": 21.67
+    },
+    "c_204": {
+      "lon": 2.31,
+      "lat": 9.54
+    },
+    "c_040": {
+      "lon": 14.17,
+      "lat": 47.54
+    },
+    "c_440": {
+      "lon": 23.92,
+      "lat": 55.38
+    },
+    "c_203": {
+      "lon": 15.28,
+      "lat": 49.71
+    },
+    "c_340": {
+      "lon": -86.57,
+      "lat": 14.94
+    },
+    "c_031": {
+      "lon": 47.53,
+      "lat": 40.24
+    },
+    "c_428": {
+      "lon": 25.04,
+      "lat": 56.85
+    },
+    "c_400": {
+      "lon": 36.86,
+      "lat": 31.36
+    },
+    "c_732": {
+      "lon": -11.86,
+      "lat": 24.56
+    },
+    "c_688": {
+      "lon": 20.86,
+      "lat": 44.22
+    },
+    "c_430": {
+      "lon": -9.31,
+      "lat": 6.43
+    },
+    "c_268": {
+      "lon": 43.52,
+      "lat": 42.05
+    },
+    "c_191": {
+      "lon": 16.57,
+      "lat": 45.16
+    },
+    "c_233": {
+      "lon": 25.71,
+      "lat": 58.68
+    },
+    "c_208": {
+      "lon": 10.19,
+      "lat": 55.9
+    },
+    "c_703": {
+      "lon": 19.53,
+      "lat": 48.79
+    },
+    "c_591": {
+      "lon": -80.09,
+      "lat": 8.49
+    },
+    "c_694": {
+      "lon": -11.69,
+      "lat": 8.58
+    },
+    "c_784": {
+      "lon": 54.27,
+      "lat": 23.82
+    },
+    "c_144": {
+      "lon": 80.77,
+      "lat": 7.66
+    },
+    "c_070": {
+      "lon": 17.91,
+      "lat": 44.14
+    },
+    "c_768": {
+      "lon": 0.94,
+      "lat": 8.53
+    },
+    "c_528": {
+      "lon": 5.67,
+      "lat": 52.39
+    },
+    "c_756": {
+      "lon": 8.19,
+      "lat": 46.78
+    },
+    "c_056": {
+      "lon": 4.66,
+      "lat": 50.66
+    },
+    "c_498": {
+      "lon": 28.44,
+      "lat": 47.13
+    },
+    "c_214": {
+      "lon": -70.22,
+      "lat": 18.94
+    },
+    "c_188": {
+      "lon": -84.28,
+      "lat": 10.03
+    },
+    "c_158": {
+      "lon": 120.87,
+      "lat": 23.6
+    },
+    "c_332": {
+      "lon": -72.52,
+      "lat": 18.9
+    },
+    "c_064": {
+      "lon": 90.33,
+      "lat": 27.48
+    },
+    "c_051": {
+      "lon": 44.9,
+      "lat": 40.21
+    },
+    "c_426": {
+      "lon": 28.25,
+      "lat": -29.5
+    },
+    "c_008": {
+      "lon": 20.08,
+      "lat": 41.08
+    },
+    "c_807": {
+      "lon": 21.7,
+      "lat": 41.66
+    },
+    "c_624": {
+      "lon": -15.02,
+      "lat": 11.89
+    },
+    "c_090": {
+      "lon": 159.3,
+      "lat": -8.75
+    },
+    "c_705": {
+      "lon": 14.8,
+      "lat": 46.1
+    },
+    "c_646": {
+      "lon": 30,
+      "lat": -2
+    },
+    "c_108": {
+      "lon": 29.85,
+      "lat": -3.4
+    },
+    "c_376": {
+      "lon": 35.14,
+      "lat": 31.64
+    },
+    "c_226": {
+      "lon": 10.31,
+      "lat": 1.75
+    },
+    "c_414": {
+      "lon": 47.63,
+      "lat": 29.31
+    },
+    "c_222": {
+      "lon": -88.75,
+      "lat": 13.69
+    },
+    "c_262": {
+      "lon": 42.61,
+      "lat": 11.82
+    },
+    "c_626": {
+      "lon": 125.58,
+      "lat": -8.92
+    },
+    "c_499": {
+      "lon": 19.17,
+      "lat": 42.83
+    },
+    "c_u130": {
+      "lon": 20.83,
+      "lat": 42.67
+    },
+    "c_540": {
+      "lon": 166,
+      "lat": -21.42
+    },
+    "c_084": {
+      "lon": -88.58,
+      "lat": 17.33
+    },
+    "c_238": {
+      "lon": -59.15,
+      "lat": -51.85
+    },
+    "c_748": {
+      "lon": 31.55,
+      "lat": -26.65
+    },
+    "c_422": {
+      "lon": 35.75,
+      "lat": 33.88
+    },
+    "c_388": {
+      "lon": -77.5,
+      "lat": 18.25
+    },
+    "c_270": {
+      "lon": -15.62,
+      "lat": 13.38
+    },
+    "c_242": {
+      "lon": 178.63,
+      "lat": -17.12
+    },
+    "c_548": {
+      "lon": 167.75,
+      "lat": -16.08
+    },
+    "c_630": {
+      "lon": -66.25,
+      "lat": 18.25
+    },
+    "c_634": {
+      "lon": 51.25,
+      "lat": 25.25
+    },
+    "c_275": {
+      "lon": 34.92,
+      "lat": 31.75
+    },
+    "c_044": {
+      "lon": -76.75,
+      "lat": 23.92
+    },
+    "c_239": {
+      "lon": -36.5,
+      "lat": -54.5
+    },
+    "c_780": {
+      "lon": -61.25,
+      "lat": 10.5
+    },
+    "c_260": {
+      "lon": 69.75,
+      "lat": -49.25
+    },
+    "c_u185": {
+      "lon": 33.5,
+      "lat": 35.25
+    },
+    "c_196": {
+      "lon": 33,
+      "lat": 34.75
+    },
+    "c_096": {
+      "lon": 114.75,
+      "lat": 4.5
+    },
+    "c_850": {
+      "lon": -64.75,
+      "lat": 17.75
+    },
+    "c_136": {
+      "lon": -79.75,
+      "lat": 19.75
+    },
+    "c_882": {
+      "lon": -172.25,
+      "lat": -13.75
+    },
+    "c_670": {
+      "lon": -61.25,
+      "lat": 13.25
+    },
+    "c_480": {
+      "lon": 57.75,
+      "lat": -20.25
+    },
+    "c_442": {
+      "lon": 6.25,
+      "lat": 49.75
+    },
+    "c_296": {
+      "lon": -157.25,
+      "lat": 1.75
+    },
+    "c_258": {
+      "lon": -149.25,
+      "lat": -17.75
+    },
+    "c_248": {
+      "lon": 19.75,
+      "lat": 60.25
+    },
+    "c_234": {
+      "lon": -6.75,
+      "lat": 62.25
+    },
+    "c_174": {
+      "lon": 43.25,
+      "lat": -11.75
+    },
+    "c_132": {
+      "lon": -23.75,
+      "lat": 15.25
+    },
+    "c_u238": {
+      "lon": 77.25,
+      "lat": 35.25
+    }
+  },
+  "isoToCountryId": {
+    "100": "c_100",
+    "104": "c_104",
+    "108": "c_108",
+    "112": "c_112",
+    "116": "c_116",
+    "120": "c_120",
+    "124": "reg_ca",
+    "132": "c_132",
+    "136": "c_136",
+    "140": "c_140",
+    "144": "c_144",
+    "148": "c_148",
+    "152": "c_152",
+    "156": "reg_cn",
+    "158": "c_158",
+    "170": "c_170",
+    "174": "c_174",
+    "178": "c_178",
+    "180": "c_180",
+    "188": "c_188",
+    "191": "c_191",
+    "192": "c_192",
+    "196": "c_196",
+    "203": "c_203",
+    "204": "c_204",
+    "208": "c_208",
+    "214": "c_214",
+    "218": "c_218",
+    "222": "c_222",
+    "226": "c_226",
+    "231": "c_231",
+    "232": "c_232",
+    "233": "c_233",
+    "234": "c_234",
+    "238": "c_238",
+    "239": "c_239",
+    "242": "c_242",
+    "246": "c_246",
+    "248": "c_248",
+    "250": "reg_fr",
+    "258": "c_258",
+    "260": "c_260",
+    "262": "c_262",
+    "266": "c_266",
+    "268": "c_268",
+    "270": "c_270",
+    "275": "c_275",
+    "276": "reg_de",
+    "288": "c_288",
+    "296": "c_296",
+    "300": "c_300",
+    "304": "reg_gl",
+    "320": "c_320",
+    "324": "c_324",
+    "328": "c_328",
+    "332": "c_332",
+    "340": "c_340",
+    "348": "c_348",
+    "352": "reg_is",
+    "356": "reg_in",
+    "360": "c_360",
+    "364": "c_364",
+    "368": "c_368",
+    "372": "c_372",
+    "376": "c_376",
+    "380": "reg_it",
+    "384": "c_384",
+    "388": "c_388",
+    "392": "reg_jp",
+    "398": "c_398",
+    "400": "c_400",
+    "404": "c_404",
+    "408": "c_408",
+    "410": "c_410",
+    "414": "c_414",
+    "417": "c_417",
+    "418": "c_418",
+    "422": "c_422",
+    "426": "c_426",
+    "428": "c_428",
+    "430": "c_430",
+    "434": "c_434",
+    "440": "c_440",
+    "442": "c_442",
+    "450": "reg_mg",
+    "454": "c_454",
+    "458": "c_458",
+    "466": "c_466",
+    "478": "c_478",
+    "480": "c_480",
+    "484": "reg_mx",
+    "496": "c_496",
+    "498": "c_498",
+    "499": "c_499",
+    "504": "c_504",
+    "508": "c_508",
+    "512": "c_512",
+    "516": "c_516",
+    "524": "c_524",
+    "528": "c_528",
+    "540": "c_540",
+    "548": "c_548",
+    "554": "reg_nz",
+    "558": "c_558",
+    "562": "c_562",
+    "566": "c_566",
+    "578": "c_578",
+    "586": "c_586",
+    "591": "c_591",
+    "598": "c_598",
+    "600": "c_600",
+    "604": "c_604",
+    "608": "c_608",
+    "616": "c_616",
+    "620": "c_620",
+    "624": "c_624",
+    "626": "c_626",
+    "630": "c_630",
+    "634": "c_634",
+    "642": "c_642",
+    "643": "reg_ru",
+    "646": "c_646",
+    "670": "c_670",
+    "682": "c_682",
+    "686": "c_686",
+    "688": "c_688",
+    "694": "c_694",
+    "703": "c_703",
+    "704": "c_704",
+    "705": "c_705",
+    "706": "c_706",
+    "710": "c_710",
+    "716": "c_716",
+    "724": "reg_es",
+    "728": "c_728",
+    "729": "c_729",
+    "732": "c_732",
+    "740": "c_740",
+    "748": "c_748",
+    "752": "c_752",
+    "756": "c_756",
+    "760": "c_760",
+    "762": "c_762",
+    "764": "c_764",
+    "768": "c_768",
+    "780": "c_780",
+    "784": "c_784",
+    "788": "c_788",
+    "792": "c_792",
+    "795": "c_795",
+    "800": "c_800",
+    "804": "c_804",
+    "807": "c_807",
+    "818": "c_818",
+    "826": "reg_uk",
+    "834": "c_834",
+    "840": "reg_us",
+    "850": "c_850",
+    "854": "c_854",
+    "858": "c_858",
+    "860": "c_860",
+    "862": "c_862",
+    "882": "c_882",
+    "887": "c_887",
+    "894": "c_894",
+    "036": "reg_au",
+    "076": "c_076",
+    "032": "c_032",
+    "012": "c_012",
+    "024": "c_024",
+    "068": "c_068",
+    "004": "c_004",
+    "072": "c_072",
+    "u58": "c_u58",
+    "050": "c_050",
+    "040": "c_040",
+    "031": "c_031",
+    "070": "c_070",
+    "056": "c_056",
+    "064": "c_064",
+    "051": "c_051",
+    "008": "c_008",
+    "090": "c_090",
+    "u130": "c_u130",
+    "084": "c_084",
+    "044": "c_044",
+    "u185": "c_u185",
+    "096": "c_096",
+    "u238": "c_u238"
+  }
+}

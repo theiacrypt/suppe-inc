@@ -503,7 +503,18 @@ function buildBootstrapGrid(): WorldGridData {
           reg.wealth === 'high' ? 72 : reg.wealth === 'medium' ? 46 : 30;
         ecosystem[idx] = clamp(pop * 70 + 18, 10, 95);
         burnout[idx] = reg.wealth === 'high' ? 48 : reg.wealth === 'medium' ? 26 : 12;
-        ore[idx] = ['reg_au', 'reg_sa_n', 'reg_sa_s', 'reg_scand', 'reg_ru', 'reg_cn', 'reg_eafr'].includes(reg.id)
+        ore[idx] = [
+          'reg_au',
+          'c_076',
+          'c_032',
+          'c_152',
+          'c_752',
+          'c_578',
+          'reg_ru',
+          'reg_cn',
+          'c_710',
+          'c_180',
+        ].includes(reg.id)
           ? 70
           : 15;
       }

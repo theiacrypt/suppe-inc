@@ -49,34 +49,80 @@ function collectRingsFromGeometry(geom: Geometry | null, out: Position[][][]): v
   }
 }
 
-function ringToWorldEdges(ring: Position[], out: EdgeSeg[]): void {
-  for (let i = 0; i < ring.length - 1; i++) {
-    const [lon1, lat1] = ring[i];
-    const [lon2, lat2] = ring[i + 1];
-    // Skip antimeridian wrap artifacts spanning > 180° longitude
-    if (Math.abs(lon2 - lon1) > 180) continue;
-    const x1 = ((lon1 + 180) / 360) * WORLD_W;
-    const y1 = ((90 - lat1) / 180) * WORLD_H;
-    const x2 = ((lon2 + 180) / 360) * WORLD_W;
-    const y2 = ((90 - lat2) / 180) * WORLD_H;
-    if (y1 === y2) continue;
-    out.push(y1 < y2 ? { x1, y1, x2, y2 } : { x1: x2, y1: y2, x2: x1, y2: y1 });
-  }
+interface RingEdges {
+  edges: EdgeSeg[];
+  minY: number;
+  maxY: number;
 }
 
-function rasterizeRingScanline(
-  edges: EdgeSeg[],
+/**
+ * Converts a single closed GeoJSON ring into unwrapped world-space edges.
+ * Unwrapping prevents dropping antimeridian-crossing segments (which caused
+ * odd-parity horizontal scanline inversions around ~68–71° N!).
+ */
+function buildUnwrappedRingEdges(ring: Position[]): RingEdges {
+  const n = ring.length;
+  const edges: EdgeSeg[] = [];
+  if (n < 3) return { edges, minY: WORLD_H, maxY: 0 };
+
+  const uLon = new Float64Array(n);
+  uLon[0] = ring[0][0];
+  let minY = ((90 - ring[0][1]) / 180) * WORLD_H;
+  let maxY = minY;
+
+  for (let i = 1; i < n; i++) {
+    let dl = ring[i][0] - ring[i - 1][0];
+    while (dl > 180) dl -= 360;
+    while (dl < -180) dl += 360;
+    uLon[i] = uLon[i - 1] + dl;
+
+    const y = ((90 - ring[i][1]) / 180) * WORLD_H;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+
+  for (let i = 0; i < n - 1; i++) {
+    const x1 = ((uLon[i] + 180) / 360) * WORLD_W;
+    const y1 = ((90 - ring[i][1]) / 180) * WORLD_H;
+    const x2 = ((uLon[i + 1] + 180) / 360) * WORLD_W;
+    const y2 = ((90 - ring[i + 1][1]) / 180) * WORLD_H;
+    if (y1 === y2) continue;
+    edges.push(y1 < y2 ? { x1, y1, x2, y2 } : { x1: x2, y1: y2, x2: x1, y2: y1 });
+  }
+
+  // If the ring wrapped a full multiple of 360° (e.g. polar cap), keep closing edge skipped cleanly
+  const totalWrap = Math.round((uLon[n - 1] - uLon[0]) / 360);
+  if (totalWrap === 0 && n > 2) {
+    const y1 = ((90 - ring[n - 1][1]) / 180) * WORLD_H;
+    const y2 = ((90 - ring[0][1]) / 180) * WORLD_H;
+    if (y1 !== y2) {
+      const x1 = ((uLon[n - 1] + 180) / 360) * WORLD_W;
+      const x2 = ((uLon[0] + 180) / 360) * WORLD_W;
+      edges.push(y1 < y2 ? { x1, y1, x2, y2 } : { x1: x2, y1: y2, x2: x1, y2: y1 });
+    }
+  }
+
+  return { edges, minY, maxY };
+}
+
+function rasterizeSingleRingScanline(
+  ringEdges: RingEdges,
   mask: Uint8Array,
   mode: 'set' | 'clear'
 ): void {
+  const { edges, minY, maxY } = ringEdges;
+  if (edges.length === 0) return;
   const cfg = HEX_LOD_CONFIGS[HEX_MAX_LOD];
   const cols = HEX_LOD6_COLS;
   const rows = HEX_LOD6_ROWS;
-  const rowBitBuf = new Uint8Array(cols);
 
-  for (let row = 0; row < rows; row++) {
+  const rowMin = Math.max(0, Math.floor((minY - HEX_ORIGIN_Y) / cfg.rowH) - 1);
+  const rowMax = Math.min(rows - 1, Math.ceil((maxY - HEX_ORIGIN_Y) / cfg.rowH) + 1);
+  const xHits: number[] = [];
+
+  for (let row = rowMin; row <= rowMax; row++) {
     const wy = HEX_ORIGIN_Y + (row + 0.5) * cfg.rowH;
-    const xHits: number[] = [];
+    xHits.length = 0;
     for (let i = 0; i < edges.length; i++) {
       const e = edges[i];
       if (wy >= e.y1 && wy < e.y2) {
@@ -84,25 +130,20 @@ function rasterizeRingScanline(
         xHits.push(e.x1 + t * (e.x2 - e.x1));
       }
     }
-    if (xHits.length < 2) continue;
+    // Skip malformed odd-parity rings instead of inverting an entire latitude band
+    if (xHits.length < 2 || (xHits.length & 1) !== 0) continue;
     xHits.sort((a, b) => a - b);
 
     const oddOffset = (row & 1) !== 0 ? 0.5 : 0;
-    rowBitBuf.fill(0);
+    const rowOffset = row * cols;
     for (let i = 0; i + 1 < xHits.length; i += 2) {
       const xa = xHits[i];
       const xb = xHits[i + 1];
-      const cStart = Math.max(0, Math.ceil(xa / cfg.hexW - oddOffset));
-      const cEnd = Math.min(cols - 1, Math.floor(xb / cfg.hexW - oddOffset));
-      for (let col = cStart; col <= cEnd; col++) {
-        rowBitBuf[col] = 1;
-      }
-    }
-
-    const rowOffset = row * cols;
-    for (let col = 0; col < cols; col++) {
-      if (rowBitBuf[col] === 1) {
-        const bitIdx = rowOffset + col;
+      const cStart = Math.ceil(xa / cfg.hexW - oddOffset);
+      const cEnd = Math.floor(xb / cfg.hexW - oddOffset);
+      for (let rawCol = cStart; rawCol <= cEnd; rawCol++) {
+        const wCol = ((rawCol % cols) + cols) % cols;
+        const bitIdx = rowOffset + wCol;
         if (mode === 'set') {
           mask[bitIdx >> 3] |= 1 << (bitIdx & 7);
         } else {
@@ -218,19 +259,16 @@ function main() {
 
   console.log(`Rasterizing ${polygons.length} Natural Earth 1:50m land polygons onto ${HEX_LOD6_COLS}×${HEX_LOD6_ROWS}...`);
 
-  const outerEdges: EdgeSeg[] = [];
-  const holeEdges: EdgeSeg[] = [];
+  const mask = new Uint8Array(HEX_LOD6_BYTE_LENGTH);
   for (const poly of polygons) {
-    if (poly[0]) ringToWorldEdges(poly[0], outerEdges);
-    for (let h = 1; h < poly.length; h++) {
-      ringToWorldEdges(poly[h], holeEdges);
+    if (poly[0]) {
+      rasterizeSingleRingScanline(buildUnwrappedRingEdges(poly[0]), mask, 'set');
     }
   }
-
-  const mask = new Uint8Array(HEX_LOD6_BYTE_LENGTH);
-  rasterizeRingScanline(outerEdges, mask, 'set');
-  if (holeEdges.length > 0) {
-    rasterizeRingScanline(holeEdges, mask, 'clear');
+  for (const poly of polygons) {
+    for (let h = 1; h < poly.length; h++) {
+      rasterizeSingleRingScanline(buildUnwrappedRingEdges(poly[h]), mask, 'clear');
+    }
   }
 
   fs.writeFileSync(outLod6Path, mask);
@@ -274,6 +312,9 @@ function main() {
     { name: 'Mid-Atlantic', lon: -35, lat: 30, expectLand: false },
     { name: 'Mid-Pacific', lon: -145, lat: 5, expectLand: false },
     { name: 'Indian Ocean', lon: 75, lat: -25, expectLand: false },
+    { name: 'Nordic Sea (0,70)', lon: 0, lat: 70, expectLand: false },
+    { name: 'Norwegian Sea (-10,70)', lon: -10, lat: 70, expectLand: false },
+    { name: 'North Sea (3,56)', lon: 3, lat: 56, expectLand: false },
   ];
 
   let ok = true;

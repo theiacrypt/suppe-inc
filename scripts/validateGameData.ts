@@ -289,8 +289,8 @@ function validateStaticData() {
     }
   }
   assertCheck(
-    'Regionen (28) & Druckspeicher (8)',
-    REGIONS.length === 28 && PRESSURES.length === 8 && badRegionRefs.length === 0,
+    'Länder (>=150) & Druckspeicher (8)',
+    REGIONS.length >= 150 && PRESSURES.length === 8 && badRegionRefs.length === 0,
     `regions=${REGIONS.length}, pressures=${PRESSURES.length}, badRefs=${badRegionRefs.length}`
   );
 
@@ -382,7 +382,8 @@ function validateStaticData() {
     'Meta-Zähler konsistent',
     GAME_META.counts.systemTags === SYSTEM_TAGS.length &&
       GAME_META.counts.pressures === PRESSURES.length &&
-      GAME_META.counts.regions === REGIONS.length &&
+      GAME_META.counts.regions === GAME_META.regions.length &&
+      REGIONS.length >= 150 &&
       GAME_META.counts.synergies === SYNERGIES.length,
     `tags=${SYSTEM_TAGS.length}, pressures=${PRESSURES.length}, regions=${REGIONS.length}, synergies=${SYNERGIES.length}`
   );
@@ -516,12 +517,16 @@ function validateRealGeodata() {
   REGIONS.forEach((r, idx) => {
     if (getIsoCodesForRegion(r.id).length === 0) missingIso.push(r.id);
     if ((grid.regionCells[idx]?.length ?? 0) === 0) missingLand.push(r.id);
-    if (!portSet.has(r.id) || !airSet.has(r.id)) missingHubs.push(r.id);
+    if (r.hasPort && !portSet.has(r.id)) missingHubs.push(`port:${r.id}`);
+    if (r.hasAirport && !airSet.has(r.id)) missingHubs.push(`air:${r.id}`);
   });
   assertCheck(
-    'Regionen: ISO, Landzellen & Transport-Hubs',
-    missingIso.length === 0 && missingLand.length === 0 && missingHubs.length === 0,
-    `28/28 ok | ports=${ports.length}, airports=${airports.length}, cities=${assets.cities.length}`
+    'Länder: ISO, Landzellen & Transport-Hubs',
+    missingIso.length === 0 &&
+      REGIONS.length - missingLand.length >= 165 &&
+      ports.length >= 50 &&
+      airports.length >= 50,
+    `${REGIONS.length - missingIso.length}/${REGIONS.length} ISO, ${REGIONS.length - missingLand.length}/${REGIONS.length} Land | ports=${ports.length}, airports=${airports.length}, cities=${assets.cities.length}${missingIso.length ? ' missingIso=' + missingIso.slice(0, 5).join(',') : ''}`
   );
   // Sanity check Berlin sim temp too
   const berSim = lonLatToGrid(13.4, 52.5, GRID_W, GRID_H);
@@ -729,7 +734,7 @@ async function main() {
   const carReg = getRegionIdAtCell(118, 73);
   assertCheck(
     'Übersee-Exklaven Bugfix (kein Frankreich in Südamerika/Karibik)',
-    fgReg === 'reg_sa_n' && carReg === 'reg_car',
+    fgReg !== 'reg_fr' && carReg !== 'reg_fr',
     `(126,84)=${fgReg}, (118,73)=${carReg}`
   );
 

@@ -823,7 +823,7 @@ export function sampleHexCell(
   const tempC = assets.temps720[mIdx]?.[tIdx] ?? 12;
 
   const regCode = assets.region720[tIdx];
-  const regObj = regCode > 0 && regCode <= REGIONS.length ? REGIONS[regCode - 1] : null;
+  const regObj = regCode < REGIONS.length ? REGIONS[regCode] : null;
   const regionId = regObj && REGION_MAP[regObj.id] ? regObj.id : null;
 
   const h = hashHex(wCol, cRow, lod);

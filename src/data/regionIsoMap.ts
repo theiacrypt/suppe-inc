@@ -1,10 +1,15 @@
 import { haversineKm } from '../engine/mapProjection';
+import countriesSimRaw from './countries_sim.json';
+
+const countriesSim = countriesSimRaw as unknown as {
+  countryLonLat: Record<string, { lon: number; lat: number }>;
+  isoToCountryId: Record<string, string>;
+};
 
 /**
- * Real geographic anchor centers (lon, lat) for all 28 Suppe Inc. regions.
- * Independent from legacy stylized mapCoords in synergies_and_tags.json.
+ * Real geographic anchor centers (lon, lat) for the 28 legacy macro-regions.
  */
-export const REGION_LON_LAT: Record<string, { lon: number; lat: number }> = {
+export const LEGACY_REGION_LON_LAT: Record<string, { lon: number; lat: number }> = {
   reg_de: { lon: 10.5, lat: 50.8 },       // Deutschland & Alpenraum
   reg_fr: { lon: 2.5, lat: 47.4 },        // Frankreich & Benelux
   reg_it: { lon: 12.6, lat: 42.6 },       // Italien
@@ -35,11 +40,16 @@ export const REGION_LON_LAT: Record<string, { lon: number; lat: number }> = {
   reg_nz: { lon: 172.8, lat: -41.5 },     // Neuseeland
 };
 
+/** Per-country anchor centers (lon, lat) generated from countries-50m.json. */
+export const REGION_LON_LAT: Record<string, { lon: number; lat: number }> = {
+  ...LEGACY_REGION_LON_LAT,
+  ...countriesSim.countryLonLat,
+};
+
 /**
- * Complete ISO-3166-1 numeric code (zero-padded 3-digit string) -> Game region ID.
- * Covers all sovereign countries and major territories in Natural Earth countries-50m.json.
+ * Legacy ISO-3166-1 numeric code -> macro-region ID (used as template source during country baking).
  */
-export const ISO_TO_REGION: Record<string, string> = {
+export const LEGACY_ISO_TO_REGION: Record<string, string> = {
   // Deutschland & Alpenraum (reg_de)
   '276': 'reg_de', // Germany
   '040': 'reg_de', // Austria
@@ -327,6 +337,12 @@ export const ISO_TO_REGION: Record<string, string> = {
   '876': 'reg_nz', // Wallis & Futuna
   '296': 'reg_nz', // Kiribati
   '612': 'reg_nz', // Pitcairn Is.
+};
+
+/** Active ISO-3166-1 numeric code -> per-country simulation ID. */
+export const ISO_TO_REGION: Record<string, string> = {
+  ...LEGACY_ISO_TO_REGION,
+  ...countriesSim.isoToCountryId,
 };
 
 /** Named fallback map for Natural Earth territories lacking numeric ISO codes */

@@ -2,6 +2,7 @@ import rezeptRaw from './rezept_tree.json';
 import infrastrukturRaw from './infrastruktur_tree.json';
 import specialsRaw from './specials_tree.json';
 import metaRaw from './synergies_and_tags.json';
+import countriesSimRaw from './countries_sim.json';
 import {
   SPECIAL_MAP_TIERS,
   type BasePhysics,
@@ -22,6 +23,12 @@ export const REZEPT_TREE = rezeptRaw as unknown as TreeData;
 export const INFRASTRUKTUR_TREE = infrastrukturRaw as unknown as TreeData;
 export const SPECIALS_TREE = specialsRaw as unknown as TreeData;
 export const GAME_META = metaRaw as unknown as SynergiesAndTagsData;
+export const COUNTRIES_SIM = countriesSimRaw as unknown as {
+  total: number;
+  regions: RegionData[];
+  countryLonLat: Record<string, { lon: number; lat: number }>;
+  isoToCountryId: Record<string, string>;
+};
 
 export const TREES_BY_TAB: Record<TabId, TreeData> = {
   rezept: REZEPT_TREE,
@@ -59,7 +66,7 @@ export const PRESSURE_MAP: Record<PressureId, PressureDef> = Object.fromEntries(
   PRESSURES.map((p) => [p.id, p])
 ) as Record<PressureId, PressureDef>;
 
-export const REGIONS: RegionData[] = GAME_META.regions;
+export const REGIONS: RegionData[] = COUNTRIES_SIM.regions;
 export const REGION_MAP: Record<string, RegionData> = Object.fromEntries(
   REGIONS.map((r) => [r.id, r])
 );
