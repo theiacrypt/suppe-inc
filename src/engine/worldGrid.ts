@@ -622,8 +622,11 @@ async function fetchJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+const MAP_ASSET_VERSION = '20261229b';
+
 export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets> {
   const normalizedBase = baseUrl.replace(/\/+$/, '');
+  const ver = `?v=${MAP_ASSET_VERSION}`;
   if (loadedAssets && gridHydrated && loadPromiseBaseUrl === normalizedBase) {
     return Promise.resolve(loadedAssets);
   }
@@ -635,7 +638,7 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
   loadPromise = (async () => {
     const tempFiles = Array.from(
       { length: 12 },
-      (_, m) => `${normalizedBase}/temp_${String(m + 1).padStart(2, '0')}.bin`
+      (_, m) => `${normalizedBase}/temp_${String(m + 1).padStart(2, '0')}.bin${ver}`
     );
 
     const [
@@ -657,22 +660,22 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       hubs,
       ...tempBufs
     ] = await Promise.all([
-      fetchBinary(`${normalizedBase}/terrain_mask.bin`),
-      fetchBinary(`${normalizedBase}/region_mask.bin`),
-      fetchBinary(`${normalizedBase}/population.bin`),
-      fetchBinary(`${normalizedBase}/wealth.bin`),
-      fetchBinary(`${normalizedBase}/competition_base.bin`),
-      fetchBinary(`${normalizedBase}/authorities_base.bin`),
-      fetchBinary(`${normalizedBase}/underworld_base.bin`),
-      fetchBinary(`${normalizedBase}/guru_resonance.bin`),
-      fetchBinary(`${normalizedBase}/ore_deposits.bin`).catch(() => null),
-      fetchBinary(`${normalizedBase}/land_lod6.bin`).catch(() => null),
-      fetchBinary(`${normalizedBase}/land_pyramid.bin`).catch(() => null),
-      fetchBinary(`${normalizedBase}/country_mask.bin`).catch(() => null),
-      fetchBinary(`${normalizedBase}/hex_coast_lod6.bin`).catch(() => null),
-      fetchJson<MapManifest>(`${normalizedBase}/manifest.json`),
-      fetchJson<CityPoint[]>(`${normalizedBase}/cities_lod.json`),
-      fetchJson<TransportHubsData>(`${normalizedBase}/transport_hubs.json`),
+      fetchBinary(`${normalizedBase}/terrain_mask.bin${ver}`),
+      fetchBinary(`${normalizedBase}/region_mask.bin${ver}`),
+      fetchBinary(`${normalizedBase}/population.bin${ver}`),
+      fetchBinary(`${normalizedBase}/wealth.bin${ver}`),
+      fetchBinary(`${normalizedBase}/competition_base.bin${ver}`),
+      fetchBinary(`${normalizedBase}/authorities_base.bin${ver}`),
+      fetchBinary(`${normalizedBase}/underworld_base.bin${ver}`),
+      fetchBinary(`${normalizedBase}/guru_resonance.bin${ver}`),
+      fetchBinary(`${normalizedBase}/ore_deposits.bin${ver}`).catch(() => null),
+      fetchBinary(`${normalizedBase}/land_lod6.bin${ver}`).catch(() => null),
+      fetchBinary(`${normalizedBase}/land_pyramid.bin${ver}`).catch(() => null),
+      fetchBinary(`${normalizedBase}/country_mask.bin${ver}`).catch(() => null),
+      fetchBinary(`${normalizedBase}/hex_coast_lod6.bin${ver}`).catch(() => null),
+      fetchJson<MapManifest>(`${normalizedBase}/manifest.json${ver}`),
+      fetchJson<CityPoint[]>(`${normalizedBase}/cities_lod.json${ver}`),
+      fetchJson<TransportHubsData>(`${normalizedBase}/transport_hubs.json${ver}`),
       ...tempFiles.map((f) => fetchBinary(f)),
     ]);
 

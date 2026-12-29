@@ -386,15 +386,15 @@ function main() {
 
   for (let ty = 0; ty < TEX_H; ty++) {
     const rowOff = ty * TEX_W;
+    const lat = 90 - ((ty + 0.5) / TEX_H) * 180;
+    const areaWeight = Math.max(0.01, Math.cos((lat * Math.PI) / 180));
     for (let tx = 0; tx < TEX_W; tx++) {
       const fi = featGrid[rowOff + tx];
       if (fi < 0) continue;
       pxCount[fi]++;
-      const w = Math.max(0.1, pop720[rowOff + tx]);
-      popSum[fi] += pop720[rowOff + tx];
+      popSum[fi] += pop720[rowOff + tx] * areaWeight;
       sumX[fi] += ((tx + 0.5) / TEX_W) * 360 - 180;
-      sumY[fi] += 90 - ((ty + 0.5) / TEX_H) * 180;
-      void w;
+      sumY[fi] += lat;
       if (terrain720[rowOff + tx] === 1) {
         hasCoast[fi] = 1;
       } else {
