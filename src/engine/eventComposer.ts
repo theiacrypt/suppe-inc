@@ -1,6 +1,6 @@
 import { ALL_NODES, NODE_MAP, REGION_MAP, SYNERGY_MAP } from '../data';
 import { getActiveSpecialDomains } from './domainSystems';
-import { isHiddenIslandConditionMet } from './gearEngine';
+import { isHiddenIslandConditionMet, isNodeVisibleInFog } from './gearEngine';
 import { getSeasonInfo } from './worldGrid';
 import {
   DOMAIN_META,
@@ -1046,6 +1046,21 @@ export function checkAndRevealHiddenIslands(state: GameState): {
     const islandKey = node.hiddenIslandId ?? node.id;
     if (already.has(node.id) || already.has(islandKey)) continue;
     if (!isHiddenIslandConditionMet(state, node)) continue;
+
+    // Only reveal and fire the popup once the node is genuinely visible in the tree
+    // (e.g., if it has a prereq, wait until that prereq is owned too).
+    const candidateRevealed = [...already, node.id];
+    if (islandKey !== node.id) {
+      candidateRevealed.push(islandKey);
+    }
+    if (
+      !isNodeVisibleInFog(
+        { ...state, revealedHiddenIslands: candidateRevealed },
+        node
+      )
+    ) {
+      continue;
+    }
 
     revealedIds.push(node.id);
     if (islandKey !== node.id) {

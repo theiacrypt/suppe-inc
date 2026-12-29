@@ -147,13 +147,42 @@ export function recordTelemetryPopup(
   entry: Omit<TelemetryPopupEntry, 'seq' | 'day'> & { day?: number }
 ): TelemetryState {
   const prev = state.telemetry ?? createInitialTelemetry();
-  const seq = prev.nextPopupSeq ?? (prev.popupLog?.length ?? 0) + 1;
+  const prevLog = prev.popupLog ?? [];
+
+  // Update matching open entry in place when recording resolution/dismissal
+  // so popups aren't double-counted (once on open, once on close).
+  if (entry.chosenOptionId) {
+    for (let i = prevLog.length - 1; i >= 0; i--) {
+      const existing = prevLog[i];
+      if (
+        existing.popupId === entry.popupId &&
+        existing.category === entry.category &&
+        !existing.chosenOptionId
+      ) {
+        const nextLog = [...prevLog];
+        nextLog[i] = {
+          ...existing,
+          ...entry,
+          seq: existing.seq,
+          day: existing.day,
+          optionsOffered: entry.optionsOffered ?? existing.optionsOffered,
+        };
+        return {
+          ...prev,
+          popupLog: nextLog,
+          nextPopupSeq: prev.nextPopupSeq ?? prevLog.length + 1,
+        };
+      }
+    }
+  }
+
+  const seq = prev.nextPopupSeq ?? prevLog.length + 1;
   const fullEntry: TelemetryPopupEntry = {
     ...entry,
     seq,
     day: entry.day ?? state.day,
   };
-  const nextLog = [...(prev.popupLog ?? []), fullEntry];
+  const nextLog = [...prevLog, fullEntry];
   const trimmed =
     nextLog.length > MAX_POPUP_ENTRIES
       ? nextLog.slice(nextLog.length - MAX_POPUP_ENTRIES)

@@ -371,7 +371,25 @@ export function buildHexPolygonPoints(
   ];
 }
 
-// ─── 1-Bit Land Mask Pyramid (LOD 6 -> OR-reduced LOD 5..0) ────────────────
+export const HEX_PYRAMID_OFFSETS: readonly number[] = (() => {
+  const offsets = new Array<number>(HEX_MAX_LOD + 1);
+  let cursor = 0;
+  for (let l = HEX_MAX_LOD; l >= 0; l--) {
+    const cfg = HEX_LOD_CONFIGS[l];
+    offsets[l] = cursor;
+    cursor += (cfg.cols * cfg.rows + 7) >> 3;
+  }
+  return offsets;
+})();
+
+export const HEX_PYRAMID_BYTE_LENGTH = (() => {
+  let total = 0;
+  for (let l = HEX_MAX_LOD; l >= 0; l--) {
+    const cfg = HEX_LOD_CONFIGS[l];
+    total += (cfg.cols * cfg.rows + 7) >> 3;
+  }
+  return total;
+})(); // 546,100 bytes for LOD 6..0
 
 let landMaskPyramid: Uint8Array[] | null = null;
 
@@ -392,7 +410,23 @@ export function isHexLandMaskHydrated(): boolean {
   return landMaskPyramid !== null;
 }
 
-/** Hydrates the 7-LOD land mask pyramid from the packed 409,600-byte LOD-6 mask. */
+/** Hydrates all 7 LOD land masks from the baked contour-preserving `land_pyramid.bin`. */
+export function hydrateHexLandPyramid(pyramidBytes: Uint8Array): boolean {
+  if (pyramidBytes.length < HEX_PYRAMID_BYTE_LENGTH) {
+    return false;
+  }
+  const pyramid: Uint8Array[] = new Array(HEX_MAX_LOD + 1);
+  for (let l = HEX_MAX_LOD; l >= 0; l--) {
+    const cfg = HEX_LOD_CONFIGS[l];
+    const len = (cfg.cols * cfg.rows + 7) >> 3;
+    const off = HEX_PYRAMID_OFFSETS[l];
+    pyramid[l] = pyramidBytes.subarray(off, off + len);
+  }
+  landMaskPyramid = pyramid;
+  return true;
+}
+
+/** Hydrates the 7-LOD land mask pyramid from the packed 409,600-byte LOD-6 mask (fallback). */
 export function hydrateHexLandMask(lod6Bytes: Uint8Array): void {
   if (lod6Bytes.length < HEX_LOD6_BYTE_LENGTH) {
     return;
@@ -412,12 +446,12 @@ export function hydrateHexLandMask(lod6Bytes: Uint8Array): void {
       for (let pc = 0; pc < parentCfg.cols; pc++) {
         const cc0 = pc << 1;
         const cc1 = cc0 + 1;
-        const isLand =
-          getBit(childMask, cr0 * childCfg.cols + cc0) ||
-          getBit(childMask, cr0 * childCfg.cols + cc1) ||
-          getBit(childMask, cr1 * childCfg.cols + cc0) ||
-          getBit(childMask, cr1 * childCfg.cols + cc1);
-        if (isLand) {
+        let landChildren = 0;
+        if (getBit(childMask, cr0 * childCfg.cols + cc0)) landChildren++;
+        if (getBit(childMask, cr0 * childCfg.cols + cc1)) landChildren++;
+        if (getBit(childMask, cr1 * childCfg.cols + cc0)) landChildren++;
+        if (getBit(childMask, cr1 * childCfg.cols + cc1)) landChildren++;
+        if (landChildren >= 1) {
           setBit(parentMask, pr * parentCfg.cols + pc);
         }
       }
@@ -445,6 +479,145 @@ export function isHexCoast(col: number, row: number, lod: HexLodLevel = HEX_MAX_
     }
   }
   return false;
+}
+
+/** Vertex index pairs matching ODD_R_DIRS_EVEN/ODD order (0:E, 1:NE, 2:NW, 3:W, 4:SW, 5:SE). */
+const HEX_DIR_EDGE_VERTS: ReadonlyArray<readonly [number, number]> = [
+  [1, 2], // E
+  [0, 1], // NE
+  [5, 0], // NW
+  [4, 5], // W
+  [3, 4], // SW
+  [2, 3], // SE
+];
+
+/**
+ * Traces only the coastline edges of a land hex (edges bordering water or map pole)
+ * into the given Path2D / CanvasRenderingContext2D.
+ */
+export function traceHexCoastEdges(
+  path: Pick<Path2D, 'moveTo' | 'lineTo'>,
+  col: number,
+  row: number,
+  lod: HexLodLevel,
+  hexR: number,
+  cx: number,
+  cy: number
+): boolean {
+  const dirs = (row & 1) !== 0 ? ODD_R_DIRS_ODD : ODD_R_DIRS_EVEN;
+  const maxR = HEX_LOD_CONFIGS[lod].rows - 1;
+  const dx = SQRT3 * 0.5 * hexR;
+  const dy = 0.5 * hexR;
+  let drew = false;
+
+  for (let d = 0; d < 6; d++) {
+    const nr = row + dirs[d][1];
+    const isWaterNeighbor =
+      nr < 0 || nr > maxR || !isHexLand(wrapHexCol(col + dirs[d][0], lod), nr, lod);
+    if (!isWaterNeighbor) continue;
+
+    const [va, vb] = HEX_DIR_EDGE_VERTS[d];
+    const vx = (idx: number): number => {
+      switch (idx) {
+        case 0:
+        case 3:
+          return cx;
+        case 1:
+        case 2:
+          return cx + dx;
+        default:
+          return cx - dx;
+      }
+    };
+    const vy = (idx: number): number => {
+      switch (idx) {
+        case 0:
+          return cy - hexR;
+        case 1:
+        case 5:
+          return cy - dy;
+        case 2:
+        case 4:
+          return cy + dy;
+        default:
+          return cy + hexR;
+      }
+    };
+    path.moveTo(vx(va), vy(va));
+    path.lineTo(vx(vb), vy(vb));
+    drew = true;
+  }
+  return drew;
+}
+
+/**
+ * Traces the outer boundary edges of an arbitrary set of wrapped hex coordinates (`"col,row"`).
+ * Optionally clips out water hexes so catchment areas follow coastlines cleanly.
+ */
+export function traceHexSetBoundaryPath(
+  path: Pick<Path2D, 'moveTo' | 'lineTo'>,
+  memberKeys: ReadonlySet<string>,
+  cells: ReadonlyArray<{ col: number; row: number }>,
+  lod: HexLodLevel,
+  hexR: number,
+  worldOffsetX = 0
+): void {
+  const maxR = HEX_LOD_CONFIGS[lod].rows - 1;
+  const dx = SQRT3 * 0.5 * hexR;
+  const dy = 0.5 * hexR;
+
+  for (let i = 0; i < cells.length; i++) {
+    const { col, row } = cells[i];
+    const dirs = (row & 1) !== 0 ? ODD_R_DIRS_ODD : ODD_R_DIRS_EVEN;
+    const { wx, wy } = hexToWorldPxRaw(col, row, lod);
+    const cx = wx + worldOffsetX;
+    const cy = wy;
+
+    for (let d = 0; d < 6; d++) {
+      const nr = row + dirs[d][1];
+      if (nr >= 0 && nr <= maxR) {
+        const nc = wrapHexCol(col + dirs[d][0], lod);
+        if (memberKeys.has(`${nc},${nr}`)) continue;
+      }
+      const [va, vb] = HEX_DIR_EDGE_VERTS[d];
+      const vx = (idx: number): number => {
+        switch (idx) {
+          case 0:
+          case 3:
+            return cx;
+          case 1:
+          case 2:
+            return cx + dx;
+          default:
+            return cx - dx;
+        }
+      };
+      const vy = (idx: number): number => {
+        switch (idx) {
+          case 0:
+            return cy - hexR;
+          case 1:
+          case 5:
+            return cy - dy;
+          case 2:
+          case 4:
+            return cy + dy;
+          default:
+            return cy + hexR;
+        }
+      };
+      path.moveTo(vx(va), vy(va));
+      path.lineTo(vx(vb), vy(vb));
+    }
+  }
+}
+
+/** Converts a facility catchment radius in km to an integer hex radius on the given LOD. */
+export function getFacilityHexRadius(catchmentKm: number, lod: HexLodLevel): number {
+  const approxKm = HEX_LOD_CONFIGS[lod].approxKm;
+  // Slightly generous mapping at retail zoom so even small stands cover a clear hex cluster
+  const raw = Math.round(catchmentKm / Math.max(12, approxKm));
+  return Math.max(1, Math.min(8, raw));
 }
 
 // ─── Deterministic Integer Coordinate Hash (no PRNG state) ────────────────

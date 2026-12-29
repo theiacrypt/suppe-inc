@@ -1,6 +1,6 @@
 import { FACILITY_TIER_MAP, REGION_MAP, REGIONS } from '../data';
 import { getNearestRegionByLonLat, REGION_LON_LAT } from '../data/regionIsoMap';
-import { hydrateHexLandMask } from './hexGrid';
+import { hydrateHexLandMask, hydrateHexLandPyramid } from './hexGrid';
 import {
   gridToLonLat,
   haversineKm,
@@ -91,6 +91,7 @@ export interface LoadedWorldAssets {
   guru720: Uint8Array;
   ore720?: Uint8Array;
   landLod6?: Uint8Array;
+  landPyramid?: Uint8Array;
   temps720: Int8Array[]; // 12 arrays (Jan..Dez °C, length TEX_SIZE)
   manifest: MapManifest;
   cities: CityPoint[];
@@ -577,7 +578,9 @@ export function hydrateWorldGridFromBuffers(input: LoadedWorldAssets): void {
   }
 
   const { grid, temps360 } = buildGridFromAssets(input);
-  if (input.landLod6) {
+  if (input.landPyramid && hydrateHexLandPyramid(input.landPyramid)) {
+    // Baked contour-preserving multi-LOD pyramid hydrated successfully
+  } else if (input.landLod6) {
     try {
       hydrateHexLandMask(input.landLod6);
     } catch {
@@ -633,6 +636,7 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       guruBuf,
       oreBuf,
       landLod6Buf,
+      landPyramidBuf,
       manifest,
       cities,
       hubs,
@@ -648,6 +652,7 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       fetchBinary(`${normalizedBase}/guru_resonance.bin`),
       fetchBinary(`${normalizedBase}/ore_deposits.bin`).catch(() => null),
       fetchBinary(`${normalizedBase}/land_lod6.bin`).catch(() => null),
+      fetchBinary(`${normalizedBase}/land_pyramid.bin`).catch(() => null),
       fetchJson<MapManifest>(`${normalizedBase}/manifest.json`),
       fetchJson<CityPoint[]>(`${normalizedBase}/cities_lod.json`),
       fetchJson<TransportHubsData>(`${normalizedBase}/transport_hubs.json`),
@@ -665,6 +670,7 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       guru720: new Uint8Array(guruBuf),
       ore720: oreBuf ? new Uint8Array(oreBuf) : undefined,
       landLod6: landLod6Buf ? new Uint8Array(landLod6Buf) : undefined,
+      landPyramid: landPyramidBuf ? new Uint8Array(landPyramidBuf) : undefined,
       temps720: tempBufs.map((b) => new Int8Array(b)),
       manifest,
       cities,

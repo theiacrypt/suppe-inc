@@ -64,9 +64,12 @@ import {
   HEX_MAX_LOD,
   buildHexPolygonPoints,
   chooseHexLod,
+  getFacilityHexRadius,
   getHexBiomeColor,
   getParentHex,
   getVisibleHexBounds,
+  hexDistanceWrapped,
+  hexSpiral,
   hexToLonLat,
   hexToWorldPx,
   hexToWorldPxRaw,
@@ -74,6 +77,8 @@ import {
   isHexLandMaskHydrated,
   lonLatToHex,
   sampleHexCell,
+  traceHexCoastEdges,
+  traceHexSetBoundaryPath,
   worldPxToHex,
   type HexCellSample,
 } from '../engine/hexGrid';
@@ -885,6 +890,65 @@ function getFacilityLod6Hex(fac: PlacedFacility): { col: number; row: number } {
   }
   const ll = getFacilityLonLat(fac);
   return lonLatToHex(ll.lon, ll.lat, HEX_MAX_LOD);
+}
+
+/**
+ * Builds an SVG path string tracing the outer boundary of a hexagonal catchment disk
+ * centered on (centerCol, centerRow) on the given LOD. Antimeridian-safe via local col unwrapping.
+ */
+function buildHexCatchmentSvgPath(
+  centerCol: number,
+  centerRow: number,
+  radiusHex: number,
+  lod: HexLodLevel,
+  hexR: number,
+  landOnly: boolean
+): { fillD: string; strokeD: string } {
+  const spiral = hexSpiral(centerCol, centerRow, radiusHex, lod);
+  const maskReady = isHexLandMaskHydrated();
+  const cells =
+    landOnly && maskReady
+      ? spiral.filter((c) => isHexLand(c.col, c.row, lod))
+      : spiral;
+  if (cells.length === 0) return { fillD: '', strokeD: '' };
+
+  const cfg = HEX_LOD_CONFIGS[lod];
+  const halfCols = cfg.cols >> 1;
+  const memberKeys = new Set<string>();
+  const unwrappedCells: Array<{ col: number; row: number }> = new Array(cells.length);
+  const fillSegs: string[] = [];
+
+  for (let i = 0; i < cells.length; i++) {
+    const { col, row } = cells[i];
+    memberKeys.add(`${col},${row}`);
+    let uCol = col;
+    if (uCol - centerCol > halfCols) uCol -= cfg.cols;
+    else if (uCol - centerCol < -halfCols) uCol += cfg.cols;
+    unwrappedCells[i] = { col: uCol, row };
+
+    const { wx, wy } = hexToWorldPxRaw(uCol, row, lod);
+    const pts = buildHexPolygonPoints(wx, wy, hexR * 1.008);
+    fillSegs.push(
+      `M${pts[0].x.toFixed(2)},${pts[0].y.toFixed(2)}` +
+        `L${pts[1].x.toFixed(2)},${pts[1].y.toFixed(2)}` +
+        `L${pts[2].x.toFixed(2)},${pts[2].y.toFixed(2)}` +
+        `L${pts[3].x.toFixed(2)},${pts[3].y.toFixed(2)}` +
+        `L${pts[4].x.toFixed(2)},${pts[4].y.toFixed(2)}` +
+        `L${pts[5].x.toFixed(2)},${pts[5].y.toFixed(2)}Z`
+    );
+  }
+
+  const strokeSegs: string[] = [];
+  const collector = {
+    moveTo(x: number, y: number) {
+      strokeSegs.push(`M${x.toFixed(2)},${y.toFixed(2)}`);
+    },
+    lineTo(x: number, y: number) {
+      strokeSegs.push(`L${x.toFixed(2)},${y.toFixed(2)}`);
+    },
+  };
+  traceHexSetBoundaryPath(collector, memberKeys, unwrappedCells, lod, hexR);
+  return { fillD: fillSegs.join(''), strokeD: strokeSegs.join('') };
 }
 
 /** Traces the 3 unique upper/right edges of a pointy-top hex into the active canvas path (no double-stroke). */
@@ -1993,56 +2057,77 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       ctx.stroke();
     }
 
-    const landBorderLineW = clamp(0.7 * invPx, 0.008, 0.85);
+    const landBorderLineW = clamp(0.65 * invPx, 0.008, 0.78);
+    const coastLineW = clamp(1.55 * invPx, 0.015, 2.1);
+    const coastGlowW = clamp(4.2 * invPx, 0.04, 6.0);
     const landFillAlpha =
-      activeHeatmap === 'clean'
-        ? hasBaseImg && (baseMapStyle === 'relief' || baseMapStyle === 'satellite')
-          ? 0.72
-          : 0.95
-        : Math.max(0.72, heatmapOpacity);
+      activeHeatmap === 'clean' ? 0.96 : Math.max(0.84, heatmapOpacity);
+
+    // Avoid unused variable warnings for removed vector/image overlay refs
+    void baseImg;
+    void hasBaseImg;
+    void heatmapCanvas;
+
+    // Precompute facility hex positions & radii at activeLod for pure Hex-First operational heatmaps
+    const retailHexEntries: Array<{ col: number; row: number; radiusHex: number }> = [];
+    const supplyHexEntries: Array<{ col: number; row: number }> = [];
+    const satHexEntries: Array<{ col: number; row: number; radiusHex: number }> = [];
+    const milHexEntries: Array<{ col: number; row: number; radiusHex: number }> = [];
+    if (isOperationalLayer || activeHeatmap === 'military' || activeHeatmap === 'orbital') {
+      for (let i = 0; i < placedFacilities.length; i++) {
+        const fac = placedFacilities[i];
+        const h6 = getFacilityLod6Hex(fac);
+        const hp = getParentHex(h6.col, h6.row, HEX_MAX_LOD, activeLod);
+        if (fac.role === 'satellite') {
+          satHexEntries.push({
+            col: hp.col,
+            row: hp.row,
+            radiusHex: getFacilityHexRadius(1400, activeLod),
+          });
+          continue;
+        }
+        if (
+          isHubRole(fac.role) ||
+          fac.role === 'carrier' ||
+          fac.role === 'spaceport' ||
+          fac.tierKey === 'zentralkueche'
+        ) {
+          supplyHexEntries.push({ col: hp.col, row: hp.row });
+        } else {
+          const radKm = getFacilityCatchmentKm(fac.tierKey, fac.role);
+          retailHexEntries.push({
+            col: hp.col,
+            row: hp.row,
+            radiusHex: getFacilityHexRadius(radKm, activeLod),
+          });
+        }
+        if (
+          fac.tierKey === 'bunker' ||
+          fac.tierKey === 'kaserne' ||
+          fac.tierKey === 'ruestungsschmiede'
+        ) {
+          milHexEntries.push({
+            col: hp.col,
+            row: hp.row,
+            radiusHex: getFacilityHexRadius(950, activeLod),
+          });
+        }
+      }
+      if (supplyHexEntries.length === 0 && placedFacilities.length > 0) {
+        const h6 = getFacilityLod6Hex(placedFacilities[0]);
+        supplyHexEntries.push(getParentHex(h6.col, h6.row, HEX_MAX_LOD, activeLod));
+      }
+    }
+
+    const shelfDays = Math.max(0.5, state.physics.shelfLifeDays);
+    const speedBonus = clamp(1 - (state.mods.expansionSpeed ?? 0) * 0.3, 0.45, 1.2);
+    const spoilageRed = clamp(1 - (state.mods.spoilageReduction ?? 0) * 0.5, 0.2, 1.15);
 
     for (const k of visibleCopies) {
       ctx.save();
       ctx.translate(k * WORLD_W, 0);
 
-      // Ocean-visible exception layers (orbital cones & maritime chokepoints) draw softly outside land clip
-      if (heatmapCanvas && activeHeatmap === 'orbital') {
-        ctx.save();
-        ctx.globalAlpha = 0.48 * heatmapOpacity;
-        ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
-        ctx.restore();
-      } else if (heatmapCanvas && (activeHeatmap === 'underworld' || activeHeatmap === 'military')) {
-        ctx.save();
-        ctx.globalAlpha = 0.28 * heatmapOpacity;
-        ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
-        ctx.restore();
-      }
-
-      // ─── COASTAL-CLIPPED LAND HEX LAYER (ZERO staircase coastlines on ALL 7 LODs!) ───
-      ctx.save();
-      ctx.clip(mapBundle.landPath2D);
-
-      // Softly shimmer real 2:1 base map terrain texture through the hexagons
-      if (hasBaseImg && baseImg) {
-        ctx.save();
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.globalAlpha =
-          baseMapStyle === 'relief' ? 0.42 : baseMapStyle === 'satellite' ? 0.55 : 0.3;
-        ctx.drawImage(baseImg, 0, 0, WORLD_W, WORLD_H);
-        ctx.restore();
-      }
-
-      // Operational heatmaps (coverage/logistics/ecosystem/military/orbital) draw smooth bilinear texture inside land clip
-      if (heatmapCanvas && isOperationalLayer) {
-        ctx.save();
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.globalAlpha = heatmapOpacity;
-        ctx.drawImage(heatmapCanvas, 0, 0, WORLD_W, WORLD_H);
-        ctx.restore();
-      }
-
+      // ─── PURE HEX-FIRST LAND LAYER (ZERO vector clipping, crisp baked contours!) ───
       const copyLeftPx = worldLeftPx + k * copyWidthPx;
       const bounds = getVisibleHexBounds(
         copyLeftPx,
@@ -2056,61 +2141,194 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const cMax = Math.min(lodCfg.cols, bounds.colMax);
 
       const landBorderPath = new Path2D();
+      const coastEdgePath = new Path2D();
+      const selectedRegionHexPath = selectedRegionId ? new Path2D() : null;
+      const hoveredRegionHexPath =
+        hoveredRegionId && hoveredRegionId !== selectedRegionId ? new Path2D() : null;
 
-      if (isOperationalLayer && heatmapCanvas) {
-        // Only trace crisp hex borders over the smooth operational heatmap
-        for (let row = bounds.rowMin; row <= bounds.rowMax; row++) {
-          for (let col = cMin; col <= cMax; col++) {
-            if (maskHydrated && !isHexLand(col, row, activeLod)) continue;
-            const { wx: cx, wy: cy } = hexToWorldPxRaw(col, row, activeLod);
-            traceHexUpperEdges(landBorderPath as unknown as CanvasRenderingContext2D, cx, cy, hexR);
+      ctx.save();
+      ctx.globalAlpha = landFillAlpha;
+      for (let row = bounds.rowMin; row <= bounds.rowMax; row++) {
+        for (let col = cMin; col <= cMax; col++) {
+          const isLand = maskHydrated ? isHexLand(col, row, activeLod) : true;
+
+          // Orbital cones extend cleanly onto ocean hexes without clipping
+          if (!isLand) {
+            if (activeHeatmap === 'orbital' && satHexEntries.length > 0) {
+              let inOrbital = false;
+              for (let s = 0; s < satHexEntries.length; s++) {
+                if (
+                  hexDistanceWrapped(col, row, satHexEntries[s].col, satHexEntries[s].row, activeLod) <=
+                  satHexEntries[s].radiusHex
+                ) {
+                  inOrbital = true;
+                  break;
+                }
+              }
+              if (inOrbital) {
+                const { wx: ox, wy: oy } = hexToWorldPxRaw(col, row, activeLod);
+                const opts = buildHexPolygonPoints(ox, oy, hexRFill);
+                ctx.beginPath();
+                ctx.moveTo(opts[0].x, opts[0].y);
+                for (let p = 1; p < 6; p++) ctx.lineTo(opts[p].x, opts[p].y);
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+                ctx.fill();
+              }
+            }
+            continue;
           }
-        }
-      } else {
-        ctx.save();
-        ctx.globalAlpha = landFillAlpha;
-        for (let row = bounds.rowMin; row <= bounds.rowMax; row++) {
-          for (let col = cMin; col <= cMax; col++) {
-            if (maskHydrated && !isHexLand(col, row, activeLod)) continue;
-            const cell = sampleHexCell(col, row, activeLod, mapBundle.assets, monthIdx);
-            const tx = clamp(Math.floor(((cell.lon + 180) / 360) * TEX_W), 0, TEX_W - 1);
-            const ty = clamp(Math.floor(((90 - cell.lat) / 180) * TEX_H), 0, TEX_H - 1);
-            const ri = region720[ty * TEX_W + tx];
-            const regShare = ri < REGIONS.length ? regShareArr[ri] : 0;
-            const regCompBonus = ri < REGIONS.length ? regCompBonusArr[ri] : 0;
 
-            const fillCol = getHexLayerColor(
+          const cell = sampleHexCell(col, row, activeLod, mapBundle.assets, monthIdx);
+          const tx = clamp(Math.floor(((cell.lon + 180) / 360) * TEX_W), 0, TEX_W - 1);
+          const ty = clamp(Math.floor(((90 - cell.lat) / 180) * TEX_H), 0, TEX_H - 1);
+          const ri = region720[ty * TEX_W + tx];
+          const regShare = ri < REGIONS.length ? regShareArr[ri] : 0;
+          const regCompBonus = ri < REGIONS.length ? regCompBonusArr[ri] : 0;
+
+          let fillCol: string | null = null;
+          if (activeHeatmap === 'coverage') {
+            let hitCount = 0;
+            for (let f = 0; f < retailHexEntries.length; f++) {
+              const entry = retailHexEntries[f];
+              if (hexDistanceWrapped(col, row, entry.col, entry.row, activeLod) <= entry.radiusHex) {
+                hitCount++;
+              }
+            }
+            if (hitCount >= 2) {
+              const f = clamp((hitCount - 1) / 2, 0, 1);
+              fillCol = `rgb(${Math.round(234 + 5 * f)},${Math.round(179 - 125 * f)},${Math.round(8 + 60 * f)})`;
+            } else if (hitCount === 1 || regShare > 1.5) {
+              const f = clamp(Math.max(hitCount === 1 ? 0.5 : 0, regShare / 100), 0, 1);
+              fillCol = `rgb(${Math.round(20 - 8 * f)},${Math.round(122 + 64 * f)},${Math.round(84 + 86 * f)})`;
+            } else {
+              const p = cell.pop / 100;
+              fillCol = `rgb(${Math.round(18 + p * 22)},${Math.round(52 + p * 112)},${Math.round(34 + p * 32)})`;
+            }
+          } else if (activeHeatmap === 'ecosystem') {
+            const popNorm = cell.pop / 100;
+            const warmth = clamp((cell.tempC + 5) / 30, 0.05, 1.0);
+            const coastBonus = cell.isCoast ? 0.08 : 0;
+            fillCol = sampleRampCss(RAMP_ECO, clamp(popNorm * 0.72 + warmth * 0.28 + coastBonus, 0, 1));
+          } else if (activeHeatmap === 'orbital') {
+            let v = clamp(1 - Math.abs(cell.lat) / 72, 0.05, 0.92);
+            for (let s = 0; s < satHexEntries.length; s++) {
+              const d = hexDistanceWrapped(col, row, satHexEntries[s].col, satHexEntries[s].row, activeLod);
+              if (d <= satHexEntries[s].radiusHex) {
+                v = Math.min(1, v + 0.55 * (1 - d / (satHexEntries[s].radiusHex + 1)));
+              }
+            }
+            fillCol = sampleRampCss(RAMP_ORBITAL, v);
+          } else if (activeHeatmap === 'military') {
+            let v = clamp((cell.auth * 0.55 + cell.comp * 0.35) / 100, 0, 1);
+            for (let m = 0; m < milHexEntries.length; m++) {
+              const d = hexDistanceWrapped(col, row, milHexEntries[m].col, milHexEntries[m].row, activeLod);
+              if (d <= milHexEntries[m].radiusHex) {
+                v = Math.min(1, v + 0.5 * (1 - d / (milHexEntries[m].radiusHex + 1)));
+              }
+            }
+            fillCol = sampleRampCss(RAMP_MIL, v);
+          } else if (activeHeatmap === 'logistics') {
+            if (supplyHexEntries.length === 0) {
+              fillCol = 'rgb(34,46,62)';
+            } else {
+              let bestHexDist = Infinity;
+              for (let s = 0; s < supplyHexEntries.length; s++) {
+                const d = hexDistanceWrapped(col, row, supplyHexEntries[s].col, supplyHexEntries[s].row, activeLod);
+                if (d < bestHexDist) bestHexDist = d;
+              }
+              const distKm = bestHexDist * lodCfg.approxKm;
+              const landSpeedMult =
+                cell.terrain === 1
+                  ? 1.05
+                  : cell.terrain === 3
+                  ? 0.6
+                  : cell.terrain === 4
+                  ? 0.72
+                  : cell.terrain === 5
+                  ? 0.52
+                  : 1.0;
+              const speedDiv = hasRocketTech ? 1850 : hasAntTech ? 950 : 620 * landSpeedMult;
+              const days = clamp((0.4 + distKm / speedDiv) * speedBonus, 0.3, 12);
+              const heatMult =
+                cell.tempC > 26 && state.physics.temp === 'hot' && !hasHotTag
+                  ? 1.85
+                  : cell.tempC > 28
+                  ? 1.25
+                  : 1.0;
+              const rawSp =
+                days > shelfDays
+                  ? Math.min(0.95, 0.08 + ((days - shelfDays) / shelfDays) * 0.52)
+                  : Math.min(0.08, days * 0.014);
+              const spPct = clamp(rawSp * heatMult * spoilageRed * 100, 0, 100);
+              fillCol = sampleRampCss(RAMP_LOGISTICS, spPct / 70);
+            }
+          } else {
+            fillCol = getHexLayerColor(
               activeHeatmap,
               cell,
               regShare,
               regCompBonus,
               ffBreakShift
             );
-            const { wx: cx, wy: cy } = hexToWorldPxRaw(col, row, activeLod);
-            if (fillCol) {
-              const pts = buildHexPolygonPoints(cx, cy, hexRFill);
-              ctx.beginPath();
-              ctx.moveTo(pts[0].x, pts[0].y);
-              ctx.lineTo(pts[1].x, pts[1].y);
-              ctx.lineTo(pts[2].x, pts[2].y);
-              ctx.lineTo(pts[3].x, pts[3].y);
-              ctx.lineTo(pts[4].x, pts[4].y);
-              ctx.lineTo(pts[5].x, pts[5].y);
-              ctx.closePath();
-              ctx.fillStyle = fillCol;
+          }
+
+          const { wx: cx, wy: cy } = hexToWorldPxRaw(col, row, activeLod);
+          if (fillCol) {
+            const pts = buildHexPolygonPoints(cx, cy, hexRFill);
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            ctx.lineTo(pts[1].x, pts[1].y);
+            ctx.lineTo(pts[2].x, pts[2].y);
+            ctx.lineTo(pts[3].x, pts[3].y);
+            ctx.lineTo(pts[4].x, pts[4].y);
+            ctx.lineTo(pts[5].x, pts[5].y);
+            ctx.closePath();
+            ctx.fillStyle = fillCol;
+            ctx.fill();
+
+            // Pure Hex-First HQ / Hover / Selection tinting directly on hex tiles
+            if (state.hqRegionId && cell.regionId === state.hqRegionId) {
+              ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
               ctx.fill();
             }
-            traceHexUpperEdges(landBorderPath as unknown as CanvasRenderingContext2D, cx, cy, hexR);
+            if (hoveredRegionHexPath && cell.regionId === hoveredRegionId) {
+              ctx.fillStyle = 'rgba(251, 191, 36, 0.1)';
+              ctx.fill();
+              traceHexUpperEdges(hoveredRegionHexPath as unknown as CanvasRenderingContext2D, cx, cy, hexR);
+            }
+            if (selectedRegionHexPath && cell.regionId === selectedRegionId) {
+              ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+              ctx.fill();
+              traceHexUpperEdges(selectedRegionHexPath as unknown as CanvasRenderingContext2D, cx, cy, hexR);
+            }
+          }
+
+          traceHexUpperEdges(landBorderPath as unknown as CanvasRenderingContext2D, cx, cy, hexR);
+          if (maskHydrated) {
+            traceHexCoastEdges(coastEdgePath, col, row, activeLod, hexR, cx, cy);
           }
         }
-        ctx.restore();
       }
+      ctx.restore();
 
-      // Single batched stroke for ALL visible land hex edges
+      // Single batched stroke for inner land hex edges
       ctx.strokeStyle =
-        activeHeatmap === 'clean' ? 'rgba(226, 232, 240, 0.14)' : 'rgba(226, 232, 240, 0.18)';
+        activeHeatmap === 'clean' ? 'rgba(226, 232, 240, 0.12)' : 'rgba(226, 232, 240, 0.16)';
       ctx.lineWidth = landBorderLineW;
       ctx.stroke(landBorderPath);
+
+      // Subtle highlighted region hex edges
+      if (hoveredRegionHexPath) {
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+        ctx.lineWidth = clamp(1.0 * invPx, 0.01, 1.2);
+        ctx.stroke(hoveredRegionHexPath);
+      }
+      if (selectedRegionHexPath) {
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.62)';
+        ctx.lineWidth = clamp(1.15 * invPx, 0.012, 1.4);
+        ctx.stroke(selectedRegionHexPath);
+      }
 
       // Smooth crossfade outlines for nextLod while zooming between LOD tiers
       if (lodSel.nextLod !== null && lodSel.blend > 0.02) {
@@ -2135,17 +2353,32 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
         }
         ctx.save();
-        ctx.globalAlpha = lodSel.blend * 0.25;
+        ctx.globalAlpha = lodSel.blend * 0.22;
         ctx.strokeStyle = 'rgba(226, 232, 240, 0.5)';
         ctx.lineWidth = clamp(0.55 * invPx, 0.006, 0.65);
         ctx.stroke(crossPath);
         ctx.restore();
       }
 
-      ctx.restore(); // End land clip
+      // ─── DEDICATED BAKED HEX COASTLINES (clear water/land boundary on EVERY LOD!) ───
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // Soft coastal shelf glow
+      ctx.strokeStyle =
+        activeHeatmap === 'orbital'
+          ? 'rgba(56, 189, 248, 0.28)'
+          : 'rgba(125, 211, 252, 0.22)';
+      ctx.lineWidth = coastGlowW;
+      ctx.stroke(coastEdgePath);
+      // Crisp primary coastline contour
+      ctx.strokeStyle = activeHeatmap === 'clean' ? '#93c5fd' : '#bae6fd';
+      ctx.lineWidth = coastLineW;
+      ctx.stroke(coastEdgePath);
+      ctx.restore();
 
       // Subtle Graticule & Equator
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.09)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
       ctx.lineWidth = clamp(0.6 * invPx, 0.04, 1.2);
       ctx.stroke(mapBundle.graticulePath2D);
 
@@ -2156,69 +2389,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       ctx.setLineDash([4 * invPx, 4 * invPx]);
       ctx.stroke(mapBundle.equatorPath2D);
       ctx.restore();
-
-      // Muted Antarctica (non-playable polar landmass)
-      if (activeHeatmap !== 'climate' && activeHeatmap !== 'orbital') {
-        ctx.fillStyle = activeHeatmap === 'clean' ? '#131d2d' : 'rgba(15, 23, 42, 0.65)';
-        ctx.fill(mapBundle.antarcticaPath2D);
-      }
-
-      // ─── Crisp Country / Region Highlights ───
-      if (state.hqRegionId) {
-        const hqPath = mapBundle.regionPathsMap.get(state.hqRegionId);
-        if (hqPath) {
-          ctx.save();
-          ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
-          ctx.fill(hqPath);
-          ctx.restore();
-        }
-      }
-
-      if (hoveredRegionId && hoveredRegionId !== selectedRegionId) {
-        const hPath = mapBundle.regionPathsMap.get(hoveredRegionId);
-        if (hPath) {
-          ctx.save();
-          ctx.fillStyle = 'rgba(251, 191, 36, 0.1)';
-          ctx.fill(hPath);
-          ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
-          ctx.lineWidth = clamp(1.0 * invPx, 0.06, 1.5);
-          ctx.lineJoin = 'round';
-          ctx.stroke(hPath);
-          ctx.restore();
-        }
-      }
-
-      if (selectedRegionId) {
-        const sPath = mapBundle.regionPathsMap.get(selectedRegionId);
-        if (sPath) {
-          ctx.save();
-          ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
-          ctx.fill(sPath);
-          ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
-          ctx.lineWidth = clamp(1.25 * invPx, 0.08, 1.9);
-          ctx.lineJoin = 'round';
-          ctx.stroke(sPath);
-          ctx.restore();
-        }
-      }
-
-      // Razor-sharp internal country borders (1:1 screen-space crispness up to 140x!)
-      ctx.strokeStyle =
-        activeHeatmap === 'clean' ? 'rgba(203, 213, 225, 0.34)' : 'rgba(226, 232, 240, 0.3)';
-      ctx.lineWidth = clamp(0.75 * invPx, 0.006, 0.85);
-      ctx.lineJoin = 'round';
-      ctx.stroke(mapBundle.bordersPath2D);
-
-      // Razor-sharp outer coastlines (land-50m.json)
-      ctx.strokeStyle = activeHeatmap === 'clean' ? '#6b85a3' : '#64748b';
-      ctx.lineWidth = clamp(1.05 * invPx, 0.01, 1.3);
-      ctx.lineJoin = 'round';
-      ctx.stroke(mapBundle.landPath2D);
-
-      // Soft outline around Antarctica
-      ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
-      ctx.lineWidth = clamp(0.65 * invPx, 0.008, 0.9);
-      ctx.stroke(mapBundle.antarcticaPath2D);
 
       ctx.restore();
     }
@@ -3009,8 +3179,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     };
   }, [worldLeftPx, worldTopPx, pxPerWorld, viewportSize.w, viewportSize.h]);
 
-  const catchmentRadiusSvg = activeTier
-    ? kmToWorldPx(getFacilityCatchmentKm(activeTier.key, activeRole))
+  const catchmentRadiusHex = activeTier
+    ? getFacilityHexRadius(getFacilityCatchmentKm(activeTier.key, activeRole), hexLod)
     : 0;
 
   const canBuildAtSelected = Boolean(
@@ -3120,24 +3290,34 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 Äquator
               </text>
 
-              {/* Satellite Coverage Cones */}
+              {/* Hexagonal Satellite Coverage Zones */}
               {placedFacilities
                 .filter((f) => f.role === 'satellite')
                 .map((sat) => {
-                  const ll = getFacilityLonLat(sat);
-                  const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
-                  const rad = kmToWorldPx(getFacilityCatchmentKm(sat.tierKey, sat.role));
+                  const h6 = getFacilityLod6Hex(sat);
+                  const hp = getParentHex(h6.col, h6.row, HEX_MAX_LOD, hexLod);
+                  const rHex = getFacilityHexRadius(
+                    getFacilityCatchmentKm(sat.tierKey, sat.role),
+                    hexLod
+                  );
+                  const { fillD, strokeD } = buildHexCatchmentSvgPath(
+                    hp.col,
+                    hp.row,
+                    rHex,
+                    hexLod,
+                    HEX_LOD_CONFIGS[hexLod].hexR,
+                    false
+                  );
+                  if (!fillD) return null;
                   return (
                     <g key={`cone-${sat.id}`}>
-                      <circle cx={p.wx} cy={p.wy} r={rad} fill="url(#wm4-sat-cone)" />
-                      <circle
-                        cx={p.wx}
-                        cy={p.wy}
-                        r={rad}
+                      <path d={fillD} fill="#22d3ee" fillOpacity={0.1} />
+                      <path
+                        d={strokeD}
                         fill="none"
                         stroke="#22d3ee"
-                        strokeOpacity={lod === 'detail' ? 0.65 : 0.32}
-                        strokeWidth={0.9}
+                        strokeOpacity={lod === 'detail' ? 0.72 : 0.42}
+                        strokeWidth={1.0}
                         strokeDasharray="4 3"
                         vectorEffect="non-scaling-stroke"
                       />
@@ -3145,32 +3325,44 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   );
                 })}
 
-              {/* Catchment Footprint Rings (true km) & Hub Logistics Rings (dashed, ONLY on hover/select) */}
+              {/* Hexagonal Catchment Footprint Zones & Hub Logistics Zones (ONLY on hover/select) */}
               {placedFacilities.map((fac) => {
                 if (fac.role === 'satellite') return null;
-                const ll = getFacilityLonLat(fac);
-                const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
                 const isHub = isHubRole(fac.role);
                 const isFocused =
                   effectiveSelectedFacilityId === fac.id || hoveredFacilityId === fac.id;
-                const rad = kmToWorldPx(getFacilityCatchmentKm(fac.tierKey, fac.role));
+                if (isHub && !isFocused) return null;
+                if (!isHub && lod !== 'detail' && !isFocused) return null;
+
+                const h6 = getFacilityLod6Hex(fac);
+                const hp = getParentHex(h6.col, h6.row, HEX_MAX_LOD, hexLod);
+                const rHex = getFacilityHexRadius(
+                  getFacilityCatchmentKm(fac.tierKey, fac.role),
+                  hexLod
+                );
                 const roleMeta = ROLE_META[fac.role] ?? ROLE_META.retail;
                 const highOverlap = fac.cannibalizationPct > 25;
+                const { fillD, strokeD } = buildHexCatchmentSvgPath(
+                  hp.col,
+                  hp.row,
+                  rHex,
+                  hexLod,
+                  HEX_LOD_CONFIGS[hexLod].hexR,
+                  !isHub
+                );
+                if (!fillD) return null;
 
-                // Show huge hub logistics reach rings ONLY when hovering or selecting that hub
+                // Show huge hub logistics reach hex disk ONLY when hovering or selecting that hub
                 if (isHub) {
-                  if (!isFocused) return null;
                   return (
                     <g key={`hub-reach-${fac.id}`}>
-                      <circle
-                        cx={p.wx}
-                        cy={p.wy}
-                        r={rad}
-                        fill={roleMeta.color}
-                        fillOpacity={0.05}
+                      <path d={fillD} fill={roleMeta.color} fillOpacity={0.07} />
+                      <path
+                        d={strokeD}
+                        fill="none"
                         stroke={roleMeta.color}
-                        strokeOpacity={0.72}
-                        strokeWidth={1.2}
+                        strokeOpacity={0.78}
+                        strokeWidth={1.3}
                         strokeDasharray="7 5"
                         vectorEffect="non-scaling-stroke"
                       />
@@ -3178,31 +3370,44 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   );
                 }
 
-                // Retail catchment circles shown softly in detail LOD or when focused
-                if (lod !== 'detail' && !isFocused) return null;
+                // Retail hexagonal catchment areas shown softly in detail LOD or when focused
+                const alertStrokeD =
+                  fac.sightingScore > 0
+                    ? buildHexCatchmentSvgPath(
+                        hp.col,
+                        hp.row,
+                        Math.max(
+                          1,
+                          rHex + (fac.sightingScore > 45 ? 1 : 0)
+                        ),
+                        hexLod,
+                        HEX_LOD_CONFIGS[hexLod].hexR,
+                        true
+                      ).strokeD
+                    : '';
                 return (
                   <g key={`fp-${fac.id}`}>
-                    <circle
-                      cx={p.wx}
-                      cy={p.wy}
-                      r={rad}
+                    <path
+                      d={fillD}
                       fill={highOverlap ? '#ef4444' : roleMeta.color}
-                      fillOpacity={isFocused ? 0.14 : highOverlap ? 0.1 : 0.06}
+                      fillOpacity={isFocused ? 0.16 : highOverlap ? 0.11 : 0.08}
+                    />
+                    <path
+                      d={strokeD}
+                      fill="none"
                       stroke={highOverlap ? '#ef4444' : roleMeta.color}
-                      strokeOpacity={isFocused ? 0.85 : highOverlap ? 0.6 : 0.36}
-                      strokeWidth={isFocused ? 1.25 : highOverlap ? 1.05 : 0.75}
+                      strokeOpacity={isFocused ? 0.9 : highOverlap ? 0.68 : 0.45}
+                      strokeWidth={isFocused ? 1.35 : highOverlap ? 1.15 : 0.85}
                       strokeDasharray={highOverlap ? '3 2' : undefined}
                       vectorEffect="non-scaling-stroke"
                     />
-                    {fac.sightingScore > 0 && (
-                      <circle
-                        cx={p.wx}
-                        cy={p.wy}
-                        r={rad * (0.55 + clamp(fac.sightingScore / 100, 0, 1) * 0.9)}
+                    {alertStrokeD && (
+                      <path
+                        d={alertStrokeD}
                         fill="none"
                         stroke={fac.sightingScore > 45 ? '#ef4444' : '#84cc16'}
-                        strokeWidth={1.3}
-                        strokeOpacity={0.78}
+                        strokeWidth={1.4}
+                        strokeOpacity={0.82}
                         vectorEffect="non-scaling-stroke"
                         className="animate-pulse"
                       />
@@ -3363,32 +3568,47 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   !hoveredFacilityId &&
                   activeTier &&
                   (hexLod >= 4 || isHubRole(activeRole));
+                const previewCatchment =
+                  showCatchment && catchmentRadiusHex > 0
+                    ? buildHexCatchmentSvgPath(
+                        hoveredHex.col,
+                        hoveredHex.row,
+                        catchmentRadiusHex,
+                        hexLod,
+                        hCfg.hexR,
+                        activeRole !== 'satellite' && !isHubRole(activeRole)
+                      )
+                    : null;
                 return (
                   <g>
-                    {showCatchment && (
-                      <circle
-                        cx={hp.wx}
-                        cy={hp.wy}
-                        r={catchmentRadiusSvg}
-                        fill={
-                          canPlaceHere
-                            ? isHubRole(activeRole)
-                              ? '#ea580c'
-                              : '#10b981'
-                            : '#ef4444'
-                        }
-                        fillOpacity={isHubRole(activeRole) ? 0.06 : 0.12}
-                        stroke={
-                          canPlaceHere
-                            ? isHubRole(activeRole)
-                              ? '#fb923c'
-                              : '#34d399'
-                            : '#f87171'
-                        }
-                        strokeWidth={1.25}
-                        strokeDasharray={isHubRole(activeRole) ? '7 5' : '4 3'}
-                        vectorEffect="non-scaling-stroke"
-                      />
+                    {previewCatchment && previewCatchment.fillD && (
+                      <>
+                        <path
+                          d={previewCatchment.fillD}
+                          fill={
+                            canPlaceHere
+                              ? isHubRole(activeRole)
+                                ? '#ea580c'
+                                : '#10b981'
+                              : '#ef4444'
+                          }
+                          fillOpacity={isHubRole(activeRole) ? 0.08 : 0.14}
+                        />
+                        <path
+                          d={previewCatchment.strokeD}
+                          fill="none"
+                          stroke={
+                            canPlaceHere
+                              ? isHubRole(activeRole)
+                                ? '#fb923c'
+                                : '#34d399'
+                              : '#f87171'
+                          }
+                          strokeWidth={1.35}
+                          strokeDasharray={isHubRole(activeRole) ? '7 5' : '4 3'}
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      </>
                     )}
                     <polygon
                       points={hPts}

@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { hydrateHexLandMask } from './hexGrid';
+import { hydrateHexLandMask, hydrateHexLandPyramid } from './hexGrid';
 import {
   hydrateWorldGridFromBuffers,
   type CityPoint,
@@ -38,7 +38,9 @@ export function loadWorldMapAssetsSync(
 
   const orePath = path.join(mapDir, 'ore_deposits.bin');
   const landLod6Path = path.join(mapDir, 'land_lod6.bin');
+  const landPyramidPath = path.join(mapDir, 'land_pyramid.bin');
   const landLod6 = fs.existsSync(landLod6Path) ? readUint8(landLod6Path) : undefined;
+  const landPyramid = fs.existsSync(landPyramidPath) ? readUint8(landPyramidPath) : undefined;
   const assets: LoadedWorldAssets = {
     terrain720: readUint8(path.join(mapDir, 'terrain_mask.bin')),
     region720: readUint8(path.join(mapDir, 'region_mask.bin')),
@@ -50,6 +52,7 @@ export function loadWorldMapAssetsSync(
     guru720: readUint8(path.join(mapDir, 'guru_resonance.bin')),
     ore720: fs.existsSync(orePath) ? readUint8(orePath) : undefined,
     landLod6,
+    landPyramid,
     temps720,
     manifest: readJson<MapManifest>(path.join(mapDir, 'manifest.json')),
     cities: readJson<CityPoint[]>(path.join(mapDir, 'cities_lod.json')),
@@ -57,7 +60,9 @@ export function loadWorldMapAssetsSync(
   };
 
   hydrateWorldGridFromBuffers(assets);
-  if (landLod6) {
+  if (landPyramid && hydrateHexLandPyramid(landPyramid)) {
+    // Hydrated baked multi-LOD pyramid
+  } else if (landLod6) {
     hydrateHexLandMask(landLod6);
   }
   return assets;
