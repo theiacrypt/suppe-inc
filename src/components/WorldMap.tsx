@@ -2209,9 +2209,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       ctx.clip(mapBundle.hexCoastLod6Path2D, 'evenodd');
 
       const landBorderPath = new Path2D();
-      const selectedRegionHexPath = selectedRegionId ? new Path2D() : null;
-      const hoveredRegionHexPath =
-        hoveredRegionId && hoveredRegionId !== selectedRegionId ? new Path2D() : null;
 
       ctx.save();
       ctx.globalAlpha = landFillAlpha;
@@ -2327,22 +2324,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             ctx.closePath();
             ctx.fillStyle = fillCol;
             ctx.fill();
-
-            // Pure Hex-First HQ / Hover / Selection tinting directly on hex tiles
-            if (state.hqRegionId && cell.regionId === state.hqRegionId) {
-              ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
-              ctx.fill();
-            }
-            if (hoveredRegionHexPath && cell.regionId === hoveredRegionId) {
-              ctx.fillStyle = 'rgba(251, 191, 36, 0.1)';
-              ctx.fill();
-              traceHexUpperEdges(hoveredRegionHexPath as unknown as CanvasRenderingContext2D, cx, cy, hexR);
-            }
-            if (selectedRegionHexPath && cell.regionId === selectedRegionId) {
-              ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
-              ctx.fill();
-              traceHexUpperEdges(selectedRegionHexPath as unknown as CanvasRenderingContext2D, cx, cy, hexR);
-            }
           }
 
           traceHexUpperEdges(landBorderPath as unknown as CanvasRenderingContext2D, cx, cy, hexR);
@@ -2355,18 +2336,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         activeHeatmap === 'clean' ? 'rgba(226, 232, 240, 0.12)' : 'rgba(226, 232, 240, 0.16)';
       ctx.lineWidth = landBorderLineW;
       ctx.stroke(landBorderPath);
-
-      // Subtle highlighted region hex edges
-      if (hoveredRegionHexPath) {
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
-        ctx.lineWidth = clamp(1.0 * invPx, 0.01, 1.2);
-        ctx.stroke(hoveredRegionHexPath);
-      }
-      if (selectedRegionHexPath) {
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.62)';
-        ctx.lineWidth = clamp(1.15 * invPx, 0.012, 1.4);
-        ctx.stroke(selectedRegionHexPath);
-      }
 
       // Smooth crossfade outlines for nextLod while zooming between LOD tiers
       if (lodSel.nextLod !== null && lodSel.blend > 0.02) {
@@ -2899,22 +2868,22 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           activeRole
         );
         if (bestChild) {
-          targetLon = round2(bestChild.lon);
-          targetLat = round2(bestChild.lat);
+          targetLon = bestChild.lon;
+          targetLat = bestChild.lat;
           targetGx = bestChild.gx;
           targetGy = bestChild.gy;
         } else {
           const snapped = hexToLonLat(clicked.col, clicked.row, activeLod);
-          targetLon = round2(snapped.lon);
-          targetLat = round2(snapped.lat);
+          targetLon = snapped.lon;
+          targetLat = snapped.lat;
           const rawCell = lonLatToGrid(targetLon, targetLat, gridW, gridH);
           targetGx = ((rawCell.gx % gridW) + gridW) % gridW;
           targetGy = rawCell.gy;
         }
       } else {
         const snapped = hexToLonLat(clicked.col, clicked.row, activeLod);
-        targetLon = round2(snapped.lon);
-        targetLat = round2(snapped.lat);
+        targetLon = snapped.lon;
+        targetLat = snapped.lat;
         const rawCell = lonLatToGrid(targetLon, targetLat, gridW, gridH);
         targetGx = ((rawCell.gx % gridW) + gridW) % gridW;
         targetGy = rawCell.gy;
