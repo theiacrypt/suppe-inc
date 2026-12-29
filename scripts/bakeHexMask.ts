@@ -32,7 +32,6 @@ import {
   WORLD_H,
   WORLD_W,
   latToMercatorY,
-  mercatorYToLat,
 } from '../src/engine/mapProjection';
 
 interface EdgeSeg {
@@ -657,15 +656,94 @@ function bakeHexCoastLod6Binary(outPath: string): {
     `Wrote ${outHexCoastPath} (${coastStats.bytes} B, ${coastStats.loops} loops, ${coastStats.points} vertices)`
   );
 
-  // Bake exact LOD-6 hex country border polylines (inherited cleanly on all upper Aperture-7 levels!)
+  // Bake exact LOD-6 hex country border polylines directly from countries-50m.json (no 720×360 stair-steps!)
   const outHexBordersPath = path.resolve(process.cwd(), 'public/map/hex_borders_lod6.bin');
-  const borderStats = bakeHexBordersLod6Binary(countryMask, outHexBordersPath);
+  const countryLod6 = rasterizeCountryLod6Grid(countriesTopoPath);
+  const borderStats = bakeHexBordersLod6Binary(countryLod6, outHexBordersPath);
   console.log(
     `Wrote ${outHexBordersPath} (${borderStats.bytes} B, ${borderStats.chains} chains, ${borderStats.points} vertices)`
   );
 
+function rasterizeCountryLod6Ring(
+  ringEdges: RingEdges,
+  countryLod6: Uint8Array,
+  countryId: number,
+  isHole: boolean
+): void {
+  const { edges, minY, maxY } = ringEdges;
+  if (edges.length === 0) return;
+  const cfg = HEX_LOD_CONFIGS[HEX_MAX_LOD];
+  const cols = HEX_LOD6_COLS;
+  const rows = HEX_LOD6_ROWS;
+
+  const rowMin = Math.max(0, Math.floor((minY - HEX_ORIGIN_Y) / cfg.rowH) - 1);
+  const rowMax = Math.min(rows - 1, Math.ceil((maxY - HEX_ORIGIN_Y) / cfg.rowH) + 1);
+  const xHits: number[] = [];
+
+  for (let row = rowMin; row <= rowMax; row++) {
+    const wy = HEX_ORIGIN_Y + (row + 0.5) * cfg.rowH;
+    xHits.length = 0;
+    for (let i = 0; i < edges.length; i++) {
+      const e = edges[i];
+      if (wy >= e.y1 && wy < e.y2) {
+        const t = (wy - e.y1) / (e.y2 - e.y1);
+        xHits.push(e.x1 + t * (e.x2 - e.x1));
+      }
+    }
+    if (xHits.length < 2 || (xHits.length & 1) !== 0) continue;
+    xHits.sort((a, b) => a - b);
+
+    const oddOffset = (row & 1) !== 0 ? 0.5 : 0;
+    const rowOffset = row * cols;
+    for (let i = 0; i + 1 < xHits.length; i += 2) {
+      const xa = xHits[i];
+      const xb = xHits[i + 1];
+      const cStart = Math.ceil(xa / cfg.hexW - oddOffset);
+      const cEnd = Math.floor(xb / cfg.hexW - oddOffset);
+      for (let rawCol = cStart; rawCol <= cEnd; rawCol++) {
+        const wCol = ((rawCol % cols) + cols) % cols;
+        const idx = rowOffset + wCol;
+        if (isHole) {
+          // Only clear pixels belonging to this country so enclaves (e.g. Lesotho) stay intact
+          if (countryLod6[idx] === countryId) countryLod6[idx] = 0;
+        } else {
+          countryLod6[idx] = countryId;
+        }
+      }
+    }
+  }
+}
+
+function rasterizeCountryLod6Grid(topoPath: string): Uint8Array {
+  const topo = JSON.parse(fs.readFileSync(topoPath, 'utf8')) as Topology<{
+    countries: GeometryCollection;
+  }>;
+  const fc = feature(topo, topo.objects.countries) as unknown as FeatureCollection;
+  const countryLod6 = new Uint8Array(HEX_LOD6_COLS * HEX_LOD6_ROWS);
+
+  for (let i = 0; i < fc.features.length; i++) {
+    const countryId = i + 1;
+    if (countryId > 255) break;
+    const polys: Position[][][] = [];
+    collectRingsFromGeometry(fc.features[i].geometry, polys);
+
+    for (const poly of polys) {
+      if (poly[0]) {
+        const outerEdges = buildUnwrappedRingEdges(poly[0]);
+        rasterizeCountryLod6Ring(outerEdges, countryLod6, countryId, false);
+      }
+      for (let h = 1; h < poly.length; h++) {
+        const holeEdges = buildUnwrappedRingEdges(poly[h]);
+        rasterizeCountryLod6Ring(holeEdges, countryLod6, countryId, true);
+      }
+    }
+  }
+
+  return countryLod6;
+}
+
 function bakeHexBordersLod6Binary(
-  countryMask: Uint8Array,
+  countryLod6: Uint8Array,
   outPath: string
 ): {
   chains: number;
@@ -704,26 +782,7 @@ function bakeHexBordersLod6Binary(
     [2, 3],
   ];
 
-  // Precompute fast lookup tables from LOD-6 hex indices to 720×360 equirectangular country_mask
-  const colEvenTx = new Int16Array(cols);
-  const colOddTx = new Int16Array(cols);
-  for (let c = 0; c < cols; c++) {
-    const lonEven = ((c * cfg.hexW) / WORLD_W) * 360 - 180;
-    const lonOdd = (((c + 0.5) * cfg.hexW) / WORLD_W) * 360 - 180;
-    colEvenTx[c] = Math.max(0, Math.min(TEX_W - 1, Math.floor(((lonEven + 180) / 360) * TEX_W)));
-    colOddTx[c] = Math.max(0, Math.min(TEX_W - 1, Math.floor(((lonOdd + 180) / 360) * TEX_W)));
-  }
-  const rowToTy = new Int16Array(rows);
-  for (let r = 0; r < rows; r++) {
-    const wy = HEX_ORIGIN_Y + (r + 0.5) * cfg.rowH;
-    const lat = mercatorYToLat(wy, WORLD_W, WORLD_H);
-    rowToTy[r] = Math.max(0, Math.min(TEX_H - 1, Math.floor(((90 - lat) / 180) * TEX_H)));
-  }
-
-  const getCountry = (col: number, row: number): number => {
-    const tx = (row & 1) !== 0 ? colOddTx[col] : colEvenTx[col];
-    return countryMask[rowToTy[row] * TEX_W + tx];
-  };
+  const getCountry = (col: number, row: number): number => countryLod6[row * cols + col];
 
   interface UndirEdge {
     ax: number;

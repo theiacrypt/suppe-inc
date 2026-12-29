@@ -623,7 +623,7 @@ async function fetchJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-const MAP_ASSET_VERSION = '20261229c-mercator-ap7';
+const MAP_ASSET_VERSION = '20261229d-lod6-borders';
 
 export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets> {
   const normalizedBase = baseUrl.replace(/\/+$/, '');
