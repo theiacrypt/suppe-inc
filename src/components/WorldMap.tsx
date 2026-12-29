@@ -4606,7 +4606,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       {/* Floating Region Inspector Overlay (Portrait Bottom-Sheet <768px & Floating Glass Card md+) */}
       {!selectedFacility && (activeCell || selectedRegion) && (
         <aside
-          className="fixed inset-x-0 bottom-0 z-40 flex max-h-[58vh] flex-col overflow-hidden rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/94 shadow-2xl backdrop-blur-lg md:absolute md:inset-auto md:right-3 md:top-3 md:bottom-3 md:z-30 md:h-auto md:max-h-none md:w-[320px] md:rounded-2xl md:border md:border-slate-700/85"
+          className="fixed inset-x-0 bottom-0 z-40 flex max-h-[68dvh] overscroll-contain flex-col overflow-hidden rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/94 shadow-2xl backdrop-blur-lg md:absolute md:inset-auto md:right-3 md:top-3 md:bottom-3 md:z-30 md:h-auto md:max-h-none md:w-[320px] md:rounded-2xl md:border md:border-slate-700/85"
           onPointerDown={(e) => e.stopPropagation()}
         >
           <div className="flex justify-center pt-2 pb-0.5 md:hidden">
@@ -4641,7 +4641,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             )}
           </div>
 
-          <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y p-3.5 pb-6">
             {/* Empty state guard */}
             {!activeCell && !selectedRegion && (
               <div className="rounded-xl border border-dashed border-slate-700/80 bg-slate-900/40 p-5 text-center">
@@ -4768,174 +4768,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             {/* GAMEPLAY MODE: Region Metrics + Price Slider + Build Preview */}
             {!isHqSelection && selectedRegion && selectedRegionState && (
               <>
-                <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-slate-200">Region-Status</span>
-                    <div className="flex items-center gap-1">
-                      {state.hqRegionId === selectedRegion.id && (
-                        <span className="inline-flex items-center gap-0.5 rounded border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-200">
-                          <Crown className="h-2.5 w-2.5" /> HQ
-                        </span>
-                      )}
-                      {selectedRegionState.isBlocked && (
-                        <span className="rounded border border-sky-400/50 bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-bold text-sky-200">
-                          Blockiert ({selectedRegionState.blockadeDaysLeft} T.)
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Market Share Progress */}
-                  <div>
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-400">Marktanteil</span>
-                      <span className="font-bold text-amber-300">
-                        {NUM_DEC1.format(selectedRegionState.marketShare)} %
-                      </span>
-                    </div>
-                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all"
-                        style={{ width: `${clamp(selectedRegionState.marketShare, 0, 100)}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                      <div className="text-[9px] text-slate-400">Standorte</div>
-                      <div className="font-bold text-slate-100">
-                        {getRegionTotalFacilities(
-                          selectedRegionState,
-                          placedFacilities,
-                          selectedRegion.id
-                        )}
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                      <div className="text-[9px] text-slate-400">Tagesprofit</div>
-                      <div
-                        className={`font-bold ${
-                          selectedRegionState.dailyProfitEur >= 0
-                            ? 'text-emerald-300'
-                            : 'text-red-400'
-                        }`}
-                      >
-                        {formatSignedEur(selectedRegionState.dailyProfitEur)}
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                      <div className="text-[9px] text-slate-400">Versorgung</div>
-                      <div
-                        className={`font-bold ${
-                          (selectedRegionState.hubSupplyRatio ?? 1) < 0.9
-                            ? 'text-red-400'
-                            : 'text-emerald-300'
-                        }`}
-                      >
-                        {Math.round((selectedRegionState.hubSupplyRatio ?? 1) * 100)} %
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                      <div className="text-[9px] text-slate-400">Überschneidung</div>
-                      <div
-                        className={`font-bold ${
-                          (selectedRegionState.cannibalizationPct ?? 0) > 25
-                            ? 'text-orange-400'
-                            : 'text-slate-200'
-                        }`}
-                      >
-                        {Math.round(selectedRegionState.cannibalizationPct ?? 0)} %
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Regional Price Multiplier Slider (0.70x - 1.60x) */}
-                  {(() => {
-                    const mult = selectedRegionState.priceMultiplier ?? 1.0;
-                    const sentiment = getPriceSentiment(mult);
-                    return (
-                      <div
-                        data-tour="region-price"
-                        className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2"
-                      >
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="flex items-center gap-1 font-semibold text-slate-300">
-                            <Gauge className="h-3 w-3 text-amber-400" />
-                            Regions-Preis
-                          </span>
-                          <span className={`font-mono font-bold ${sentiment.colorClass}`}>
-                            {mult.toFixed(2)}× · {sentiment.label}
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0.7}
-                          max={1.6}
-                          step={0.05}
-                          value={mult}
-                          onChange={(e) => {
-                            const val = parseFloat(e.target.value);
-                            onSetRegionPrice?.(selectedRegion.id, val, false);
-                          }}
-                          onMouseUp={(e) => {
-                            const val = parseFloat((e.target as HTMLInputElement).value);
-                            onSetRegionPrice?.(selectedRegion.id, val, true);
-                          }}
-                          onTouchEnd={(e) => {
-                            const val = parseFloat((e.target as HTMLInputElement).value);
-                            onSetRegionPrice?.(selectedRegion.id, val, true);
-                          }}
-                          className="mt-1.5 h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-amber-500"
-                        />
-                        <div className="mt-0.5 flex justify-between text-[9px] text-slate-500">
-                          <span>0,70×</span>
-                          <span>1,00×</span>
-                          <span>1,60×</span>
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Secret Regional Coup Button (ONLY visible once spc_exp_putsch unlocked!) */}
-                  {state.unlockedNodes.includes('spc_exp_putsch') &&
-                    selectedRegionState.regimeStatus !== 'coup' &&
-                    onExecuteCoup && (
-                      <button
-                        type="button"
-                        onClick={() => onExecuteCoup(selectedRegion.id)}
-                        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-500/70 bg-red-600/20 px-3 py-2 text-xs font-bold text-red-200 transition hover:bg-red-600 hover:text-white cursor-pointer"
-                      >
-                        <ShieldAlert className="h-3.5 w-3.5" />
-                        Regierung stürzen (Suppen-Protektorat)
-                      </button>
-                    )}
-
-                  {selectedRegionState.regimeStatus === 'coup' && (
-                    <div className="rounded-lg border border-red-500/45 bg-red-950/40 px-2.5 py-1.5 text-[10px] font-bold text-red-200">
-                      Suppen-Protektorat aktiv · 0 % Steuer/Miete/Kontrolle
-                    </div>
-                  )}
-
-                  {selectedRegionState.regimeStatus === 'embargo' && (
-                    <div className="rounded-lg border border-amber-500/45 bg-amber-950/40 px-2.5 py-1.5 text-[10px] font-semibold text-amber-200">
-                      Handelsembargo aktiv ({selectedRegionState.embargoDaysLeft ?? 0} Tage)
-                    </div>
-                  )}
-
-                  {/* Milestone Claim Button */}
-                  {selectedRegionState.milestoneClaimable && (
-                    <button
-                      type="button"
-                      onClick={() => onClaimMilestone(selectedRegion.id)}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/70 bg-amber-500/20 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950 cursor-pointer"
-                    >
-                      <Trophy className="h-3.5 w-3.5" />
-                      Regions-Meilenstein einfordern
-                    </button>
-                  )}
-                </div>
-
                 {/* Live Build Preview Card */}
                 {buildPreview && (
                   <div className="space-y-2.5 rounded-xl border border-amber-500/35 bg-[#121622] p-3 shadow-inner">
@@ -5134,6 +4966,207 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     </button>
                   </div>
                 )}
+
+                {/* Quick Build Picker when a hex is selected in Inspect mode */}
+                {!buildPreview && activeCell && unlockedTiers.length > 0 && (
+                  <div className="space-y-2 rounded-xl border border-amber-500/35 bg-[#121622] p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-amber-200">Hier bauen</span>
+                      <span className="text-[10px] text-slate-400">Filiale wählen</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {unlockedTiers.map((tier) => {
+                        const role: FacilityRole = tier.role ?? getFacilityRoleForTierKey(tier.key);
+                        return (
+                          <button
+                            key={tier.key}
+                            type="button"
+                            onClick={() => onSelectTier(tier.key)}
+                            className="flex items-center gap-1.5 rounded-lg border border-slate-700/90 bg-slate-950/75 px-2 py-2 text-left transition hover:border-amber-400/70 hover:bg-amber-500/10 cursor-pointer"
+                          >
+                            <span className="shrink-0 text-amber-300">{getTierIcon(role)}</span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[10px] font-bold text-slate-100">
+                                {FACILITY_TIER_LABELS[tier.key] ?? tier.key}
+                              </span>
+                              <span className="block text-[9px] font-semibold text-amber-300/90">
+                                {formatEur(tier.buildCostEur)}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-slate-200">Region-Status</span>
+                    <div className="flex items-center gap-1">
+                      {state.hqRegionId === selectedRegion.id && (
+                        <span className="inline-flex items-center gap-0.5 rounded border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-200">
+                          <Crown className="h-2.5 w-2.5" /> HQ
+                        </span>
+                      )}
+                      {selectedRegionState.isBlocked && (
+                        <span className="rounded border border-sky-400/50 bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-bold text-sky-200">
+                          Blockiert ({selectedRegionState.blockadeDaysLeft} T.)
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Market Share Progress */}
+                  <div>
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-slate-400">Marktanteil</span>
+                      <span className="font-bold text-amber-300">
+                        {NUM_DEC1.format(selectedRegionState.marketShare)} %
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all"
+                        style={{ width: `${clamp(selectedRegionState.marketShare, 0, 100)}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
+                      <div className="text-[9px] text-slate-400">Standorte</div>
+                      <div className="font-bold text-slate-100">
+                        {getRegionTotalFacilities(
+                          selectedRegionState,
+                          placedFacilities,
+                          selectedRegion.id
+                        )}
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
+                      <div className="text-[9px] text-slate-400">Tagesprofit</div>
+                      <div
+                        className={`font-bold ${
+                          selectedRegionState.dailyProfitEur >= 0
+                            ? 'text-emerald-300'
+                            : 'text-red-400'
+                        }`}
+                      >
+                        {formatSignedEur(selectedRegionState.dailyProfitEur)}
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
+                      <div className="text-[9px] text-slate-400">Versorgung</div>
+                      <div
+                        className={`font-bold ${
+                          (selectedRegionState.hubSupplyRatio ?? 1) < 0.9
+                            ? 'text-red-400'
+                            : 'text-emerald-300'
+                        }`}
+                      >
+                        {Math.round((selectedRegionState.hubSupplyRatio ?? 1) * 100)} %
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
+                      <div className="text-[9px] text-slate-400">Überschneidung</div>
+                      <div
+                        className={`font-bold ${
+                          (selectedRegionState.cannibalizationPct ?? 0) > 25
+                            ? 'text-orange-400'
+                            : 'text-slate-200'
+                        }`}
+                      >
+                        {Math.round(selectedRegionState.cannibalizationPct ?? 0)} %
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Regional Price Multiplier Slider (0.70x - 1.60x) */}
+                  {(() => {
+                    const mult = selectedRegionState.priceMultiplier ?? 1.0;
+                    const sentiment = getPriceSentiment(mult);
+                    return (
+                      <div
+                        data-tour="region-price"
+                        className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2"
+                      >
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="flex items-center gap-1 font-semibold text-slate-300">
+                            <Gauge className="h-3 w-3 text-amber-400" />
+                            Regions-Preis
+                          </span>
+                          <span className={`font-mono font-bold ${sentiment.colorClass}`}>
+                            {mult.toFixed(2)}× · {sentiment.label}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0.7}
+                          max={1.6}
+                          step={0.05}
+                          value={mult}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            onSetRegionPrice?.(selectedRegion.id, val, false);
+                          }}
+                          onMouseUp={(e) => {
+                            const val = parseFloat((e.target as HTMLInputElement).value);
+                            onSetRegionPrice?.(selectedRegion.id, val, true);
+                          }}
+                          onTouchEnd={(e) => {
+                            const val = parseFloat((e.target as HTMLInputElement).value);
+                            onSetRegionPrice?.(selectedRegion.id, val, true);
+                          }}
+                          className="mt-1.5 h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-amber-500"
+                        />
+                        <div className="mt-0.5 flex justify-between text-[9px] text-slate-500">
+                          <span>0,70×</span>
+                          <span>1,00×</span>
+                          <span>1,60×</span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Secret Regional Coup Button (ONLY visible once spc_exp_putsch unlocked!) */}
+                  {state.unlockedNodes.includes('spc_exp_putsch') &&
+                    selectedRegionState.regimeStatus !== 'coup' &&
+                    onExecuteCoup && (
+                      <button
+                        type="button"
+                        onClick={() => onExecuteCoup(selectedRegion.id)}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-500/70 bg-red-600/20 px-3 py-2 text-xs font-bold text-red-200 transition hover:bg-red-600 hover:text-white cursor-pointer"
+                      >
+                        <ShieldAlert className="h-3.5 w-3.5" />
+                        Regierung stürzen (Suppen-Protektorat)
+                      </button>
+                    )}
+
+                  {selectedRegionState.regimeStatus === 'coup' && (
+                    <div className="rounded-lg border border-red-500/45 bg-red-950/40 px-2.5 py-1.5 text-[10px] font-bold text-red-200">
+                      Suppen-Protektorat aktiv · 0 % Steuer/Miete/Kontrolle
+                    </div>
+                  )}
+
+                  {selectedRegionState.regimeStatus === 'embargo' && (
+                    <div className="rounded-lg border border-amber-500/45 bg-amber-950/40 px-2.5 py-1.5 text-[10px] font-semibold text-amber-200">
+                      Handelsembargo aktiv ({selectedRegionState.embargoDaysLeft ?? 0} Tage)
+                    </div>
+                  )}
+
+                  {/* Milestone Claim Button */}
+                  {selectedRegionState.milestoneClaimable && (
+                    <button
+                      type="button"
+                      onClick={() => onClaimMilestone(selectedRegion.id)}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/70 bg-amber-500/20 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950 cursor-pointer"
+                    >
+                      <Trophy className="h-3.5 w-3.5" />
+                      Regions-Meilenstein einfordern
+                    </button>
+                  )}
+                </div>
 
                 {/* Regional Placed Facilities List */}
                 {activeRegionFacilities.length > 0 && (
