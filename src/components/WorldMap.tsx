@@ -2536,28 +2536,39 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           offCtx.lineWidth = landBorderLineW;
           offCtx.stroke(landBorderPath);
 
-          // ─── INHERITED LOD-6 HEXAGONAL COUNTRY BORDERS (identical across ALL Aperture-7 levels!) ───
-          offCtx.save();
-          offCtx.lineCap = 'round';
-          offCtx.lineJoin = 'round';
-          offCtx.strokeStyle =
-            curHeatmap === 'clean' ? 'rgba(241, 245, 249, 0.58)' : 'rgba(248, 250, 252, 0.52)';
-          offCtx.lineWidth = clamp(1.05 * invPx, 0.01, 1.35);
-          if (hasLod6Borders) {
-            const borderPath = buildVisibleHexPolylinePath2D(
-              mapBundle.hexBorderLoops,
-              copyMinWx - coastPad,
-              copyMaxWx + coastPad,
-              worldY0 - coastPad,
-              worldY0 + worldH + coastPad
-            );
-            offCtx.stroke(borderPath);
-          } else if (hexCountryBorderPath) {
-            offCtx.stroke(hexCountryBorderPath);
-          } else {
-            offCtx.stroke(mapBundle.bordersPath2D);
+          // ─── INHERITED LOD-6 HEXAGONAL COUNTRY BORDERS (2-pass halo + crisp core matching coastline prominence!) ───
+          {
+            const borderInvPx = useWorldMode
+              ? 1 / Math.max(0.01, Math.min(scaleX, pxPerWorld * dpr))
+              : invPx;
+            const borderGlowW = clamp(3.6 * borderInvPx, 0.035, 5.2);
+            const borderLineW = useWorldMode
+              ? Math.max(1.1, clamp(1.45 * borderInvPx, 0.015, 1.95))
+              : clamp(1.45 * invPx, 0.015, 1.95);
+            const activeBorderPath = hasLod6Borders
+              ? buildVisibleHexPolylinePath2D(
+                  mapBundle.hexBorderLoops,
+                  copyMinWx - coastPad,
+                  copyMaxWx + coastPad,
+                  worldY0 - coastPad,
+                  worldY0 + worldH + coastPad
+                )
+              : hexCountryBorderPath ?? mapBundle.bordersPath2D;
+
+            offCtx.save();
+            offCtx.lineCap = 'round';
+            offCtx.lineJoin = 'round';
+            // Pass 1: dark contrast halo so borders stand out clearly on every biome & heatmap
+            offCtx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+            offCtx.lineWidth = borderGlowW;
+            offCtx.stroke(activeBorderPath);
+            // Pass 2: bright crisp core line matching coastline prominence
+            offCtx.strokeStyle =
+              curHeatmap === 'clean' ? 'rgba(241, 245, 249, 0.92)' : 'rgba(248, 250, 252, 0.9)';
+            offCtx.lineWidth = borderLineW;
+            offCtx.stroke(activeBorderPath);
+            offCtx.restore();
           }
-          offCtx.restore();
 
           offCtx.restore(); // End coastline clip
 
