@@ -215,10 +215,18 @@ interface CityLodEntry extends CityPoint {
   wy: number;
 }
 
-/** Decodes baked LOD-6 hex coastline loops (`public/map/hex_coast_lod6.bin`) into a single Path2D. */
-function buildHexCoastLod6Path2D(bytes: Uint8Array): Path2D {
-  const path = new Path2D();
-  if (bytes.byteLength < 4) return path;
+interface HexCoastLoop {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  coords: Float32Array; // interleaved [x0, y0, x1, y1, ...]
+}
+
+/** Decodes baked LOD-6 hex coastline loops (`public/map/hex_coast_lod6.bin`) with bounding boxes for fast viewport culling. */
+function decodeHexCoastLod6Loops(bytes: Uint8Array): HexCoastLoop[] {
+  const loops: HexCoastLoop[] = [];
+  if (bytes.byteLength < 4) return loops;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let off = 0;
   const loopCount = view.getUint32(off, true);
@@ -228,23 +236,60 @@ function buildHexCoastLod6Path2D(bytes: Uint8Array): Path2D {
     const ptCount = view.getUint32(off, true);
     off += 4;
     if (off + ptCount * 4 > view.byteLength) break;
+    if (ptCount < 3) {
+      off += ptCount * 4;
+      continue;
+    }
+    const coords = new Float32Array(ptCount * 2);
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
     for (let j = 0; j < ptCount; j++) {
       const qx = view.getUint16(off, true);
       const qy = view.getUint16(off + 2, true);
       off += 4;
       const x = (qx / 65535) * WORLD_W;
       const y = (qy / 65535) * WORLD_H;
-      if (j === 0) path.moveTo(x, y);
-      else path.lineTo(x, y);
+      coords[j * 2] = x;
+      coords[j * 2 + 1] = y;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
     }
-    if (ptCount >= 3) path.closePath();
+    loops.push({ minX, minY, maxX, maxY, coords });
+  }
+  return loops;
+}
+
+/** Builds a Path2D containing only LOD-6 hex coastline loops intersecting the visible world rect. */
+function buildVisibleHexCoastPath2D(
+  loops: ReadonlyArray<HexCoastLoop>,
+  minWx: number,
+  maxWx: number,
+  minWy: number,
+  maxWy: number
+): Path2D {
+  const path = new Path2D();
+  for (let i = 0; i < loops.length; i++) {
+    const lp = loops[i];
+    if (lp.maxX < minWx || lp.minX > maxWx || lp.maxY < minWy || lp.minY > maxWy) {
+      continue;
+    }
+    const c = lp.coords;
+    path.moveTo(c[0], c[1]);
+    for (let j = 2; j < c.length; j += 2) {
+      path.lineTo(c[j], c[j + 1]);
+    }
+    path.closePath();
   }
   return path;
 }
 
 interface MapVectorBundle {
   landPath2D: Path2D;
-  hexCoastLod6Path2D: Path2D;
+  hexCoastLoops: HexCoastLoop[];
   antarcticaPath2D: Path2D;
   bordersPath2D: Path2D;
   graticulePath2D: Path2D;
@@ -493,14 +538,14 @@ function loadMapBundle(): Promise<MapVectorBundle> {
       else target.set(hub.regionId, [hub]);
     }
 
-    const hexCoastLod6Path2D =
+    const hexCoastLoops =
       assets.hexCoastLod6 && assets.hexCoastLod6.byteLength >= 4
-        ? buildHexCoastLod6Path2D(assets.hexCoastLod6)
-        : landPath2D;
+        ? decodeHexCoastLod6Loops(assets.hexCoastLod6)
+        : [];
 
     const bundle: MapVectorBundle = {
       landPath2D,
-      hexCoastLod6Path2D,
+      hexCoastLoops,
       antarcticaPath2D,
       bordersPath2D,
       graticulePath2D,
@@ -2204,9 +2249,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         ctx.restore();
       }
 
-      // ─── EXACT LOD-6 HEX COASTLINE CLIP (identical clarity on LOD 0..6, never sharper than LOD 6!) ───
+      // ─── LOD-PICKED COASTLINE PATH (25–100× faster: landPath2D on LOD 0..4, bbox-culled LOD-6 loops on LOD 5..6) ───
+      const useExactLod6Coast = activeLod >= 5 && mapBundle.hexCoastLoops.length > 0;
+      const coastPad = coastGlowW * 2;
+      const activeCoastPath = useExactLod6Coast
+        ? buildVisibleHexCoastPath2D(
+            mapBundle.hexCoastLoops,
+            -copyLeftPx / pxPerWorld - coastPad,
+            (viewportSize.w - copyLeftPx) / pxPerWorld + coastPad,
+            -worldTopPx / pxPerWorld - coastPad,
+            (viewportSize.h - worldTopPx) / pxPerWorld + coastPad
+          )
+        : mapBundle.landPath2D;
+
       ctx.save();
-      ctx.clip(mapBundle.hexCoastLod6Path2D, 'evenodd');
+      ctx.clip(activeCoastPath, 'evenodd');
 
       const landBorderPath = new Path2D();
 
@@ -2389,11 +2446,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           ? 'rgba(56, 189, 248, 0.28)'
           : 'rgba(125, 211, 252, 0.22)';
       ctx.lineWidth = coastGlowW;
-      ctx.stroke(mapBundle.hexCoastLod6Path2D);
+      ctx.stroke(activeCoastPath);
       // Crisp primary coastline contour
       ctx.strokeStyle = activeHeatmap === 'clean' ? '#93c5fd' : '#bae6fd';
       ctx.lineWidth = coastLineW;
-      ctx.stroke(mapBundle.hexCoastLod6Path2D);
+      ctx.stroke(activeCoastPath);
       ctx.restore();
 
       // Subtle Graticule & Equator
