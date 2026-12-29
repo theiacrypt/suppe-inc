@@ -25,7 +25,15 @@ import {
   lonLatToHex,
 } from '../src/engine/hexGrid';
 import type { HexLodLevel } from '../src/types/game';
-import { TEX_H, TEX_SIZE, TEX_W, WORLD_H, WORLD_W } from '../src/engine/mapProjection';
+import {
+  TEX_H,
+  TEX_SIZE,
+  TEX_W,
+  WORLD_H,
+  WORLD_W,
+  latToMercatorY,
+  mercatorYToLat,
+} from '../src/engine/mapProjection';
 
 interface EdgeSeg {
   x1: number;
@@ -56,7 +64,7 @@ interface RingEdges {
 }
 
 /**
- * Converts a single closed GeoJSON ring into unwrapped world-space edges.
+ * Converts a single closed GeoJSON ring into unwrapped world-space edges (Web Mercator Y).
  * Unwrapping prevents dropping antimeridian-crossing segments (which caused
  * odd-parity horizontal scanline inversions around ~68–71° N!).
  */
@@ -67,7 +75,7 @@ function buildUnwrappedRingEdges(ring: Position[]): RingEdges {
 
   const uLon = new Float64Array(n);
   uLon[0] = ring[0][0];
-  let minY = ((90 - ring[0][1]) / 180) * WORLD_H;
+  let minY = latToMercatorY(ring[0][1]);
   let maxY = minY;
 
   for (let i = 1; i < n; i++) {
@@ -76,16 +84,16 @@ function buildUnwrappedRingEdges(ring: Position[]): RingEdges {
     while (dl < -180) dl += 360;
     uLon[i] = uLon[i - 1] + dl;
 
-    const y = ((90 - ring[i][1]) / 180) * WORLD_H;
+    const y = latToMercatorY(ring[i][1]);
     if (y < minY) minY = y;
     if (y > maxY) maxY = y;
   }
 
   for (let i = 0; i < n - 1; i++) {
     const x1 = ((uLon[i] + 180) / 360) * WORLD_W;
-    const y1 = ((90 - ring[i][1]) / 180) * WORLD_H;
+    const y1 = latToMercatorY(ring[i][1]);
     const x2 = ((uLon[i + 1] + 180) / 360) * WORLD_W;
-    const y2 = ((90 - ring[i + 1][1]) / 180) * WORLD_H;
+    const y2 = latToMercatorY(ring[i + 1][1]);
     if (y1 === y2) continue;
     edges.push(y1 < y2 ? { x1, y1, x2, y2 } : { x1: x2, y1: y2, x2: x1, y2: y1 });
   }
@@ -93,8 +101,8 @@ function buildUnwrappedRingEdges(ring: Position[]): RingEdges {
   // If the ring wrapped a full multiple of 360° (e.g. polar cap), keep closing edge skipped cleanly
   const totalWrap = Math.round((uLon[n - 1] - uLon[0]) / 360);
   if (totalWrap === 0 && n > 2) {
-    const y1 = ((90 - ring[n - 1][1]) / 180) * WORLD_H;
-    const y2 = ((90 - ring[0][1]) / 180) * WORLD_H;
+    const y1 = latToMercatorY(ring[n - 1][1]);
+    const y2 = latToMercatorY(ring[0][1]);
     if (y1 !== y2) {
       const x1 = ((uLon[n - 1] + 180) / 360) * WORLD_W;
       const x2 = ((uLon[0] + 180) / 360) * WORLD_W;
@@ -648,6 +656,255 @@ function bakeHexCoastLod6Binary(outPath: string): {
   console.log(
     `Wrote ${outHexCoastPath} (${coastStats.bytes} B, ${coastStats.loops} loops, ${coastStats.points} vertices)`
   );
+
+  // Bake exact LOD-6 hex country border polylines (inherited cleanly on all upper Aperture-7 levels!)
+  const outHexBordersPath = path.resolve(process.cwd(), 'public/map/hex_borders_lod6.bin');
+  const borderStats = bakeHexBordersLod6Binary(countryMask, outHexBordersPath);
+  console.log(
+    `Wrote ${outHexBordersPath} (${borderStats.bytes} B, ${borderStats.chains} chains, ${borderStats.points} vertices)`
+  );
+
+function bakeHexBordersLod6Binary(
+  countryMask: Uint8Array,
+  outPath: string
+): {
+  chains: number;
+  points: number;
+  bytes: number;
+} {
+  const cfg = HEX_LOD_CONFIGS[HEX_MAX_LOD];
+  const cols = HEX_LOD6_COLS;
+  const rows = HEX_LOD6_ROWS;
+  const hexR = cfg.hexR;
+  const dx = Math.sqrt(3) * 0.5 * hexR;
+  const dy = 0.5 * hexR;
+
+  const DIRS_EVEN: ReadonlyArray<readonly [number, number]> = [
+    [1, 0],
+    [0, -1],
+    [-1, -1],
+    [-1, 0],
+    [-1, 1],
+    [0, 1],
+  ];
+  const DIRS_ODD: ReadonlyArray<readonly [number, number]> = [
+    [1, 0],
+    [1, -1],
+    [0, -1],
+    [-1, 0],
+    [0, 1],
+    [1, 1],
+  ];
+  const EDGE_VERTS: ReadonlyArray<readonly [number, number]> = [
+    [1, 2],
+    [0, 1],
+    [5, 0],
+    [4, 5],
+    [3, 4],
+    [2, 3],
+  ];
+
+  // Precompute fast lookup tables from LOD-6 hex indices to 720×360 equirectangular country_mask
+  const colEvenTx = new Int16Array(cols);
+  const colOddTx = new Int16Array(cols);
+  for (let c = 0; c < cols; c++) {
+    const lonEven = ((c * cfg.hexW) / WORLD_W) * 360 - 180;
+    const lonOdd = (((c + 0.5) * cfg.hexW) / WORLD_W) * 360 - 180;
+    colEvenTx[c] = Math.max(0, Math.min(TEX_W - 1, Math.floor(((lonEven + 180) / 360) * TEX_W)));
+    colOddTx[c] = Math.max(0, Math.min(TEX_W - 1, Math.floor(((lonOdd + 180) / 360) * TEX_W)));
+  }
+  const rowToTy = new Int16Array(rows);
+  for (let r = 0; r < rows; r++) {
+    const wy = HEX_ORIGIN_Y + (r + 0.5) * cfg.rowH;
+    const lat = mercatorYToLat(wy, WORLD_W, WORLD_H);
+    rowToTy[r] = Math.max(0, Math.min(TEX_H - 1, Math.floor(((90 - lat) / 180) * TEX_H)));
+  }
+
+  const getCountry = (col: number, row: number): number => {
+    const tx = (row & 1) !== 0 ? colOddTx[col] : colEvenTx[col];
+    return countryMask[rowToTy[row] * TEX_W + tx];
+  };
+
+  interface UndirEdge {
+    ax: number;
+    ay: number;
+    bx: number;
+    by: number;
+    ak: string;
+    bk: string;
+    used: boolean;
+  }
+
+  const vKey = (x: number, y: number): string =>
+    `${Math.round(x * 1000)},${Math.round(y * 1000)}`;
+
+  const allEdges: UndirEdge[] = [];
+  const adjMap = new Map<string, UndirEdge[]>();
+  const addAdj = (k: string, e: UndirEdge) => {
+    const bucket = adjMap.get(k);
+    if (bucket) bucket.push(e);
+    else adjMap.set(k, [e]);
+  };
+
+  for (let row = 0; row < rows; row++) {
+    const isOdd = (row & 1) !== 0;
+    const dirs = isOdd ? DIRS_ODD : DIRS_EVEN;
+    const cy = HEX_ORIGIN_Y + (row + 0.5) * cfg.rowH;
+    const xShift = isOdd ? 0.5 * cfg.hexW : 0;
+
+    for (let col = 0; col < cols; col++) {
+      if (!isHexLand(col, row, HEX_MAX_LOD)) continue;
+      const cid = getCountry(col, row);
+      if (cid === 0) continue;
+
+      const cx = col * cfg.hexW + xShift;
+      for (let d = 0; d < 6; d++) {
+        const nr = row + dirs[d][1];
+        if (nr < 0 || nr >= rows) continue;
+        const nc = (col + dirs[d][0] + cols) % cols;
+        if (!isHexLand(nc, nr, HEX_MAX_LOD)) continue;
+        const nid = getCountry(nc, nr);
+        if (nid === 0 || nid === cid || cid > nid) continue;
+
+        const [va, vb] = EDGE_VERTS[d];
+        const vx = (idx: number): number => {
+          switch (idx) {
+            case 0:
+            case 3:
+              return cx;
+            case 1:
+            case 2:
+              return cx + dx;
+            default:
+              return cx - dx;
+          }
+        };
+        const vy = (idx: number): number => {
+          switch (idx) {
+            case 0:
+              return cy - hexR;
+            case 1:
+            case 5:
+              return cy - dy;
+            case 2:
+            case 4:
+              return cy + dy;
+            default:
+              return cy + hexR;
+          }
+        };
+
+        const ax = Math.max(0, Math.min(WORLD_W, vx(va)));
+        const ay = Math.max(0, Math.min(WORLD_H, vy(va)));
+        const bx = Math.max(0, Math.min(WORLD_W, vx(vb)));
+        const by = Math.max(0, Math.min(WORLD_H, vy(vb)));
+        const ak = vKey(ax, ay);
+        const bk = vKey(bx, by);
+        if (ak === bk) continue;
+
+        const edge: UndirEdge = { ax, ay, bx, by, ak, bk, used: false };
+        allEdges.push(edge);
+        addAdj(ak, edge);
+        addAdj(bk, edge);
+      }
+    }
+  }
+
+  // Greedily chain connected undirected edges both forward and backward to minimize header overhead
+  const chains: Array<Array<[number, number]>> = [];
+  let totalPoints = 0;
+
+  const pickUnused = (key: string): UndirEdge | undefined => {
+    const list = adjMap.get(key);
+    if (!list) return undefined;
+    for (let j = 0; j < list.length; j++) {
+      if (!list[j].used) return list[j];
+    }
+    return undefined;
+  };
+
+  for (let i = 0; i < allEdges.length; i++) {
+    const startEdge = allEdges[i];
+    if (startEdge.used) continue;
+    startEdge.used = true;
+
+    const fwd: Array<[number, number]> = [[startEdge.bx, startEdge.by]];
+    let endKey = startEdge.bk;
+    while (true) {
+      const next = pickUnused(endKey);
+      if (!next) break;
+      next.used = true;
+      if (next.ak === endKey) {
+        fwd.push([next.bx, next.by]);
+        endKey = next.bk;
+      } else {
+        fwd.push([next.ax, next.ay]);
+        endKey = next.ak;
+      }
+    }
+
+    const bwd: Array<[number, number]> = [[startEdge.ax, startEdge.ay]];
+    let startKey = startEdge.ak;
+    while (true) {
+      const prev = pickUnused(startKey);
+      if (!prev) break;
+      prev.used = true;
+      if (prev.ak === startKey) {
+        bwd.push([prev.bx, prev.by]);
+        startKey = prev.bk;
+      } else {
+        bwd.push([prev.ax, prev.ay]);
+        startKey = prev.ak;
+      }
+    }
+    bwd.reverse();
+    const rawPts = bwd.concat(fwd);
+    if (rawPts.length < 2) continue;
+
+    // Simplify strictly collinear interior points while preserving open endpoints
+    const clean: Array<[number, number]> = [rawPts[0]];
+    for (let p = 1; p < rawPts.length - 1; p++) {
+      const prev = clean[clean.length - 1];
+      const curr = rawPts[p];
+      const next = rawPts[p + 1];
+      const cross =
+        (curr[0] - prev[0]) * (next[1] - curr[1]) -
+        (curr[1] - prev[1]) * (next[0] - curr[0]);
+      if (Math.abs(cross) > 1e-6) {
+        clean.push(curr);
+      }
+    }
+    clean.push(rawPts[rawPts.length - 1]);
+    if (clean.length < 2) continue;
+
+    chains.push(clean);
+    totalPoints += clean.length;
+  }
+
+  // Binary layout matches hex_coast_lod6.bin: Uint32 count | per chain: Uint32 ptCount, ptCount * (Uint16 qx, Uint16 qy)
+  const totalBytes = 4 + chains.length * 4 + totalPoints * 4;
+  const buf = new ArrayBuffer(totalBytes);
+  const view = new DataView(buf);
+  let off = 0;
+  view.setUint32(off, chains.length, true);
+  off += 4;
+
+  for (let i = 0; i < chains.length; i++) {
+    const ch = chains[i];
+    view.setUint32(off, ch.length, true);
+    off += 4;
+    for (let j = 0; j < ch.length; j++) {
+      const qx = Math.max(0, Math.min(65535, Math.round((ch[j][0] / WORLD_W) * 65535)));
+      const qy = Math.max(0, Math.min(65535, Math.round((ch[j][1] / WORLD_H) * 65535)));
+      view.setUint16(off, qx, true);
+      view.setUint16(off + 2, qy, true);
+      off += 4;
+    }
+  }
+
+  fs.writeFileSync(outPath, new Uint8Array(buf));
+  return { chains: chains.length, points: totalPoints, bytes: totalBytes };
+}
 
   if (!ok) {
     process.exit(1);

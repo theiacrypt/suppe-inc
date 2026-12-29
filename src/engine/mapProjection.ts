@@ -21,9 +21,32 @@ export const SIM_W = 360;
 export const SIM_H = 180;
 export const SIM_SIZE = SIM_W * SIM_H; // 64,800 cells
 
-/** Base world vector space for SVG / Canvas overlay (2:1 equirectangular) */
+/** Base world vector space for SVG / Canvas overlay (4:3 Web Mercator covering ±79.4° lat) */
 export const WORLD_W = 1000;
-export const WORLD_H = 500;
+export const WORLD_H = 750;
+export const MERCATOR_MAX_LAT = 79.4;
+
+/** Converts latitude (deg) to Web Mercator world Y coordinate (matches d3.geoMercator). */
+export function latToMercatorY(
+  lat: number,
+  width: number = WORLD_W,
+  height: number = WORLD_H
+): number {
+  const scale = width / (2 * Math.PI);
+  const clampedLat = Math.max(-MERCATOR_MAX_LAT, Math.min(MERCATOR_MAX_LAT, lat));
+  return height / 2 - scale * Math.log(Math.tan(Math.PI / 4 + (clampedLat * Math.PI) / 360));
+}
+
+/** Converts Web Mercator world Y coordinate back to latitude (deg). */
+export function mercatorYToLat(
+  wy: number,
+  width: number = WORLD_W,
+  height: number = WORLD_H
+): number {
+  const scale = width / (2 * Math.PI);
+  const mercN = (height / 2 - wy) / scale;
+  return (2 * Math.atan(Math.exp(mercN)) - Math.PI / 2) * (180 / Math.PI);
+}
 
 export function lonLatToNorm(lon: number, lat: number): { u: number; v: number } {
   const u = (lon + 180) / 360;
@@ -66,8 +89,9 @@ export function lonLatToWorldPx(
   width: number = WORLD_W,
   height: number = WORLD_H
 ): { wx: number; wy: number } {
-  const { u, v } = lonLatToNorm(lon, lat);
-  return { wx: u * width, wy: v * height };
+  const wx = ((lon + 180) / 360) * width;
+  const wy = latToMercatorY(lat, width, height);
+  return { wx, wy };
 }
 
 export function worldPxToLonLat(
@@ -76,7 +100,9 @@ export function worldPxToLonLat(
   width: number = WORLD_W,
   height: number = WORLD_H
 ): { lon: number; lat: number } {
-  return normToLonLat(wx / width, wy / height);
+  const lon = (wx / width) * 360 - 180;
+  const lat = mercatorYToLat(wy, width, height);
+  return { lon, lat };
 }
 
 export function haversineKm(

@@ -26,12 +26,12 @@ import type { HexBiome, HexLodLevel, TerrainType } from '../types/game';
 
 export const HEX_MAX_LOD: HexLodLevel = 6;
 export const HEX_BASE_COLS = 40;
-export const HEX_BASE_ROWS = 20;
+export const HEX_BASE_ROWS = 34;
 const SQRT3 = Math.sqrt(3);
 
-/** Vertical span shared identically by ALL 7 LOD levels inside WORLD_H = 500 */
-export const HEX_GRID_TOTAL_H = HEX_BASE_ROWS * 1.5 * (WORLD_W / HEX_BASE_COLS / SQRT3); // ≈ 433.0127
-export const HEX_ORIGIN_Y = (WORLD_H - HEX_GRID_TOTAL_H) / 2; // ≈ 33.49365 (lat +77.9° .. -77.9°)
+/** Vertical span shared identically by ALL 7 LOD levels inside WORLD_H = 750 (Web Mercator) */
+export const HEX_GRID_TOTAL_H = HEX_BASE_ROWS * 1.5 * (WORLD_W / HEX_BASE_COLS / SQRT3); // ≈ 736.1216
+export const HEX_ORIGIN_Y = (WORLD_H - HEX_GRID_TOTAL_H) / 2; // ≈ 6.9392 (lat ±79°)
 
 export interface HexLodConfig {
   lod: HexLodLevel;
@@ -873,3 +873,175 @@ export function findNearestFreeLandHex(
   }
   return { col: wrapHexCol(col, HEX_MAX_LOD), row: clampHexRow(row, HEX_MAX_LOD) };
 }
+
+// ─── Aperture-7 (7-to-1) Hierarchical Hex Grid over LOD-6 Base ─────────────
+
+/** Number of 7-to-1 coarsening steps (0 = finest LOD-6, 4 = world overview). */
+export const APERTURE7_MAX_LEVEL = 4;
+
+/** Exact per-step rotation angle of the Aperture-7 matrix M = [[2, -1], [1, 3]]: atan(sqrt(3) / 5) ≈ 19.1066°. */
+export const APERTURE7_STEP_ANGLE = Math.atan(Math.sqrt(3) / 5);
+
+const APERTURE7_SCALE_FACTOR = Math.sqrt(7);
+
+const AXIAL_DIRS_6: ReadonlyArray<readonly [number, number]> = [
+  [1, 0],
+  [1, -1],
+  [0, -1],
+  [-1, 0],
+  [-1, 1],
+  [0, 1],
+];
+
+/** Exact cube-coordinate rounding for fractional axial coordinates (q, r). */
+function cubeRoundAxial(qf: number, rf: number): { q: number; r: number } {
+  const sf = -qf - rf;
+  let rq = Math.round(qf);
+  let rr = Math.round(rf);
+  const rs = Math.round(sf);
+
+  const qDiff = Math.abs(rq - qf);
+  const rDiff = Math.abs(rr - rf);
+  const sDiff = Math.abs(rs - sf);
+
+  if (qDiff > rDiff && qDiff > sDiff) {
+    rq = -rr - rs;
+  } else if (rDiff > sDiff) {
+    rr = -rq - rs;
+  }
+  return { q: rq === 0 ? 0 : rq, r: rr === 0 ? 0 : rr };
+}
+
+/** Maps an Aperture-7 parent axial coord (Q, R) to its center child using M = [[2, -1], [1, 3]]. */
+export function aperture7ParentToCenterChild(Q: number, R: number): { q: number; r: number } {
+  return {
+    q: 2 * Q - R,
+    r: Q + 3 * R,
+  };
+}
+
+/** Returns all 7 exact child axial coordinates (center + 6 neighbors) of parent (Q, R). */
+export function aperture7Children(Q: number, R: number): Array<{ q: number; r: number }> {
+  const center = aperture7ParentToCenterChild(Q, R);
+  const out: Array<{ q: number; r: number }> = [center];
+  for (let i = 0; i < 6; i++) {
+    out.push({ q: center.q + AXIAL_DIRS_6[i][0], r: center.r + AXIAL_DIRS_6[i][1] });
+  }
+  return out;
+}
+
+/** Maps a child axial coordinate (q, r) to its unique Aperture-7 parent via M^-1 = 1/7 * [[3, 1], [-1, 2]] + cube round. */
+export function aperture7ChildToParent(q: number, r: number): { Q: number; R: number } {
+  const qf = (3 * q + r) / 7;
+  const rf = (-q + 2 * r) / 7;
+  const rounded = cubeRoundAxial(qf, rf);
+  return { Q: rounded.q, R: rounded.r };
+}
+
+/** Applies aperture7ChildToParent `steps` times to find the ancestor axial coord at coarsening level `steps`. */
+export function aperture7ToAncestor(
+  q: number,
+  r: number,
+  steps: number
+): { Q: number; R: number } {
+  let cq = q;
+  let cr = r;
+  for (let i = 0; i < steps; i++) {
+    const p = aperture7ChildToParent(cq, cr);
+    cq = p.Q;
+    cr = p.R;
+  }
+  return { Q: cq, R: cr };
+}
+
+/** Returns the exact world-pixel center and corresponding LOD-6 axial/odd-R hex of an Aperture-7 cell. */
+export function aperture7CenterToWorldPx(
+  Q: number,
+  R: number,
+  steps: number
+): { wx: number; wy: number; q6: number; r6: number; col6: number; row6: number } {
+  let q6 = Q;
+  let r6 = R;
+  for (let i = 0; i < steps; i++) {
+    const c = aperture7ParentToCenterChild(q6, r6);
+    q6 = c.q;
+    r6 = c.r;
+  }
+  const { col: col6, row: row6 } = axialToOddR(q6, r6);
+  const { wx, wy } = hexToWorldPxRaw(col6, row6, HEX_MAX_LOD);
+  return { wx, wy, q6, r6, col6, row6 };
+}
+
+/** Returns Aperture-7 hex circumradius and rotation angle for the given coarsening step count. */
+export function getAperture7Geometry(steps: number): {
+  radius: number;
+  width: number;
+  angleRad: number;
+  approxKm: number;
+} {
+  const cfg6 = HEX_LOD_CONFIGS[HEX_MAX_LOD];
+  const scale = Math.pow(APERTURE7_SCALE_FACTOR, steps);
+  return {
+    radius: cfg6.hexR * scale,
+    width: cfg6.hexW * scale,
+    angleRad: steps * APERTURE7_STEP_ANGLE,
+    approxKm: cfg6.approxKm * scale,
+  };
+}
+
+/** Chooses the finest Aperture-7 coarsening step (0 = LOD-6, 4 = world overview) keeping hex width <= 88 px. */
+export function chooseAperture7Steps(pxPerWorld: number): number {
+  const w6 = HEX_LOD_CONFIGS[HEX_MAX_LOD].hexW;
+  let chosen = 0;
+  for (let s = 0; s <= APERTURE7_MAX_LEVEL; s++) {
+    const wPx = w6 * Math.pow(APERTURE7_SCALE_FACTOR, s) * pxPerWorld;
+    if (wPx >= 26 || s === APERTURE7_MAX_LEVEL) {
+      chosen = s;
+      break;
+    }
+    chosen = s;
+  }
+  // Ensure we don't exceed ~88 px wide unless already at finest LOD-6
+  while (chosen > 0 && w6 * Math.pow(APERTURE7_SCALE_FACTOR, chosen) * pxPerWorld > 88) {
+    chosen--;
+  }
+  return chosen;
+}
+
+/** Appends a closed rotated hex polygon directly to a Path2D (pointy-top at angleRad = 0). */
+export function traceRotatedHexPolygon(
+  path: Pick<Path2D, 'moveTo' | 'lineTo' | 'closePath'>,
+  cx: number,
+  cy: number,
+  radius: number,
+  angleRad: number
+): void {
+  const start = -Math.PI / 2 + angleRad;
+  for (let i = 0; i < 6; i++) {
+    const a = start + i * (Math.PI / 3);
+    const x = cx + Math.cos(a) * radius;
+    const y = cy + Math.sin(a) * radius;
+    if (i === 0) path.moveTo(x, y);
+    else path.lineTo(x, y);
+  }
+  path.closePath();
+}
+
+/** Traces the 3 unique rotated edges (indices 0→1→2→3) so shared edges are stroked only once. */
+export function traceRotatedHexEdges(
+  path: Pick<Path2D, 'moveTo' | 'lineTo'>,
+  cx: number,
+  cy: number,
+  radius: number,
+  angleRad: number
+): void {
+  const start = -Math.PI / 2 + angleRad;
+  const x0 = cx + Math.cos(start) * radius;
+  const y0 = cy + Math.sin(start) * radius;
+  path.moveTo(x0, y0);
+  for (let i = 1; i <= 3; i++) {
+    const a = start + i * (Math.PI / 3);
+    path.lineTo(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
+  }
+}
+
