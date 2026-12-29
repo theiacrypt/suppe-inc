@@ -1197,10 +1197,19 @@ function getRegionTotalFacilities(
   return rs.facilities.reduce((sum, f) => sum + f.count, 0);
 }
 
+const REGION_ANCHOR_CACHE = new Map<
+  string,
+  { wx: number; wy: number; lon: number; lat: number }
+>();
+
 function getRegionWorldAnchor(regionId: string): { wx: number; wy: number; lon: number; lat: number } {
+  const cached = REGION_ANCHOR_CACHE.get(regionId);
+  if (cached) return cached;
   const ll = REGION_LON_LAT[regionId] ?? { lon: 10.5, lat: 50.8 };
   const p = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
-  return { ...p, ...ll };
+  const entry = { ...p, ...ll };
+  REGION_ANCHOR_CACHE.set(regionId, entry);
+  return entry;
 }
 
 function findClosestPair<T extends { lon: number; lat: number }>(
@@ -1350,6 +1359,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     [onSelectFacility]
   );
 
+  const gestureLayerRef = useRef<HTMLDivElement | null>(null);
+  const pendingCameraRef = useRef<CameraState | null>(null);
+  const pendingTransformRef = useRef<string>('');
+  const gestureRafRef = useRef<number | null>(null);
+  const pendingWheelRef = useRef<{ factor: number; wx: number; wy: number } | null>(null);
+  const wheelRafRef = useRef<number | null>(null);
+
   const dragRef = useRef<{
     active: boolean;
     moved: boolean;
@@ -1357,6 +1373,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     startY: number;
     startCenterWx: number;
     startCenterWy: number;
+    startPxPerWorld: number;
   }>({
     active: false,
     moved: false,
@@ -1364,6 +1381,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     startY: 0,
     startCenterWx: WORLD_W / 2,
     startCenterWy: WORLD_H / 2,
+    startPxPerWorld: 1,
   });
 
   const minimapDragRef = useRef(false);
@@ -1376,6 +1394,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     anchorWorldY: number;
     anchorScreenOffsetX: number;
     anchorScreenOffsetY: number;
+    startMidX: number;
+    startMidY: number;
   }>({
     active: false,
     initialDist: 1,
@@ -1384,7 +1404,23 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     anchorWorldY: WORLD_H / 2,
     anchorScreenOffsetX: 0,
     anchorScreenOffsetY: 0,
+    startMidX: 0,
+    startMidY: 0,
   });
+
+  // Cancel any pending rAF gesture/wheel callbacks on unmount
+  useEffect(() => {
+    return () => {
+      if (gestureRafRef.current !== null) {
+        cancelAnimationFrame(gestureRafRef.current);
+        gestureRafRef.current = null;
+      }
+      if (wheelRafRef.current !== null) {
+        cancelAnimationFrame(wheelRafRef.current);
+        wheelRafRef.current = null;
+      }
+    };
+  }, []);
 
   // Load Natural Earth TopoJSON + 720x360 binary layers asynchronously once
   useEffect(() => {
@@ -1758,7 +1794,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     [facilityById, setSelectedFacility, centerCameraOnWorld]
   );
 
-  // Native non-passive wheel listener: strictly isolates zoom so browser tab NEVER zooms
+  // Native non-passive wheel listener: strictly isolates zoom so browser tab NEVER zooms (rAF-coalesced)
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -1768,7 +1804,23 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const { wx, wy } = clientToWorld(e.clientX, e.clientY);
       const delta = clamp(e.deltaY, -120, 120);
       const factor = Math.exp(-delta * (e.ctrlKey ? 0.0085 : 0.0024));
-      zoomAtWorldPoint(factor, wx, wy);
+      if (pendingWheelRef.current) {
+        pendingWheelRef.current.factor *= factor;
+        pendingWheelRef.current.wx = wx;
+        pendingWheelRef.current.wy = wy;
+      } else {
+        pendingWheelRef.current = { factor, wx, wy };
+      }
+      if (wheelRafRef.current === null) {
+        wheelRafRef.current = requestAnimationFrame(() => {
+          wheelRafRef.current = null;
+          const pending = pendingWheelRef.current;
+          pendingWheelRef.current = null;
+          if (pending) {
+            zoomAtWorldPoint(pending.factor, pending.wx, pending.wy);
+          }
+        });
+      }
     };
     el.addEventListener('wheel', handleWheel, { passive: false });
     return () => el.removeEventListener('wheel', handleWheel);
@@ -2369,18 +2421,18 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             offCtx.fill(orbitalOceanPath);
           }
 
-          // Exact LOD-6 coastline path on ALL levels so upper-level Aperture-7 hexes lose ocean parts cleanly!
+          // Fast landPath2D clipping on coarse zoom levels; exact LOD-6 coastline loops when zoomed in (apSteps <= 1)
           const coastPad = coastGlowW * 2;
-          const activeCoastPath =
-            mapBundle.hexCoastLoops.length > 0
-              ? buildVisibleHexCoastPath2D(
-                  mapBundle.hexCoastLoops,
-                  copyMinWx - coastPad,
-                  copyMaxWx + coastPad,
-                  worldY0 - coastPad,
-                  worldY0 + worldH + coastPad
-                )
-              : mapBundle.landPath2D;
+          const useExactLod6Coast = curApSteps <= 1 && mapBundle.hexCoastLoops.length > 0;
+          const activeCoastPath = useExactLod6Coast
+            ? buildVisibleHexCoastPath2D(
+                mapBundle.hexCoastLoops,
+                copyMinWx - coastPad,
+                copyMaxWx + coastPad,
+                worldY0 - coastPad,
+                worldY0 + worldH + coastPad
+              )
+            : mapBundle.landPath2D;
 
           offCtx.save();
           offCtx.clip(activeCoastPath, 'evenodd');
@@ -2902,6 +2954,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     [mapBundle, gridW, gridH]
   );
 
+  // Clear GPU gesture transform synchronously AFTER canvases/SVG paint the committed camera (zero flicker!)
+  useLayoutEffect(() => {
+    if (gestureLayerRef.current) {
+      gestureLayerRef.current.style.transform = '';
+    }
+  }, [camera]);
+
   // Pointer handlers on main viewport
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -2913,20 +2972,35 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       } catch {
         // Ignore if unavailable
       }
+      // If a drag was already in flight with pending delta, commit its visual base first
+      if (pendingCameraRef.current) {
+        if (gestureRafRef.current !== null) {
+          cancelAnimationFrame(gestureRafRef.current);
+          gestureRafRef.current = null;
+        }
+        const committed = pendingCameraRef.current;
+        pendingCameraRef.current = null;
+        if (gestureLayerRef.current) gestureLayerRef.current.style.transform = '';
+        setCamera(committed);
+      }
       const rect = e.currentTarget.getBoundingClientRect();
       const pts = Array.from(pointersRef.current.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
       const midX = (pts[0].x + pts[1].x) / 2;
       const midY = (pts[0].y + pts[1].y) / 2;
       const midWorld = clientToWorld(midX, midY);
+      const startMidX = midX - rect.left;
+      const startMidY = midY - rect.top;
       pinchRef.current = {
         active: true,
         initialDist: dist,
         initialPxPerWorld: pxPerWorld,
         anchorWorldX: midWorld.wx,
         anchorWorldY: midWorld.wy,
-        anchorScreenOffsetX: midX - rect.left - viewportSize.w / 2,
-        anchorScreenOffsetY: midY - rect.top - viewportSize.h / 2,
+        anchorScreenOffsetX: startMidX - viewportSize.w / 2,
+        anchorScreenOffsetY: startMidY - viewportSize.h / 2,
+        startMidX,
+        startMidY,
       };
       dragRef.current.active = false;
       setIsDragging(false);
@@ -2940,6 +3014,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       startY: e.clientY,
       startCenterWx: camera.centerWx,
       startCenterWy: effectiveCenterWy,
+      startPxPerWorld: pxPerWorld,
     };
   };
 
@@ -2948,7 +3023,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
 
-    // 2-finger pinch zoom (strictly isotropic!)
+    // 2-finger pinch zoom: GPU-accelerated transform during gesture, zero React re-renders!
     if (pinchRef.current.active && pointersRef.current.size >= 2) {
       const pts = Array.from(pointersRef.current.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
@@ -2963,66 +3038,83 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         anchorWorldY,
         anchorScreenOffsetX,
         anchorScreenOffsetY,
+        initialPxPerWorld,
+        startMidX,
+        startMidY,
       } = pinchRef.current;
       const nextCenterWx = wrapWorldX(anchorWorldX - anchorScreenOffsetX / nextPx, WORLD_W);
       const nextCenterWy = anchorWorldY - anchorScreenOffsetY / nextPx;
-      setCamera(clampCamera(nextCenterWx, nextCenterWy, nextPx));
+      pendingCameraRef.current = clampCamera(nextCenterWx, nextCenterWy, nextPx);
+      const visScale = nextPx / Math.max(0.0001, initialPxPerWorld);
+      const tx = startMidX * (1 - visScale);
+      const ty = startMidY * (1 - visScale);
+      pendingTransformRef.current = `translate3d(${tx}px, ${ty}px, 0) scale(${visScale})`;
+      if (gestureRafRef.current === null) {
+        gestureRafRef.current = requestAnimationFrame(() => {
+          gestureRafRef.current = null;
+          if (gestureLayerRef.current && pinchRef.current.active) {
+            gestureLayerRef.current.style.transform = pendingTransformRef.current;
+          }
+        });
+      }
       return;
     }
 
-    // Hover coordinate, country highlight & pin hit highlight
-    const { wx, wy } = clientToWorld(e.clientX, e.clientY);
-    if (wy >= 0 && wy <= WORLD_H) {
-      const wrappedWx = wrapWorldX(wx, WORLD_W);
-      const { lon, lat } = worldPxToLonLat(wrappedWx, wy, WORLD_W, WORLD_H);
-      const fineLon = round2(lon);
-      const fineLat = round2(lat);
-      const rawCell = lonLatToGrid(fineLon, fineLat, gridW, gridH);
-      const gx = ((rawCell.gx % gridW) + gridW) % gridW;
-      const gy = rawCell.gy;
-      if (e.pointerType !== 'touch') {
-        const activeLod = projRef.current.hexLod;
-        const hovHex = worldPxToHex(wrappedWx, wy, activeLod);
-        setHoveredHex((prev) =>
-          prev && prev.col === hovHex.col && prev.row === hovHex.row && prev.lod === activeLod
-            ? prev
-            : { col: hovHex.col, row: hovHex.row, lod: activeLod }
-        );
-        setHoverCoord((prev) =>
-          prev &&
-          prev.lon === fineLon &&
-          prev.lat === fineLat &&
-          Math.abs(prev.clientX - e.clientX) < 3 &&
-          Math.abs(prev.clientY - e.clientY) < 3
-            ? prev
-            : { gx, gy, lon: fineLon, lat: fineLat, clientX: e.clientX, clientY: e.clientY }
-        );
-        if (!isHqSelection && !dragRef.current.moved) {
-          const hovGroup = hexFacilityGroups.get(`${hovHex.col},${hovHex.row}`);
-          if (hovGroup && hovGroup.facilities.length === 1) {
-            const nextId = hovGroup.facilities[0].id;
-            setHoveredFacilityId((prev) => (prev === nextId ? prev : nextId));
-          } else if (activeLod >= 5) {
-            const hit = findHitFacility(e.clientX, e.clientY);
-            const nextId = hit?.id ?? null;
-            setHoveredFacilityId((prev) => (prev === nextId ? prev : nextId));
+    // Skip expensive hover lookups during active dragging
+    if (!dragRef.current.active) {
+      const { wx, wy } = clientToWorld(e.clientX, e.clientY);
+      if (wy >= 0 && wy <= WORLD_H) {
+        const wrappedWx = wrapWorldX(wx, WORLD_W);
+        const { lon, lat } = worldPxToLonLat(wrappedWx, wy, WORLD_W, WORLD_H);
+        const fineLon = round2(lon);
+        const fineLat = round2(lat);
+        const rawCell = lonLatToGrid(fineLon, fineLat, gridW, gridH);
+        const gx = ((rawCell.gx % gridW) + gridW) % gridW;
+        const gy = rawCell.gy;
+        if (e.pointerType !== 'touch') {
+          const activeLod = projRef.current.hexLod;
+          const hovHex = worldPxToHex(wrappedWx, wy, activeLod);
+          setHoveredHex((prev) =>
+            prev && prev.col === hovHex.col && prev.row === hovHex.row && prev.lod === activeLod
+              ? prev
+              : { col: hovHex.col, row: hovHex.row, lod: activeLod }
+          );
+          setHoverCoord((prev) =>
+            prev &&
+            prev.lon === fineLon &&
+            prev.lat === fineLat &&
+            Math.abs(prev.clientX - e.clientX) < 3 &&
+            Math.abs(prev.clientY - e.clientY) < 3
+              ? prev
+              : { gx, gy, lon: fineLon, lat: fineLat, clientX: e.clientX, clientY: e.clientY }
+          );
+          if (!isHqSelection) {
+            const hovGroup = hexFacilityGroups.get(`${hovHex.col},${hovHex.row}`);
+            if (hovGroup && hovGroup.facilities.length === 1) {
+              const nextId = hovGroup.facilities[0].id;
+              setHoveredFacilityId((prev) => (prev === nextId ? prev : nextId));
+            } else if (activeLod >= 5) {
+              const hit = findHitFacility(e.clientX, e.clientY);
+              const nextId = hit?.id ?? null;
+              setHoveredFacilityId((prev) => (prev === nextId ? prev : nextId));
+            } else {
+              setHoveredFacilityId((prev) => (prev === null ? prev : null));
+            }
           } else {
             setHoveredFacilityId((prev) => (prev === null ? prev : null));
           }
-        } else {
-          setHoveredFacilityId((prev) => (prev === null ? prev : null));
         }
+        const hovReg = resolveRegionAtWorld(wrappedWx, wy, false);
+        setHoveredRegionId((prev) => (prev === hovReg ? prev : hovReg));
+      } else {
+        setHoverCoord(null);
+        setHoveredHex(null);
+        setHoveredRegionId((prev) => (prev === null ? prev : null));
+        setHoveredFacilityId((prev) => (prev === null ? prev : null));
       }
-      const hovReg = resolveRegionAtWorld(wrappedWx, wy, false);
-      setHoveredRegionId((prev) => (prev === hovReg ? prev : hovReg));
-    } else {
-      setHoverCoord(null);
-      setHoveredHex(null);
-      setHoveredRegionId((prev) => (prev === null ? prev : null));
-      setHoveredFacilityId((prev) => (prev === null ? prev : null));
+      return;
     }
 
-    if (!dragRef.current.active) return;
     const dxPx = e.clientX - dragRef.current.startX;
     const dyPx = e.clientY - dragRef.current.startY;
     if (!dragRef.current.moved && Math.hypot(dxPx, dyPx) > DRAG_THRESHOLD_PX) {
@@ -3038,10 +3130,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     }
 
     if (dragRef.current.moved) {
-      const curPx = projRef.current.pxPerWorld;
-      const nextCenterWx = wrapWorldX(dragRef.current.startCenterWx - dxPx / curPx, WORLD_W);
-      const nextCenterWy = dragRef.current.startCenterWy - dyPx / curPx;
-      setCamera((prev) => clampCamera(nextCenterWx, nextCenterWy, prev.pxPerWorld));
+      const startPx = dragRef.current.startPxPerWorld;
+      const nextCenterWx = wrapWorldX(dragRef.current.startCenterWx - dxPx / startPx, WORLD_W);
+      const nextCenterWy = dragRef.current.startCenterWy - dyPx / startPx;
+      const clampedNext = clampCamera(nextCenterWx, nextCenterWy, startPx);
+      pendingCameraRef.current = clampedNext;
+      const visDy = (dragRef.current.startCenterWy - clampedNext.centerWy) * startPx;
+      pendingTransformRef.current = `translate3d(${dxPx}px, ${visDy}px, 0)`;
+      if (gestureRafRef.current === null) {
+        gestureRafRef.current = requestAnimationFrame(() => {
+          gestureRafRef.current = null;
+          if (gestureLayerRef.current && dragRef.current.moved) {
+            gestureLayerRef.current.style.transform = pendingTransformRef.current;
+          }
+        });
+      }
     }
   };
 
@@ -3064,6 +3167,28 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       dragRef.current.active = false;
       dragRef.current.moved = false;
       setIsDragging(false);
+
+      if (gestureRafRef.current !== null) {
+        cancelAnimationFrame(gestureRafRef.current);
+        gestureRafRef.current = null;
+      }
+      if (pendingCameraRef.current) {
+        const committed = pendingCameraRef.current;
+        pendingCameraRef.current = null;
+        setCamera((prev) => {
+          if (
+            prev.centerWx === committed.centerWx &&
+            prev.centerWy === committed.centerWy &&
+            prev.pxPerWorld === committed.pxPerWorld
+          ) {
+            if (gestureLayerRef.current) gestureLayerRef.current.style.transform = '';
+            return prev;
+          }
+          return committed;
+        });
+      } else if (gestureLayerRef.current && gestureLayerRef.current.style.transform) {
+        gestureLayerRef.current.style.transform = '';
+      }
     }
 
     // Crisp hex-aware click selection if below drag threshold (maps seamlessly across every copy!)
@@ -3386,6 +3511,19 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return lines;
   }, [placedFacilities, facilityById]);
 
+  // Prioritize selected, HQ, hovered, and active regions once per meaningful change (not per frame!)
+  const orderedRegions = useMemo(() => {
+    return REGIONS.slice().sort((a, b) => {
+      const score = (rId: string) =>
+        (rId === selectedRegionId ? 100 : 0) +
+        (rId === state.hqRegionId ? 80 : 0) +
+        (rId === hoveredRegionId ? 60 : 0) +
+        ((state.regions[rId]?.marketShare ?? 0) > 0 ? 40 : 0);
+      return score(b.id) - score(a.id);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedRegionId, state.hqRegionId, hoveredRegionId, regionShareSig]);
+
   // Zoom-dependent Cities LOD with screen-space bounding-box collision culling
   const visibleCities = useMemo(() => {
     if (!mapBundle || zoomFactor < MAP_ZOOM_CONFIG.cityTier1) return [];
@@ -3525,6 +3663,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
         }}
       >
+        {/* GPU-composited gesture layer: translates/scales smoothly during drag & pinch with zero React re-renders */}
+        <div
+          ref={gestureLayerRef}
+          className="pointer-events-none absolute inset-0"
+          style={{ willChange: 'transform', transformOrigin: '0 0' }}
+        >
         {/* Static Cached Hex Terrain Layer (world bitmap LOD 0..2, 1.6× overscan LOD 3..6) */}
         <canvas
           ref={canvasRef}
@@ -3900,15 +4044,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             {lod === 'macro' && (() => {
               const placedBoxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
               const nodes: React.ReactNode[] = [];
-              // Prioritize selected, HQ, hovered, and active regions so they never get culled
-              const orderedRegions = REGIONS.slice().sort((a, b) => {
-                const score = (rId: string) =>
-                  (rId === selectedRegionId ? 100 : 0) +
-                  (rId === state.hqRegionId ? 80 : 0) +
-                  (rId === hoveredRegionId ? 60 : 0) +
-                  ((state.regions[rId]?.marketShare ?? 0) > 0 ? 40 : 0);
-                return score(b.id) - score(a.id);
-              });
               for (const k of visibleCopies) {
                 const kOffsetPx = k * WORLD_W * pxPerWorld;
                 for (const region of orderedRegions) {
@@ -4005,6 +4140,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             ))}
           </div>
         )}
+        </div>
 
         {/* Loading Overlay (first runtime fetch only; cached globally thereafter) */}
         {!mapBundle && !mapLoadError && (
