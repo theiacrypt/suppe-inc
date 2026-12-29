@@ -1109,6 +1109,26 @@ function buildHexCatchmentSvgPath(
   return { fillD: fillSegs.join(''), strokeD: strokeSegs.join('') };
 }
 
+/** Converts a real-world radius in km to Web Mercator world units at the given latitude (zoom-independent!). */
+function kmToWorldRadius(catchmentKm: number, latDeg: number): number {
+  const cosLat = Math.max(0.18, Math.cos((latDeg * Math.PI) / 180));
+  return (catchmentKm * WORLD_W) / (40075.016686 * cosLat);
+}
+
+/** Builds a crisp pointy-top hexagon SVG path centered at (wx, wy) with fixed world-unit radius. */
+function buildFixedWorldHexSvgPath(wx: number, wy: number, worldRadius: number): string {
+  const dx = 0.8660254037844386 * worldRadius;
+  const dy = 0.5 * worldRadius;
+  return (
+    `M${wx.toFixed(2)},${(wy - worldRadius).toFixed(2)}` +
+    `L${(wx + dx).toFixed(2)},${(wy - dy).toFixed(2)}` +
+    `L${(wx + dx).toFixed(2)},${(wy + dy).toFixed(2)}` +
+    `L${wx.toFixed(2)},${(wy + worldRadius).toFixed(2)}` +
+    `L${(wx - dx).toFixed(2)},${(wy + dy).toFixed(2)}` +
+    `L${(wx - dx).toFixed(2)},${(wy - dy).toFixed(2)}Z`
+  );
+}
+
 /** Traces the 3 unique upper/right edges of a pointy-top hex into the active canvas/Path2D path (no double-stroke). */
 function traceHexUpperEdges(
   path: Pick<Path2D, 'moveTo' | 'lineTo'>,
@@ -2760,67 +2780,54 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               ? FACILITY_SPEC_MAP[fac.specialization]
               : null;
 
-          if (apSteps === 0 || screenHexW >= 42) {
-            // Selected / hovered hex highlight plate beneath building sprite
-            if (isSelectedFac || isHoveredFac || specDef) {
-              ctx.beginPath();
-              traceRotatedHexPolygon(ctx, sx, sy, screenHexR * 0.95, apAngle);
-              ctx.fillStyle = isSelectedFac
-                ? 'rgba(251, 191, 36, 0.22)'
-                : isHoveredFac
-                ? 'rgba(254, 243, 199, 0.14)'
-                : `${specDef?.color ?? roleMeta.color}24`;
-              ctx.fill();
-              ctx.strokeStyle = isSelectedFac
-                ? '#fbbf24'
-                : isHoveredFac
-                ? '#fef3c7'
-                : specDef?.color ?? roleMeta.stroke;
-              ctx.lineWidth = isSelectedFac ? 2.2 : isHoveredFac ? 1.5 : 1.1;
-              ctx.stroke();
-            }
+          const spriteHexW = Math.max(28, screenHexW);
+          const plateR = Math.max(15, screenHexR * 0.95);
 
-            // Exact pixel-art crisp rendering with ZERO sub-pixel blur!
-            ctx.imageSmoothingEnabled = false;
-            drawReactiveBuildingOnHex(
-              ctx,
-              sx,
-              sy,
-              screenHexW,
-              fac,
-              state,
-              animPhase,
-              isSelectedFac
-            );
-
-            if (isAlert) {
-              ctx.beginPath();
-              ctx.arc(sx + screenHexW * 0.27, sy - screenHexW * 0.23, 4.2, 0, Math.PI * 2);
-              ctx.fillStyle = '#ef4444';
-              ctx.fill();
-              ctx.strokeStyle = '#fef2f2';
-              ctx.lineWidth = 1.25;
-              ctx.stroke();
-            }
-          } else {
-            // Coarse Aperture-7 levels: crisp glowing role-colored badge/dot
-            const dotR = clamp(screenHexW * 0.22, 5.5, 10.5);
-            if (isSelectedFac || isHoveredFac || specDef) {
-              ctx.beginPath();
-              ctx.arc(sx, sy, dotR + (isSelectedFac ? 4 : 2.8), 0, Math.PI * 2);
-              ctx.fillStyle = isSelectedFac
-                ? 'rgba(251, 191, 36, 0.26)'
-                : isHoveredFac
-                ? 'rgba(254, 243, 199, 0.2)'
-                : `${specDef?.color ?? roleMeta.color}30`;
-              ctx.fill();
-            }
+          // Selected / hovered / specialization hex highlight plate beneath building sprite
+          if (isSelectedFac || isHoveredFac || specDef) {
             ctx.beginPath();
-            ctx.arc(sx, sy, dotR, 0, Math.PI * 2);
-            ctx.fillStyle = roleMeta.color;
+            traceRotatedHexPolygon(ctx, sx, sy, plateR, apAngle);
+            ctx.fillStyle = isSelectedFac
+              ? 'rgba(251, 191, 36, 0.22)'
+              : isHoveredFac
+              ? 'rgba(254, 243, 199, 0.14)'
+              : `${specDef?.color ?? roleMeta.color}24`;
             ctx.fill();
-            ctx.strokeStyle = isAlert ? '#ef4444' : isSelectedFac ? '#fef3c7' : roleMeta.stroke;
-            ctx.lineWidth = isSelectedFac ? 2 : 1.3;
+            ctx.strokeStyle = isSelectedFac
+              ? '#fbbf24'
+              : isHoveredFac
+              ? '#fef3c7'
+              : specDef?.color ?? roleMeta.stroke;
+            ctx.lineWidth = isSelectedFac ? 2.2 : isHoveredFac ? 1.5 : 1.1;
+            ctx.stroke();
+          }
+
+          // Exact pixel-art crisp rendering on ALL zoom levels with ZERO sub-pixel blur!
+          ctx.imageSmoothingEnabled = false;
+          drawReactiveBuildingOnHex(
+            ctx,
+            sx,
+            sy,
+            spriteHexW,
+            fac,
+            state,
+            animPhase,
+            isSelectedFac
+          );
+
+          if (isAlert) {
+            ctx.beginPath();
+            ctx.arc(
+              sx + spriteHexW * 0.27,
+              sy - spriteHexW * 0.23,
+              Math.max(3.2, Math.min(4.5, spriteHexW * 0.085)),
+              0,
+              Math.PI * 2
+            );
+            ctx.fillStyle = '#ef4444';
+            ctx.fill();
+            ctx.strokeStyle = '#fef2f2';
+            ctx.lineWidth = 1.25;
             ctx.stroke();
           }
         } else {
@@ -3592,8 +3599,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     };
   }, [worldLeftPx, worldTopPx, pxPerWorld, viewportSize.w, viewportSize.h]);
 
-  const catchmentRadiusHex = activeTier
-    ? getFacilityHexRadius(getFacilityCatchmentKm(activeTier.key, activeRole), hexLod)
+  const catchmentKm = activeTier
+    ? getFacilityCatchmentKm(activeTier.key, activeRole)
     : 0;
 
   const canBuildAtSelected = Boolean(
@@ -3716,30 +3723,22 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 Äquator
               </text>
 
-              {/* Hexagonal Satellite Coverage Zones */}
+              {/* Fixed Real-World km Satellite Coverage Zones (zoom-independent!) */}
               {placedFacilities
                 .filter((f) => f.role === 'satellite')
                 .map((sat) => {
-                  const h6 = getFacilityLod6Hex(sat);
-                  const hp = getParentHex(h6.col, h6.row, HEX_MAX_LOD, hexLod);
-                  const rHex = getFacilityHexRadius(
+                  const ll = getFacilityLonLat(sat);
+                  const pos = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+                  const rWorld = kmToWorldRadius(
                     getFacilityCatchmentKm(sat.tierKey, sat.role),
-                    hexLod
+                    ll.lat
                   );
-                  const { fillD, strokeD } = buildHexCatchmentSvgPath(
-                    hp.col,
-                    hp.row,
-                    rHex,
-                    hexLod,
-                    HEX_LOD_CONFIGS[hexLod].hexR,
-                    false
-                  );
-                  if (!fillD) return null;
+                  const hexD = buildFixedWorldHexSvgPath(pos.wx, pos.wy, rWorld);
                   return (
                     <g key={`cone-${sat.id}`}>
-                      <path d={fillD} fill="#22d3ee" fillOpacity={0.1} />
+                      <path d={hexD} fill="#22d3ee" fillOpacity={0.1} />
                       <path
-                        d={strokeD}
+                        d={hexD}
                         fill="none"
                         stroke="#22d3ee"
                         strokeOpacity={lod === 'detail' ? 0.72 : 0.42}
@@ -3751,7 +3750,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   );
                 })}
 
-              {/* Hexagonal Catchment Footprint Zones & Hub Logistics Zones (ONLY on hover/select) */}
+              {/* Fixed Real-World km Catchment Footprint Zones & Hub Logistics Zones (zoom-independent!) */}
               {placedFacilities.map((fac) => {
                 if (fac.role === 'satellite') return null;
                 const isHub = isHubRole(fac.role);
@@ -3760,31 +3759,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 if (isHub && !isFocused) return null;
                 if (!isHub && lod !== 'detail' && !isFocused) return null;
 
-                const h6 = getFacilityLod6Hex(fac);
-                const hp = getParentHex(h6.col, h6.row, HEX_MAX_LOD, hexLod);
-                const rHex = getFacilityHexRadius(
-                  getFacilityCatchmentKm(fac.tierKey, fac.role),
-                  hexLod
-                );
+                const ll = getFacilityLonLat(fac);
+                const pos = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+                const km = getFacilityCatchmentKm(fac.tierKey, fac.role);
+                const rWorld = kmToWorldRadius(km, ll.lat);
                 const roleMeta = ROLE_META[fac.role] ?? ROLE_META.retail;
                 const highOverlap = fac.cannibalizationPct > 25;
-                const { fillD, strokeD } = buildHexCatchmentSvgPath(
-                  hp.col,
-                  hp.row,
-                  rHex,
-                  hexLod,
-                  HEX_LOD_CONFIGS[hexLod].hexR,
-                  !isHub
-                );
-                if (!fillD) return null;
+                const hexD = buildFixedWorldHexSvgPath(pos.wx, pos.wy, rWorld);
 
                 // Show huge hub logistics reach hex disk ONLY when hovering or selecting that hub
                 if (isHub) {
                   return (
                     <g key={`hub-reach-${fac.id}`}>
-                      <path d={fillD} fill={roleMeta.color} fillOpacity={0.07} />
+                      <path d={hexD} fill={roleMeta.color} fillOpacity={0.07} />
                       <path
-                        d={strokeD}
+                        d={hexD}
                         fill="none"
                         stroke={roleMeta.color}
                         strokeOpacity={0.78}
@@ -3799,27 +3788,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 // Retail hexagonal catchment areas shown softly in detail LOD or when focused
                 const alertStrokeD =
                   fac.sightingScore > 0
-                    ? buildHexCatchmentSvgPath(
-                        hp.col,
-                        hp.row,
-                        Math.max(
-                          1,
-                          rHex + (fac.sightingScore > 45 ? 1 : 0)
-                        ),
-                        hexLod,
-                        HEX_LOD_CONFIGS[hexLod].hexR,
-                        true
-                      ).strokeD
+                    ? buildFixedWorldHexSvgPath(
+                        pos.wx,
+                        pos.wy,
+                        rWorld * (fac.sightingScore > 45 ? 1.25 : 1.08)
+                      )
                     : '';
                 return (
                   <g key={`fp-${fac.id}`}>
                     <path
-                      d={fillD}
+                      d={hexD}
                       fill={highOverlap ? '#ef4444' : roleMeta.color}
                       fillOpacity={isFocused ? 0.16 : highOverlap ? 0.11 : 0.08}
                     />
                     <path
-                      d={strokeD}
+                      d={hexD}
                       fill="none"
                       stroke={highOverlap ? '#ef4444' : roleMeta.color}
                       strokeOpacity={isFocused ? 0.9 : highOverlap ? 0.68 : 0.45}
@@ -3981,23 +3964,23 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   !hoveredFacilityId &&
                   activeTier &&
                   (hexLod >= 4 || isHubRole(activeRole));
-                const previewCatchment =
-                  showCatchment && catchmentRadiusHex > 0
-                    ? buildHexCatchmentSvgPath(
-                        hoveredHex.col,
-                        hoveredHex.row,
-                        catchmentRadiusHex,
-                        hexLod,
-                        hCfg.hexR,
-                        activeRole !== 'satellite' && !isHubRole(activeRole)
+                const previewHexD =
+                  showCatchment && catchmentKm > 0
+                    ? buildFixedWorldHexSvgPath(
+                        hp.wx,
+                        hp.wy,
+                        kmToWorldRadius(
+                          catchmentKm,
+                          worldPxToLonLat(wrapWorldX(hp.wx, WORLD_W), hp.wy, WORLD_W, WORLD_H).lat
+                        )
                       )
-                    : null;
+                    : '';
                 return (
                   <g>
-                    {previewCatchment && previewCatchment.fillD && (
+                    {previewHexD && (
                       <>
                         <path
-                          d={previewCatchment.fillD}
+                          d={previewHexD}
                           fill={
                             canPlaceHere
                               ? isHubRole(activeRole)
@@ -4008,7 +3991,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                           fillOpacity={isHubRole(activeRole) ? 0.08 : 0.14}
                         />
                         <path
-                          d={previewCatchment.strokeD}
+                          d={previewHexD}
                           fill="none"
                           stroke={
                             canPlaceHere
