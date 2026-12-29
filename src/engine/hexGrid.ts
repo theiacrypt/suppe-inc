@@ -620,6 +620,87 @@ export function getFacilityHexRadius(catchmentKm: number, lod: HexLodLevel): num
   return Math.max(1, Math.min(8, raw));
 }
 
+/** Returns the baked country ID (1..241, or 0 for water/unassigned) for a hex center. */
+export function getHexCountryId(
+  col: number,
+  row: number,
+  lod: HexLodLevel,
+  country720: Uint8Array
+): number {
+  const cfg = HEX_LOD_CONFIGS[lod];
+  if (row < 0 || row >= cfg.rows) return 0;
+  const { lon, lat } = hexToLonLat(wrapHexCol(col, lod), row, lod);
+  const tx = Math.max(0, Math.min(TEX_W - 1, Math.floor(((lon + 180) / 360) * TEX_W)));
+  const ty = Math.max(0, Math.min(TEX_H - 1, Math.floor(((90 - lat) / 180) * TEX_H)));
+  return country720[ty * TEX_W + tx];
+}
+
+/**
+ * Traces shared hex edges separating two different countries (both > 0).
+ * Uses `countryId < nbCountry` so each country border edge is stroked exactly once.
+ */
+export function traceHexCountryBorderEdges(
+  path: Pick<Path2D, 'moveTo' | 'lineTo'>,
+  col: number,
+  row: number,
+  lod: HexLodLevel,
+  hexR: number,
+  cx: number,
+  cy: number,
+  countryId: number,
+  country720: Uint8Array
+): boolean {
+  if (countryId === 0) return false;
+  const dirs = (row & 1) !== 0 ? ODD_R_DIRS_ODD : ODD_R_DIRS_EVEN;
+  const maxR = HEX_LOD_CONFIGS[lod].rows - 1;
+  const dx = SQRT3 * 0.5 * hexR;
+  const dy = 0.5 * hexR;
+  let drew = false;
+
+  for (let d = 0; d < 6; d++) {
+    const nr = row + dirs[d][1];
+    if (nr < 0 || nr > maxR) continue;
+    const nc = wrapHexCol(col + dirs[d][0], lod);
+    if (landMaskPyramid && !isHexLand(nc, nr, lod)) continue;
+    const nbCountry = getHexCountryId(nc, nr, lod, country720);
+    if (nbCountry === 0 || nbCountry === countryId) continue;
+    // Draw each shared border edge exactly once (lower ID side owns it)
+    if (countryId > nbCountry) continue;
+
+    const [va, vb] = HEX_DIR_EDGE_VERTS[d];
+    const vx = (idx: number): number => {
+      switch (idx) {
+        case 0:
+        case 3:
+          return cx;
+        case 1:
+        case 2:
+          return cx + dx;
+        default:
+          return cx - dx;
+      }
+    };
+    const vy = (idx: number): number => {
+      switch (idx) {
+        case 0:
+          return cy - hexR;
+        case 1:
+        case 5:
+          return cy - dy;
+        case 2:
+        case 4:
+          return cy + dy;
+        default:
+          return cy + hexR;
+      }
+    };
+    path.moveTo(vx(va), vy(va));
+    path.lineTo(vx(vb), vy(vb));
+    drew = true;
+  }
+  return drew;
+}
+
 // ─── Deterministic Integer Coordinate Hash (no PRNG state) ────────────────
 
 function hashHex(col: number, row: number, lod: number): number {

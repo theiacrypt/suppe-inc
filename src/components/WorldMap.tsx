@@ -77,7 +77,6 @@ import {
   isHexLandMaskHydrated,
   lonLatToHex,
   sampleHexCell,
-  traceHexCoastEdges,
   traceHexSetBoundaryPath,
   worldPxToHex,
   type HexCellSample,
@@ -216,8 +215,36 @@ interface CityLodEntry extends CityPoint {
   wy: number;
 }
 
+/** Decodes baked LOD-6 hex coastline loops (`public/map/hex_coast_lod6.bin`) into a single Path2D. */
+function buildHexCoastLod6Path2D(bytes: Uint8Array): Path2D {
+  const path = new Path2D();
+  if (bytes.byteLength < 4) return path;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let off = 0;
+  const loopCount = view.getUint32(off, true);
+  off += 4;
+  for (let i = 0; i < loopCount; i++) {
+    if (off + 4 > view.byteLength) break;
+    const ptCount = view.getUint32(off, true);
+    off += 4;
+    if (off + ptCount * 4 > view.byteLength) break;
+    for (let j = 0; j < ptCount; j++) {
+      const qx = view.getUint16(off, true);
+      const qy = view.getUint16(off + 2, true);
+      off += 4;
+      const x = (qx / 65535) * WORLD_W;
+      const y = (qy / 65535) * WORLD_H;
+      if (j === 0) path.moveTo(x, y);
+      else path.lineTo(x, y);
+    }
+    if (ptCount >= 3) path.closePath();
+  }
+  return path;
+}
+
 interface MapVectorBundle {
   landPath2D: Path2D;
+  hexCoastLod6Path2D: Path2D;
   antarcticaPath2D: Path2D;
   bordersPath2D: Path2D;
   graticulePath2D: Path2D;
@@ -466,8 +493,14 @@ function loadMapBundle(): Promise<MapVectorBundle> {
       else target.set(hub.regionId, [hub]);
     }
 
+    const hexCoastLod6Path2D =
+      assets.hexCoastLod6 && assets.hexCoastLod6.byteLength >= 4
+        ? buildHexCoastLod6Path2D(assets.hexCoastLod6)
+        : landPath2D;
+
     const bundle: MapVectorBundle = {
       landPath2D,
+      hexCoastLod6Path2D,
       antarcticaPath2D,
       bordersPath2D,
       graticulePath2D,
@@ -2127,7 +2160,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       ctx.save();
       ctx.translate(k * WORLD_W, 0);
 
-      // ─── PURE HEX-FIRST LAND LAYER (ZERO vector clipping, crisp baked contours!) ───
+      // ─── OCEAN ORBITAL CONES (rendered outside land clip so sea coverage stays visible) ───
       const copyLeftPx = worldLeftPx + k * copyWidthPx;
       const bounds = getVisibleHexBounds(
         copyLeftPx,
@@ -2140,8 +2173,42 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const cMin = Math.max(-1, bounds.colMin);
       const cMax = Math.min(lodCfg.cols, bounds.colMax);
 
+      if (activeHeatmap === 'orbital' && satHexEntries.length > 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+        for (let row = bounds.rowMin; row <= bounds.rowMax; row++) {
+          for (let col = cMin; col <= cMax; col++) {
+            const isLand = maskHydrated ? isHexLand(col, row, activeLod) : false;
+            if (isLand) continue;
+            let inOrbital = false;
+            for (let s = 0; s < satHexEntries.length; s++) {
+              if (
+                hexDistanceWrapped(col, row, satHexEntries[s].col, satHexEntries[s].row, activeLod) <=
+                satHexEntries[s].radiusHex
+              ) {
+                inOrbital = true;
+                break;
+              }
+            }
+            if (inOrbital) {
+              const { wx: ox, wy: oy } = hexToWorldPxRaw(col, row, activeLod);
+              const opts = buildHexPolygonPoints(ox, oy, hexRFill);
+              ctx.beginPath();
+              ctx.moveTo(opts[0].x, opts[0].y);
+              for (let p = 1; p < 6; p++) ctx.lineTo(opts[p].x, opts[p].y);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      // ─── EXACT LOD-6 HEX COASTLINE CLIP (identical clarity on LOD 0..6, never sharper than LOD 6!) ───
+      ctx.save();
+      ctx.clip(mapBundle.hexCoastLod6Path2D, 'evenodd');
+
       const landBorderPath = new Path2D();
-      const coastEdgePath = new Path2D();
       const selectedRegionHexPath = selectedRegionId ? new Path2D() : null;
       const hoveredRegionHexPath =
         hoveredRegionId && hoveredRegionId !== selectedRegionId ? new Path2D() : null;
@@ -2151,33 +2218,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       for (let row = bounds.rowMin; row <= bounds.rowMax; row++) {
         for (let col = cMin; col <= cMax; col++) {
           const isLand = maskHydrated ? isHexLand(col, row, activeLod) : true;
-
-          // Orbital cones extend cleanly onto ocean hexes without clipping
-          if (!isLand) {
-            if (activeHeatmap === 'orbital' && satHexEntries.length > 0) {
-              let inOrbital = false;
-              for (let s = 0; s < satHexEntries.length; s++) {
-                if (
-                  hexDistanceWrapped(col, row, satHexEntries[s].col, satHexEntries[s].row, activeLod) <=
-                  satHexEntries[s].radiusHex
-                ) {
-                  inOrbital = true;
-                  break;
-                }
-              }
-              if (inOrbital) {
-                const { wx: ox, wy: oy } = hexToWorldPxRaw(col, row, activeLod);
-                const opts = buildHexPolygonPoints(ox, oy, hexRFill);
-                ctx.beginPath();
-                ctx.moveTo(opts[0].x, opts[0].y);
-                for (let p = 1; p < 6; p++) ctx.lineTo(opts[p].x, opts[p].y);
-                ctx.closePath();
-                ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
-                ctx.fill();
-              }
-            }
-            continue;
-          }
+          if (!isLand) continue;
 
           const cell = sampleHexCell(col, row, activeLod, mapBundle.assets, monthIdx);
           const tx = clamp(Math.floor(((cell.lon + 180) / 360) * TEX_W), 0, TEX_W - 1);
@@ -2305,9 +2346,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
 
           traceHexUpperEdges(landBorderPath as unknown as CanvasRenderingContext2D, cx, cy, hexR);
-          if (maskHydrated) {
-            traceHexCoastEdges(coastEdgePath, col, row, activeLod, hexR, cx, cy);
-          }
         }
       }
       ctx.restore();
@@ -2360,7 +2398,19 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         ctx.restore();
       }
 
-      // ─── DEDICATED BAKED HEX COASTLINES (clear water/land boundary on EVERY LOD!) ───
+      // ─── COUNTRY BORDERS (ALL 241 COUNTRIES, clipped cleanly inside LOD-6 hex coast!) ───
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle =
+        activeHeatmap === 'clean' ? 'rgba(241, 245, 249, 0.55)' : 'rgba(248, 250, 252, 0.48)';
+      ctx.lineWidth = clamp(1.05 * invPx, 0.01, 1.35);
+      ctx.stroke(mapBundle.bordersPath2D);
+      ctx.restore();
+
+      ctx.restore(); // End LOD-6 hex coastline clip
+
+      // ─── EXACT LOD-6 HEX COASTLINE CONTOUR (SAME CLARITY FROM LOD 0 TO LOD 6!) ───
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -2370,11 +2420,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           ? 'rgba(56, 189, 248, 0.28)'
           : 'rgba(125, 211, 252, 0.22)';
       ctx.lineWidth = coastGlowW;
-      ctx.stroke(coastEdgePath);
+      ctx.stroke(mapBundle.hexCoastLod6Path2D);
       // Crisp primary coastline contour
       ctx.strokeStyle = activeHeatmap === 'clean' ? '#93c5fd' : '#bae6fd';
       ctx.lineWidth = coastLineW;
-      ctx.stroke(coastEdgePath);
+      ctx.stroke(mapBundle.hexCoastLod6Path2D);
       ctx.restore();
 
       // Subtle Graticule & Equator
@@ -3500,34 +3550,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 </g>
               )}
 
-              {/* Selected Cell Hex Outline & Crosshair Marker (hidden while inspecting a facility) */}
+              {/* Selected Cell Hex Highlight (no circle!) */}
               {!selectedFacility && activeCell && (() => {
-                const sp = lonLatToWorldPx(activeCell.lon, activeCell.lat, WORLD_W, WORLD_H);
-                const r = clamp(7 / Math.pow(zoomFactor, 0.72), 0.14, 7.5);
                 const sHex = lonLatToHex(activeCell.lon, activeCell.lat, hexLod);
                 const sPos = hexToWorldPx(sHex.col, sHex.row, hexLod);
                 const sPts = buildHexPolygonPoints(sPos.wx, sPos.wy, HEX_LOD_CONFIGS[hexLod].hexR)
                   .map((pt) => `${pt.x.toFixed(2)},${pt.y.toFixed(2)}`)
                   .join(' ');
                 return (
-                  <g>
-                    <polygon
-                      points={sPts}
-                      fill="rgba(245, 158, 11, 0.14)"
-                      stroke="#fbbf24"
-                      strokeWidth={1.85}
-                      vectorEffect="non-scaling-stroke"
-                    />
-                    <circle
-                      cx={sp.wx}
-                      cy={sp.wy}
-                      r={r}
-                      fill="rgba(245, 158, 11, 0.1)"
-                      stroke="#fef3c7"
-                      strokeWidth={1.1}
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  </g>
+                  <polygon
+                    points={sPts}
+                    fill="rgba(245, 158, 11, 0.22)"
+                    stroke="#fbbf24"
+                    strokeWidth={2.0}
+                    vectorEffect="non-scaling-stroke"
+                  />
                 );
               })()}
 

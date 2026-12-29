@@ -25,7 +25,7 @@ import {
   lonLatToHex,
 } from '../src/engine/hexGrid';
 import type { HexLodLevel } from '../src/types/game';
-import { WORLD_H, WORLD_W } from '../src/engine/mapProjection';
+import { TEX_H, TEX_SIZE, TEX_W, WORLD_H, WORLD_W } from '../src/engine/mapProjection';
 
 interface EdgeSeg {
   x1: number;
@@ -235,14 +235,14 @@ function main() {
 
   fs.writeFileSync(outLod6Path, mask);
 
-  // Build packed contour- & island-preserving pyramid (LOD 6 -> LOD 0)
+  // Build packed gap-free OR land pyramid (LOD 6 -> LOD 0) so clipped 1:50m coastlines never show gaps
   const pyramid = new Uint8Array(HEX_PYRAMID_BYTE_LENGTH);
   pyramid.set(mask, HEX_PYRAMID_OFFSETS[HEX_MAX_LOD]);
 
   for (let l = HEX_MAX_LOD - 1; l >= 0; l--) {
     const lod = l as HexLodLevel;
     const cfg = HEX_LOD_CONFIGS[lod];
-    const { mask: coarseMask, landCount, islandPreservedCount } = buildCoarseMaskFromLod6(mask, lod, 0.3);
+    const { mask: coarseMask, landCount, islandPreservedCount } = buildCoarseMaskFromLod6(mask, lod, 1e-9);
     pyramid.set(coarseMask, HEX_PYRAMID_OFFSETS[lod]);
     const pct = ((landCount / (cfg.cols * cfg.rows)) * 100).toFixed(1);
     console.log(
@@ -289,10 +289,325 @@ function main() {
     }
   }
 
+function rasterizeCountryMask720(topoPath: string, outPath: string): Uint8Array {
+  const topo = JSON.parse(fs.readFileSync(topoPath, 'utf8')) as Topology<{
+    countries: GeometryCollection;
+  }>;
+  const fc = feature(topo, topo.objects.countries) as unknown as FeatureCollection;
+  const mask = new Uint8Array(TEX_SIZE);
+
+  for (let i = 0; i < fc.features.length; i++) {
+    const countryId = i + 1;
+    if (countryId > 255) break;
+    const f = fc.features[i];
+    const polys: Position[][][] = [];
+    collectRingsFromGeometry(f.geometry, polys);
+
+    const outerEdges: EdgeSeg[] = [];
+    const holeEdges: EdgeSeg[] = [];
+    for (const poly of polys) {
+      if (poly[0]) {
+        for (let j = 0; j < poly[0].length - 1; j++) {
+          const [lon1, lat1] = poly[0][j];
+          const [lon2, lat2] = poly[0][j + 1];
+          if (Math.abs(lon2 - lon1) > 180) continue;
+          const x1 = ((lon1 + 180) / 360) * TEX_W;
+          const y1 = ((90 - lat1) / 180) * TEX_H;
+          const x2 = ((lon2 + 180) / 360) * TEX_W;
+          const y2 = ((90 - lat2) / 180) * TEX_H;
+          if (y1 === y2) continue;
+          outerEdges.push(y1 < y2 ? { x1, y1, x2, y2 } : { x1: x2, y1: y2, x2: x1, y2: y1 });
+        }
+      }
+      for (let h = 1; h < poly.length; h++) {
+        const ring = poly[h];
+        for (let j = 0; j < ring.length - 1; j++) {
+          const [lon1, lat1] = ring[j];
+          const [lon2, lat2] = ring[j + 1];
+          if (Math.abs(lon2 - lon1) > 180) continue;
+          const x1 = ((lon1 + 180) / 360) * TEX_W;
+          const y1 = ((90 - lat1) / 180) * TEX_H;
+          const x2 = ((lon2 + 180) / 360) * TEX_W;
+          const y2 = ((90 - lat2) / 180) * TEX_H;
+          if (y1 === y2) continue;
+          holeEdges.push(y1 < y2 ? { x1, y1, x2, y2 } : { x1: x2, y1: y2, x2: x1, y2: y1 });
+        }
+      }
+    }
+
+    const fillCountry = (edges: EdgeSeg[], val: number) => {
+      for (let ty = 0; ty < TEX_H; ty++) {
+        const sy = ty + 0.5;
+        const xHits: number[] = [];
+        for (let eIdx = 0; eIdx < edges.length; eIdx++) {
+          const e = edges[eIdx];
+          if (sy >= e.y1 && sy < e.y2) {
+            const t = (sy - e.y1) / (e.y2 - e.y1);
+            xHits.push(e.x1 + t * (e.x2 - e.x1));
+          }
+        }
+        if (xHits.length < 2) continue;
+        xHits.sort((a, b) => a - b);
+        const rowOff = ty * TEX_W;
+        for (let p = 0; p + 1 < xHits.length; p += 2) {
+          const xStart = Math.max(0, Math.ceil(xHits[p] - 0.5));
+          const xEnd = Math.min(TEX_W - 1, Math.floor(xHits[p + 1] - 0.5));
+          for (let tx = xStart; tx <= xEnd; tx++) {
+            mask[rowOff + tx] = val;
+          }
+        }
+      }
+    };
+
+    fillCountry(outerEdges, countryId);
+    if (holeEdges.length > 0) {
+      fillCountry(holeEdges, 0);
+    }
+  }
+
+  fs.writeFileSync(outPath, mask);
+  return mask;
+}
+
   const pct = ((landCount / (HEX_LOD6_COLS * HEX_LOD6_ROWS)) * 100).toFixed(1);
   console.log(
     `Wrote ${outLod6Path} (${mask.byteLength} B, ${landCount} land hexes = ${pct}%) and ${outPyramidPath} (${pyramid.byteLength} B) in ${Date.now() - startMs} ms.`
   );
+
+  // Bake 720×360 country ID mask from Natural Earth countries-50m.json (241 countries -> IDs 1..241)
+  const countriesTopoPath = path.resolve(process.cwd(), 'public/map/countries-50m.json');
+  const outCountryPath = path.resolve(process.cwd(), 'public/map/country_mask.bin');
+  const countryMask = rasterizeCountryMask720(countriesTopoPath, outCountryPath);
+  const sampleCountry = (lon: number, lat: number) => {
+    const tx = Math.max(0, Math.min(TEX_W - 1, Math.floor(((lon + 180) / 360) * TEX_W)));
+    const ty = Math.max(0, Math.min(TEX_H - 1, Math.floor(((90 - lat) / 180) * TEX_H)));
+    return countryMask[ty * TEX_W + tx];
+  };
+  const deId = sampleCountry(13.405, 52.52);
+  const frId = sampleCountry(2.352, 48.856);
+  const ukId = sampleCountry(-0.127, 51.507);
+  const chId = sampleCountry(7.447, 46.948);
+  const plId = sampleCountry(21.012, 52.23);
+function bakeHexCoastLod6Binary(outPath: string): {
+  loops: number;
+  points: number;
+  bytes: number;
+} {
+  const cfg = HEX_LOD_CONFIGS[HEX_MAX_LOD];
+  const cols = HEX_LOD6_COLS;
+  const rows = HEX_LOD6_ROWS;
+  const hexR = cfg.hexR;
+  const dx = Math.sqrt(3) * 0.5 * hexR;
+  const dy = 0.5 * hexR;
+
+  // Clockwise vertex order matching hexToWorldPxRaw & buildHexPolygonPoints
+  const DIRS_EVEN: ReadonlyArray<readonly [number, number]> = [
+    [1, 0],   // E: v1 -> v2
+    [0, -1],  // NE: v0 -> v1
+    [-1, -1], // NW: v5 -> v0
+    [-1, 0],  // W: v4 -> v5
+    [-1, 1],  // SW: v3 -> v4
+    [0, 1],   // SE: v2 -> v3
+  ];
+  const DIRS_ODD: ReadonlyArray<readonly [number, number]> = [
+    [1, 0],   // E: v1 -> v2
+    [1, -1],  // NE: v0 -> v1
+    [0, -1],  // NW: v5 -> v0
+    [-1, 0],  // W: v4 -> v5
+    [0, 1],   // SW: v3 -> v4
+    [1, 1],   // SE: v2 -> v3
+  ];
+  const EDGE_VERTS: ReadonlyArray<readonly [number, number]> = [
+    [1, 2],
+    [0, 1],
+    [5, 0],
+    [4, 5],
+    [3, 4],
+    [2, 3],
+  ];
+
+  // Key vertices in integer sub-millipixel units to avoid floating-point drift during chaining
+  const vKey = (x: number, y: number): string =>
+    `${Math.round(x * 1000)},${Math.round(y * 1000)}`;
+
+  interface DirEdge {
+    ax: number;
+    ay: number;
+    bx: number;
+    by: number;
+    bk: string;
+    used: boolean;
+  }
+
+  const outMap = new Map<string, DirEdge[]>();
+  const allEdges: DirEdge[] = [];
+
+  for (let row = 0; row < rows; row++) {
+    const dirs = (row & 1) !== 0 ? DIRS_ODD : DIRS_EVEN;
+    const oddOff = (row & 1) !== 0 ? 0.5 : 0;
+    const cy = HEX_ORIGIN_Y + (row + 0.5) * cfg.rowH;
+
+    for (let col = 0; col < cols; col++) {
+      if (!isHexLand(col, row, HEX_MAX_LOD)) continue;
+      const cx = (col + oddOff) * cfg.hexW;
+
+      for (let d = 0; d < 6; d++) {
+        const nc = col + dirs[d][0];
+        const nr = row + dirs[d][1];
+        // Close loops cleanly at antimeridian seam [0, WORLD_W] and polar boundaries
+        const isBoundary =
+          nr < 0 || nr >= rows || nc < 0 || nc >= cols || !isHexLand(nc, nr, HEX_MAX_LOD);
+        if (!isBoundary) continue;
+
+        const [va, vb] = EDGE_VERTS[d];
+        const vx = (idx: number): number => {
+          switch (idx) {
+            case 0:
+            case 3:
+              return cx;
+            case 1:
+            case 2:
+              return cx + dx;
+            default:
+              return cx - dx;
+          }
+        };
+        const vy = (idx: number): number => {
+          switch (idx) {
+            case 0:
+              return cy - hexR;
+            case 1:
+            case 5:
+              return cy - dy;
+            case 2:
+            case 4:
+              return cy + dy;
+            default:
+              return cy + hexR;
+          }
+        };
+
+        const ax = Math.max(0, Math.min(WORLD_W, vx(va)));
+        const ay = Math.max(0, Math.min(WORLD_H, vy(va)));
+        const bx = Math.max(0, Math.min(WORLD_W, vx(vb)));
+        const by = Math.max(0, Math.min(WORLD_H, vy(vb)));
+        const ak = vKey(ax, ay);
+        const bk = vKey(bx, by);
+        if (ak === bk) continue;
+
+        const edge: DirEdge = { ax, ay, bx, by, bk, used: false };
+        allEdges.push(edge);
+        const bucket = outMap.get(ak);
+        if (bucket) bucket.push(edge);
+        else outMap.set(ak, [edge]);
+      }
+    }
+  }
+
+  // Chain directed edges into closed loops (remove collinear intermediate points to shrink size!)
+  const loops: Array<Array<[number, number]>> = [];
+  let totalPoints = 0;
+
+  for (let i = 0; i < allEdges.length; i++) {
+    const startEdge = allEdges[i];
+    if (startEdge.used) continue;
+
+    const rawPts: Array<[number, number]> = [[startEdge.ax, startEdge.ay]];
+    let cur = startEdge;
+    cur.used = true;
+    const startKey = vKey(startEdge.ax, startEdge.ay);
+
+    while (true) {
+      rawPts.push([cur.bx, cur.by]);
+      if (cur.bk === startKey) break;
+      const nextList = outMap.get(cur.bk);
+      if (!nextList) break;
+      let found: DirEdge | undefined;
+      for (let j = 0; j < nextList.length; j++) {
+        if (!nextList[j].used) {
+          found = nextList[j];
+          break;
+        }
+      }
+      if (!found) break;
+      found.used = true;
+      cur = found;
+    }
+
+    // Remove closing duplicate if identical to start
+    if (
+      rawPts.length > 2 &&
+      Math.abs(rawPts[rawPts.length - 1][0] - rawPts[0][0]) < 1e-3 &&
+      Math.abs(rawPts[rawPts.length - 1][1] - rawPts[0][1]) < 1e-3
+    ) {
+      rawPts.pop();
+    }
+    if (rawPts.length < 3) continue;
+
+    // Simplify strictly collinear points (e.g. straight vertical/horizontal seam edges)
+    const clean: Array<[number, number]> = [];
+    const n = rawPts.length;
+    for (let p = 0; p < n; p++) {
+      const prev = rawPts[(p - 1 + n) % n];
+      const curr = rawPts[p];
+      const next = rawPts[(p + 1) % n];
+      const cross =
+        (curr[0] - prev[0]) * (next[1] - curr[1]) -
+        (curr[1] - prev[1]) * (next[0] - curr[0]);
+      if (Math.abs(cross) > 1e-6) {
+        clean.push(curr);
+      }
+    }
+    if (clean.length < 3) continue;
+
+    loops.push(clean);
+    totalPoints += clean.length;
+  }
+
+  // Binary layout: Uint32 loopCount | per loop: Uint32 ptCount, ptCount * (Uint16 qx, Uint16 qy)
+  const totalBytes = 4 + loops.length * 4 + totalPoints * 4;
+  const buf = new ArrayBuffer(totalBytes);
+  const view = new DataView(buf);
+  let off = 0;
+  view.setUint32(off, loops.length, true);
+  off += 4;
+
+  for (let i = 0; i < loops.length; i++) {
+    const lp = loops[i];
+    view.setUint32(off, lp.length, true);
+    off += 4;
+    for (let j = 0; j < lp.length; j++) {
+      const qx = Math.max(0, Math.min(65535, Math.round((lp[j][0] / WORLD_W) * 65535)));
+      const qy = Math.max(0, Math.min(65535, Math.round((lp[j][1] / WORLD_H) * 65535)));
+      view.setUint16(off, qx, true);
+      view.setUint16(off + 2, qy, true);
+      off += 4;
+    }
+  }
+
+  fs.writeFileSync(outPath, new Uint8Array(buf));
+  return { loops: loops.length, points: totalPoints, bytes: totalBytes };
+}
+
+  const countryOk =
+    deId > 0 &&
+    frId > 0 &&
+    ukId > 0 &&
+    chId > 0 &&
+    plId > 0 &&
+    new Set([deId, frId, ukId, chId, plId]).size === 5;
+  console.log(
+    `Wrote ${outCountryPath} (${countryMask.byteLength} B) — sample IDs: DE=${deId}, FR=${frId}, UK=${ukId}, CH=${chId}, PL=${plId} [${countryOk ? 'OK' : 'FAIL'}]`
+  );
+  if (!countryOk) ok = false;
+
+  // Bake exact LOD-6 hex coastline loops (1:1 match with finest hex layer!)
+  const outHexCoastPath = path.resolve(process.cwd(), 'public/map/hex_coast_lod6.bin');
+  const coastStats = bakeHexCoastLod6Binary(outHexCoastPath);
+  console.log(
+    `Wrote ${outHexCoastPath} (${coastStats.bytes} B, ${coastStats.loops} loops, ${coastStats.points} vertices)`
+  );
+
   if (!ok) {
     process.exit(1);
   }

@@ -92,6 +92,8 @@ export interface LoadedWorldAssets {
   ore720?: Uint8Array;
   landLod6?: Uint8Array;
   landPyramid?: Uint8Array;
+  country720?: Uint8Array;
+  hexCoastLod6?: Uint8Array;
   temps720: Int8Array[]; // 12 arrays (Jan..Dez °C, length TEX_SIZE)
   manifest: MapManifest;
   cities: CityPoint[];
@@ -637,6 +639,8 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       oreBuf,
       landLod6Buf,
       landPyramidBuf,
+      countryBuf,
+      hexCoastBuf,
       manifest,
       cities,
       hubs,
@@ -653,6 +657,8 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       fetchBinary(`${normalizedBase}/ore_deposits.bin`).catch(() => null),
       fetchBinary(`${normalizedBase}/land_lod6.bin`).catch(() => null),
       fetchBinary(`${normalizedBase}/land_pyramid.bin`).catch(() => null),
+      fetchBinary(`${normalizedBase}/country_mask.bin`).catch(() => null),
+      fetchBinary(`${normalizedBase}/hex_coast_lod6.bin`).catch(() => null),
       fetchJson<MapManifest>(`${normalizedBase}/manifest.json`),
       fetchJson<CityPoint[]>(`${normalizedBase}/cities_lod.json`),
       fetchJson<TransportHubsData>(`${normalizedBase}/transport_hubs.json`),
@@ -671,6 +677,8 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       ore720: oreBuf ? new Uint8Array(oreBuf) : undefined,
       landLod6: landLod6Buf ? new Uint8Array(landLod6Buf) : undefined,
       landPyramid: landPyramidBuf ? new Uint8Array(landPyramidBuf) : undefined,
+      country720: countryBuf ? new Uint8Array(countryBuf) : undefined,
+      hexCoastLod6: hexCoastBuf ? new Uint8Array(hexCoastBuf) : undefined,
       temps720: tempBufs.map((b) => new Int8Array(b)),
       manifest,
       cities,

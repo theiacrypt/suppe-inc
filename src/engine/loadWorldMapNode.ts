@@ -39,8 +39,12 @@ export function loadWorldMapAssetsSync(
   const orePath = path.join(mapDir, 'ore_deposits.bin');
   const landLod6Path = path.join(mapDir, 'land_lod6.bin');
   const landPyramidPath = path.join(mapDir, 'land_pyramid.bin');
+  const countryPath = path.join(mapDir, 'country_mask.bin');
+  const hexCoastPath = path.join(mapDir, 'hex_coast_lod6.bin');
   const landLod6 = fs.existsSync(landLod6Path) ? readUint8(landLod6Path) : undefined;
   const landPyramid = fs.existsSync(landPyramidPath) ? readUint8(landPyramidPath) : undefined;
+  const country720 = fs.existsSync(countryPath) ? readUint8(countryPath) : undefined;
+  const hexCoastLod6 = fs.existsSync(hexCoastPath) ? readUint8(hexCoastPath) : undefined;
   const assets: LoadedWorldAssets = {
     terrain720: readUint8(path.join(mapDir, 'terrain_mask.bin')),
     region720: readUint8(path.join(mapDir, 'region_mask.bin')),
@@ -53,6 +57,8 @@ export function loadWorldMapAssetsSync(
     ore720: fs.existsSync(orePath) ? readUint8(orePath) : undefined,
     landLod6,
     landPyramid,
+    country720,
+    hexCoastLod6,
     temps720,
     manifest: readJson<MapManifest>(path.join(mapDir, 'manifest.json')),
     cities: readJson<CityPoint[]>(path.join(mapDir, 'cities_lod.json')),
