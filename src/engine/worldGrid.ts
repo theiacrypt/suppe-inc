@@ -95,6 +95,7 @@ export interface LoadedWorldAssets {
   country720?: Uint8Array;
   hexCoastLod6?: Uint8Array;
   hexBordersLod6?: Uint8Array;
+  microstateHexes?: Record<string, string>;
   temps720: Int8Array[]; // 12 arrays (Jan..Dez °C, length TEX_SIZE)
   manifest: MapManifest;
   cities: CityPoint[];
@@ -623,7 +624,7 @@ async function fetchJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-const MAP_ASSET_VERSION = '20261229d-lod6-borders';
+const MAP_ASSET_VERSION = '20261229e-microstates';
 
 export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets> {
   const normalizedBase = baseUrl.replace(/\/+$/, '');
@@ -657,6 +658,7 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       countryBuf,
       hexCoastBuf,
       hexBordersBuf,
+      microstateHexes,
       manifest,
       cities,
       hubs,
@@ -676,6 +678,7 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       fetchBinary(`${normalizedBase}/country_mask.bin${ver}`).catch(() => null),
       fetchBinary(`${normalizedBase}/hex_coast_lod6.bin${ver}`).catch(() => null),
       fetchBinary(`${normalizedBase}/hex_borders_lod6.bin${ver}`).catch(() => null),
+      fetchJson<Record<string, string>>(`${normalizedBase}/microstate_hexes.json${ver}`).catch(() => null),
       fetchJson<MapManifest>(`${normalizedBase}/manifest.json${ver}`),
       fetchJson<CityPoint[]>(`${normalizedBase}/cities_lod.json${ver}`),
       fetchJson<TransportHubsData>(`${normalizedBase}/transport_hubs.json${ver}`),
@@ -697,6 +700,7 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       country720: countryBuf ? new Uint8Array(countryBuf) : undefined,
       hexCoastLod6: hexCoastBuf ? new Uint8Array(hexCoastBuf) : undefined,
       hexBordersLod6: hexBordersBuf ? new Uint8Array(hexBordersBuf) : undefined,
+      microstateHexes: microstateHexes ?? undefined,
       temps720: tempBufs.map((b) => new Int8Array(b)),
       manifest,
       cities,

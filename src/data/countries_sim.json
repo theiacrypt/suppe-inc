@@ -1,5 +1,5 @@
 {
-  "total": 189,
+  "total": 239,
   "regions": [
     {
       "id": "reg_ru",
@@ -44,7 +44,7 @@
       ],
       "mapCoords": {
         "x": 683,
-        "y": 78
+        "y": 117
       }
     },
     {
@@ -76,7 +76,7 @@
       ],
       "mapCoords": {
         "x": 227,
-        "y": 79
+        "y": 119
       }
     },
     {
@@ -116,7 +116,7 @@
       ],
       "mapCoords": {
         "x": 198,
-        "y": 129
+        "y": 193
       }
     },
     {
@@ -146,7 +146,9 @@
         "c_064",
         "c_104",
         "c_704",
-        "c_418"
+        "c_418",
+        "c_446",
+        "c_344"
       ],
       "seaRoutes": [
         "reg_jp",
@@ -163,7 +165,7 @@
       ],
       "mapCoords": {
         "x": 788,
-        "y": 148
+        "y": 223
       }
     },
     {
@@ -197,7 +199,7 @@
       ],
       "mapCoords": {
         "x": 874,
-        "y": 321
+        "y": 482
       }
     },
     {
@@ -222,7 +224,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 385,
-        "y": 42
+        "y": 64
       }
     },
     {
@@ -262,7 +264,7 @@
       ],
       "mapCoords": {
         "x": 721,
-        "y": 187
+        "y": 280
       }
     },
     {
@@ -295,7 +297,7 @@
       ],
       "mapCoords": {
         "x": 215,
-        "y": 183
+        "y": 275
       }
     },
     {
@@ -316,7 +318,9 @@
         "reg_de",
         "c_756",
         "reg_it",
-        "reg_es"
+        "reg_es",
+        "c_492",
+        "c_020"
       ],
       "seaRoutes": [
         "reg_uk",
@@ -331,7 +335,7 @@
       ],
       "mapCoords": {
         "x": 507,
-        "y": 121
+        "y": 181
       }
     },
     {
@@ -349,7 +353,8 @@
       "neighbors": [
         "reg_fr",
         "c_620",
-        "c_504"
+        "c_504",
+        "c_020"
       ],
       "seaRoutes": [
         "reg_it",
@@ -364,7 +369,7 @@
       ],
       "mapCoords": {
         "x": 490,
-        "y": 138
+        "y": 207
       }
     },
     {
@@ -387,7 +392,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 630,
-        "y": 304
+        "y": 456
       }
     },
     {
@@ -411,7 +416,8 @@
         "c_442",
         "reg_fr",
         "c_040",
-        "c_756"
+        "c_756",
+        "c_438"
       ],
       "seaRoutes": [
         "reg_uk",
@@ -425,7 +431,7 @@
       ],
       "mapCoords": {
         "x": 529,
-        "y": 108
+        "y": 162
       }
     },
     {
@@ -458,7 +464,7 @@
       ],
       "mapCoords": {
         "x": 883,
-        "y": 146
+        "y": 219
       }
     },
     {
@@ -492,7 +498,7 @@
       ],
       "mapCoords": {
         "x": 492,
-        "y": 100
+        "y": 150
       }
     },
     {
@@ -511,7 +517,10 @@
         "c_040",
         "c_756",
         "c_705",
-        "reg_fr"
+        "reg_fr",
+        "c_336",
+        "c_674",
+        "c_492"
       ],
       "seaRoutes": [
         "reg_es",
@@ -525,7 +534,7 @@
       ],
       "mapCoords": {
         "x": 533,
-        "y": 131
+        "y": 196
       }
     },
     {
@@ -551,7 +560,7 @@
       ],
       "mapCoords": {
         "x": 972,
-        "y": 366
+        "y": 549
       }
     },
     {
@@ -580,7 +589,7 @@
       ],
       "mapCoords": {
         "x": 449,
-        "y": 69
+        "y": 104
       }
     },
     {
@@ -620,7 +629,7 @@
       ],
       "mapCoords": {
         "x": 353,
-        "y": 280
+        "y": 420
       }
     },
     {
@@ -649,7 +658,7 @@
       ],
       "mapCoords": {
         "x": 687,
-        "y": 116
+        "y": 174
       }
     },
     {
@@ -683,7 +692,7 @@
       ],
       "mapCoords": {
         "x": 319,
-        "y": 348
+        "y": 523
       }
     },
     {
@@ -718,7 +727,7 @@
       ],
       "mapCoords": {
         "x": 507,
-        "y": 172
+        "y": 258
       }
     },
     {
@@ -755,7 +764,7 @@
       ],
       "mapCoords": {
         "x": 566,
-        "y": 258
+        "y": 387
       }
     },
     {
@@ -785,7 +794,7 @@
       ],
       "mapCoords": {
         "x": 786,
-        "y": 120
+        "y": 180
       }
     },
     {
@@ -826,7 +835,7 @@
       ],
       "mapCoords": {
         "x": 624,
-        "y": 183
+        "y": 274
       }
     },
     {
@@ -865,7 +874,7 @@
       ],
       "mapCoords": {
         "x": 583,
-        "y": 206
+        "y": 308
       }
     },
     {
@@ -905,7 +914,7 @@
       ],
       "mapCoords": {
         "x": 651,
-        "y": 160
+        "y": 239
       }
     },
     {
@@ -940,7 +949,7 @@
       ],
       "mapCoords": {
         "x": 826,
-        "y": 256
+        "y": 384
       }
     },
     {
@@ -974,7 +983,7 @@
       ],
       "mapCoords": {
         "x": 550,
-        "y": 175
+        "y": 262
       }
     },
     {
@@ -1012,7 +1021,7 @@
       ],
       "mapCoords": {
         "x": 570,
-        "y": 331
+        "y": 496
       }
     },
     {
@@ -1043,7 +1052,7 @@
       ],
       "mapCoords": {
         "x": 552,
-        "y": 207
+        "y": 311
       }
     },
     {
@@ -1077,7 +1086,7 @@
       ],
       "mapCoords": {
         "x": 293,
-        "y": 275
+        "y": 413
       }
     },
     {
@@ -1109,7 +1118,7 @@
       ],
       "mapCoords": {
         "x": 490,
-        "y": 202
+        "y": 303
       }
     },
     {
@@ -1146,7 +1155,7 @@
       ],
       "mapCoords": {
         "x": 549,
-        "y": 284
+        "y": 427
       }
     },
     {
@@ -1178,7 +1187,7 @@
       ],
       "mapCoords": {
         "x": 526,
-        "y": 202
+        "y": 302
       }
     },
     {
@@ -1214,7 +1223,7 @@
       ],
       "mapCoords": {
         "x": 297,
-        "y": 239
+        "y": 359
       }
     },
     {
@@ -1246,7 +1255,7 @@
       ],
       "mapCoords": {
         "x": 610,
-        "y": 226
+        "y": 339
       }
     },
     {
@@ -1276,7 +1285,7 @@
       ],
       "mapCoords": {
         "x": 320,
-        "y": 296
+        "y": 445
       }
     },
     {
@@ -1310,7 +1319,7 @@
       ],
       "mapCoords": {
         "x": 583,
-        "y": 176
+        "y": 265
       }
     },
     {
@@ -1343,7 +1352,7 @@
       ],
       "mapCoords": {
         "x": 471,
-        "y": 194
+        "y": 291
       }
     },
     {
@@ -1376,7 +1385,7 @@
       ],
       "mapCoords": {
         "x": 542,
-        "y": 60
+        "y": 90
       }
     },
     {
@@ -1416,7 +1425,7 @@
       ],
       "mapCoords": {
         "x": 598,
-        "y": 142
+        "y": 212
       }
     },
     {
@@ -1455,7 +1464,7 @@
       ],
       "mapCoords": {
         "x": 693,
-        "y": 167
+        "y": 250
       }
     },
     {
@@ -1495,7 +1504,7 @@
       ],
       "mapCoords": {
         "x": 597,
-        "y": 267
+        "y": 401
       }
     },
     {
@@ -1527,7 +1536,7 @@
       ],
       "mapCoords": {
         "x": 302,
-        "y": 355
+        "y": 532
       }
     },
     {
@@ -1559,7 +1568,7 @@
       ],
       "mapCoords": {
         "x": 522,
-        "y": 223
+        "y": 335
       }
     },
     {
@@ -1593,7 +1602,7 @@
       ],
       "mapCoords": {
         "x": 316,
-        "y": 230
+        "y": 346
       }
     },
     {
@@ -1628,7 +1637,7 @@
       ],
       "mapCoords": {
         "x": 587,
-        "y": 114
+        "y": 170
       }
     },
     {
@@ -1664,7 +1673,7 @@
       ],
       "mapCoords": {
         "x": 548,
-        "y": 312
+        "y": 467
       }
     },
     {
@@ -1702,7 +1711,7 @@
       ],
       "mapCoords": {
         "x": 599,
-        "y": 298
+        "y": 447
       }
     },
     {
@@ -1732,7 +1741,7 @@
       ],
       "mapCoords": {
         "x": 683,
-        "y": 156
+        "y": 234
       }
     },
     {
@@ -1765,7 +1774,7 @@
       ],
       "mapCoords": {
         "x": 577,
-        "y": 287
+        "y": 431
       }
     },
     {
@@ -1797,7 +1806,7 @@
       ],
       "mapCoords": {
         "x": 573,
-        "y": 71
+        "y": 106
       }
     },
     {
@@ -1834,7 +1843,7 @@
       ],
       "mapCoords": {
         "x": 768,
-        "y": 191
+        "y": 287
       }
     },
     {
@@ -1866,7 +1875,7 @@
       ],
       "mapCoords": {
         "x": 476,
-        "y": 167
+        "y": 251
       }
     },
     {
@@ -1898,7 +1907,7 @@
       ],
       "mapCoords": {
         "x": 543,
-        "y": 81
+        "y": 122
       }
     },
     {
@@ -1928,7 +1937,7 @@
       ],
       "mapCoords": {
         "x": 566,
-        "y": 312
+        "y": 468
       }
     },
     {
@@ -1959,7 +1968,7 @@
       ],
       "mapCoords": {
         "x": 557,
-        "y": 232
+        "y": 348
       }
     },
     {
@@ -1990,7 +1999,7 @@
       ],
       "mapCoords": {
         "x": 584,
-        "y": 230
+        "y": 345
       }
     },
     {
@@ -2018,7 +2027,7 @@
       ],
       "mapCoords": {
         "x": 665,
-        "y": 141
+        "y": 212
       }
     },
     {
@@ -2047,7 +2056,7 @@
       ],
       "mapCoords": {
         "x": 676,
-        "y": 134
+        "y": 201
       }
     },
     {
@@ -2084,7 +2093,7 @@
       ],
       "mapCoords": {
         "x": 605,
-        "y": 248
+        "y": 372
       }
     },
     {
@@ -2120,7 +2129,7 @@
       ],
       "mapCoords": {
         "x": 780,
-        "y": 208
+        "y": 312
       }
     },
     {
@@ -2154,7 +2163,7 @@
       ],
       "mapCoords": {
         "x": 622,
-        "y": 158
+        "y": 237
       }
     },
     {
@@ -2189,7 +2198,7 @@
       ],
       "mapCoords": {
         "x": 554,
-        "y": 105
+        "y": 158
       }
     },
     {
@@ -2224,7 +2233,7 @@
       ],
       "mapCoords": {
         "x": 632,
-        "y": 206
+        "y": 309
       }
     },
     {
@@ -2259,7 +2268,7 @@
       ],
       "mapCoords": {
         "x": 627,
-        "y": 237
+        "y": 355
       }
     },
     {
@@ -2293,7 +2302,7 @@
       ],
       "mapCoords": {
         "x": 535,
-        "y": 234
+        "y": 351
       }
     },
     {
@@ -2329,7 +2338,7 @@
       ],
       "mapCoords": {
         "x": 903,
-        "y": 268
+        "y": 402
       }
     },
     {
@@ -2357,7 +2366,7 @@
       ],
       "mapCoords": {
         "x": 338,
-        "y": 315
+        "y": 472
       }
     },
     {
@@ -2386,7 +2395,7 @@
       ],
       "mapCoords": {
         "x": 583,
-        "y": 303
+        "y": 454
       }
     },
     {
@@ -2416,7 +2425,7 @@
       ],
       "mapCoords": {
         "x": 578,
-        "y": 101
+        "y": 152
       }
     },
     {
@@ -2451,7 +2460,7 @@
       ],
       "mapCoords": {
         "x": 795,
-        "y": 204
+        "y": 305
       }
     },
     {
@@ -2487,7 +2496,7 @@
       ],
       "mapCoords": {
         "x": 656,
-        "y": 193
+        "y": 289
       }
     },
     {
@@ -2520,7 +2529,7 @@
       ],
       "mapCoords": {
         "x": 485,
-        "y": 229
+        "y": 343
       }
     },
     {
@@ -2553,7 +2562,7 @@
       ],
       "mapCoords": {
         "x": 542,
-        "y": 252
+        "y": 379
       }
     },
     {
@@ -2586,7 +2595,7 @@
       ],
       "mapCoords": {
         "x": 569,
-        "y": 123
+        "y": 184
       }
     },
     {
@@ -2604,7 +2613,8 @@
       "neighbors": [
         "c_764",
         "c_096",
-        "c_360"
+        "c_360",
+        "c_702"
       ],
       "seaRoutes": [
         "reg_in",
@@ -2621,7 +2631,7 @@
       ],
       "mapCoords": {
         "x": 805,
-        "y": 239
+        "y": 359
       }
     },
     {
@@ -2652,7 +2662,7 @@
       ],
       "mapCoords": {
         "x": 841,
-        "y": 217
+        "y": 326
       }
     },
     {
@@ -2683,7 +2693,7 @@
       ],
       "mapCoords": {
         "x": 495,
-        "y": 216
+        "y": 324
       }
     },
     {
@@ -2711,7 +2721,7 @@
       ],
       "mapCoords": {
         "x": 707,
-        "y": 135
+        "y": 202
       }
     },
     {
@@ -2744,7 +2754,7 @@
       ],
       "mapCoords": {
         "x": 281,
-        "y": 254
+        "y": 381
       }
     },
     {
@@ -2775,7 +2785,7 @@
       ],
       "mapCoords": {
         "x": 533,
-        "y": 252
+        "y": 377
       }
     },
     {
@@ -2805,7 +2815,7 @@
       ],
       "mapCoords": {
         "x": 590,
-        "y": 246
+        "y": 370
       }
     },
     {
@@ -2837,7 +2847,7 @@
       ],
       "mapCoords": {
         "x": 788,
-        "y": 199
+        "y": 298
       }
     },
     {
@@ -2871,7 +2881,7 @@
       ],
       "mapCoords": {
         "x": 470,
-        "y": 221
+        "y": 331
       }
     },
     {
@@ -2902,7 +2912,7 @@
       ],
       "mapCoords": {
         "x": 497,
-        "y": 228
+        "y": 341
       }
     },
     {
@@ -2940,7 +2950,7 @@
       ],
       "mapCoords": {
         "x": 607,
-        "y": 153
+        "y": 229
       }
     },
     {
@@ -2971,7 +2981,7 @@
       ],
       "mapCoords": {
         "x": 345,
-        "y": 341
+        "y": 512
       }
     },
     {
@@ -3004,7 +3014,7 @@
       ],
       "mapCoords": {
         "x": 460,
-        "y": 210
+        "y": 315
       }
     },
     {
@@ -3038,7 +3048,7 @@
       ],
       "mapCoords": {
         "x": 336,
-        "y": 237
+        "y": 355
       }
     },
     {
@@ -3073,7 +3083,7 @@
       ],
       "mapCoords": {
         "x": 791,
-        "y": 215
+        "y": 322
       }
     },
     {
@@ -3103,7 +3113,7 @@
       ],
       "mapCoords": {
         "x": 527,
-        "y": 155
+        "y": 232
       }
     },
     {
@@ -3135,7 +3145,7 @@
       ],
       "mapCoords": {
         "x": 628,
-        "y": 223
+        "y": 334
       }
     },
     {
@@ -3164,7 +3174,7 @@
       ],
       "mapCoords": {
         "x": 697,
-        "y": 143
+        "y": 215
       }
     },
     {
@@ -3193,7 +3203,7 @@
       ],
       "mapCoords": {
         "x": 733,
-        "y": 172
+        "y": 257
       }
     },
     {
@@ -3225,7 +3235,7 @@
       ],
       "mapCoords": {
         "x": 564,
-        "y": 141
+        "y": 212
       }
     },
     {
@@ -3258,7 +3268,7 @@
       ],
       "mapCoords": {
         "x": 345,
-        "y": 239
+        "y": 358
       }
     },
     {
@@ -3291,7 +3301,7 @@
       ],
       "mapCoords": {
         "x": 570,
-        "y": 131
+        "y": 197
       }
     },
     {
@@ -3325,7 +3335,7 @@
       ],
       "mapCoords": {
         "x": 853,
-        "y": 138
+        "y": 207
       }
     },
     {
@@ -3360,7 +3370,7 @@
       ],
       "mapCoords": {
         "x": 750,
-        "y": 184
+        "y": 276
       }
     },
     {
@@ -3392,7 +3402,7 @@
       ],
       "mapCoords": {
         "x": 264,
-        "y": 214
+        "y": 321
       }
     },
     {
@@ -3424,7 +3434,7 @@
       ],
       "mapCoords": {
         "x": 554,
-        "y": 119
+        "y": 178
       }
     },
     {
@@ -3455,7 +3465,7 @@
       ],
       "mapCoords": {
         "x": 475,
-        "y": 141
+        "y": 211
       }
     },
     {
@@ -3488,7 +3498,7 @@
       ],
       "mapCoords": {
         "x": 855,
-        "y": 149
+        "y": 223
       }
     },
     {
@@ -3522,7 +3532,7 @@
       ],
       "mapCoords": {
         "x": 477,
-        "y": 102
+        "y": 153
       }
     },
     {
@@ -3556,7 +3566,7 @@
       ],
       "mapCoords": {
         "x": 249,
-        "y": 206
+        "y": 309
       }
     },
     {
@@ -3591,7 +3601,7 @@
       ],
       "mapCoords": {
         "x": 608,
-        "y": 208
+        "y": 311
       }
     },
     {
@@ -3619,7 +3629,7 @@
       ],
       "mapCoords": {
         "x": 595,
-        "y": 287
+        "y": 430
       }
     },
     {
@@ -3646,7 +3656,7 @@
       ],
       "mapCoords": {
         "x": 280,
-        "y": 190
+        "y": 285
       }
     },
     {
@@ -3678,7 +3688,7 @@
       ],
       "mapCoords": {
         "x": 506,
-        "y": 224
+        "y": 335
       }
     },
     {
@@ -3700,7 +3710,8 @@
         "c_348",
         "c_756",
         "reg_it",
-        "c_705"
+        "c_705",
+        "c_438"
       ],
       "seaRoutes": [],
       "airRoutes": [
@@ -3711,7 +3722,7 @@
       ],
       "mapCoords": {
         "x": 539,
-        "y": 118
+        "y": 177
       }
     },
     {
@@ -3743,7 +3754,7 @@
       ],
       "mapCoords": {
         "x": 566,
-        "y": 96
+        "y": 144
       }
     },
     {
@@ -3772,7 +3783,7 @@
       ],
       "mapCoords": {
         "x": 542,
-        "y": 112
+        "y": 168
       }
     },
     {
@@ -3805,7 +3816,7 @@
       ],
       "mapCoords": {
         "x": 260,
-        "y": 209
+        "y": 313
       }
     },
     {
@@ -3842,7 +3853,7 @@
       ],
       "mapCoords": {
         "x": 632,
-        "y": 138
+        "y": 207
       }
     },
     {
@@ -3874,7 +3885,7 @@
       ],
       "mapCoords": {
         "x": 570,
-        "y": 92
+        "y": 138
       }
     },
     {
@@ -3908,7 +3919,7 @@
       ],
       "mapCoords": {
         "x": 602,
-        "y": 163
+        "y": 244
       }
     },
     {
@@ -3932,7 +3943,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 467,
-        "y": 182
+        "y": 273
       }
     },
     {
@@ -3965,7 +3976,7 @@
       ],
       "mapCoords": {
         "x": 558,
-        "y": 127
+        "y": 191
       }
     },
     {
@@ -3996,7 +4007,7 @@
       ],
       "mapCoords": {
         "x": 474,
-        "y": 232
+        "y": 348
       }
     },
     {
@@ -4026,7 +4037,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 621,
-        "y": 133
+        "y": 200
       }
     },
     {
@@ -4058,7 +4069,7 @@
       ],
       "mapCoords": {
         "x": 546,
-        "y": 125
+        "y": 187
       }
     },
     {
@@ -4084,7 +4095,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 571,
-        "y": 87
+        "y": 131
       }
     },
     {
@@ -4115,7 +4126,7 @@
       ],
       "mapCoords": {
         "x": 528,
-        "y": 95
+        "y": 142
       }
     },
     {
@@ -4145,7 +4156,7 @@
       ],
       "mapCoords": {
         "x": 554,
-        "y": 114
+        "y": 172
       }
     },
     {
@@ -4177,7 +4188,7 @@
       ],
       "mapCoords": {
         "x": 278,
-        "y": 226
+        "y": 340
       }
     },
     {
@@ -4207,7 +4218,7 @@
       ],
       "mapCoords": {
         "x": 468,
-        "y": 226
+        "y": 339
       }
     },
     {
@@ -4242,7 +4253,7 @@
       ],
       "mapCoords": {
         "x": 651,
-        "y": 184
+        "y": 276
       }
     },
     {
@@ -4274,7 +4285,7 @@
       ],
       "mapCoords": {
         "x": 724,
-        "y": 229
+        "y": 343
       }
     },
     {
@@ -4305,7 +4316,7 @@
       ],
       "mapCoords": {
         "x": 550,
-        "y": 127
+        "y": 191
       }
     },
     {
@@ -4336,7 +4347,7 @@
       ],
       "mapCoords": {
         "x": 503,
-        "y": 226
+        "y": 339
       }
     },
     {
@@ -4368,7 +4379,7 @@
       ],
       "mapCoords": {
         "x": 516,
-        "y": 104
+        "y": 157
       }
     },
     {
@@ -4387,7 +4398,8 @@
         "reg_fr",
         "reg_de",
         "c_040",
-        "reg_it"
+        "reg_it",
+        "c_438"
       ],
       "seaRoutes": [],
       "airRoutes": [
@@ -4398,7 +4410,7 @@
       ],
       "mapCoords": {
         "x": 523,
-        "y": 120
+        "y": 180
       }
     },
     {
@@ -4432,7 +4444,7 @@
       ],
       "mapCoords": {
         "x": 513,
-        "y": 109
+        "y": 164
       }
     },
     {
@@ -4455,7 +4467,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 579,
-        "y": 119
+        "y": 179
       }
     },
     {
@@ -4484,7 +4496,7 @@
       ],
       "mapCoords": {
         "x": 305,
-        "y": 197
+        "y": 296
       }
     },
     {
@@ -4511,7 +4523,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 266,
-        "y": 222
+        "y": 333
       }
     },
     {
@@ -4542,7 +4554,7 @@
       ],
       "mapCoords": {
         "x": 836,
-        "y": 184
+        "y": 277
       }
     },
     {
@@ -4568,7 +4580,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 299,
-        "y": 197
+        "y": 296
       }
     },
     {
@@ -4591,7 +4603,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 751,
-        "y": 174
+        "y": 261
       }
     },
     {
@@ -4616,7 +4628,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 625,
-        "y": 138
+        "y": 207
       }
     },
     {
@@ -4638,7 +4650,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 578,
-        "y": 332
+        "y": 498
       }
     },
     {
@@ -4666,7 +4678,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 556,
-        "y": 136
+        "y": 204
       }
     },
     {
@@ -4692,7 +4704,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 560,
-        "y": 134
+        "y": 201
       }
     },
     {
@@ -4718,7 +4730,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 458,
-        "y": 217
+        "y": 325
       }
     },
     {
@@ -4752,7 +4764,7 @@
       ],
       "mapCoords": {
         "x": 943,
-        "y": 274
+        "y": 411
       }
     },
     {
@@ -4780,7 +4792,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 541,
-        "y": 122
+        "y": 183
       }
     },
     {
@@ -4805,7 +4817,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 583,
-        "y": 256
+        "y": 383
       }
     },
     {
@@ -4829,7 +4841,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 583,
-        "y": 259
+        "y": 389
       }
     },
     {
@@ -4860,7 +4872,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 598,
-        "y": 162
+        "y": 243
       }
     },
     {
@@ -4886,7 +4898,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 529,
-        "y": 245
+        "y": 368
       }
     },
     {
@@ -4914,7 +4926,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 632,
-        "y": 169
+        "y": 253
       }
     },
     {
@@ -4941,7 +4953,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 253,
-        "y": 212
+        "y": 318
       }
     },
     {
@@ -4972,7 +4984,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 618,
-        "y": 217
+        "y": 326
       }
     },
     {
@@ -4999,7 +5011,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 849,
-        "y": 275
+        "y": 412
       }
     },
     {
@@ -5027,7 +5039,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 553,
-        "y": 131
+        "y": 197
       }
     },
     {
@@ -5052,7 +5064,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 558,
-        "y": 131
+        "y": 197
       }
     },
     {
@@ -5086,7 +5098,7 @@
       ],
       "mapCoords": {
         "x": 961,
-        "y": 310
+        "y": 464
       }
     },
     {
@@ -5113,7 +5125,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 254,
-        "y": 202
+        "y": 303
       }
     },
     {
@@ -5141,7 +5153,7 @@
       ],
       "mapCoords": {
         "x": 336,
-        "y": 394
+        "y": 591
       }
     },
     {
@@ -5164,7 +5176,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 588,
-        "y": 324
+        "y": 486
       }
     },
     {
@@ -5192,7 +5204,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 599,
-        "y": 156
+        "y": 234
       }
     },
     {
@@ -5219,7 +5231,7 @@
       ],
       "mapCoords": {
         "x": 285,
-        "y": 199
+        "y": 299
       }
     },
     {
@@ -5244,7 +5256,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 457,
-        "y": 213
+        "y": 319
       }
     },
     {
@@ -5270,7 +5282,7 @@
       ],
       "mapCoords": {
         "x": 996,
-        "y": 298
+        "y": 446
       }
     },
     {
@@ -5304,7 +5316,7 @@
       ],
       "mapCoords": {
         "x": 966,
-        "y": 295
+        "y": 442
       }
     },
     {
@@ -5331,7 +5343,7 @@
       ],
       "mapCoords": {
         "x": 316,
-        "y": 199
+        "y": 299
       }
     },
     {
@@ -5365,7 +5377,7 @@
       ],
       "mapCoords": {
         "x": 642,
-        "y": 180
+        "y": 270
       }
     },
     {
@@ -5392,7 +5404,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 597,
-        "y": 162
+        "y": 243
       }
     },
     {
@@ -5419,7 +5431,7 @@
       ],
       "mapCoords": {
         "x": 287,
-        "y": 184
+        "y": 275
       }
     },
     {
@@ -5447,7 +5459,7 @@
       ],
       "mapCoords": {
         "x": 399,
-        "y": 401
+        "y": 602
       }
     },
     {
@@ -5474,7 +5486,7 @@
       ],
       "mapCoords": {
         "x": 330,
-        "y": 221
+        "y": 331
       }
     },
     {
@@ -5502,7 +5514,7 @@
       ],
       "mapCoords": {
         "x": 694,
-        "y": 387
+        "y": 580
       }
     },
     {
@@ -5527,7 +5539,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 593,
-        "y": 152
+        "y": 228
       }
     },
     {
@@ -5552,7 +5564,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 592,
-        "y": 153
+        "y": 230
       }
     },
     {
@@ -5579,7 +5591,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 819,
-        "y": 238
+        "y": 356
       }
     },
     {
@@ -5606,7 +5618,7 @@
       ],
       "mapCoords": {
         "x": 320,
-        "y": 201
+        "y": 301
       }
     },
     {
@@ -5633,7 +5645,7 @@
       ],
       "mapCoords": {
         "x": 278,
-        "y": 195
+        "y": 293
       }
     },
     {
@@ -5659,7 +5671,7 @@
       ],
       "mapCoords": {
         "x": 22,
-        "y": 288
+        "y": 432
       }
     },
     {
@@ -5686,7 +5698,7 @@
       ],
       "mapCoords": {
         "x": 330,
-        "y": 213
+        "y": 320
       }
     },
     {
@@ -5709,7 +5721,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 660,
-        "y": 306
+        "y": 459
       }
     },
     {
@@ -5733,7 +5745,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 517,
-        "y": 112
+        "y": 168
       }
     },
     {
@@ -5759,7 +5771,7 @@
       ],
       "mapCoords": {
         "x": 63,
-        "y": 245
+        "y": 368
       }
     },
     {
@@ -5785,7 +5797,7 @@
       ],
       "mapCoords": {
         "x": 85,
-        "y": 299
+        "y": 449
       }
     },
     {
@@ -5814,7 +5826,7 @@
       ],
       "mapCoords": {
         "x": 555,
-        "y": 83
+        "y": 124
       }
     },
     {
@@ -5846,7 +5858,7 @@
       ],
       "mapCoords": {
         "x": 481,
-        "y": 77
+        "y": 116
       }
     },
     {
@@ -5869,7 +5881,7 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 620,
-        "y": 283
+        "y": 424
       }
     },
     {
@@ -5896,7 +5908,7 @@
       ],
       "mapCoords": {
         "x": 434,
-        "y": 208
+        "y": 311
       }
     },
     {
@@ -5920,7 +5932,1414 @@
       "airRoutes": [],
       "mapCoords": {
         "x": 715,
-        "y": 152
+        "y": 228
+      }
+    },
+    {
+      "id": "c_336",
+      "name": "Vatican",
+      "continent": "Europa",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 72,
+      "baseRentEur": 115,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "reg_it"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 535,
+        "y": 200
+      }
+    },
+    {
+      "id": "c_583",
+      "name": "Micronesia",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "c_710",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_710",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 921,
+        "y": 344
+      }
+    },
+    {
+      "id": "c_584",
+      "name": "Marshall Is.",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "c_710",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_710",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 972,
+        "y": 344
+      }
+    },
+    {
+      "id": "c_580",
+      "name": "N. Mariana Is.",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "c_710",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_710",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 905,
+        "y": 308
+      }
+    },
+    {
+      "id": "c_316",
+      "name": "Guam",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "c_710",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_710",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 902,
+        "y": 319
+      }
+    },
+    {
+      "id": "c_016",
+      "name": "American Samoa",
+      "continent": "Ozeanien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 34,
+      "baseRentEur": 108,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 26,
+        "y": 435
+      }
+    },
+    {
+      "id": "c_086",
+      "name": "Br. Indian Ocean Ter.",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 50,
+      "baseRentEur": 62,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "c_792",
+        "c_710",
+        "reg_mg",
+        "c_360",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_792",
+        "c_710",
+        "c_360",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 701,
+        "y": 406
+      }
+    },
+    {
+      "id": "c_654",
+      "name": "Saint Helena",
+      "continent": "Afrika",
+      "climate": "hot",
+      "wealth": "low",
+      "populationM": 0.1,
+      "fastFoodResistance": 26,
+      "baseRentEur": 52,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "c_792",
+        "c_566",
+        "reg_mg",
+        "reg_in",
+        "c_032",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "c_566",
+        "reg_in",
+        "reg_au"
+      ],
+      "mapCoords": {
+        "x": 469,
+        "y": 421
+      }
+    },
+    {
+      "id": "c_612",
+      "name": "Pitcairn Is.",
+      "continent": "Ozeanien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 34,
+      "baseRentEur": 108,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 144,
+        "y": 477
+      }
+    },
+    {
+      "id": "c_660",
+      "name": "Anguilla",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 325,
+        "y": 299
+      }
+    },
+    {
+      "id": "c_060",
+      "name": "Bermuda",
+      "continent": "Nordamerika",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 88,
+      "baseRentEur": 145,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_uk",
+        "reg_fr",
+        "c_192",
+        "reg_jp",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_ca",
+        "reg_uk",
+        "reg_de",
+        "reg_fr",
+        "reg_it",
+        "c_752",
+        "reg_jp",
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 320,
+        "y": 240
+      }
+    },
+    {
+      "id": "c_092",
+      "name": "British Virgin Is.",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 321,
+        "y": 298
+      }
+    },
+    {
+      "id": "c_796",
+      "name": "Turks and Caicos Is.",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 300,
+        "y": 284
+      }
+    },
+    {
+      "id": "c_500",
+      "name": "Montserrat",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 327,
+        "y": 305
+      }
+    },
+    {
+      "id": "c_832",
+      "name": "Jersey",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 52,
+      "baseRentEur": 130,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_fr",
+        "reg_de",
+        "c_752",
+        "reg_is",
+        "reg_us"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_ca",
+        "reg_in",
+        "reg_au",
+        "reg_es"
+      ],
+      "mapCoords": {
+        "x": 494,
+        "y": 170
+      }
+    },
+    {
+      "id": "c_831",
+      "name": "Guernsey",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 52,
+      "baseRentEur": 130,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_fr",
+        "reg_de",
+        "c_752",
+        "reg_is",
+        "reg_us"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_ca",
+        "reg_in",
+        "reg_au",
+        "reg_es"
+      ],
+      "mapCoords": {
+        "x": 493,
+        "y": 169
+      }
+    },
+    {
+      "id": "c_833",
+      "name": "Isle of Man",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 52,
+      "baseRentEur": 130,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_fr",
+        "reg_de",
+        "c_752",
+        "reg_is",
+        "reg_us"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_ca",
+        "reg_in",
+        "reg_au",
+        "reg_es"
+      ],
+      "mapCoords": {
+        "x": 487,
+        "y": 149
+      }
+    },
+    {
+      "id": "c_776",
+      "name": "Tonga",
+      "continent": "Ozeanien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 34,
+      "baseRentEur": 108,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 14,
+        "y": 460
+      }
+    },
+    {
+      "id": "c_702",
+      "name": "Singapore",
+      "continent": "Asien",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 36,
+      "baseRentEur": 60,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "c_458"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 788,
+        "y": 369
+      }
+    },
+    {
+      "id": "c_690",
+      "name": "Seychelles",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 0.1,
+      "fastFoodResistance": 15,
+      "baseRentEur": 42,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "c_710",
+        "reg_in"
+      ],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 654,
+        "y": 395
+      }
+    },
+    {
+      "id": "c_678",
+      "name": "São Tomé and Principe",
+      "continent": "Afrika",
+      "climate": "tropical",
+      "wealth": "low",
+      "populationM": 0.1,
+      "fastFoodResistance": 20,
+      "baseRentEur": 45,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "c_076",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_fr",
+        "c_818",
+        "c_710"
+      ],
+      "mapCoords": {
+        "x": 519,
+        "y": 371
+      }
+    },
+    {
+      "id": "c_674",
+      "name": "San Marino",
+      "continent": "Europa",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 72,
+      "baseRentEur": 115,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "reg_it"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 535,
+        "y": 192
+      }
+    },
+    {
+      "id": "c_662",
+      "name": "Saint Lucia",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 331,
+        "y": 317
+      }
+    },
+    {
+      "id": "c_659",
+      "name": "St. Kitts and Nevis",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 326,
+        "y": 303
+      }
+    },
+    {
+      "id": "c_585",
+      "name": "Palau",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "c_710",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_710",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 870,
+        "y": 352
+      }
+    },
+    {
+      "id": "c_570",
+      "name": "Niue",
+      "continent": "Ozeanien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 34,
+      "baseRentEur": 108,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 28,
+        "y": 454
+      }
+    },
+    {
+      "id": "c_184",
+      "name": "Cook Is.",
+      "continent": "Ozeanien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 34,
+      "baseRentEur": 108,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 56,
+        "y": 463
+      }
+    },
+    {
+      "id": "c_533",
+      "name": "Aruba",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 306,
+        "y": 323
+      }
+    },
+    {
+      "id": "c_531",
+      "name": "Curaçao",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 308,
+        "y": 324
+      }
+    },
+    {
+      "id": "c_520",
+      "name": "Nauru",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "c_710",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_710",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 964,
+        "y": 377
+      }
+    },
+    {
+      "id": "c_492",
+      "name": "Monaco",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 45,
+      "baseRentEur": 125,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "reg_fr",
+        "reg_it"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 521,
+        "y": 193
+      }
+    },
+    {
+      "id": "c_470",
+      "name": "Malta",
+      "continent": "Europa",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 72,
+      "baseRentEur": 115,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_es",
+        "c_818",
+        "c_792"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_us",
+        "c_792"
+      ],
+      "mapCoords": {
+        "x": 540,
+        "y": 225
+      }
+    },
+    {
+      "id": "c_462",
+      "name": "Maldives",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 50,
+      "baseRentEur": 62,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "c_792",
+        "c_710",
+        "reg_mg",
+        "c_360",
+        "reg_au"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_792",
+        "c_710",
+        "c_360",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 704,
+        "y": 359
+      }
+    },
+    {
+      "id": "c_438",
+      "name": "Liechtenstein",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 30,
+      "baseRentEur": 110,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "c_040",
+        "c_756",
+        "reg_de"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 527,
+        "y": 179
+      }
+    },
+    {
+      "id": "c_308",
+      "name": "Grenada",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 329,
+        "y": 325
+      }
+    },
+    {
+      "id": "c_666",
+      "name": "St. Pierre and Miquelon",
+      "continent": "Nordamerika",
+      "climate": "cold",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 60,
+      "baseRentEur": 118,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_gl",
+        "reg_ru",
+        "reg_jp"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_uk",
+        "reg_fr",
+        "reg_is"
+      ],
+      "mapCoords": {
+        "x": 344,
+        "y": 180
+      }
+    },
+    {
+      "id": "c_876",
+      "name": "Wallis and Futuna Is.",
+      "continent": "Ozeanien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 34,
+      "baseRentEur": 108,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "airRoutes": [
+        "reg_au",
+        "c_032"
+      ],
+      "mapCoords": {
+        "x": 8,
+        "y": 433
+      }
+    },
+    {
+      "id": "c_663",
+      "name": "St-Martin",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 325,
+        "y": 300
+      }
+    },
+    {
+      "id": "c_652",
+      "name": "St-Barthélemy",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 325,
+        "y": 300
+      }
+    },
+    {
+      "id": "c_212",
+      "name": "Dominica",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 330,
+        "y": 311
+      }
+    },
+    {
+      "id": "c_446",
+      "name": "Macao",
+      "continent": "Asien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 46,
+      "baseRentEur": 95,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "reg_cn"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 815,
+        "y": 282
+      }
+    },
+    {
+      "id": "c_344",
+      "name": "Hong Kong",
+      "continent": "Asien",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 46,
+      "baseRentEur": 95,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "reg_cn"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 817,
+        "y": 282
+      }
+    },
+    {
+      "id": "c_052",
+      "name": "Barbados",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 335,
+        "y": 320
+      }
+    },
+    {
+      "id": "c_048",
+      "name": "Bahrain",
+      "continent": "Asien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 42,
+      "baseRentEur": 98,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_710"
+      ],
+      "airRoutes": [
+        "reg_de",
+        "reg_it",
+        "c_616",
+        "reg_in",
+        "c_818",
+        "c_360"
+      ],
+      "mapCoords": {
+        "x": 640,
+        "y": 266
+      }
+    },
+    {
+      "id": "c_u226",
+      "name": "Indian Ocean Ter.",
+      "continent": "Europa",
+      "climate": "temperate",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 30,
+      "baseRentEur": 110,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_uk",
+        "c_752"
+      ],
+      "airRoutes": [
+        "reg_us",
+        "reg_jp",
+        "c_792",
+        "reg_cn"
+      ],
+      "mapCoords": {
+        "x": 775,
+        "y": 424
+      }
+    },
+    {
+      "id": "c_334",
+      "name": "Heard I. and McDonald Is.",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "c_710",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_710",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 704,
+        "y": 596
+      }
+    },
+    {
+      "id": "c_574",
+      "name": "Norfolk Island",
+      "continent": "Ozeanien",
+      "climate": "hot",
+      "wealth": "high",
+      "populationM": 0.1,
+      "fastFoodResistance": 58,
+      "baseRentEur": 122,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "c_710",
+        "reg_in",
+        "reg_cn",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "airRoutes": [
+        "reg_uk",
+        "c_710",
+        "reg_jp",
+        "c_360",
+        "reg_nz"
+      ],
+      "mapCoords": {
+        "x": 967,
+        "y": 496
+      }
+    },
+    {
+      "id": "c_028",
+      "name": "Antigua and Barb.",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 328,
+        "y": 303
+      }
+    },
+    {
+      "id": "c_020",
+      "name": "Andorra",
+      "continent": "Europa",
+      "climate": "hot",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 40,
+      "baseRentEur": 90,
+      "isIsland": false,
+      "hasPort": false,
+      "hasAirport": false,
+      "neighbors": [
+        "reg_fr",
+        "reg_es"
+      ],
+      "seaRoutes": [],
+      "airRoutes": [],
+      "mapCoords": {
+        "x": 504,
+        "y": 198
+      }
+    },
+    {
+      "id": "c_534",
+      "name": "Sint Maarten",
+      "continent": "Nordamerika",
+      "climate": "tropical",
+      "wealth": "medium",
+      "populationM": 0.1,
+      "fastFoodResistance": 38,
+      "baseRentEur": 75,
+      "isIsland": true,
+      "hasPort": true,
+      "hasAirport": true,
+      "neighbors": [],
+      "seaRoutes": [
+        "reg_us",
+        "reg_mx",
+        "c_076"
+      ],
+      "airRoutes": [
+        "reg_mx",
+        "c_076"
+      ],
+      "mapCoords": {
+        "x": 325,
+        "y": 300
       }
     }
   ],
@@ -6680,6 +8099,206 @@
     "c_u238": {
       "lon": 77.25,
       "lat": 35.25
+    },
+    "c_336": {
+      "lon": 12.43,
+      "lat": 41.9
+    },
+    "c_583": {
+      "lon": 151.7,
+      "lat": 7.48
+    },
+    "c_584": {
+      "lon": 169.96,
+      "lat": 7.41
+    },
+    "c_580": {
+      "lon": 145.62,
+      "lat": 16.09
+    },
+    "c_316": {
+      "lon": 144.78,
+      "lat": 13.45
+    },
+    "c_016": {
+      "lon": -170.7,
+      "lat": -14.3
+    },
+    "c_086": {
+      "lon": 72.45,
+      "lat": -7.32
+    },
+    "c_654": {
+      "lon": -11.12,
+      "lat": -10.94
+    },
+    "c_612": {
+      "lon": -128.32,
+      "lat": -24.37
+    },
+    "c_660": {
+      "lon": -63.07,
+      "lat": 18.23
+    },
+    "c_060": {
+      "lon": -64.77,
+      "lat": 32.31
+    },
+    "c_092": {
+      "lon": -64.44,
+      "lat": 18.56
+    },
+    "c_796": {
+      "lon": -71.98,
+      "lat": 21.83
+    },
+    "c_500": {
+      "lon": -62.19,
+      "lat": 16.75
+    },
+    "c_832": {
+      "lon": -2.11,
+      "lat": 49.21
+    },
+    "c_831": {
+      "lon": -2.57,
+      "lat": 49.48
+    },
+    "c_833": {
+      "lon": -4.55,
+      "lat": 54.23
+    },
+    "c_776": {
+      "lon": -174.79,
+      "lat": -20.4
+    },
+    "c_702": {
+      "lon": 103.85,
+      "lat": 1.37
+    },
+    "c_690": {
+      "lon": 55.47,
+      "lat": -4.68
+    },
+    "c_678": {
+      "lon": 6.96,
+      "lat": 0.86
+    },
+    "c_674": {
+      "lon": 12.46,
+      "lat": 43.94
+    },
+    "c_662": {
+      "lon": -60.98,
+      "lat": 13.92
+    },
+    "c_659": {
+      "lon": -62.69,
+      "lat": 17.26
+    },
+    "c_585": {
+      "lon": 133.15,
+      "lat": 5.64
+    },
+    "c_570": {
+      "lon": -169.87,
+      "lat": -19.04
+    },
+    "c_184": {
+      "lon": -159.79,
+      "lat": -21.22
+    },
+    "c_533": {
+      "lon": -69.98,
+      "lat": 12.51
+    },
+    "c_531": {
+      "lon": -68.99,
+      "lat": 12.23
+    },
+    "c_520": {
+      "lon": 166.93,
+      "lat": -0.52
+    },
+    "c_492": {
+      "lon": 7.41,
+      "lat": 43.76
+    },
+    "c_470": {
+      "lon": 14.36,
+      "lat": 35.96
+    },
+    "c_462": {
+      "lon": 73.47,
+      "lat": 3.82
+    },
+    "c_438": {
+      "lon": 9.54,
+      "lat": 47.15
+    },
+    "c_308": {
+      "lon": -61.7,
+      "lat": 12.11
+    },
+    "c_666": {
+      "lon": -56.27,
+      "lat": 46.89
+    },
+    "c_876": {
+      "lon": -177.28,
+      "lat": -13.86
+    },
+    "c_663": {
+      "lon": -63.06,
+      "lat": 18.09
+    },
+    "c_652": {
+      "lon": -62.85,
+      "lat": 17.9
+    },
+    "c_212": {
+      "lon": -61.37,
+      "lat": 15.46
+    },
+    "c_446": {
+      "lon": 113.51,
+      "lat": 22.22
+    },
+    "c_344": {
+      "lon": 114.11,
+      "lat": 22.38
+    },
+    "c_052": {
+      "lon": -59.55,
+      "lat": 13.17
+    },
+    "c_048": {
+      "lon": 50.55,
+      "lat": 26.06
+    },
+    "c_u226": {
+      "lon": 99.07,
+      "lat": -11.75
+    },
+    "c_334": {
+      "lon": 73.5,
+      "lat": -53.07
+    },
+    "c_574": {
+      "lon": 167.94,
+      "lat": -29.06
+    },
+    "c_028": {
+      "lon": -61.79,
+      "lat": 17.34
+    },
+    "c_020": {
+      "lon": 1.56,
+      "lat": 42.53
+    },
+    "c_534": {
+      "lon": -63.06,
+      "lat": 18.05
     }
   },
   "isoToCountryId": {
@@ -6702,6 +8321,7 @@
     "174": "c_174",
     "178": "c_178",
     "180": "c_180",
+    "184": "c_184",
     "188": "c_188",
     "191": "c_191",
     "192": "c_192",
@@ -6709,6 +8329,7 @@
     "203": "c_203",
     "204": "c_204",
     "208": "c_208",
+    "212": "c_212",
     "214": "c_214",
     "218": "c_218",
     "222": "c_222",
@@ -6735,11 +8356,16 @@
     "296": "c_296",
     "300": "c_300",
     "304": "reg_gl",
+    "308": "c_308",
+    "316": "c_316",
     "320": "c_320",
     "324": "c_324",
     "328": "c_328",
     "332": "c_332",
+    "334": "c_334",
+    "336": "c_336",
     "340": "c_340",
+    "344": "c_344",
     "348": "c_348",
     "352": "reg_is",
     "356": "reg_in",
@@ -6765,37 +8391,54 @@
     "428": "c_428",
     "430": "c_430",
     "434": "c_434",
+    "438": "c_438",
     "440": "c_440",
     "442": "c_442",
+    "446": "c_446",
     "450": "reg_mg",
     "454": "c_454",
     "458": "c_458",
+    "462": "c_462",
     "466": "c_466",
+    "470": "c_470",
     "478": "c_478",
     "480": "c_480",
     "484": "reg_mx",
+    "492": "c_492",
     "496": "c_496",
     "498": "c_498",
     "499": "c_499",
+    "500": "c_500",
     "504": "c_504",
     "508": "c_508",
     "512": "c_512",
     "516": "c_516",
+    "520": "c_520",
     "524": "c_524",
     "528": "c_528",
+    "531": "c_531",
+    "533": "c_533",
+    "534": "c_534",
     "540": "c_540",
     "548": "c_548",
     "554": "reg_nz",
     "558": "c_558",
     "562": "c_562",
     "566": "c_566",
+    "570": "c_570",
+    "574": "c_574",
     "578": "c_578",
+    "580": "c_580",
+    "583": "c_583",
+    "584": "c_584",
+    "585": "c_585",
     "586": "c_586",
     "591": "c_591",
     "598": "c_598",
     "600": "c_600",
     "604": "c_604",
     "608": "c_608",
+    "612": "c_612",
     "616": "c_616",
     "620": "c_620",
     "624": "c_624",
@@ -6805,11 +8448,22 @@
     "642": "c_642",
     "643": "reg_ru",
     "646": "c_646",
+    "652": "c_652",
+    "654": "c_654",
+    "659": "c_659",
+    "660": "c_660",
+    "662": "c_662",
+    "663": "c_663",
+    "666": "c_666",
     "670": "c_670",
+    "674": "c_674",
+    "678": "c_678",
     "682": "c_682",
     "686": "c_686",
     "688": "c_688",
+    "690": "c_690",
     "694": "c_694",
+    "702": "c_702",
     "703": "c_703",
     "704": "c_704",
     "705": "c_705",
@@ -6828,16 +8482,21 @@
     "762": "c_762",
     "764": "c_764",
     "768": "c_768",
+    "776": "c_776",
     "780": "c_780",
     "784": "c_784",
     "788": "c_788",
     "792": "c_792",
     "795": "c_795",
+    "796": "c_796",
     "800": "c_800",
     "804": "c_804",
     "807": "c_807",
     "818": "c_818",
     "826": "reg_uk",
+    "831": "c_831",
+    "832": "c_832",
+    "833": "c_833",
     "834": "c_834",
     "840": "reg_us",
     "850": "c_850",
@@ -6845,6 +8504,7 @@
     "858": "c_858",
     "860": "c_860",
     "862": "c_862",
+    "876": "c_876",
     "882": "c_882",
     "887": "c_887",
     "894": "c_894",
@@ -6871,6 +8531,15 @@
     "044": "c_044",
     "u185": "c_u185",
     "096": "c_096",
-    "u238": "c_u238"
+    "u238": "c_u238",
+    "016": "c_016",
+    "086": "c_086",
+    "060": "c_060",
+    "092": "c_092",
+    "052": "c_052",
+    "048": "c_048",
+    "u226": "c_u226",
+    "028": "c_028",
+    "020": "c_020"
   }
 }

@@ -15,7 +15,22 @@ import path from 'node:path';
 import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { FeatureCollection, Geometry, Position } from 'geojson';
-import { TEX_H, TEX_SIZE, TEX_W, WORLD_H, WORLD_W } from '../src/engine/mapProjection';
+import {
+  TEX_H,
+  TEX_SIZE,
+  TEX_W,
+  WORLD_H,
+  WORLD_W,
+  latToMercatorY,
+} from '../src/engine/mapProjection';
+import {
+  HEX_LOD6_COLS,
+  HEX_LOD6_ROWS,
+  HEX_LOD_CONFIGS,
+  HEX_MAX_LOD,
+  HEX_ORIGIN_Y,
+  lonLatToHex,
+} from '../src/engine/hexGrid';
 import { LEGACY_ISO_TO_REGION, padIsoCode } from '../src/data/regionIsoMap';
 import type { RegionData } from '../src/types/game';
 
@@ -299,7 +314,27 @@ function main() {
     name: string;
     templateId: string;
     isCanonical: boolean;
+    polys: Position[][][];
+    centroidLon: number;
+    centroidLat: number;
   }
+
+  const computePolygonCentroid = (polys: Position[][][]): { lon: number; lat: number } => {
+    let sLon = 0;
+    let sLat = 0;
+    let count = 0;
+    for (const poly of polys) {
+      const ring = poly[0];
+      if (!ring || ring.length === 0) continue;
+      const limit = ring.length > 1 ? ring.length - 1 : ring.length;
+      for (let j = 0; j < limit; j++) {
+        sLon += ring[j][0];
+        sLat += ring[j][1];
+        count++;
+      }
+    }
+    return count > 0 ? { lon: sLon / count, lat: sLat / count } : { lon: 10.5, lat: 50.8 };
+  };
 
   const rawCountries: RawCountryInfo[] = [];
 
@@ -331,6 +366,7 @@ function main() {
     const countryId = countryIdForIso(safeIso);
     const templateId = LEGACY_ISO_TO_REGION[safeIso] ?? 'reg_de';
     const name = GERMAN_NAMES[safeIso] ?? rawName;
+    const centroid = computePolygonCentroid(polys);
     rawCountries.push({
       featIdx,
       iso3: safeIso,
@@ -338,6 +374,9 @@ function main() {
       name,
       templateId,
       isCanonical: Boolean(CANONICAL_ISO_TO_ID[safeIso]),
+      polys,
+      centroidLon: centroid.lon,
+      centroidLat: centroid.lat,
     });
 
     const fillFeat = (edges: EdgeSeg[], val: number) => {
@@ -409,9 +448,9 @@ function main() {
     }
   }
 
-  // Keep countries with >= 1 pixel, canonical countries always kept, capped at 254 (index 0..253, 255 = water)
+  // Keep ALL non-Antarctica countries (including microstates with 0 px on 720×360), capped at 254 (index 0..253, 255 = water)
   const candidates = rawCountries
-    .filter((c) => pxCount[c.featIdx] > 0 || c.isCanonical)
+    .slice()
     .sort((a, b) => {
       if (a.isCanonical !== b.isCanonical) return a.isCanonical ? -1 : 1;
       return pxCount[b.featIdx] - pxCount[a.featIdx];
@@ -459,6 +498,127 @@ function main() {
       }
     }
   }
+
+  // Link microstates (0 px on 720×360) to surrounding countries via centroid + 4-connected texel check
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    if (pxCount[c.featIdx] > 0) continue;
+    const tx0 = Math.max(0, Math.min(TEX_W - 1, Math.floor(((c.centroidLon + 180) / 360) * TEX_W)));
+    const ty0 = Math.max(0, Math.min(TEX_H - 1, Math.floor(((90 - c.centroidLat) / 180) * TEX_H)));
+    const offsets: Array<[number, number]> = [
+      [0, 0],
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ];
+    for (const [dx, dy] of offsets) {
+      const ty = ty0 + dy;
+      if (ty < 0 || ty >= TEX_H) continue;
+      const tx = ((tx0 + dx) % TEX_W + TEX_W) % TEX_W;
+      const nb = regionMask[ty * TEX_W + tx];
+      if (nb < candidates.length && nb !== i) {
+        neighborSets[i].add(nb);
+        neighborSets[nb].add(i);
+      }
+    }
+  }
+
+  // Build sparse LOD-6 hex override map for microstates & small countries (pxCount < 16 on 720×360)
+  const microstateHexes: Record<string, string> = {};
+  const cfg6 = HEX_LOD_CONFIGS[HEX_MAX_LOD];
+  const smallCountries = candidates
+    .filter((c) => pxCount[c.featIdx] < 16)
+    // Paint larger small countries first so tiniest enclaves (e.g. Monaco/Vatican) win overlaps
+    .sort((a, b) => pxCount[b.featIdx] - pxCount[a.featIdx]);
+
+  for (const c of smallCountries) {
+    let added = 0;
+    const fillMicroRing = (ring: Position[], val: string | null) => {
+      const n = ring.length;
+      if (n < 3) return;
+      const uLon = new Float64Array(n);
+      uLon[0] = ring[0][0];
+      let minY = latToMercatorY(ring[0][1]);
+      let maxY = minY;
+      for (let j = 1; j < n; j++) {
+        let dl = ring[j][0] - ring[j - 1][0];
+        while (dl > 180) dl -= 360;
+        while (dl < -180) dl += 360;
+        uLon[j] = uLon[j - 1] + dl;
+        const y = latToMercatorY(ring[j][1]);
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+      const edges: EdgeSeg[] = [];
+      for (let j = 0; j < n - 1; j++) {
+        const y1 = latToMercatorY(ring[j][1]);
+        const y2 = latToMercatorY(ring[j + 1][1]);
+        if (y1 === y2) continue;
+        const x1 = ((uLon[j] + 180) / 360) * WORLD_W;
+        const x2 = ((uLon[j + 1] + 180) / 360) * WORLD_W;
+        edges.push(y1 < y2 ? { x1, y1, x2, y2 } : { x1: x2, y1: y2, x2: x1, y2: y1 });
+      }
+      const totalWrap = Math.round((uLon[n - 1] - uLon[0]) / 360);
+      if (totalWrap === 0 && n > 2) {
+        const y1 = latToMercatorY(ring[n - 1][1]);
+        const y2 = latToMercatorY(ring[0][1]);
+        if (y1 !== y2) {
+          const x1 = ((uLon[n - 1] + 180) / 360) * WORLD_W;
+          const x2 = ((uLon[0] + 180) / 360) * WORLD_W;
+          edges.push(y1 < y2 ? { x1, y1, x2, y2 } : { x1: x2, y1: y2, x2: x1, y2: y1 });
+        }
+      }
+      if (edges.length === 0) return;
+
+      const rowMin = Math.max(0, Math.floor((minY - HEX_ORIGIN_Y) / cfg6.rowH) - 1);
+      const rowMax = Math.min(HEX_LOD6_ROWS - 1, Math.ceil((maxY - HEX_ORIGIN_Y) / cfg6.rowH) + 1);
+      const xHits: number[] = [];
+      for (let row = rowMin; row <= rowMax; row++) {
+        const wy = HEX_ORIGIN_Y + (row + 0.5) * cfg6.rowH;
+        xHits.length = 0;
+        for (let eIdx = 0; eIdx < edges.length; eIdx++) {
+          const e = edges[eIdx];
+          if (wy >= e.y1 && wy < e.y2) {
+            const t = (wy - e.y1) / (e.y2 - e.y1);
+            xHits.push(e.x1 + t * (e.x2 - e.x1));
+          }
+        }
+        if (xHits.length < 2 || (xHits.length & 1) !== 0) continue;
+        xHits.sort((a, b) => a - b);
+        const oddOffset = (row & 1) !== 0 ? 0.5 : 0;
+        for (let p = 0; p + 1 < xHits.length; p += 2) {
+          const cStart = Math.ceil(xHits[p] / cfg6.hexW - oddOffset);
+          const cEnd = Math.floor(xHits[p + 1] / cfg6.hexW - oddOffset);
+          for (let rawCol = cStart; rawCol <= cEnd; rawCol++) {
+            const wCol = ((rawCol % HEX_LOD6_COLS) + HEX_LOD6_COLS) % HEX_LOD6_COLS;
+            const key = `${wCol},${row}`;
+            if (val === null) {
+              if (microstateHexes[key] === c.countryId) delete microstateHexes[key];
+            } else {
+              microstateHexes[key] = val;
+              added++;
+            }
+          }
+        }
+      }
+    };
+
+    for (const poly of c.polys) {
+      if (poly[0]) fillMicroRing(poly[0], c.countryId);
+      for (let h = 1; h < poly.length; h++) fillMicroRing(poly[h], null);
+    }
+    // Guarantee at least the centroid LOD-6 hex for sub-hex microstates (e.g. Monaco, Vatican)
+    if (added === 0) {
+      const h = lonLatToHex(c.centroidLon, c.centroidLat, HEX_MAX_LOD);
+      microstateHexes[`${h.col},${h.row}`] = c.countryId;
+    }
+  }
+  const outMicroHexPath = path.join(rootDir, 'public/map/microstate_hexes.json');
+  fs.writeFileSync(outMicroHexPath, JSON.stringify(microstateHexes));
+  console.log(
+    `Wrote ${outMicroHexPath} (${Object.keys(microstateHexes).length} hexes for ${smallCountries.length} small countries, ${fs.statSync(outMicroHexPath).size} B)`
+  );
 
   // Compute global population scale so total population across countries ≈ 8,000 Mio.
   let totalPopSum = 0;
@@ -542,13 +702,17 @@ function main() {
     const tpl = templateById.get(c.templateId) ?? defaultTemplate;
     const nPx = pxCount[c.featIdx];
     const lon =
-      nPx > 0 ? Math.round((sumX[c.featIdx] / nPx) * 100) / 100 : 10.5;
+      nPx > 0
+        ? Math.round((sumX[c.featIdx] / nPx) * 100) / 100
+        : Math.round(c.centroidLon * 100) / 100;
     const lat =
-      nPx > 0 ? Math.round((sumY[c.featIdx] / nPx) * 100) / 100 : 50.8;
-    const populationM = Math.max(
-      0.5,
-      Math.round(popSum[c.featIdx] * popScale * 10) / 10
-    );
+      nPx > 0
+        ? Math.round((sumY[c.featIdx] / nPx) * 100) / 100
+        : Math.round(c.centroidLat * 100) / 100;
+    const populationM =
+      nPx > 0
+        ? Math.max(0.5, Math.round(popSum[c.featIdx] * popScale * 10) / 10)
+        : 0.1;
 
     const neighbors = Array.from(neighborSets[i])
       .map((ni) => candidates[ni].countryId)

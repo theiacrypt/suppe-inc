@@ -2882,6 +2882,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const wrappedWx = wrapWorldX(wx, WORLD_W);
       const { lon, lat } = worldPxToLonLat(wrappedWx, wy, WORLD_W, WORLD_H);
       if (mapBundle) {
+        if (mapBundle.assets.microstateHexes) {
+          const h6 = worldPxToHex(wrappedWx, wy, HEX_MAX_LOD);
+          const microId = mapBundle.assets.microstateHexes[`${h6.col},${h6.row}`];
+          if (microId) return microId;
+        }
         const { idx } = getTexIndexFromLonLat(lon, lat);
         const ri = mapBundle.assets.region720[idx];
         if (ri < REGIONS.length) return REGIONS[ri].id;
