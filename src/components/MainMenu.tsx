@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import {
   BookOpen,
   CalendarClock,
+  Cloud,
   FolderOpen,
+  LogIn,
+  LogOut,
   Play,
   RotateCcw,
   Settings,
@@ -10,6 +13,7 @@ import {
   Sparkles,
   Trash2,
   Trophy,
+  User,
   Volume2,
   VolumeX,
   X,
@@ -21,6 +25,7 @@ import {
   type PersistentMeta,
   type SaveSlotMeta,
 } from '../types/game';
+import type { SSOUser } from '../services/sso';
 import { soundEngine } from '../engine/sound';
 
 // Aligned with v5 save schema (mirror of storage.ts SUPPORTED_SAVE_VERSION)
@@ -38,6 +43,10 @@ interface MainMenuProps {
   onResetAll: () => void;
   onOpenLegal?: (tab: 'impressum' | 'agb' | 'datenschutz') => void;
   onAcceptAgb?: () => void;
+  ssoUser?: SSOUser | null;
+  cloudSyncStatus?: 'idle' | 'syncing' | 'synced' | 'error';
+  onSsoLogin?: () => void;
+  onSsoLogout?: () => void;
 }
 
 const SLOT_LABELS: Record<string, string> = {
@@ -59,6 +68,10 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onResetAll,
   onOpenLegal,
   onAcceptAgb,
+  ssoUser,
+  cloudSyncStatus = 'idle',
+  onSsoLogin,
+  onSsoLogout,
 }) => {
   const [panel, setPanel] = useState<'none' | 'load' | 'settings'>('none');
   const [companyName, setCompanyName] = useState('Suppe Inc.');
@@ -154,6 +167,69 @@ export const MainMenu: React.FC<MainMenuProps> = ({
 
         {/* Right Streamlined Actions Panel */}
         <section className="flex flex-col justify-center gap-3 rounded-3xl border border-slate-800/90 bg-slate-900/85 p-6 shadow-2xl backdrop-blur-md sm:p-7">
+          {onSsoLogin && (
+            <div className="mb-1 rounded-2xl border border-slate-700/80 bg-slate-950/75 px-3.5 py-2.5">
+              {ssoUser ? (
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-300">
+                      <User className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-bold text-slate-100">
+                        {ssoUser.username}
+                      </div>
+                      <div className="flex items-center gap-1 text-[10.5px] text-slate-400">
+                        <Cloud className="h-3 w-3 shrink-0 text-cyan-400" />
+                        <span>
+                          {cloudSyncStatus === 'syncing'
+                            ? 'Cloud synchronisiert…'
+                            : cloudSyncStatus === 'error'
+                            ? 'Cloud-Sync pausiert'
+                            : 'Cloud-Saves & Spielzeit-XP aktiv'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  {onSsoLogout && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        onSsoLogout();
+                      }}
+                      title="Abmelden"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 transition hover:border-rose-500/50 hover:text-rose-200"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>Logout</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-100">Suppenstudios ID</div>
+                    <div className="text-[10.5px] text-slate-400">
+                      Cloud-Spielstände &amp; Spielzeit-XP
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playClick();
+                      onSsoLogin();
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950"
+                  >
+                    <LogIn className="h-3.5 w-3.5" />
+                    <span>Anmelden</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {panel === 'none' && (
             <div className="space-y-3">
               <form onSubmit={handleStart} className="space-y-3">
@@ -324,6 +400,12 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                         <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
                           {SLOT_LABELS[slot.slot] ?? slot.slot}
                         </span>
+                        {slot.exists && slot.source === 'cloud' && (
+                          <span className="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200">
+                            <Cloud className="h-2.5 w-2.5" />
+                            Cloud
+                          </span>
+                        )}
                         {isIncompatible && (
                           <span className="rounded border border-red-500/50 bg-red-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-200">
                             {versionLabel} (inkompatibel)

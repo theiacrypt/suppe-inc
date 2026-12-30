@@ -50,10 +50,21 @@ import {
   getSaveSlots,
   loadGame,
   loadPersistentMeta,
+  migrateLoadedState,
   resetAllStorage,
   saveGame,
   savePersistentMeta,
 } from './engine/storage';
+import {
+  deleteCloudSave,
+  fetchCloudOverview,
+  loadCloudSave,
+  mergePersistentMeta,
+  mergeSaveSlots,
+  uploadCloudMeta,
+  uploadCloudSave,
+} from './engine/cloudStorage';
+import { ssoClient, type SSOUser } from './services/sso';
 import {
   exportTelemetryJson,
   formatTelemetryMarkdown,
@@ -166,11 +177,20 @@ export function App() {
   }>({ lastSyncedAt: null, syncing: false, lastError: null });
   const [logCopied, setLogCopied] = useState(false);
   const [toast, setToast] = useState<{ text: string; kind: 'ok' | 'warn' } | null>(null);
+  const [ssoUser, setSsoUser] = useState<SSOUser | null>(null);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>(
+    'idle'
+  );
 
   const gameStateRef = useRef<GameState | null>(null);
   gameStateRef.current = gameState;
   const metaRef = useRef<PersistentMeta>(meta);
   metaRef.current = meta;
+  const ssoUserRef = useRef<SSOUser | null>(null);
+  ssoUserRef.current = ssoUser;
+  const cloudSlotsRef = useRef<SaveSlotMeta[]>([]);
+  const lastCloudAutosaveAtRef = useRef<number>(0);
+  const activePlaySecondsRef = useRef<number>(0);
 
   const lastSavedDayRef = useRef<number>(-1);
   const lastSyncedDayRef = useRef<number>(-1);
@@ -240,17 +260,103 @@ export function App() {
     };
   }, []);
 
-  // Helper to update meta and persist
+  // Helper to update meta and persist (plus optional D1 cloud sync)
   const updateMeta = useCallback((updater: (prev: PersistentMeta) => PersistentMeta) => {
     setMeta((prev) => {
       const next = updater(prev);
       savePersistentMeta(next);
+      const token = ssoUserRef.current ? ssoClient.getToken() : null;
+      if (token) {
+        void uploadCloudMeta(token, next);
+      }
       return next;
     });
   }, []);
 
   const refreshSlots = useCallback(() => {
-    setSaveSlots(getSaveSlots());
+    const localSlots = getSaveSlots();
+    setSaveSlots(mergeSaveSlots(localSlots, cloudSlotsRef.current));
+  }, []);
+
+  const syncCloudSave = useCallback(
+    async (slot: string, state: GameState, force = false) => {
+      if (!ssoUserRef.current) return;
+      const token = ssoClient.getToken();
+      if (!token) return;
+
+      const now = Date.now();
+      if (!force && slot === 'autosave' && now - lastCloudAutosaveAtRef.current < 60_000) {
+        return;
+      }
+      if (slot === 'autosave') {
+        lastCloudAutosaveAtRef.current = now;
+      }
+
+      setCloudSyncStatus('syncing');
+      const savedAt = new Date().toISOString();
+      const ok = await uploadCloudSave(token, slot, state, savedAt);
+      if (ok) {
+        const entry: SaveSlotMeta = {
+          slot,
+          exists: true,
+          version: state.version,
+          companyName: state.companyName,
+          day: state.day,
+          globalMarketShare: state.globalMarketShare,
+          authoritiesLevel: state.authoritiesLevel,
+          difficulty: state.difficulty,
+          gameMode: state.gameMode ?? 'standard',
+          savedAt,
+          source: 'cloud',
+        };
+        cloudSlotsRef.current = [
+          ...cloudSlotsRef.current.filter((c) => c.slot !== slot),
+          entry,
+        ];
+        setCloudSyncStatus('synced');
+      } else {
+        setCloudSyncStatus('error');
+      }
+    },
+    []
+  );
+
+  // Suppenstudios ID (SSO) bootstrap & initial cloud sync
+  useEffect(() => {
+    let cancelled = false;
+    const initSso = async () => {
+      const token = ssoClient.handleCallback();
+      if (!token) return;
+      const user = await ssoClient.fetchCurrentUser();
+      if (cancelled || !user) return;
+      setSsoUser(user);
+      ssoUserRef.current = user;
+
+      setCloudSyncStatus('syncing');
+      const overview = await fetchCloudOverview(token);
+      if (cancelled) return;
+      if (!overview) {
+        setCloudSyncStatus('error');
+        return;
+      }
+
+      cloudSlotsRef.current = overview.slots;
+      const localSlots = getSaveSlots();
+      setSaveSlots(mergeSaveSlots(localSlots, overview.slots));
+
+      if (overview.meta) {
+        const merged = mergePersistentMeta(metaRef.current, overview.meta);
+        savePersistentMeta(merged);
+        setMeta(merged);
+      } else {
+        void uploadCloudMeta(token, metaRef.current);
+      }
+      setCloudSyncStatus('synced');
+    };
+    void initSso();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Build effective StoryModal queue (with graceful fallback to activeEvent)
@@ -400,10 +506,12 @@ export function App() {
     if (prevPhase === 'playing' && gameState.phase === 'victory') {
       soundEngine.playVictory();
       saveGame('autosave', gameState);
+      void syncCloudSave('autosave', gameState, true);
       refreshSlots();
     } else if (prevPhase === 'playing' && gameState.phase === 'defeat') {
       soundEngine.playDefeat();
       saveGame('autosave', gameState);
+      void syncCloudSave('autosave', gameState, true);
       refreshSlots();
     }
 
@@ -430,6 +538,7 @@ export function App() {
     ) {
       lastSavedDayRef.current = gameState.day;
       saveGame('autosave', gameState);
+      void syncCloudSave('autosave', gameState, false);
       refreshSlots();
     }
 
@@ -493,6 +602,7 @@ export function App() {
     updateMeta,
     refreshSlots,
     runTelemetrySync,
+    syncCloudSave,
   ]);
 
   // Centralized Pause State Machine (Single Source of Truth)
@@ -520,6 +630,28 @@ export function App() {
     tourActive: Boolean(activeTourId),
     legalOpen,
   });
+
+  // Active playtime XP: award +15 XP every 5 minutes of unpaused play (no achievement XP)
+  useEffect(() => {
+    if (!ssoUser || phase !== 'playing' || isSimulationEffectivelyPaused) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      activePlaySecondsRef.current += 1;
+      if (activePlaySecondsRef.current > 0 && activePlaySecondsRef.current % 300 === 0) {
+        const now = new Date();
+        const dateKey = now.toISOString().slice(0, 10);
+        const bucket = Math.floor(Date.now() / 300_000);
+        const refId = `suppe_inc_play_${dateKey}_${bucket}`;
+        void ssoClient.awardPlaytimeXp(15, 'Suppe Inc. Spielzeit (5 Min.)', refId);
+      }
+    }, 1000);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [ssoUser, phase, isSimulationEffectivelyPaused]);
 
   useEffect(() => {
     if (phase !== 'playing' || isSimulationEffectivelyPaused) {
@@ -1226,8 +1358,30 @@ export function App() {
   }, []);
 
   const handleLoadSlot = useCallback(
-    (slot: string) => {
-      const loaded = loadGame(slot);
+    async (slot: string) => {
+      const slotMeta = saveSlots.find((s) => s.slot === slot);
+      const token = ssoUserRef.current ? ssoClient.getToken() : null;
+      let loaded: GameState | null = null;
+
+      if (token && slotMeta?.source === 'cloud') {
+        setCloudSyncStatus('syncing');
+        const cloud = await loadCloudSave(token, slot);
+        if (cloud?.state && cloud.state.version === SUPPORTED_SAVE_VERSION) {
+          loaded = migrateLoadedState(cloud.state);
+          saveGame(slot, loaded);
+          setCloudSyncStatus('synced');
+        } else if (cloud?.state) {
+          loaded = cloud.state;
+          setCloudSyncStatus('synced');
+        } else {
+          setCloudSyncStatus('error');
+        }
+      }
+
+      if (!loaded) {
+        loaded = loadGame(slot);
+      }
+
       if (!loaded) {
         soundEngine.playWarning();
         showToast('Spielstand konnte nicht geladen werden.', 'warn');
@@ -1270,7 +1424,7 @@ export function App() {
       lastSyncedVictoryRef.current = Boolean(hydrated.globalVictoryReached);
       showToast(`Spielstand geladen (Tag ${hydrated.day}).`);
     },
-    [showToast]
+    [saveSlots, showToast]
   );
 
   const handleSaveSlot = useCallback(
@@ -1280,18 +1434,24 @@ export function App() {
       if (ok) {
         soundEngine.playCash();
         refreshSlots();
+        void syncCloudSave(slot, gameState, true);
         showToast(`Gespeichert in ${label}.`);
       } else {
         soundEngine.playWarning();
         showToast('Speichern fehlgeschlagen.', 'warn');
       }
     },
-    [gameState, refreshSlots, showToast]
+    [gameState, refreshSlots, syncCloudSave, showToast]
   );
 
   const handleDeleteSlot = useCallback(
     (slot: string) => {
       deleteSave(slot);
+      cloudSlotsRef.current = cloudSlotsRef.current.filter((c) => c.slot !== slot);
+      const token = ssoUserRef.current ? ssoClient.getToken() : null;
+      if (token) {
+        void deleteCloudSave(token, slot);
+      }
       refreshSlots();
       showToast('Spielstand gelöscht.');
     },
@@ -1301,6 +1461,7 @@ export function App() {
   const handleReturnMenu = useCallback(() => {
     if (gameState && gameState.phase === 'playing') {
       saveGame('autosave', gameState);
+      void syncCloudSave('autosave', gameState, true);
       refreshSlots();
     }
     setGameState(null);
@@ -1316,7 +1477,21 @@ export function App() {
     setNewsArchiveOpen(false);
     setTourMenuOpen(false);
     setActiveTourId(null);
-  }, [gameState, refreshSlots]);
+  }, [gameState, refreshSlots, syncCloudSave]);
+
+  const handleSsoLogin = useCallback(() => {
+    ssoClient.redirectToLogin();
+  }, []);
+
+  const handleSsoLogout = useCallback(() => {
+    ssoClient.logout(false);
+    setSsoUser(null);
+    ssoUserRef.current = null;
+    cloudSlotsRef.current = [];
+    setCloudSyncStatus('idle');
+    setSaveSlots(getSaveSlots());
+    showToast('Von Suppenstudios ID abgemeldet.');
+  }, [showToast]);
 
   const handleToggleTelemetryOptOut = useCallback(() => {
     updateMeta((prev) => ({
@@ -1401,6 +1576,10 @@ export function App() {
           onOpenLegal={handleOpenLegal}
           onAcceptAgb={handleAcceptAgb}
           onResetAll={handleResetAll}
+          ssoUser={ssoUser}
+          cloudSyncStatus={cloudSyncStatus}
+          onSsoLogin={handleSsoLogin}
+          onSsoLogout={handleSsoLogout}
         />
 
         {codexOpen && (

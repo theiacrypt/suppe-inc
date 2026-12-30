@@ -1147,6 +1147,7 @@ export interface SaveSlotMeta {
   authoritiesLevel?: number;
   difficulty?: DifficultyId;
   savedAt?: string;
+  source?: 'local' | 'cloud';
 }
 
 export interface PersistentMeta {

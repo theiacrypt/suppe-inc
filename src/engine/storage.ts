@@ -55,7 +55,7 @@ export function createDefaultPersistentMeta(): PersistentMeta {
   };
 }
 
-function migrateLoadedState(rawState: GameState): GameState {
+export function migrateLoadedState(rawState: GameState): GameState {
   const occupied = new Set<string>();
   const placedFacilities = Array.isArray(rawState.placedFacilities)
     ? rawState.placedFacilities.map((facility) => {
