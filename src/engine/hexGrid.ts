@@ -961,17 +961,35 @@ const BIOME_COLORS: Record<HexBiome, string> = {
   urban: '#4e485f',
 };
 
-export function getHexBiomeColor(biome: HexBiome, toneJitter = 0): string {
+const BIOME_TONE_STEPS = [-0.06, -0.03, 0, 0.03, 0.06] as const;
+const BIOME_COLOR_BUCKETS = new Map<HexBiome, string[]>();
+
+function getBiomeBucketPalette(biome: HexBiome): string[] {
+  let palette = BIOME_COLOR_BUCKETS.get(biome);
+  if (palette) return palette;
   const base = BIOME_COLORS[biome];
-  if (Math.abs(toneJitter) < 0.005) return base;
   const r = parseInt(base.slice(1, 3), 16);
   const g = parseInt(base.slice(3, 5), 16);
   const b = parseInt(base.slice(5, 7), 16);
-  const scale = 1 + toneJitter;
-  const nr = Math.max(0, Math.min(255, Math.round(r * scale)));
-  const ng = Math.max(0, Math.min(255, Math.round(g * scale)));
-  const nb = Math.max(0, Math.min(255, Math.round(b * scale)));
-  return `rgb(${nr},${ng},${nb})`;
+  palette = BIOME_TONE_STEPS.map((step) => {
+    if (step === 0) return base;
+    const scale = 1 + step;
+    const nr = Math.max(0, Math.min(255, Math.round(r * scale)));
+    const ng = Math.max(0, Math.min(255, Math.round(g * scale)));
+    const nb = Math.max(0, Math.min(255, Math.round(b * scale)));
+    return `rgb(${nr},${ng},${nb})`;
+  });
+  BIOME_COLOR_BUCKETS.set(biome, palette);
+  return palette;
+}
+
+export function getHexBiomeColor(biome: HexBiome, toneJitter = 0): string {
+  const palette = getBiomeBucketPalette(biome);
+  if (toneJitter <= -0.045) return palette[0];
+  if (toneJitter <= -0.015) return palette[1];
+  if (toneJitter < 0.015) return palette[2];
+  if (toneJitter < 0.045) return palette[3];
+  return palette[4];
 }
 
 export function classifyHexBiome(

@@ -1096,8 +1096,11 @@ function getFacilityLod6Hex(fac: PlacedFacility): { col: number; row: number } {
   return lonLatToHex(ll.lon, ll.lat, HEX_MAX_LOD);
 }
 
+const HEX_CATCHMENT_PATH_CACHE = new Map<string, { fillD: string; strokeD: string }>();
+const MAX_CATCHMENT_CACHE_ENTRIES = 600;
+
 /**
- * Builds an SVG path string tracing the outer boundary of a hexagonal catchment disk
+ * Builds (and caches) an SVG path string tracing the outer boundary of a hexagonal catchment disk
  * centered on (centerCol, centerRow) on the given LOD. Antimeridian-safe via local col unwrapping.
  */
 function buildHexCatchmentSvgPath(
@@ -1108,13 +1111,26 @@ function buildHexCatchmentSvgPath(
   hexR: number,
   landOnly: boolean
 ): { fillD: string; strokeD: string } {
-  const spiral = hexSpiral(centerCol, centerRow, radiusHex, lod);
   const maskReady = isHexLandMaskHydrated();
+  const cacheKey = `${lod}|${maskReady ? 1 : 0}|${landOnly ? 1 : 0}|${centerCol},${centerRow}|${radiusHex}`;
+  const cached = HEX_CATCHMENT_PATH_CACHE.get(cacheKey);
+  if (cached) {
+    // Touch for simple LRU eviction order
+    HEX_CATCHMENT_PATH_CACHE.delete(cacheKey);
+    HEX_CATCHMENT_PATH_CACHE.set(cacheKey, cached);
+    return cached;
+  }
+
+  const spiral = hexSpiral(centerCol, centerRow, radiusHex, lod);
   const cells =
     landOnly && maskReady
       ? spiral.filter((c) => isHexLand(c.col, c.row, lod))
       : spiral;
-  if (cells.length === 0) return { fillD: '', strokeD: '' };
+  if (cells.length === 0) {
+    const empty = { fillD: '', strokeD: '' };
+    HEX_CATCHMENT_PATH_CACHE.set(cacheKey, empty);
+    return empty;
+  }
 
   const cfg = HEX_LOD_CONFIGS[lod];
   const halfCols = cfg.cols >> 1;
@@ -1152,7 +1168,13 @@ function buildHexCatchmentSvgPath(
     },
   };
   traceHexSetBoundaryPath(collector, memberKeys, unwrappedCells, lod, hexR);
-  return { fillD: fillSegs.join(''), strokeD: strokeSegs.join('') };
+  const result = { fillD: fillSegs.join(''), strokeD: strokeSegs.join('') };
+  if (HEX_CATCHMENT_PATH_CACHE.size >= MAX_CATCHMENT_CACHE_ENTRIES) {
+    const oldestKey = HEX_CATCHMENT_PATH_CACHE.keys().next().value;
+    if (oldestKey !== undefined) HEX_CATCHMENT_PATH_CACHE.delete(oldestKey);
+  }
+  HEX_CATCHMENT_PATH_CACHE.set(cacheKey, result);
+  return result;
 }
 
 /** Converts a real-world catchment radius in km to a fixed LOD-6 hex ring count at the given latitude (zoom-independent!). */
@@ -1851,7 +1873,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return () => el.removeEventListener('wheel', handleWheel);
   }, [clientToWorld, zoomAtWorldPoint]);
 
-  // Compact signatures so offscreen 720x360 heatmap regenerates ONLY when real data changes
+  const hasRegionHexPathsReady = Boolean(mapBundle && mapBundle.regionHexPaths.size > 0);
+
+  // Compact signatures so offscreen terrain/heatmap regenerates ONLY when real data changes
   const regionShareSig = useMemo(() => {
     if (activeHeatmap !== 'clean' && activeHeatmap !== 'coverage' && activeHeatmap !== 'competition') {
       return '';
@@ -1860,7 +1884,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const rs = state.regions[r.id];
       const share = rs?.marketShare ?? 0;
       const thresh = share > 1.5 ? 2 : share > 1 ? 1 : 0;
-      return `${thresh}:${Math.round(share / 2)}:${Math.round((rs?.dynamicCompetitionBonus ?? 0) / 4)}`;
+      return `${thresh}:${Math.round(share / 5)}:${Math.round((rs?.dynamicCompetitionBonus ?? 0) / 5)}`;
     }).join('|');
   }, [activeHeatmap, state.regions]);
 
@@ -1893,7 +1917,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       parts.push(heatmapOpacity.toFixed(2));
     }
     if (
-      activeHeatmap === 'clean' ||
+      (activeHeatmap === 'clean' && !hasRegionHexPathsReady) ||
       activeHeatmap === 'coverage' ||
       activeHeatmap === 'competition'
     ) {
@@ -1924,6 +1948,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return parts.join('|');
   }, [
     activeHeatmap,
+    hasRegionHexPathsReady,
     seasonInfo.monthIndex,
     heatmapOpacity,
     regionShareSig,
@@ -2521,28 +2546,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
           offCtx.restore();
 
-          // Exact LOD-6 region progress overlay (100% flush with white hex borders across ALL zoom levels!)
-          if (curHeatmap === 'clean' && hasRegionHexPaths) {
-            offCtx.save();
-            for (let ri = 0; ri < REGIONS.length; ri++) {
-              const share = regShareArr[ri];
-              if (share <= 1) continue;
-              const entry = mapBundle.regionHexPaths.get(ri);
-              if (!entry) continue;
-              if (
-                entry.maxX < copyMinWx ||
-                entry.minX > copyMaxWx ||
-                entry.maxY < worldY0 ||
-                entry.minY > worldY0 + worldH
-              ) {
-                continue;
-              }
-              const alpha = clamp((share / 100) * 0.44 + 0.08, 0.08, 0.48);
-              offCtx.fillStyle = `rgba(245, 158, 11, ${alpha.toFixed(3)})`;
-              offCtx.fill(entry.path, 'evenodd');
-            }
-            offCtx.restore();
-          }
+          // Note: exact LOD-6 region progress overlay is drawn as a cheap dynamic pass right after blitting
+          // the cached terrain bitmap so market share ticks never rebuild the static hex grid!
 
           // Single batched stroke for inner land hex edges (drawn cleanly over progress overlay)
           offCtx.strokeStyle =
@@ -2659,9 +2664,46 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         activeCache.worldH * pxPerWorld
       );
     }
+
+    // Cheap dynamic LOD-6 region market-share progress overlay (reuses prebuilt Path2Ds, never rebuilds base hexes!)
+    if (curHeatmap === 'clean' && hasRegionHexPaths) {
+      const curRegions = curState.regions;
+      const visMinWy = Math.max(0, (-panBleedY - worldTopPx) / pxPerWorld);
+      const visMaxWy = Math.min(WORLD_H, (viewportSize.h + panBleedY - worldTopPx) / pxPerWorld);
+      ctx.save();
+      for (const k of paddedCopies) {
+        const kOffsetPx = k * copyWidthPx;
+        const copyMinWx = (-panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+        const copyMaxWx = (viewportSize.w + panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+        ctx.save();
+        ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
+        ctx.scale(pxPerWorld, pxPerWorld);
+        for (let ri = 0; ri < REGIONS.length; ri++) {
+          const rs = curRegions[REGIONS[ri].id];
+          const share = rs ? rs.marketShare : 0;
+          if (share <= 1) continue;
+          const entry = mapBundle.regionHexPaths.get(ri);
+          if (!entry) continue;
+          if (
+            entry.maxX < copyMinWx ||
+            entry.minX > copyMaxWx ||
+            entry.maxY < visMinWy ||
+            entry.minY > visMaxWy
+          ) {
+            continue;
+          }
+          const alpha = clamp((share / 100) * 0.34 + 0.06, 0.06, 0.38);
+          ctx.fillStyle = `rgba(245, 158, 11, ${alpha.toFixed(3)})`;
+          ctx.fill(entry.path, 'evenodd');
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
   }, [
     mapBundle,
     terrainCacheKey,
+    regionShareSig,
     viewportSize.w,
     viewportSize.h,
     panBleedX,
@@ -2856,32 +2898,33 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const sprites: SpriteCmd[] = [];
       const badges: BadgeCmd[] = [];
 
-      // 1. Selected hex highlight
+      // 1. Selected hex highlight (on LOD 2 the hex itself IS the exact land/coast cell — skip vector coast clip!)
       if (selPos && selIsLand) {
         const sx = worldLeftPx + kOffsetPx + selPos.wx * pxPerWorld;
         const sy = worldTopPx + selPos.wy * pxPerWorld;
         if (sx >= minCullX && sx <= maxCullX && sy >= minCullY && sy <= maxCullY) {
+          const useClip = hexLod < HEX_MAX_LOD && hasCoastLoops;
           const cmd: PlateCmd = {
             sx,
             sy,
             scale: 1,
             fillColor: 'rgba(245, 158, 11, 0.24)',
             strokeColor: '#fbbf24',
-            lineWidth: hasCoastLoops ? 3.4 : 2.0,
+            lineWidth: useClip ? 3.4 : 2.0,
             fillAlpha: 1,
             strokeAlpha: 1,
           };
-          if (hasCoastLoops) clippedPlates.push(cmd);
+          if (useClip) clippedPlates.push(cmd);
           else unclippedPlates.push(cmd);
         }
       }
 
-      // 2. Hovered hex highlight
+      // 2. Hovered hex highlight (skip vector coast clip on LOD 2 where hexes match coastline exactly!)
       if (hovPos && hovShouldDraw) {
         const sx = worldLeftPx + kOffsetPx + hovPos.wx * pxPerWorld;
         const sy = worldTopPx + hovPos.wy * pxPerWorld;
         if (sx >= minCullX && sx <= maxCullX && sy >= minCullY && sy <= maxCullY) {
-          const useClip = hasCoastLoops && !allowWaterHover;
+          const useClip = hexLod < HEX_MAX_LOD && hasCoastLoops && !allowWaterHover;
           const cmd: PlateCmd = {
             sx,
             sy,
