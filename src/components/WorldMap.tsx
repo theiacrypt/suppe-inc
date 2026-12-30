@@ -3877,47 +3877,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 </g>
               )}
 
-              {/* Macro LOD: HQ Ring, Blockade Ring & Cluster Badges */}
-              {lod === 'macro' && mapBundle && (
-                <g>
-                  {REGIONS.map((region) => {
-                    const rs = state.regions[region.id];
-                    const isHq = state.hqRegionId === region.id;
-                    const isBlocked = Boolean(rs?.isBlocked);
-                    if (!isHq && !isBlocked) return null;
-                    const anchor = getRegionWorldAnchor(region.id);
-                    return (
-                      <g key={`ring-${region.id}`}>
-                        {isHq && (
-                          <circle
-                            cx={anchor.wx}
-                            cy={anchor.wy}
-                            r={clamp(8.5 / Math.pow(zoomFactor, 0.4), 5, 10)}
-                            fill="rgba(245,158,11,0.18)"
-                            stroke="#fbbf24"
-                            strokeWidth={1.35}
-                            vectorEffect="non-scaling-stroke"
-                          />
-                        )}
-                        {isBlocked && (
-                          <circle
-                            cx={anchor.wx}
-                            cy={anchor.wy}
-                            r={clamp(10.5 / Math.pow(zoomFactor, 0.4), 6, 12)}
-                            fill="rgba(56,189,248,0.14)"
-                            stroke="#38bdf8"
-                            strokeWidth={1.25}
-                            strokeDasharray="2 2"
-                            vectorEffect="non-scaling-stroke"
-                          />
-                        )}
-                      </g>
-                    );
-                  })}
-
-                </g>
-              )}
-
               {/* Selected Cell Hex Highlight (no circle!) */}
               {!selectedFacility && activeCell && (() => {
                 const sHex = lonLatToHex(activeCell.lon, activeCell.lat, hexLod);
@@ -4048,6 +4007,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   const rs = state.regions[region.id];
                   const share = rs?.marketShare ?? 0;
                   const isHq = state.hqRegionId === region.id;
+                  const isBlocked = Boolean(rs?.isBlocked);
                   const isSel = selectedRegionId === region.id;
                   const isHov = hoveredRegionId === region.id;
                   const anchor = getRegionWorldAnchor(region.id);
@@ -4087,7 +4047,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       style={{ left: `${sx}px`, top: `${topY}px` }}
                     >
                       <span
-                        className={`text-[10px] font-bold whitespace-nowrap drop-shadow-[0_1px_3px_rgba(2,6,23,0.98)] ${
+                        className={`inline-flex items-center justify-center gap-0.5 text-[10px] font-bold whitespace-nowrap drop-shadow-[0_1px_3px_rgba(2,6,23,0.98)] ${
                           isSel
                             ? 'text-amber-100'
                             : isHq || showShare || isHov
@@ -4095,6 +4055,18 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                             : 'text-slate-200/72'
                         }`}
                       >
+                        {isHq && (
+                          <Crown
+                            className="h-2.5 w-2.5 shrink-0 text-amber-400 drop-shadow-[0_1px_2px_rgba(2,6,23,1)]"
+                            aria-label="Hauptquartier"
+                          />
+                        )}
+                        {isBlocked && (
+                          <ShieldAlert
+                            className="h-2.5 w-2.5 shrink-0 text-sky-400 drop-shadow-[0_1px_2px_rgba(2,6,23,1)]"
+                            aria-label="Blockiert"
+                          />
+                        )}
                         {shortName}
                       </span>
                       {showShare && (
