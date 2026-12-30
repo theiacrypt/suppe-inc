@@ -54,12 +54,15 @@ const LOD_LABELS = [
   'Bau-Ebene',
 ] as const;
 
-const LOD_APPROX_KM = [750, 375, 185, 92, 46, 23, 12] as const;
+/** Aperture-7 dimensions computed upwards from LOD 6 (2560 × 2176): round(size6 / 7^((6-L)/2)). */
+const LOD_COLS = [8, 20, 52, 138, 366, 968, 2560] as const;
+const LOD_ROWS = [7, 17, 44, 117, 311, 822, 2176] as const;
+const LOD_APPROX_KM = [4020, 1520, 575, 217, 82, 31, 12] as const;
 
 export const HEX_LOD_CONFIGS: readonly HexLodConfig[] = ([0, 1, 2, 3, 4, 5, 6] as const).map(
   (lod) => {
-    const cols = HEX_BASE_COLS << lod;
-    const rows = HEX_BASE_ROWS << lod;
+    const cols = LOD_COLS[lod];
+    const rows = LOD_ROWS[lod];
     const hexW = WORLD_W / cols;
     const hexR = hexW / SQRT3;
     const rowH = 1.5 * hexR;
@@ -77,8 +80,8 @@ export const HEX_LOD_CONFIGS: readonly HexLodConfig[] = ([0, 1, 2, 3, 4, 5, 6] a
 );
 
 export const HEX_LOD6_COLS = HEX_BASE_COLS << HEX_MAX_LOD; // 2560
-export const HEX_LOD6_ROWS = HEX_BASE_ROWS << HEX_MAX_LOD; // 1280
-export const HEX_LOD6_BITS = HEX_LOD6_COLS * HEX_LOD6_ROWS; // 3,276,800
+export const HEX_LOD6_ROWS = HEX_BASE_ROWS << HEX_MAX_LOD; // 2176
+export const HEX_LOD6_BITS = HEX_LOD6_COLS * HEX_LOD6_ROWS; // 5,570,560
 export const HEX_LOD6_BYTE_LENGTH = HEX_LOD6_BITS >> 3; // 409,600 bytes
 
 // ─── Coordinate Conversions ────────────────────────────────────────────────
@@ -184,7 +187,7 @@ export function lonLatToHex(
   return worldPxToHex(wx, wy, lod);
 }
 
-/** Exact bitshift parent lookup between any two LODs (fromLod >= toLod). */
+/** World-space parent lookup between any two LODs (fromLod >= toLod). */
 export function getParentHex(
   col: number,
   row: number,
@@ -194,11 +197,8 @@ export function getParentHex(
   if (toLod >= fromLod) {
     return { col: wrapHexCol(col, fromLod), row: clampHexRow(row, fromLod) };
   }
-  const shift = fromLod - toLod;
-  return {
-    col: wrapHexCol(col >> shift, toLod),
-    row: clampHexRow(row >> shift, toLod),
-  };
+  const { wx, wy } = hexToWorldPx(col, row, fromLod);
+  return worldPxToHex(wx, wy, toLod);
 }
 
 const ODD_R_DIRS_EVEN: ReadonlyArray<readonly [number, number]> = [
@@ -435,28 +435,23 @@ export function hydrateHexLandMask(lod6Bytes: Uint8Array): void {
   pyramid[HEX_MAX_LOD] = lod6Bytes.subarray(0, HEX_LOD6_BYTE_LENGTH);
 
   for (let l = HEX_MAX_LOD - 1; l >= 0; l--) {
-    const childCfg = HEX_LOD_CONFIGS[l + 1];
-    const parentCfg = HEX_LOD_CONFIGS[l];
-    const childMask = pyramid[l + 1];
-    const parentMask = createEmptyMask(l as HexLodLevel);
+    const childLod = (l + 1) as HexLodLevel;
+    const parentLod = l as HexLodLevel;
+    const childCfg = HEX_LOD_CONFIGS[childLod];
+    const parentCfg = HEX_LOD_CONFIGS[parentLod];
+    const childMask = pyramid[childLod];
+    const parentMask = createEmptyMask(parentLod);
 
-    for (let pr = 0; pr < parentCfg.rows; pr++) {
-      const cr0 = pr << 1;
-      const cr1 = cr0 + 1;
-      for (let pc = 0; pc < parentCfg.cols; pc++) {
-        const cc0 = pc << 1;
-        const cc1 = cc0 + 1;
-        let landChildren = 0;
-        if (getBit(childMask, cr0 * childCfg.cols + cc0)) landChildren++;
-        if (getBit(childMask, cr0 * childCfg.cols + cc1)) landChildren++;
-        if (getBit(childMask, cr1 * childCfg.cols + cc0)) landChildren++;
-        if (getBit(childMask, cr1 * childCfg.cols + cc1)) landChildren++;
-        if (landChildren >= 1) {
-          setBit(parentMask, pr * parentCfg.cols + pc);
-        }
+    for (let cr = 0; cr < childCfg.rows; cr++) {
+      const rowOff = cr * childCfg.cols;
+      for (let cc = 0; cc < childCfg.cols; cc++) {
+        if (!getBit(childMask, rowOff + cc)) continue;
+        const { wx, wy } = hexToWorldPx(cc, cr, childLod);
+        const parent = worldPxToHex(wx, wy, parentLod);
+        setBit(parentMask, parent.row * parentCfg.cols + parent.col);
       }
     }
-    pyramid[l] = parentMask;
+    pyramid[parentLod] = parentMask;
   }
   landMaskPyramid = pyramid;
 }

@@ -22,13 +22,18 @@ import {
 import { checkAndRevealHiddenIslands, enqueueStoryItems } from './eventComposer';
 import { recordTelemetryAction } from './telemetryLogger';
 import {
+  HEX_LOD_CONFIGS,
   HEX_MAX_LOD,
+  clampHexRow,
   findNearestFreeLandHex,
   getParentHex,
   hexToLonLat,
+  hexToWorldPx,
   isHexLand,
   isHexLandMaskHydrated,
   lonLatToHex,
+  worldPxToHex,
+  wrapHexCol,
 } from './hexGrid';
 import { REGION_LON_LAT } from '../data/regionIsoMap';
 import { gridToLonLat, haversineKm, lonLatToGrid } from './mapProjection';
@@ -1688,11 +1693,14 @@ export function findBestFreeHexInCoarseHex(
   const occupied = role === 'satellite' ? new Set<string>() : buildOccupiedHexKeys(state.placedFacilities);
   const hydrated = isHexLandMaskHydrated();
   const normalizedParent = getParentHex(coarseCol, coarseRow, coarseLod, coarseLod);
-  const shift = Math.max(0, HEX_MAX_LOD - coarseLod);
-  const span = 1 << shift;
-  const baseCol = normalizedParent.col << shift;
-  const baseRow = normalizedParent.row << shift;
+  const { wx, wy } = hexToWorldPx(normalizedParent.col, normalizedParent.row, coarseLod);
+  const coarseR = HEX_LOD_CONFIGS[coarseLod].hexR;
+  const cfg6 = HEX_LOD_CONFIGS[HEX_MAX_LOD];
+  const colRadius = Math.ceil(coarseR / cfg6.hexW) + 1;
+  const rowRadius = Math.ceil(coarseR / cfg6.rowH) + 1;
+  const span = Math.max(colRadius * 2 + 1, rowRadius * 2 + 1);
   const primaryStep = span > 16 ? Math.ceil(span / 16) : 1;
+  const center6 = worldPxToHex(wx, wy, HEX_MAX_LOD);
 
   const scan = (
     step: number
@@ -1700,10 +1708,10 @@ export function findBestFreeHexInCoarseHex(
     let best: { col: number; row: number; gx: number; gy: number; lon: number; lat: number } | null = null;
     let bestPop = -1;
 
-    for (let dr = 0; dr < span; dr += step) {
-      const r = baseRow + dr;
-      for (let dc = 0; dc < span; dc += step) {
-        const c = baseCol + dc;
+    for (let dr = -rowRadius; dr <= rowRadius; dr += step) {
+      const r = clampHexRow(center6.row + dr, HEX_MAX_LOD);
+      for (let dc = -colRadius; dc <= colRadius; dc += step) {
+        const c = wrapHexCol(center6.col + dc, HEX_MAX_LOD);
         const parent = getParentHex(c, r, HEX_MAX_LOD, coarseLod);
         if (parent.col !== normalizedParent.col || parent.row !== normalizedParent.row) {
           continue;

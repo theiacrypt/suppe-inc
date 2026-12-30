@@ -30,9 +30,11 @@ import {
   HEX_LOD_CONFIGS,
   HEX_MAX_LOD,
   hexToLonLat,
+  hexToWorldPx,
   hydrateHexLandMask,
   isHexLand,
   lonLatToHex,
+  worldPxToHex,
   wrapHexCol,
 } from '../src/engine/hexGrid';
 import { loadWorldMapAssetsSync } from '../src/engine/loadWorldMapNode';
@@ -1230,23 +1232,41 @@ async function main() {
         );
       }
       if (lod > 0) {
-        const parent = getParentHex(h1.col, h1.row, lod, (lod - 1) as HexLodLevel);
-        const expectedCol = wrapHexCol(h1.col >> 1, (lod - 1) as HexLodLevel);
-        const expectedRow = h1.row >> 1;
-        if (parent.col !== expectedCol || parent.row !== expectedRow) {
+        const parentLod = (lod - 1) as HexLodLevel;
+        const parentCfg = HEX_LOD_CONFIGS[parentLod];
+        const parent = getParentHex(h1.col, h1.row, lod, parentLod);
+        const childPos = hexToWorldPx(h1.col, h1.row, lod);
+        const expectedParent = worldPxToHex(childPos.wx, childPos.wy, parentLod);
+        if (
+          parent.col < 0 ||
+          parent.col >= parentCfg.cols ||
+          parent.row < 0 ||
+          parent.row >= parentCfg.rows ||
+          parent.col !== expectedParent.col ||
+          parent.row !== expectedParent.row
+        ) {
           hexMathErrors.push(
-            `L${lod}: parent (${parent.col},${parent.row}) != (${expectedCol},${expectedRow})`
+            `L${lod}: parent (${parent.col},${parent.row}) != (${expectedParent.col},${expectedParent.row})`
           );
         }
+        const rootCfg = HEX_LOD_CONFIGS[0];
         const root = getParentHex(h1.col, h1.row, lod, 0);
-        if (root.col !== wrapHexCol(h1.col >> lod, 0) || root.row !== h1.row >> lod) {
+        const expectedRoot = worldPxToHex(childPos.wx, childPos.wy, 0);
+        if (
+          root.col < 0 ||
+          root.col >= rootCfg.cols ||
+          root.row < 0 ||
+          root.row >= rootCfg.rows ||
+          root.col !== expectedRoot.col ||
+          root.row !== expectedRoot.row
+        ) {
           hexMathErrors.push(`L${lod}: root mismatch for (${h1.col},${h1.row})`);
         }
         if (
           lod6Exists &&
           lod6ByteLen === HEX_LOD6_BYTE_LENGTH &&
           isHexLand(h1.col, h1.row, lod) &&
-          !isHexLand(parent.col, parent.row, (lod - 1) as HexLodLevel)
+          !isHexLand(parent.col, parent.row, parentLod)
         ) {
           hexMathErrors.push(
             `L${lod}: land child (${h1.col},${h1.row}) has water parent (${parent.col},${parent.row})`

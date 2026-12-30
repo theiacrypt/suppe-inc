@@ -20,9 +20,11 @@ import {
   HEX_PYRAMID_BYTE_LENGTH,
   HEX_PYRAMID_OFFSETS,
   hexNeighbors,
+  hexToWorldPx,
   hydrateHexLandPyramid,
   isHexLand,
   lonLatToHex,
+  worldPxToHex,
 } from '../src/engine/hexGrid';
 import type { HexLodLevel } from '../src/types/game';
 import {
@@ -181,33 +183,29 @@ function buildCoarseMaskFromLod6(
   minLandRatio = 0.3
 ): { mask: Uint8Array; landCount: number; islandPreservedCount: number } {
   const cfg = HEX_LOD_CONFIGS[lod];
-  const shift = HEX_MAX_LOD - lod;
-  const span = 1 << shift;
-  const totalChildren = span * span;
   const byteLen = (cfg.cols * cfg.rows + 7) >> 3;
   const mask = new Uint8Array(byteLen);
+  const totalCounts = new Uint32Array(cfg.cols * cfg.rows);
   const childCounts = new Uint32Array(cfg.cols * cfg.rows);
   const primary = new Uint8Array(cfg.cols * cfg.rows);
 
-  for (let pr = 0; pr < cfg.rows; pr++) {
-    const r0 = pr << shift;
-    const r1 = Math.min(HEX_LOD6_ROWS, r0 + span);
-    for (let pc = 0; pc < cfg.cols; pc++) {
-      const c0 = pc << shift;
-      const c1 = Math.min(HEX_LOD6_COLS, c0 + span);
-      let land = 0;
-      for (let r = r0; r < r1; r++) {
-        const rowOff = r * HEX_LOD6_COLS;
-        for (let c = c0; c < c1; c++) {
-          if (getMaskBit(lod6Mask, rowOff + c)) land++;
-        }
+  for (let r = 0; r < HEX_LOD6_ROWS; r++) {
+    const rowOff = r * HEX_LOD6_COLS;
+    for (let c = 0; c < HEX_LOD6_COLS; c++) {
+      const { wx, wy } = hexToWorldPx(c, r, HEX_MAX_LOD);
+      const { col: pc, row: pr } = worldPxToHex(wx, wy, lod);
+      const pIdx = pr * cfg.cols + pc;
+      totalCounts[pIdx]++;
+      if (getMaskBit(lod6Mask, rowOff + c)) {
+        childCounts[pIdx]++;
       }
-      const idx = pr * cfg.cols + pc;
-      childCounts[idx] = land;
-      if (land / totalChildren >= minLandRatio) {
-        primary[idx] = 1;
-        setMaskBit(mask, idx);
-      }
+    }
+  }
+
+  for (let idx = 0; idx < cfg.cols * cfg.rows; idx++) {
+    if (totalCounts[idx] > 0 && childCounts[idx] / totalCounts[idx] >= minLandRatio) {
+      primary[idx] = 1;
+      setMaskBit(mask, idx);
     }
   }
 
