@@ -62,9 +62,9 @@ import { getDiscoveredDomains } from '../engine/gearEngine';
 import {
   HEX_LOD_CONFIGS,
   HEX_MAX_LOD,
-  buildClusterSvgPoints,
   buildHexPolygonPoints,
   chooseHexLod,
+  findNearestLandHexLod6,
   getClusterBoundRadius,
   getFacilityHexRadius,
   getHexBiomeColor,
@@ -271,7 +271,7 @@ function decodeHexCoastLod6Loops(bytes: Uint8Array, minPts = 3): HexCoastLoop[] 
   return loops;
 }
 
-/** Builds a Path2D containing only LOD-6 hex coastline loops intersecting the visible world rect. */
+/** Builds a Path2D containing only LOD-6 hex coastline loops intersecting the visible world rect (wrap-aware). */
 function buildVisibleHexCoastPath2D(
   loops: ReadonlyArray<HexCoastLoop>,
   minWx: number,
@@ -280,17 +280,30 @@ function buildVisibleHexCoastPath2D(
   maxWy: number
 ): Path2D {
   const path = new Path2D();
-  for (let i = 0; i < loops.length; i++) {
-    const lp = loops[i];
-    if (lp.maxX < minWx || lp.minX > maxWx || lp.maxY < minWy || lp.minY > maxWy) {
-      continue;
+  const offsets =
+    minWx < 0 && maxWx > WORLD_W
+      ? [-WORLD_W, 0, WORLD_W]
+      : minWx < 0
+      ? [-WORLD_W, 0]
+      : maxWx > WORLD_W
+      ? [0, WORLD_W]
+      : [0];
+  for (let oi = 0; oi < offsets.length; oi++) {
+    const ox = offsets[oi];
+    const qMin = minWx - ox;
+    const qMax = maxWx - ox;
+    for (let i = 0; i < loops.length; i++) {
+      const lp = loops[i];
+      if (lp.maxX < qMin || lp.minX > qMax || lp.maxY < minWy || lp.minY > maxWy) {
+        continue;
+      }
+      const c = lp.coords;
+      path.moveTo(c[0] + ox, c[1]);
+      for (let j = 2; j < c.length; j += 2) {
+        path.lineTo(c[j] + ox, c[j + 1]);
+      }
+      path.closePath();
     }
-    const c = lp.coords;
-    path.moveTo(c[0], c[1]);
-    for (let j = 2; j < c.length; j += 2) {
-      path.lineTo(c[j], c[j + 1]);
-    }
-    path.closePath();
   }
   return path;
 }
@@ -2388,7 +2401,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           const coarseLandSearchR =
             curHexLod === HEX_MAX_LOD
               ? 0
-              : Math.min(6, Math.max(1, Math.ceil(cfg.hexR / cfg6.hexW)));
+              : Math.ceil(cfg.hexR / cfg6.hexW) + 4;
 
           for (let row = bounds.rowMin; row <= bounds.rowMax; row++) {
             for (let col = cMin; col <= cMax; col++) {
@@ -2402,13 +2415,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 sampleCol6 = c6.col;
                 sampleRow6 = c6.row;
                 if (maskHydrated && !isHexLand(sampleCol6, sampleRow6, HEX_MAX_LOD)) {
-                  const candidates = hexSpiral(sampleCol6, sampleRow6, coarseLandSearchR, HEX_MAX_LOD);
-                  for (let i = 1; i < candidates.length; i++) {
-                    if (isHexLand(candidates[i].col, candidates[i].row, HEX_MAX_LOD)) {
-                      sampleCol6 = candidates[i].col;
-                      sampleRow6 = candidates[i].row;
-                      break;
-                    }
+                  const found = findNearestLandHexLod6(
+                    sampleCol6,
+                    sampleRow6,
+                    coarseLandSearchR
+                  );
+                  if (found) {
+                    sampleCol6 = found.col;
+                    sampleRow6 = found.row;
                   }
                 }
               }
@@ -2652,16 +2666,146 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, viewportSize.w, viewportSize.h);
 
-    if (hexFacilityGroups.size === 0) return;
+    const hasCoastLoops = Boolean(mapBundle && mapBundle.hexCoastLoops.length > 0);
+    const selCoord = !effectiveSelectedFacilityId
+      ? selectedCell ??
+        (selectedRegionId && REGION_LON_LAT[selectedRegionId]
+          ? { lon: REGION_LON_LAT[selectedRegionId].lon, lat: REGION_LON_LAT[selectedRegionId].lat }
+          : null)
+      : null;
+    const hasHovered = Boolean(!isDragging && hoveredHex && hoveredHex.lod === hexLod);
+    if (hexFacilityGroups.size === 0 && !selCoord && !hasHovered) return;
 
     const cfg = HEX_LOD_CONFIGS[hexLod];
     const screenHexW = cfg.hexW * pxPerWorld;
     const screenHexR = cfg.hexR * pxPerWorld;
     const cullPad = Math.max(56, getClusterBoundRadius(hexLod) * pxPerWorld * 1.25);
 
+    // Draws a clean upright hexagon on `lod` clipped strictly to LOD-6 coastlines (zero ocean bleed!)
+    const drawCoastClippedHex = (
+      kOffsetPx: number,
+      wx: number,
+      wy: number,
+      fillColor: string,
+      strokeColor: string,
+      lineWidthPx: number,
+      allowWater: boolean
+    ) => {
+      const sx = worldLeftPx + kOffsetPx + wx * pxPerWorld;
+      const sy = worldTopPx + wy * pxPerWorld;
+      if (
+        sx < -cullPad ||
+        sx > viewportSize.w + cullPad ||
+        sy < -cullPad ||
+        sy > viewportSize.h + cullPad
+      ) {
+        return;
+      }
+      const clipToCoast = hasCoastLoops && !allowWater && mapBundle !== null;
+      const padR = cfg.hexR * 1.05;
+      ctx.save();
+      if (clipToCoast) {
+        ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
+        ctx.scale(pxPerWorld, pxPerWorld);
+        const coastClip = buildVisibleHexCoastPath2D(
+          mapBundle.hexCoastLoops,
+          wx - padR,
+          wx + padR,
+          wy - padR,
+          wy + padR
+        );
+        ctx.clip(coastClip, 'evenodd');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(pxPerWorld, pxPerWorld);
+      traceClusterPolygon(ctx, 0, 0, hexLod, 1);
+      ctx.restore();
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+      ctx.strokeStyle = strokeColor;
+      // Double width inside clipPath so the inner edge along coastlines stays crisp & bold
+      ctx.lineWidth = clipToCoast ? lineWidthPx * 1.7 : lineWidthPx;
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const selHex = selCoord ? lonLatToHex(selCoord.lon, selCoord.lat, hexLod) : null;
+    const selPos = selHex ? hexToWorldPx(selHex.col, selHex.row, hexLod) : null;
+    const selIsLand =
+      selHex && isHexLandMaskHydrated() ? isHexLand(selHex.col, selHex.row, hexLod) : true;
+
+    const hovHex = hasHovered && hoveredHex ? hoveredHex : null;
+    const hovPos = hovHex ? hexToWorldPx(hovHex.col, hovHex.row, hexLod) : null;
+    const allowWaterHover = activeRole === 'carrier' || activeRole === 'satellite';
+    let hovFill = 'rgba(251, 191, 36, 0.14)';
+    let hovStroke = '#fbbf24';
+    let hovShouldDraw = false;
+    if (hovHex) {
+      const hGroup = hexFacilityGroups.get(`${hovHex.col},${hovHex.row}`);
+      const isOccupied =
+        !isSelectMode &&
+        activeRole !== 'satellite' &&
+        Boolean(hGroup && hGroup.facilities.length > 0);
+      const isLandHex = isHexLandMaskHydrated()
+        ? isHexLand(hovHex.col, hovHex.row, hexLod)
+        : true;
+      const hoverTerrain =
+        activeRole === 'carrier' && mapBundle
+          ? (() => {
+              const ll = hexToLonLat(hovHex.col, hovHex.row, hexLod);
+              return mapBundle.assets.terrain720[getTexIndexFromLonLat(ll.lon, ll.lat).idx];
+            })()
+          : 0;
+      const hexValid =
+        activeRole === 'satellite'
+          ? true
+          : activeRole === 'carrier'
+          ? !isLandHex || hoverTerrain === 1
+          : isLandHex;
+      const canPlaceHere = hexValid && !isOccupied;
+      hovStroke = isSelectMode ? '#fbbf24' : canPlaceHere ? '#34d399' : '#f87171';
+      hovFill = isSelectMode
+        ? 'rgba(251, 191, 36, 0.14)'
+        : canPlaceHere
+        ? 'rgba(16, 185, 129, 0.22)'
+        : 'rgba(239, 68, 68, 0.22)';
+      // Never highlight pure open ocean unless carrier/satellite placement is active
+      hovShouldDraw = isLandHex || allowWaterHover;
+    }
+
     ctx.save();
     for (const k of visibleCopies) {
       const kOffsetPx = k * WORLD_W * pxPerWorld;
+
+      // 1. Selected hex highlight (clipped strictly to coastline — zero ocean tinted!)
+      if (selPos && selIsLand) {
+        drawCoastClippedHex(
+          kOffsetPx,
+          selPos.wx,
+          selPos.wy,
+          'rgba(245, 158, 11, 0.24)',
+          '#fbbf24',
+          2.0,
+          false
+        );
+      }
+
+      // 2. Hovered hex highlight (clipped strictly to coastline unless carrier/satellite)
+      if (hovPos && hovShouldDraw) {
+        drawCoastClippedHex(
+          kOffsetPx,
+          hovPos.wx,
+          hovPos.wy,
+          hovFill,
+          hovStroke,
+          isSelectMode ? 1.6 : 1.9,
+          allowWaterHover
+        );
+      }
+
       for (const group of hexFacilityGroups.values()) {
         const sx = worldLeftPx + kOffsetPx + group.wx * pxPerWorld;
         const sy = worldTopPx + group.wy * pxPerWorld;
@@ -2689,12 +2833,34 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           const spriteHexW = Math.max(28, screenHexW);
           const plateScale = Math.max(15 / Math.max(0.001, screenHexR), 0.95);
 
-          // Selected / hovered / specialization exact cluster highlight plate beneath building sprite
+          const clipCoastLoops =
+            hexLod < HEX_MAX_LOD &&
+            mapBundle &&
+            mapBundle.hexCoastLoops.length > 0 &&
+            fac.role !== 'carrier' &&
+            fac.role !== 'satellite';
+
+          // Selected / hovered / specialization clean upright hex highlight plate beneath building sprite (ocean clipped!)
           if (isSelectedFac || isHoveredFac || specDef) {
+            const plateR = HEX_LOD_CONFIGS[hexLod].hexR * plateScale;
+            ctx.save();
+            if (clipCoastLoops) {
+              ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
+              ctx.scale(pxPerWorld, pxPerWorld);
+              const coastClip = buildVisibleHexCoastPath2D(
+                mapBundle.hexCoastLoops,
+                group.wx - plateR,
+                group.wx + plateR,
+                group.wy - plateR,
+                group.wy + plateR
+              );
+              ctx.clip(coastClip, 'evenodd');
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            ctx.beginPath();
             ctx.save();
             ctx.translate(sx, sy);
             ctx.scale(pxPerWorld, pxPerWorld);
-            ctx.beginPath();
             traceClusterPolygon(ctx, 0, 0, hexLod, plateScale);
             ctx.restore();
             ctx.fillStyle = isSelectedFac
@@ -2708,8 +2874,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               : isHoveredFac
               ? '#fef3c7'
               : specDef?.color ?? roleMeta.stroke;
-            ctx.lineWidth = isSelectedFac ? 2.2 : isHoveredFac ? 1.5 : 1.1;
+            ctx.lineWidth = (isSelectedFac ? 2.2 : isHoveredFac ? 1.5 : 1.1) * (clipCoastLoops ? 1.6 : 1);
             ctx.stroke();
+            ctx.restore();
           }
 
           // Exact pixel-art crisp rendering on ALL zoom levels with ZERO sub-pixel blur!
@@ -2741,11 +2908,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             ctx.stroke();
           }
         } else {
-          // Exact upright 49× / 2401× Cluster (count >= 2): softly tint exact cluster outline + glowing pill badge ×N
+          // Clean upright 49× / 2401× Hex Cluster (count >= 2): softly tint coastline-clipped hex + glowing pill badge ×N
           const roleCounts = new Map<FacilityRole, number>();
           let topRole: FacilityRole = group.facilities[0].role;
           let topCount = 0;
           let hasAlert = false;
+          let allWater = true;
           for (const f of group.facilities) {
             const c = (roleCounts.get(f.role) ?? 0) + 1;
             roleCounts.set(f.role, c);
@@ -2754,13 +2922,31 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               topRole = f.role;
             }
             if (f.supplyRatio < 0.9 || f.dailySpoilageRate > 0.25) hasAlert = true;
+            if (f.role !== 'carrier' && f.role !== 'satellite') allWater = false;
           }
           const domMeta = ROLE_META[topRole] ?? ROLE_META.retail;
           const badgeColor = hasAlert ? '#ef4444' : domMeta.color;
+          const clipClusterCoast =
+            !allWater && mapBundle && mapBundle.hexCoastLoops.length > 0;
+          const clusterR = HEX_LOD_CONFIGS[hexLod].hexR * 0.98;
+          ctx.save();
+          if (clipClusterCoast) {
+            ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
+            ctx.scale(pxPerWorld, pxPerWorld);
+            const coastClip = buildVisibleHexCoastPath2D(
+              mapBundle.hexCoastLoops,
+              group.wx - clusterR,
+              group.wx + clusterR,
+              group.wy - clusterR,
+              group.wy + clusterR
+            );
+            ctx.clip(coastClip, 'evenodd');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+          ctx.beginPath();
           ctx.save();
           ctx.translate(sx, sy);
           ctx.scale(pxPerWorld, pxPerWorld);
-          ctx.beginPath();
           traceClusterPolygon(ctx, 0, 0, hexLod, 0.98);
           ctx.restore();
           ctx.fillStyle = domMeta.color;
@@ -2768,8 +2954,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           ctx.fill();
           ctx.globalAlpha = 0.85;
           ctx.strokeStyle = badgeColor;
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = clipClusterCoast ? 2.6 : 1.6;
           ctx.stroke();
+          ctx.restore();
           ctx.globalAlpha = 1;
 
           const label = `×${count}`;
@@ -2821,7 +3008,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     animPhase,
     effectiveSelectedFacilityId,
     hoveredFacilityId,
+    selectedCell,
+    selectedRegionId,
+    hoveredHex,
+    isDragging,
+    isSelectMode,
+    activeRole,
     state,
+    mapBundle,
   ]);
 
   // Sync fallback selectedCell ONLY when selectedRegionId changes externally
@@ -3164,7 +3358,46 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       let targetGx: number;
       let targetGy: number;
 
-      if (!isHqSelection && !isSelectMode && activeLod < HEX_MAX_LOD) {
+      if (activeLod < HEX_MAX_LOD && (isHqSelection || isSelectMode)) {
+        // Coarse HQ/select mode: never snap a coastal land-containing hexagon to an ocean center!
+        const click6 = worldPxToHex(wrappedWx, wy, HEX_MAX_LOD);
+        if (isHexLandMaskHydrated() && isHexLand(click6.col, click6.row, HEX_MAX_LOD)) {
+          const snapped = hexToLonLat(click6.col, click6.row, HEX_MAX_LOD);
+          targetLon = snapped.lon;
+          targetLat = snapped.lat;
+          const rawCell = lonLatToGrid(targetLon, targetLat, gridW, gridH);
+          targetGx = ((rawCell.gx % gridW) + gridW) % gridW;
+          targetGy = rawCell.gy;
+        } else if (isHexLandMaskHydrated() && isHexLand(clicked.col, clicked.row, activeLod)) {
+          const bestChild = findBestFreeHexInCoarseHex(
+            state,
+            clicked.col,
+            clicked.row,
+            activeLod,
+            'retail'
+          );
+          if (bestChild) {
+            targetLon = bestChild.lon;
+            targetLat = bestChild.lat;
+            targetGx = bestChild.gx;
+            targetGy = bestChild.gy;
+          } else {
+            const snapped = hexToLonLat(clicked.col, clicked.row, activeLod);
+            targetLon = snapped.lon;
+            targetLat = snapped.lat;
+            const rawCell = lonLatToGrid(targetLon, targetLat, gridW, gridH);
+            targetGx = ((rawCell.gx % gridW) + gridW) % gridW;
+            targetGy = rawCell.gy;
+          }
+        } else {
+          const snapped = hexToLonLat(clicked.col, clicked.row, activeLod);
+          targetLon = snapped.lon;
+          targetLat = snapped.lat;
+          const rawCell = lonLatToGrid(targetLon, targetLat, gridW, gridH);
+          targetGx = ((rawCell.gx % gridW) + gridW) % gridW;
+          targetGy = rawCell.gy;
+        }
+      } else if (!isHqSelection && !isSelectMode && activeLod < HEX_MAX_LOD) {
         // Coarse build mode: automatically pick the best free child LOD-6 hex inside clicked hex
         const bestChild = findBestFreeHexInCoarseHex(
           state,
@@ -3805,31 +4038,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 </g>
               )}
 
-              {/* Selected Cell Cluster Highlight (exact upright 1/49/2401 outline) */}
-              {!selectedFacility && activeCell && (() => {
-                const sHex = lonLatToHex(activeCell.lon, activeCell.lat, hexLod);
-                const sPos = hexToWorldPx(sHex.col, sHex.row, hexLod);
-                const sPts = buildClusterSvgPoints(sPos.wx, sPos.wy, hexLod);
-                return (
-                  <polygon
-                    points={sPts}
-                    fill="rgba(245, 158, 11, 0.22)"
-                    stroke="#fbbf24"
-                    strokeWidth={2.0}
-                    vectorEffect="non-scaling-stroke"
-                  />
-                );
-              })()}
-
-              {/* Crisp Hovered Cluster Highlight (all modes) & Build Catchment Preview (near build zoom / hub dashed) */}
-              {!isDragging && hoveredHex && hoveredHex.lod === hexLod && (() => {
+              {/* Build Catchment Preview (near build zoom / hub dashed); coast-clipped hex highlights render on overlayCanvasRef */}
+              {!isDragging && hoveredHex && hoveredHex.lod === hexLod && !isSelectMode && !hoveredFacilityId && activeTier && (hexLod >= 1 || isHubRole(activeRole)) && catchmentKm > 0 && (() => {
                 const hp = hexToWorldPx(hoveredHex.col, hoveredHex.row, hexLod);
-                const hPts = buildClusterSvgPoints(hp.wx, hp.wy, hexLod);
                 const hGroup = hexFacilityGroups.get(`${hoveredHex.col},${hoveredHex.row}`);
                 const isOccupied =
-                  !isSelectMode &&
-                  activeRole !== 'satellite' &&
-                  Boolean(hGroup && hGroup.facilities.length > 0);
+                  activeRole !== 'satellite' && Boolean(hGroup && hGroup.facilities.length > 0);
                 const isLandHex = isHexLandMaskHydrated()
                   ? isHexLand(hoveredHex.col, hoveredHex.row, hexLod)
                   : true;
@@ -3840,74 +4054,44 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     ? !isLandHex || Boolean(hoverDetails && hoverDetails.terrain === 1)
                     : isLandHex;
                 const canPlaceHere = hexValid && !isOccupied;
-                const strokeColor = isSelectMode
-                  ? '#fbbf24'
-                  : canPlaceHere
-                  ? '#34d399'
-                  : '#f87171';
-                const fillColor = isSelectMode
-                  ? 'rgba(251, 191, 36, 0.12)'
-                  : canPlaceHere
-                  ? 'rgba(16, 185, 129, 0.2)'
-                  : 'rgba(239, 68, 68, 0.22)';
-                const showCatchment =
-                  !isSelectMode &&
-                  !hoveredFacilityId &&
-                  activeTier &&
-                  (hexLod >= 1 || isHubRole(activeRole));
-                const previewCatchment =
-                  showCatchment && catchmentKm > 0
-                    ? (() => {
-                        const wX = wrapWorldX(hp.wx, WORLD_W);
-                        const h6 = worldPxToHex(wX, hp.wy, HEX_MAX_LOD);
-                        const lat = worldPxToLonLat(wX, hp.wy, WORLD_W, WORLD_H).lat;
-                        const rHex6 = kmToLod6HexRadius(catchmentKm, lat);
-                        return buildHexCatchmentSvgPath(
-                          h6.col,
-                          h6.row,
-                          rHex6,
-                          HEX_MAX_LOD,
-                          HEX_LOD_CONFIGS[HEX_MAX_LOD].hexR,
-                          activeRole !== 'satellite' && !isHubRole(activeRole)
-                        );
-                      })()
-                    : null;
+                const wX = wrapWorldX(hp.wx, WORLD_W);
+                const h6 = worldPxToHex(wX, hp.wy, HEX_MAX_LOD);
+                const lat = worldPxToLonLat(wX, hp.wy, WORLD_W, WORLD_H).lat;
+                const rHex6 = kmToLod6HexRadius(catchmentKm, lat);
+                const previewCatchment = buildHexCatchmentSvgPath(
+                  h6.col,
+                  h6.row,
+                  rHex6,
+                  HEX_MAX_LOD,
+                  HEX_LOD_CONFIGS[HEX_MAX_LOD].hexR,
+                  activeRole !== 'satellite' && !isHubRole(activeRole)
+                );
+                if (!previewCatchment.fillD) return null;
                 return (
                   <g>
-                    {previewCatchment && previewCatchment.fillD && (
-                      <>
-                        <path
-                          d={previewCatchment.fillD}
-                          fill={
-                            canPlaceHere
-                              ? isHubRole(activeRole)
-                                ? '#ea580c'
-                                : '#10b981'
-                              : '#ef4444'
-                          }
-                          fillOpacity={isHubRole(activeRole) ? 0.1 : 0.18}
-                        />
-                        <path
-                          d={previewCatchment.strokeD}
-                          fill="none"
-                          stroke={
-                            canPlaceHere
-                              ? isHubRole(activeRole)
-                                ? '#fb923c'
-                                : '#34d399'
-                              : '#f87171'
-                          }
-                          strokeWidth={1.35}
-                          strokeDasharray={isHubRole(activeRole) ? '7 5' : '4 3'}
-                          vectorEffect="non-scaling-stroke"
-                        />
-                      </>
-                    )}
-                    <polygon
-                      points={hPts}
-                      fill={fillColor}
-                      stroke={strokeColor}
-                      strokeWidth={isSelectMode ? 1.5 : 1.9}
+                    <path
+                      d={previewCatchment.fillD}
+                      fill={
+                        canPlaceHere
+                          ? isHubRole(activeRole)
+                            ? '#ea580c'
+                            : '#10b981'
+                          : '#ef4444'
+                      }
+                      fillOpacity={isHubRole(activeRole) ? 0.1 : 0.18}
+                    />
+                    <path
+                      d={previewCatchment.strokeD}
+                      fill="none"
+                      stroke={
+                        canPlaceHere
+                          ? isHubRole(activeRole)
+                            ? '#fb923c'
+                            : '#34d399'
+                          : '#f87171'
+                      }
+                      strokeWidth={1.35}
+                      strokeDasharray={isHubRole(activeRole) ? '7 5' : '4 3'}
                       vectorEffect="non-scaling-stroke"
                     />
                   </g>

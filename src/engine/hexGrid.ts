@@ -91,242 +91,20 @@ export const HEX_LOD_CONFIGS: readonly HexLodConfig[] = ([0, 1, 2] as const).map
   };
 });
 
-// ─── Exact 49-Hex & 2401-Hex Cluster Geometry (M₊ · M₋ = 7 · I) ────────────
+/**
+ * 3-LOD Clean Upright Pointy-Top Hex Geometry (Suppe Inc. v5.2)
+ *
+ * Every level (0: 52×45, 1: 364×315, 2: 2548×2205) renders as clean,
+ * regular, upright pointy-top hexagons (0.0000° rotation, exact 7× scaling,
+ * zero overlaps, zero gaps, exact area = 1 / 49 / 2401 base hexes).
+ */
 
-const AXIAL_DIRS_6: ReadonlyArray<readonly [number, number]> = [
-  [1, 0], // 0: E
-  [1, -1], // 1: NE
-  [0, -1], // 2: NW
-  [-1, 0], // 3: W
-  [-1, 1], // 4: SW
-  [0, 1], // 5: SE
-];
-
-/** Exact vertex index pairs matching AXIAL_DIRS_6 / ODD_R_DIRS order. */
-const POINTY_DIR_EDGE_VERTS: ReadonlyArray<readonly [number, number]> = [
-  [1, 2], // E
-  [0, 1], // NE
-  [5, 0], // NW
-  [4, 5], // W
-  [3, 4], // SW
-  [2, 3], // SE
-];
-
-function applyMp(q: number, r: number): [number, number] {
-  return [2 * q - r, q + 3 * r];
-}
-
-/** Precomputed exact 49-hex tile offsets (7 × Level-1 M₊-rosettes) centered at (0,0). */
-const TILE49_OFFSETS: ReadonlyArray<readonly [number, number]> = (() => {
-  const out: Array<[number, number]> = [];
-  const centers: Array<[number, number]> = [[0, 0]];
-  for (let i = 0; i < 6; i++) {
-    centers.push(applyMp(AXIAL_DIRS_6[i][0], AXIAL_DIRS_6[i][1]));
-  }
-  for (let c = 0; c < centers.length; c++) {
-    const [bq, br] = centers[c];
-    out.push([bq, br]);
-    for (let d = 0; d < 6; d++) {
-      out.push([bq + AXIAL_DIRS_6[d][0], br + AXIAL_DIRS_6[d][1]]);
-    }
-  }
-  return out;
-})();
-
-/** Exact O(1) lookup table mapping (q mod 7, r mod 7) -> center offset (cq, cr) inside TILE49. */
-const LUT7_OFFSET: Int8Array = (() => {
-  const lut = new Int8Array(49 * 2);
-  for (let i = 0; i < TILE49_OFFSETS.length; i++) {
-    const [cq, cr] = TILE49_OFFSETS[i];
-    const rq = ((cq % 7) + 7) % 7;
-    const rr = ((cr % 7) + 7) % 7;
-    const idx = (rr * 7 + rq) * 2;
-    lut[idx] = cq;
-    lut[idx + 1] = cr;
-  }
-  return lut;
-})();
-
-/** Applies one exact 49-hex grouping step (M₊ · M₋ = 7 · I) in axial coordinates. */
-function axialToParent7(q: number, r: number): { Q: number; R: number } {
-  const rq = ((q % 7) + 7) % 7;
-  const rr = ((r % 7) + 7) % 7;
-  const idx = (rr * 7 + rq) * 2;
-  return {
-    Q: (q - LUT7_OFFSET[idx]) / 7,
-    R: (r - LUT7_OFFSET[idx + 1]) / 7,
-  };
-}
-
-interface ClusterOutlineGeometry {
-  /** Single closed perimeter loop relative to cluster center: interleaved [x0, y0, x1, y1, ...] in WORLD units. */
-  loop: Float32Array;
-  /** Unique half-edges (3 of 6 neighbor sides) so shared edges are stroked exactly once: [ax, ay, bx, by, ...]. */
-  halfEdges: Float32Array;
-  /** Bounding radius in WORLD units for viewport culling & overscan padding. */
-  boundR: number;
-}
-
-function buildClusterOutline(tileCoords: ReadonlyArray<readonly [number, number]>, scaleMult: number): ClusterOutlineGeometry {
-  const memberSet = new Set<string>();
-  for (let i = 0; i < tileCoords.length; i++) {
-    memberSet.add(`${tileCoords[i][0]},${tileCoords[i][1]}`);
-  }
-
-  const r = FINEST_HEX_R;
-  const dx = SQRT3 * 0.5 * r;
-  const dy = 0.5 * r;
-  const vx = (cx: number, idx: number): number =>
-    idx === 0 || idx === 3 ? cx : idx === 1 || idx === 2 ? cx + dx : cx - dx;
-  const vy = (cy: number, idx: number): number =>
-    idx === 0 ? cy - r : idx === 1 || idx === 5 ? cy - dy : idx === 2 || idx === 4 ? cy + dy : cy + r;
-  const vKey = (x: number, y: number): string => `${Math.round(x * 10000)},${Math.round(y * 10000)}`;
-
-  interface DirEdge {
-    ax: number;
-    ay: number;
-    bx: number;
-    by: number;
-    ak: string;
-    bk: string;
-    used: boolean;
-  }
-
-  const allEdges: DirEdge[] = [];
-  const outMap = new Map<string, DirEdge[]>();
-  const halfList: number[] = [];
-  const upperShifts: ReadonlyArray<readonly [number, number]> = [
-    [scaleMult, 0],
-    [scaleMult, -scaleMult],
-    [0, -scaleMult],
-  ];
-  let boundR = 0;
-
-  for (let i = 0; i < tileCoords.length; i++) {
-    const q = tileCoords[i][0];
-    const cr = tileCoords[i][1];
-    const cx = SQRT3 * r * (q + cr * 0.5);
-    const cy = 1.5 * r * cr;
-    const dist = Math.hypot(cx, cy) + r;
-    if (dist > boundR) boundR = dist;
-
-    for (let d = 0; d < 6; d++) {
-      const nq = q + AXIAL_DIRS_6[d][0];
-      const nr = cr + AXIAL_DIRS_6[d][1];
-      if (memberSet.has(`${nq},${nr}`)) continue;
-
-      const [va, vb] = POINTY_DIR_EDGE_VERTS[d];
-      const ax = vx(cx, va);
-      const ay = vy(cy, va);
-      const bx = vx(cx, vb);
-      const by = vy(cy, vb);
-      const ak = vKey(ax, ay);
-      const bk = vKey(bx, by);
-      const edge: DirEdge = { ax, ay, bx, by, ak, bk, used: false };
-      allEdges.push(edge);
-      const bucket = outMap.get(ak);
-      if (bucket) bucket.push(edge);
-      else outMap.set(ak, [edge]);
-
-      for (let s = 0; s < 3; s++) {
-        if (memberSet.has(`${nq - upperShifts[s][0]},${nr - upperShifts[s][1]}`)) {
-          halfList.push(ax, ay, bx, by);
-          break;
-        }
-      }
-    }
-  }
-
-  // Chain directed edges into one closed loop (simplifying strictly collinear points)
-  const loopPts: Array<[number, number]> = [];
-  if (allEdges.length > 0) {
-    const startEdge = allEdges[0];
-    const rawPts: Array<[number, number]> = [[startEdge.ax, startEdge.ay]];
-    let cur = startEdge;
-    cur.used = true;
-    while (true) {
-      rawPts.push([cur.bx, cur.by]);
-      if (cur.bk === startEdge.ak) break;
-      const nextList = outMap.get(cur.bk);
-      if (!nextList) break;
-      let found: DirEdge | undefined;
-      for (let j = 0; j < nextList.length; j++) {
-        if (!nextList[j].used) {
-          found = nextList[j];
-          break;
-        }
-      }
-      if (!found) break;
-      found.used = true;
-      cur = found;
-    }
-    if (
-      rawPts.length > 2 &&
-      Math.abs(rawPts[rawPts.length - 1][0] - rawPts[0][0]) < 1e-5 &&
-      Math.abs(rawPts[rawPts.length - 1][1] - rawPts[0][1]) < 1e-5
-    ) {
-      rawPts.pop();
-    }
-    const n = rawPts.length;
-    for (let p = 0; p < n; p++) {
-      const prev = rawPts[(p - 1 + n) % n];
-      const curr = rawPts[p];
-      const next = rawPts[(p + 1) % n];
-      const cross =
-        (curr[0] - prev[0]) * (next[1] - curr[1]) -
-        (curr[1] - prev[1]) * (next[0] - curr[0]);
-      if (Math.abs(cross) > 1e-9) {
-        loopPts.push(curr);
-      }
-    }
-  }
-
-  const loop = new Float32Array(loopPts.length * 2);
-  for (let i = 0; i < loopPts.length; i++) {
-    loop[i * 2] = loopPts[i][0];
-    loop[i * 2 + 1] = loopPts[i][1];
-  }
-
-  return {
-    loop,
-    halfEdges: new Float32Array(halfList),
-    boundR,
-  };
-}
-
-let cachedTile49Outline: ClusterOutlineGeometry | null = null;
-let cachedTile2401Outline: ClusterOutlineGeometry | null = null;
-
-function getTile49Outline(): ClusterOutlineGeometry {
-  if (!cachedTile49Outline) {
-    cachedTile49Outline = buildClusterOutline(TILE49_OFFSETS, 7);
-  }
-  return cachedTile49Outline;
-}
-
-function getTile2401Outline(): ClusterOutlineGeometry {
-  if (!cachedTile2401Outline) {
-    const coords: Array<[number, number]> = [];
-    for (let i = 0; i < TILE49_OFFSETS.length; i++) {
-      const lq = TILE49_OFFSETS[i][0] * 7;
-      const lr = TILE49_OFFSETS[i][1] * 7;
-      for (let j = 0; j < TILE49_OFFSETS.length; j++) {
-        coords.push([lq + TILE49_OFFSETS[j][0], lr + TILE49_OFFSETS[j][1]]);
-      }
-    }
-    cachedTile2401Outline = buildClusterOutline(coords, 49);
-  }
-  return cachedTile2401Outline;
-}
-
-/** Returns exact outer bounding radius in WORLD units for culling clusters on `lod`. */
+/** Returns outer circumradius in WORLD units for culling/padding on `lod`. */
 export function getClusterBoundRadius(lod: HexLodLevel): number {
-  if (lod === 2) return FINEST_HEX_R;
-  if (lod === 1) return getTile49Outline().boundR;
-  return getTile2401Outline().boundR;
+  return HEX_LOD_CONFIGS[lod].hexR;
 }
 
-/** Appends the exact unsplit cluster polygon (1, 49, or 2401 whole base hexes) to a Path2D/ctx. */
+/** Appends a clean upright regular pointy-top hexagon for `lod` (area = 1, 49, or 2401 base hexes) to a Path2D/ctx. */
 export function traceClusterPolygon(
   path: Pick<Path2D, 'moveTo' | 'lineTo' | 'closePath'>,
   cx: number,
@@ -334,79 +112,43 @@ export function traceClusterPolygon(
   lod: HexLodLevel,
   scale = 1
 ): void {
-  if (lod === 2) {
-    const r = FINEST_HEX_R * scale;
-    const dx = (SQRT3 * 0.5) * r;
-    const dy = 0.5 * r;
-    path.moveTo(cx, cy - r);
-    path.lineTo(cx + dx, cy - dy);
-    path.lineTo(cx + dx, cy + dy);
-    path.lineTo(cx, cy + r);
-    path.lineTo(cx - dx, cy + dy);
-    path.lineTo(cx - dx, cy - dy);
-    path.closePath();
-    return;
-  }
-  const geo = lod === 1 ? getTile49Outline() : getTile2401Outline();
-  const loop = geo.loop;
-  if (loop.length < 6) return;
-  if (scale === 1) {
-    path.moveTo(cx + loop[0], cy + loop[1]);
-    for (let i = 2; i < loop.length; i += 2) {
-      path.lineTo(cx + loop[i], cy + loop[i + 1]);
-    }
-  } else {
-    path.moveTo(cx + loop[0] * scale, cy + loop[1] * scale);
-    for (let i = 2; i < loop.length; i += 2) {
-      path.lineTo(cx + loop[i] * scale, cy + loop[i + 1] * scale);
-    }
-  }
+  const r = HEX_LOD_CONFIGS[lod].hexR * scale;
+  const dx = (SQRT3 * 0.5) * r;
+  const dy = 0.5 * r;
+  path.moveTo(cx, cy - r);
+  path.lineTo(cx + dx, cy - dy);
+  path.lineTo(cx + dx, cy + dy);
+  path.lineTo(cx, cy + r);
+  path.lineTo(cx - dx, cy + dy);
+  path.lineTo(cx - dx, cy - dy);
   path.closePath();
 }
 
-/** Traces the unique non-overlapping half-edges of an exact cluster (no double-stroke across neighbors). */
+/** Traces the 3 unique non-overlapping half-edges (SW→NW→N→NE) of a regular upright hexagon. */
 export function traceClusterHalfEdges(
   path: Pick<Path2D, 'moveTo' | 'lineTo'>,
   cx: number,
   cy: number,
   lod: HexLodLevel
 ): void {
-  if (lod === 2) {
-    const r = FINEST_HEX_R;
-    const dx = (SQRT3 * 0.5) * r;
-    const dy = 0.5 * r;
-    path.moveTo(cx - dx, cy + dy);
-    path.lineTo(cx - dx, cy - dy);
-    path.lineTo(cx, cy - r);
-    path.lineTo(cx + dx, cy - dy);
-    return;
-  }
-  const geo = lod === 1 ? getTile49Outline() : getTile2401Outline();
-  const he = geo.halfEdges;
-  for (let i = 0; i < he.length; i += 4) {
-    path.moveTo(cx + he[i], cy + he[i + 1]);
-    path.lineTo(cx + he[i + 2], cy + he[i + 3]);
-  }
+  const r = HEX_LOD_CONFIGS[lod].hexR;
+  const dx = (SQRT3 * 0.5) * r;
+  const dy = 0.5 * r;
+  path.moveTo(cx - dx, cy + dy);
+  path.lineTo(cx - dx, cy - dy);
+  path.lineTo(cx, cy - r);
+  path.lineTo(cx + dx, cy - dy);
 }
 
-/** Builds an SVG points string for the exact unsplit cluster polygon (1, 49, or 2401 hexes). */
+/** Builds an SVG points string for the clean upright regular pointy-top hexagon on `lod`. */
 export function buildClusterSvgPoints(
   cx: number,
   cy: number,
   lod: HexLodLevel
 ): string {
-  if (lod === 2) {
-    return buildHexPolygonPoints(cx, cy, FINEST_HEX_R, 'pointy')
-      .map((pt) => `${pt.x.toFixed(2)},${pt.y.toFixed(2)}`)
-      .join(' ');
-  }
-  const geo = lod === 1 ? getTile49Outline() : getTile2401Outline();
-  const loop = geo.loop;
-  const parts: string[] = new Array(loop.length >> 1);
-  for (let i = 0; i < loop.length; i += 2) {
-    parts[i >> 1] = `${(cx + loop[i]).toFixed(2)},${(cy + loop[i + 1]).toFixed(2)}`;
-  }
-  return parts.join(' ');
+  return buildHexPolygonPoints(cx, cy, HEX_LOD_CONFIGS[lod].hexR, 'pointy')
+    .map((pt) => `${pt.x.toFixed(2)},${pt.y.toFixed(2)}`)
+    .join(' ');
 }
 
 // ─── Coordinate Conversions ────────────────────────────────────────────────
@@ -480,12 +222,20 @@ export function hexToWorldPxRaw(
   return { wx, wy };
 }
 
-/** Converts world px -> exact finest Bau-Hex `(c2, r2)` via Red Blob cube rounding. */
-function worldPxToFinestHex(wx: number, wy: number): { col: number; row: number } {
+/**
+ * Maps world px -> exact upright regular pointy-top hex `(col, row)` on `lod`
+ * via Red Blob cube rounding (100% consistent with rendered 6-sided hexes on all 3 LODs).
+ */
+export function worldPxToHex(
+  wx: number,
+  wy: number,
+  lod: HexLodLevel
+): { col: number; row: number } {
+  const r = HEX_LOD_CONFIGS[lod].hexR;
   const localX = wrapWorldX(wx, WORLD_W);
   const localY = wy - HEX_ANCHOR_Y;
-  const qf = ((SQRT3 / 3) * localX - (1 / 3) * localY) / FINEST_HEX_R;
-  const rf = ((2 / 3) * localY) / FINEST_HEX_R;
+  const qf = ((SQRT3 / 3) * localX - (1 / 3) * localY) / r;
+  const rf = ((2 / 3) * localY) / r;
   const sf = -qf - rf;
 
   let rq = Math.round(qf);
@@ -501,27 +251,6 @@ function worldPxToFinestHex(wx: number, wy: number): { col: number; row: number 
   }
 
   const odd = axialToOddR(rq, rr);
-  return {
-    col: wrapHexCol(odd.col, HEX_MAX_LOD),
-    row: clampHexRow(odd.row, HEX_MAX_LOD),
-  };
-}
-
-/** Exact unsplit cluster lookup: maps `(wx, wy)` to its owning 1-, 49-, or 2401-hex cluster! */
-export function worldPxToHex(
-  wx: number,
-  wy: number,
-  lod: HexLodLevel
-): { col: number; row: number } {
-  const fine = worldPxToFinestHex(wx, wy);
-  if (lod === HEX_MAX_LOD) return fine;
-  let ax = oddRToAxial(fine.col, fine.row);
-  const steps = HEX_MAX_LOD - lod;
-  for (let s = 0; s < steps; s++) {
-    const p = axialToParent7(ax.q, ax.r);
-    ax = { q: p.Q, r: p.R };
-  }
-  const odd = axialToOddR(ax.q, ax.r);
   return {
     col: wrapHexCol(odd.col, lod),
     row: clampHexRow(odd.row, lod),
@@ -550,7 +279,7 @@ export function lonLatToHex(
   return worldPxToHex(wx, wy, lod);
 }
 
-/** Exact O(1) parent cluster lookup using the M₊·M₋ = 7·I remainder table (fromLod >= toLod). */
+/** Exact parent lookup matching the regular upright hex grid on `toLod` (fromLod >= toLod). */
 export function getParentHex(
   col: number,
   row: number,
@@ -560,18 +289,18 @@ export function getParentHex(
   if (toLod >= fromLod) {
     return { col: wrapHexCol(col, fromLod), row: clampHexRow(row, fromLod) };
   }
-  let ax = oddRToAxial(wrapHexCol(col, fromLod), clampHexRow(row, fromLod));
-  const steps = fromLod - toLod;
-  for (let s = 0; s < steps; s++) {
-    const p = axialToParent7(ax.q, ax.r);
-    ax = { q: p.Q, r: p.R };
-  }
-  const odd = axialToOddR(ax.q, ax.r);
-  return {
-    col: wrapHexCol(odd.col, toLod),
-    row: clampHexRow(odd.row, toLod),
-  };
+  const { wx, wy } = hexToWorldPx(col, row, fromLod);
+  return worldPxToHex(wx, wy, toLod);
 }
+
+const AXIAL_DIRS_6: ReadonlyArray<readonly [number, number]> = [
+  [1, 0], // 0: E
+  [1, -1], // 1: NE
+  [0, -1], // 2: NW
+  [-1, 0], // 3: W
+  [-1, 1], // 4: SW
+  [0, 1], // 5: SE
+];
 
 const ODD_R_DIRS_EVEN: ReadonlyArray<readonly [number, number]> = [
   [1, 0], // 0: E
@@ -655,6 +384,48 @@ export function hexSpiral(
     }
   }
   return out;
+}
+
+/**
+ * Zero-allocation ring search for the nearest LOD-2 land hex starting at `(col6, row6)`.
+ * Used so coarse coastal hexagons (even with >50% ocean where the center is water)
+ * ALWAYS find a valid land hex inside their footprint for biome & country sampling.
+ */
+export function findNearestLandHexLod6(
+  col6: number,
+  row6: number,
+  maxRadius: number
+): { col: number; row: number } | null {
+  if (!landMaskPyramid) return null;
+  const cols = HEX_LOD6_COLS;
+  const maxR = HEX_LOD6_ROWS - 1;
+  const startC = ((col6 % cols) + cols) % cols;
+  const startR = row6 < 0 ? 0 : row6 > maxR ? maxR : row6;
+  const mask = landMaskPyramid[HEX_MAX_LOD];
+  if (getBit(mask, startR * cols + startC)) {
+    return { col: startC, row: startR };
+  }
+  const centerAx = oddRToAxial(startC, startR);
+  for (let k = 1; k <= maxRadius; k++) {
+    let q = centerAx.q + AXIAL_DIRS_6[4][0] * k;
+    let r = centerAx.r + AXIAL_DIRS_6[4][1] * k;
+    for (let side = 0; side < 6; side++) {
+      const dq = AXIAL_DIRS_6[side][0];
+      const dr = AXIAL_DIRS_6[side][1];
+      for (let step = 0; step < k; step++) {
+        if (r >= 0 && r <= maxR) {
+          const rawC = q + ((r - (r & 1)) >> 1);
+          const wc = ((rawC % cols) + cols) % cols;
+          if (getBit(mask, r * cols + wc)) {
+            return { col: wc, row: r };
+          }
+        }
+        q += dq;
+        r += dr;
+      }
+    }
+  }
+  return null;
 }
 
 // ─── Dynamic Screen-Space LOD & Viewport Culling ───────────────────────────

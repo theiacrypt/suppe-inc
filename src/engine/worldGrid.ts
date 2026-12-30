@@ -629,7 +629,7 @@ async function fetchJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-const MAP_ASSET_VERSION = '20261230b-exact49-lod';
+const MAP_ASSET_VERSION = '20261230c-clean-hex';
 
 export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets> {
   const normalizedBase = baseUrl.replace(/\/+$/, '');
