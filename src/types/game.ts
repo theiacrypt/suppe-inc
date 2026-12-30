@@ -1,7 +1,7 @@
 export const APP_VERSION = '5.0.0';
 export const AGB_VERSION = '1.0';
 
-export type HexLodLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type HexLodLevel = 0 | 1 | 2;
 
 export type HexOrientation = 'pointy' | 'flat';
 

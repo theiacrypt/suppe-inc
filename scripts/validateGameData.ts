@@ -25,7 +25,9 @@ import { ACHIEVEMENTS, evaluatePressuresAndEvents, EVENT_TEMPLATES, NEWS_TEMPLAT
 import { buildFacilityInRegion } from '../src/engine/expansion';
 import { checkNodePurchase } from '../src/engine/gearEngine';
 import {
+  buildClusterSvgPoints,
   decodeRegionLod6Rle,
+  getClusterBoundRadius,
   getHexRegionIndexLod6,
   getParentHex,
   HEX_LOD6_BYTE_LENGTH,
@@ -1195,7 +1197,7 @@ async function main() {
     }
   }
   assertCheck(
-    `v5.1 land_lod6.bin (${HEX_LOD6_BYTE_LENGTH} B & 10 Land/Wasser-Stichproben)`,
+    `v5.2 land_lod6.bin (${HEX_LOD6_BYTE_LENGTH} B & 10 Land/Wasser-Stichproben)`,
     lod6Exists && lod6ByteLen === HEX_LOD6_BYTE_LENGTH && badLod6Spots.length === 0,
     !lod6Exists
       ? 'public/map/land_lod6.bin fehlt'
@@ -1206,8 +1208,12 @@ async function main() {
       : badLod6Spots.join(', ')
   );
 
-  // 2. 9-LOD Aperture-3 Hex Math check (alternating orientation, roundtrip, parent, center alignment, horizontal wrap)
+  // 2. 3-LOD Exact Upright Pointy-Top Hex Math check (1 / 49 / 2401, 0° everywhere, wrap, parent, outlines)
   const hexMathErrors: string[] = [];
+  if (HEX_MAX_LOD !== 2) {
+    hexMathErrors.push(`HEX_MAX_LOD=${HEX_MAX_LOD} != 2`);
+  }
+  const expectedFineCounts = [2401, 49, 1] as const;
   const sampleCoords: Array<[number, number]> = [
     [13.4, 52.5],
     [-73.88, 40.75],
@@ -1220,18 +1226,23 @@ async function main() {
     const lod = l as HexLodLevel;
     const cfg = HEX_LOD_CONFIGS[lod];
     const cols = cfg.cols;
-    const expectedOrient = ((HEX_MAX_LOD - lod) & 1) === 0 ? 'pointy' : 'flat';
-    if (cfg.orientation !== expectedOrient) {
-      hexMathErrors.push(`L${lod}: orientation=${cfg.orientation} != ${expectedOrient}`);
+    if (cfg.orientation !== 'pointy') {
+      hexMathErrors.push(`L${lod}: orientation=${cfg.orientation} != pointy`);
     }
-    if (cfg.orientation === 'flat' && (cols & 1) !== 0) {
-      hexMathErrors.push(`L${lod}: flat-top cols=${cols} is odd (breaks wrap parity)`);
+    if (cfg.angleRad !== 0) {
+      hexMathErrors.push(`L${lod}: angleRad=${cfg.angleRad} != 0`);
+    }
+    if (cfg.fineCount !== expectedFineCounts[lod]) {
+      hexMathErrors.push(`L${lod}: fineCount=${cfg.fineCount} != ${expectedFineCounts[lod]}`);
     }
     if (wrapHexCol(-1, lod) !== cols - 1) {
       hexMathErrors.push(`L${lod}: wrap(-1)=${wrapHexCol(-1, lod)} != ${cols - 1}`);
     }
     if (wrapHexCol(cols, lod) !== 0) {
       hexMathErrors.push(`L${lod}: wrap(${cols})=${wrapHexCol(cols, lod)} != 0`);
+    }
+    if (!(getClusterBoundRadius(lod) > 0)) {
+      hexMathErrors.push(`L${lod}: getClusterBoundRadius <= 0`);
     }
     for (const [lon, lat] of sampleCoords) {
       const h1 = lonLatToHex(lon, lat, lod);
@@ -1243,6 +1254,10 @@ async function main() {
         );
       }
       const cPos = hexToWorldPx(h1.col, h1.row, lod);
+      const svgPts = buildClusterSvgPoints(cPos.wx, cPos.wy, lod);
+      if (!svgPts || /NaN|Infinity/.test(svgPts) || svgPts.split(' ').length < 6) {
+        hexMathErrors.push(`L${lod}: invalid cluster SVG points for (${h1.col},${h1.row})`);
+      }
       if (lod < HEX_MAX_LOD) {
         const fine = worldPxToHex(cPos.wx, cPos.wy, HEX_MAX_LOD);
         const fPos = hexToWorldPx(fine.col, fine.row, HEX_MAX_LOD);
@@ -1299,10 +1314,10 @@ async function main() {
     }
   }
   assertCheck(
-    'v5.1 9-LOD Aperture-3 Hex-Mathematik (Pointy↔Flat, Center-Align, Wrap)',
+    'v5.2 3-LOD Exakte Pointy-Top Hex-Mathematik (1/49/2401, 0°, Center-Align, Wrap)',
     hexMathErrors.length === 0,
     hexMathErrors.length === 0
-      ? 'Alle 9 LODs (0..8) fehlerfrei (Pointy↔Flat, 0-Drift Center, Parent, Wrap)'
+      ? 'Alle 3 LODs (0..2) fehlerfrei (Pointy-Top 0°, 1/49/2401, 0-Drift Center, Parent, Outlines, Wrap)'
       : hexMathErrors.slice(0, 5).join('; ')
   );
 
@@ -1320,11 +1335,11 @@ async function main() {
     } else {
       const cityRegionChecks: Array<[string, number, number, string]> = [
         ['Wilhelmshaven', 8.11, 53.52, 'reg_de'],
-        ['Sylt', 8.33, 54.91, 'reg_de'],
+        ['Flensburg', 9.43, 54.78, 'reg_de'],
         ['Berlin', 13.405, 52.52, 'reg_de'],
         ['Köln', 6.96, 50.94, 'reg_de'],
-        ['Kopenhagen', 12.57, 55.68, 'c_208'],
-        ['Esbjerg', 8.45, 55.47, 'c_208'],
+        ['Kopenhagen', 12.5, 55.68, 'c_208'],
+        ['Esbjerg', 8.55, 55.48, 'c_208'],
         ['Skagen', 10.5, 57.65, 'c_208'],
         ['Groningen', 6.57, 53.22, 'c_528'],
         ['Amsterdam', 4.9, 52.37, 'c_528'],
@@ -1340,7 +1355,7 @@ async function main() {
     }
   }
   assertCheck(
-    'v5.1 Canonical LOD-6 Regionen (RLE, Loops & 9 Küsten-/Stadt-Stichproben)',
+    'v5.2 Canonical LOD-6 Regionen (RLE, Loops & 9 Küsten-/Stadt-Stichproben)',
     regionErrors.length === 0,
     regionErrors.length === 0
       ? `region_lod6_rle=${fs.statSync(rlePath).size} B, hex_region_loops_lod6=${fs.statSync(loopsPath).size} B, 9/9 Städte exakt`

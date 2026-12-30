@@ -62,8 +62,10 @@ import { getDiscoveredDomains } from '../engine/gearEngine';
 import {
   HEX_LOD_CONFIGS,
   HEX_MAX_LOD,
+  buildClusterSvgPoints,
   buildHexPolygonPoints,
   chooseHexLod,
+  getClusterBoundRadius,
   getFacilityHexRadius,
   getHexBiomeColor,
   getHexCountryId,
@@ -80,9 +82,9 @@ import {
   isHexRegionLod6Hydrated,
   lonLatToHex,
   sampleHexCell,
+  traceClusterHalfEdges,
+  traceClusterPolygon,
   traceHexCountryBorderEdges,
-  traceHexGridEdgesOriented,
-  traceHexPolygonOriented,
   traceHexSetBoundaryPath,
   worldPxToHex,
   type HexCellSample,
@@ -1570,7 +1572,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   );
   const zoomFactor = pxPerWorld / Math.max(0.0001, minPxPerWorld);
 
-  // Active 9-LOD Aperture-3 hex pyramid level for current zoom scale
+  // Active 3-LOD exact upright Pointy-Top hex hierarchy level (1 / 49 / 2401) for current zoom scale
   const hexLodSel = useMemo(() => chooseHexLod(pxPerWorld), [pxPerWorld]);
   const hexLod = hexLodSel.lod;
 
@@ -1583,7 +1585,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return () => window.clearInterval(id);
   }, [hexLod, placedFacilities.length]);
 
-  // Unified facility grouping directly on the active Aperture-3 hexLod
+  // Unified facility grouping directly on the active 3-LOD upright hexLod
   const hexFacilityGroups = useMemo(() => {
     const map = new Map<
       string,
@@ -1966,8 +1968,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     const cfg6 = HEX_LOD_CONFIGS[HEX_MAX_LOD];
     const cfg = HEX_LOD_CONFIGS[curHexLod];
     const hexR = cfg.hexR;
-    const hexRFill = hexR * 1.012;
-    const hexOrient = cfg.orientation;
     const maskHydrated = isHexLandMaskHydrated();
     const regionLod6Hydrated = isHexRegionLod6Hydrated();
     const hasRegionHexPaths = mapBundle.regionHexPaths.size > 0;
@@ -1988,8 +1988,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       hexCountryBorderCacheRef.current = { mapBundle, maskHydrated, paths: new Map() };
     }
 
-    // Full-world bitmap cache when zoomed out (coarsest Aperture-3 levels inside 2400px); overscan viewport cache otherwise
-    const useWorldMode = curHexLod <= 2 && WORLD_W * pxPerWorld * dpr <= 2400;
+    // Full-world bitmap cache on LOD 0 overview when inside 2400px; overscan viewport cache on LOD 1/2
+    const useWorldMode = curHexLod === 0 && WORLD_W * pxPerWorld * dpr <= 2400;
     const existingCache = terrainCacheRef.current;
 
     let blitShift = 0;
@@ -2168,7 +2168,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           for (let row = oceanBounds.rowMin; row <= oceanBounds.rowMax; row++) {
             for (let col = oceanBounds.colMin; col <= oceanBounds.colMax; col++) {
               const { wx, wy } = hexToWorldPxRaw(col, row, curHexLod);
-              traceHexGridEdgesOriented(oceanGridPath, wx, wy, hexR, hexOrient);
+              traceClusterHalfEdges(oceanGridPath, wx, wy, curHexLod);
             }
           }
           offCtx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
@@ -2346,7 +2346,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   }
                 }
                 if (inOrbital) {
-                  traceHexPolygonOriented(orbitalOceanPath, ox, oy, hexRFill, hexOrient);
+                  traceClusterPolygon(orbitalOceanPath, ox, oy, curHexLod, 1.008);
                 }
               }
             }
@@ -2450,10 +2450,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   bucket = new Path2D();
                   fillBuckets.set(fillCol, bucket);
                 }
-                traceHexPolygonOriented(bucket, cx, cy, hexRFill, hexOrient);
+                traceClusterPolygon(bucket, cx, cy, curHexLod, 1.008);
               }
 
-              traceHexGridEdgesOriented(landBorderPath, cx, cy, hexR, hexOrient);
+              traceClusterHalfEdges(landBorderPath, cx, cy, curHexLod);
 
               if (curHexLod === HEX_MAX_LOD && hexCountryBorderPath && country720) {
                 const countryId = getHexCountryId(col, row, HEX_MAX_LOD, country720);
@@ -2657,8 +2657,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     const cfg = HEX_LOD_CONFIGS[hexLod];
     const screenHexW = cfg.hexW * pxPerWorld;
     const screenHexR = cfg.hexR * pxPerWorld;
-    const hexOrient = cfg.orientation;
-    const cullPad = Math.max(56, screenHexW * 1.45);
+    const cullPad = Math.max(56, getClusterBoundRadius(hexLod) * pxPerWorld * 1.25);
 
     ctx.save();
     for (const k of visibleCopies) {
@@ -2688,12 +2687,16 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               : null;
 
           const spriteHexW = Math.max(28, screenHexW);
-          const plateR = Math.max(15, screenHexR * 0.95);
+          const plateScale = Math.max(15 / Math.max(0.001, screenHexR), 0.95);
 
-          // Selected / hovered / specialization hex highlight plate beneath building sprite
+          // Selected / hovered / specialization exact cluster highlight plate beneath building sprite
           if (isSelectedFac || isHoveredFac || specDef) {
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.scale(pxPerWorld, pxPerWorld);
             ctx.beginPath();
-            traceHexPolygonOriented(ctx, sx, sy, plateR, hexOrient);
+            traceClusterPolygon(ctx, 0, 0, hexLod, plateScale);
+            ctx.restore();
             ctx.fillStyle = isSelectedFac
               ? 'rgba(251, 191, 36, 0.22)'
               : isHoveredFac
@@ -2738,7 +2741,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             ctx.stroke();
           }
         } else {
-          // Hierarchical Aperture-3 Cluster (count >= 2): softly tint parent hex + glowing pill badge ×N (no shadowBlur!)
+          // Exact upright 49× / 2401× Cluster (count >= 2): softly tint exact cluster outline + glowing pill badge ×N
           const roleCounts = new Map<FacilityRole, number>();
           let topRole: FacilityRole = group.facilities[0].role;
           let topCount = 0;
@@ -2754,8 +2757,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
           const domMeta = ROLE_META[topRole] ?? ROLE_META.retail;
           const badgeColor = hasAlert ? '#ef4444' : domMeta.color;
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.scale(pxPerWorld, pxPerWorld);
           ctx.beginPath();
-          traceHexPolygonOriented(ctx, sx, sy, screenHexR * 0.95, hexOrient);
+          traceClusterPolygon(ctx, 0, 0, hexLod, 0.98);
+          ctx.restore();
           ctx.fillStyle = domMeta.color;
           ctx.globalAlpha = 0.24;
           ctx.fill();
@@ -3798,14 +3805,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 </g>
               )}
 
-              {/* Selected Cell Hex Highlight (no circle!) */}
+              {/* Selected Cell Cluster Highlight (exact upright 1/49/2401 outline) */}
               {!selectedFacility && activeCell && (() => {
-                const sCfg = HEX_LOD_CONFIGS[hexLod];
                 const sHex = lonLatToHex(activeCell.lon, activeCell.lat, hexLod);
                 const sPos = hexToWorldPx(sHex.col, sHex.row, hexLod);
-                const sPts = buildHexPolygonPoints(sPos.wx, sPos.wy, sCfg.hexR, sCfg.orientation)
-                  .map((pt) => `${pt.x.toFixed(2)},${pt.y.toFixed(2)}`)
-                  .join(' ');
+                const sPts = buildClusterSvgPoints(sPos.wx, sPos.wy, hexLod);
                 return (
                   <polygon
                     points={sPts}
@@ -3817,13 +3821,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 );
               })()}
 
-              {/* Crisp Hovered Hex Highlight (all modes) & Build Catchment Preview (near build zoom / hub dashed) */}
+              {/* Crisp Hovered Cluster Highlight (all modes) & Build Catchment Preview (near build zoom / hub dashed) */}
               {!isDragging && hoveredHex && hoveredHex.lod === hexLod && (() => {
-                const hCfg = HEX_LOD_CONFIGS[hexLod];
                 const hp = hexToWorldPx(hoveredHex.col, hoveredHex.row, hexLod);
-                const hPts = buildHexPolygonPoints(hp.wx, hp.wy, hCfg.hexR, hCfg.orientation)
-                  .map((pt) => `${pt.x.toFixed(2)},${pt.y.toFixed(2)}`)
-                  .join(' ');
+                const hPts = buildClusterSvgPoints(hp.wx, hp.wy, hexLod);
                 const hGroup = hexFacilityGroups.get(`${hoveredHex.col},${hoveredHex.row}`);
                 const isOccupied =
                   !isSelectMode &&
@@ -3853,7 +3854,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   !isSelectMode &&
                   !hoveredFacilityId &&
                   activeTier &&
-                  (hexLod >= HEX_MAX_LOD - 2 || isHubRole(activeRole));
+                  (hexLod >= 1 || isHubRole(activeRole));
                 const previewCatchment =
                   showCatchment && catchmentKm > 0
                     ? (() => {
@@ -4112,14 +4113,17 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
             <div
               className="pointer-events-none hidden items-center gap-1.5 rounded-xl border border-slate-700/75 bg-[#0c111b]/82 px-2.5 py-2 text-[11px] font-semibold text-slate-200 shadow-xl backdrop-blur-md sm:inline-flex"
-              title="Aktive Hex-Auflösung"
+              title="Aktive Hex-Auflösung (exakte aufrechte 1 / 49 / 2.401 Gruppierung)"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
               <span className="font-bold text-amber-200">Stufe {hexLod + 1}/{HEX_MAX_LOD + 1}</span>
               <span className="text-slate-500">·</span>
               <span className="text-slate-200">{HEX_LOD_CONFIGS[hexLod].label}</span>
               <span className="text-[10px] text-slate-400">
-                (~{HEX_LOD_CONFIGS[hexLod].approxKm} km)
+                ({HEX_LOD_CONFIGS[hexLod].fineCount === 1
+                  ? '1 Hex'
+                  : `${HEX_LOD_CONFIGS[hexLod].fineCount.toLocaleString('de-DE')} Hexe`}{' '}
+                · ~{HEX_LOD_CONFIGS[hexLod].approxKm} km)
               </span>
             </div>
           </div>

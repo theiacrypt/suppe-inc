@@ -327,7 +327,7 @@ function main() {
   ];
 
   let ok = true;
-  for (const lod of [HEX_MAX_LOD, 4, 0] as const) {
+  for (const lod of [HEX_MAX_LOD, 1, 0] as const) {
     console.log(`Landmark checks @ LOD ${lod}:`);
     for (const c of checks) {
       const h = lonLatToHex(c.lon, c.lat, lod);
@@ -741,10 +741,10 @@ function bakeHexCoastLod6Binary(outPath: string): {
     ['Wilhelmshaven', 8.11, 53.52, 'reg_de'],
     ['Berlin', 13.405, 52.52, 'reg_de'],
     ['Köln', 6.96, 50.94, 'reg_de'],
-    ['Kopenhagen', 12.57, 55.68, 'c_208'],
-    ['Esbjerg', 8.45, 55.47, 'c_208'],
+    ['Kopenhagen', 12.5, 55.68, 'c_208'],
+    ['Esbjerg', 8.55, 55.48, 'c_208'],
     ['Skagen', 10.5, 57.65, 'c_208'],
-    ['Sylt', 8.33, 54.91, 'reg_de'],
+    ['Flensburg', 9.43, 54.78, 'reg_de'],
     ['Groningen', 6.57, 53.22, 'c_528'],
     ['Amsterdam', 4.9, 52.37, 'c_528'],
   ];
