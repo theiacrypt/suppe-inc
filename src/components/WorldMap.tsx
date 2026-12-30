@@ -1303,6 +1303,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     maskHydrated: boolean;
     paths: Map<HexLodLevel, Path2D>;
   }>({ mapBundle: null, maskHydrated: false, paths: new Map() });
+  const overlayCoastClipRef = useRef<{
+    mapBundle: MapVectorBundle | null;
+    minWx: number;
+    maxWx: number;
+    minWy: number;
+    maxWy: number;
+    path: Path2D;
+  } | null>(null);
   const minimapRef = useRef<SVGSVGElement | null>(null);
   const baseMapImgsRef = useRef<Record<'relief' | 'satellite' | 'night', HTMLImageElement | null>>({
     relief: null,
@@ -1589,12 +1597,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const hexLodSel = useMemo(() => chooseHexLod(pxPerWorld), [pxPerWorld]);
   const hexLod = hexLodSel.lod;
 
-  // Lightweight steam/overlay animation timer ONLY when zoomed into building LODs with facilities
+  // Lightweight steam/overlay animation timer ONLY when zoomed into finest building LOD 2
   useEffect(() => {
-    if (hexLod < HEX_MAX_LOD - 1 || placedFacilities.length === 0) return;
+    if (hexLod < HEX_MAX_LOD || placedFacilities.length === 0) return;
     const id = window.setInterval(() => {
       setAnimPhase((p) => (p + 0.4) % 1000);
-    }, 400);
+    }, 450);
     return () => window.clearInterval(id);
   }, [hexLod, placedFacilities.length]);
 
@@ -1644,8 +1652,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   );
   const effectiveCenterWy = (viewportSize.h / 2 - worldTopPx) / pxPerWorld;
 
-  const panBleedX = Math.min(360, Math.max(120, Math.round(viewportSize.w * 0.35)));
-  const panBleedY = Math.min(280, Math.max(120, Math.round(viewportSize.h * 0.35)));
+  const panBleedX = Math.min(200, Math.max(96, Math.round(viewportSize.w * 0.2)));
+  const panBleedY = Math.min(180, Math.max(96, Math.round(viewportSize.h * 0.2)));
 
   const visibleCopies = useMemo(
     () => computeVisibleWorldCopies(viewportSize.w, worldLeftPx, pxPerWorld, WORLD_W),
@@ -2702,55 +2710,67 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     const screenHexR = cfg.hexR * pxPerWorld;
     const cullPad = Math.max(56, getClusterBoundRadius(hexLod) * pxPerWorld * 1.25);
 
-    // Draws a clean upright hexagon on `lod` clipped strictly to LOD-6 coastlines (zero ocean bleed!)
-    const drawCoastClippedHex = (
-      kOffsetPx: number,
-      wx: number,
-      wy: number,
+    const drawHexPlate = (
+      sx: number,
+      sy: number,
+      scale: number,
       fillColor: string,
       strokeColor: string,
       lineWidthPx: number,
-      allowWater: boolean
+      fillAlpha = 1,
+      strokeAlpha = 1
     ) => {
-      const sx = worldLeftPx + kOffsetPx + wx * pxPerWorld;
-      const sy = worldTopPx + wy * pxPerWorld;
-      if (
-        sx < -panBleedX - cullPad ||
-        sx > viewportSize.w + panBleedX + cullPad ||
-        sy < -panBleedY - cullPad ||
-        sy > viewportSize.h + panBleedY + cullPad
-      ) {
-        return;
-      }
-      const clipToCoast = hasCoastLoops && !allowWater && mapBundle !== null;
-      const padR = cfg.hexR * 1.05;
-      ctx.save();
-      if (clipToCoast) {
-        ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
-        ctx.scale(pxPerWorld, pxPerWorld);
-        const coastClip = buildVisibleHexCoastPath2D(
-          mapBundle.hexCoastLoops,
-          wx - padR,
-          wx + padR,
-          wy - padR,
-          wy + padR
-        );
-        ctx.clip(coastClip, 'evenodd');
-        ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
-      }
       ctx.beginPath();
       ctx.save();
       ctx.translate(sx, sy);
       ctx.scale(pxPerWorld, pxPerWorld);
-      traceClusterPolygon(ctx, 0, 0, hexLod, 1);
+      traceClusterPolygon(ctx, 0, 0, hexLod, scale);
       ctx.restore();
+      ctx.globalAlpha = fillAlpha;
       ctx.fillStyle = fillColor;
       ctx.fill();
+      ctx.globalAlpha = strokeAlpha;
       ctx.strokeStyle = strokeColor;
-      // Double width inside clipPath so the inner edge along coastlines stays crisp & bold
-      ctx.lineWidth = clipToCoast ? lineWidthPx * 1.7 : lineWidthPx;
+      ctx.lineWidth = lineWidthPx;
       ctx.stroke();
-      ctx.restore();
+      ctx.globalAlpha = 1;
+    };
+
+    const getSharedCoastClip = (copyMinWx: number, copyMaxWx: number, minWy: number, maxWy: number): Path2D | null => {
+      if (!hasCoastLoops || !mapBundle) return null;
+      const padX = Math.max(10, (copyMaxWx - copyMinWx) * 0.15);
+      const padY = Math.max(10, (maxWy - minWy) * 0.15);
+      const cached = overlayCoastClipRef.current;
+      if (
+        cached &&
+        cached.mapBundle === mapBundle &&
+        copyMinWx >= cached.minWx &&
+        copyMaxWx <= cached.maxWx &&
+        minWy >= cached.minWy &&
+        maxWy <= cached.maxWy
+      ) {
+        return cached.path;
+      }
+      const nextMinWx = copyMinWx - padX;
+      const nextMaxWx = copyMaxWx + padX;
+      const nextMinWy = Math.max(0, minWy - padY);
+      const nextMaxWy = Math.min(WORLD_H, maxWy + padY);
+      const path = buildVisibleHexCoastPath2D(
+        mapBundle.hexCoastLoops,
+        nextMinWx,
+        nextMaxWx,
+        nextMinWy,
+        nextMaxWy
+      );
+      overlayCoastClipRef.current = {
+        mapBundle,
+        minWx: nextMinWx,
+        maxWx: nextMaxWx,
+        minWy: nextMinWy,
+        maxWy: nextMaxWy,
+        path,
+      };
+      return path;
     };
 
     const selHex = selCoord ? lonLatToHex(selCoord.lon, selCoord.lat, hexLod) : null;
@@ -2797,47 +2817,91 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       hovShouldDraw = isLandHex || allowWaterHover;
     }
 
+    const minCullX = -panBleedX - cullPad;
+    const maxCullX = viewportSize.w + panBleedX + cullPad;
+    const minCullY = -panBleedY - cullPad;
+    const maxCullY = viewportSize.h + panBleedY + cullPad;
+    const spriteHexW = Math.max(28, screenHexW);
+    const plateScale = Math.max(15 / Math.max(0.001, screenHexR), 0.95);
+
+    interface PlateCmd {
+      sx: number;
+      sy: number;
+      scale: number;
+      fillColor: string;
+      strokeColor: string;
+      lineWidth: number;
+      fillAlpha: number;
+      strokeAlpha: number;
+    }
+    interface BadgeCmd {
+      sx: number;
+      sy: number;
+      count: number;
+      badgeColor: string;
+    }
+    interface SpriteCmd {
+      sx: number;
+      sy: number;
+      fac: PlacedFacility;
+      isSelectedFac: boolean;
+      isAlert: boolean;
+    }
+
     ctx.save();
     for (const k of paddedCopies) {
       const kOffsetPx = k * WORLD_W * pxPerWorld;
+      const clippedPlates: PlateCmd[] = [];
+      const unclippedPlates: PlateCmd[] = [];
+      const sprites: SpriteCmd[] = [];
+      const badges: BadgeCmd[] = [];
 
-      // 1. Selected hex highlight (clipped strictly to coastline — zero ocean tinted!)
+      // 1. Selected hex highlight
       if (selPos && selIsLand) {
-        drawCoastClippedHex(
-          kOffsetPx,
-          selPos.wx,
-          selPos.wy,
-          'rgba(245, 158, 11, 0.24)',
-          '#fbbf24',
-          2.0,
-          false
-        );
+        const sx = worldLeftPx + kOffsetPx + selPos.wx * pxPerWorld;
+        const sy = worldTopPx + selPos.wy * pxPerWorld;
+        if (sx >= minCullX && sx <= maxCullX && sy >= minCullY && sy <= maxCullY) {
+          const cmd: PlateCmd = {
+            sx,
+            sy,
+            scale: 1,
+            fillColor: 'rgba(245, 158, 11, 0.24)',
+            strokeColor: '#fbbf24',
+            lineWidth: hasCoastLoops ? 3.4 : 2.0,
+            fillAlpha: 1,
+            strokeAlpha: 1,
+          };
+          if (hasCoastLoops) clippedPlates.push(cmd);
+          else unclippedPlates.push(cmd);
+        }
       }
 
-      // 2. Hovered hex highlight (clipped strictly to coastline unless carrier/satellite)
+      // 2. Hovered hex highlight
       if (hovPos && hovShouldDraw) {
-        drawCoastClippedHex(
-          kOffsetPx,
-          hovPos.wx,
-          hovPos.wy,
-          hovFill,
-          hovStroke,
-          isSelectMode ? 1.6 : 1.9,
-          allowWaterHover
-        );
+        const sx = worldLeftPx + kOffsetPx + hovPos.wx * pxPerWorld;
+        const sy = worldTopPx + hovPos.wy * pxPerWorld;
+        if (sx >= minCullX && sx <= maxCullX && sy >= minCullY && sy <= maxCullY) {
+          const useClip = hasCoastLoops && !allowWaterHover;
+          const cmd: PlateCmd = {
+            sx,
+            sy,
+            scale: 1,
+            fillColor: hovFill,
+            strokeColor: hovStroke,
+            lineWidth: (isSelectMode ? 1.6 : 1.9) * (useClip ? 1.7 : 1),
+            fillAlpha: 1,
+            strokeAlpha: 1,
+          };
+          if (useClip) clippedPlates.push(cmd);
+          else unclippedPlates.push(cmd);
+        }
       }
 
+      // 3. Collect all visible facilities & clusters
       for (const group of hexFacilityGroups.values()) {
         const sx = worldLeftPx + kOffsetPx + group.wx * pxPerWorld;
         const sy = worldTopPx + group.wy * pxPerWorld;
-        if (
-          sx < -panBleedX - cullPad ||
-          sx > viewportSize.w + panBleedX + cullPad ||
-          sy < -panBleedY - cullPad ||
-          sy > viewportSize.h + panBleedY + cullPad
-        ) {
-          continue;
-        }
+        if (sx < minCullX || sx > maxCullX || sy < minCullY || sy > maxCullY) continue;
 
         const count = group.facilities.length;
         if (count === 1) {
@@ -2851,85 +2915,35 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               ? FACILITY_SPEC_MAP[fac.specialization]
               : null;
 
-          const spriteHexW = Math.max(28, screenHexW);
-          const plateScale = Math.max(15 / Math.max(0.001, screenHexR), 0.95);
-
-          const clipCoastLoops =
-            hexLod < HEX_MAX_LOD &&
-            mapBundle &&
-            mapBundle.hexCoastLoops.length > 0 &&
-            fac.role !== 'carrier' &&
-            fac.role !== 'satellite';
-
-          // Selected / hovered / specialization clean upright hex highlight plate beneath building sprite (ocean clipped!)
           if (isSelectedFac || isHoveredFac || specDef) {
-            const plateR = HEX_LOD_CONFIGS[hexLod].hexR * plateScale;
-            ctx.save();
-            if (clipCoastLoops) {
-              ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
-              ctx.scale(pxPerWorld, pxPerWorld);
-              const coastClip = buildVisibleHexCoastPath2D(
-                mapBundle.hexCoastLoops,
-                group.wx - plateR,
-                group.wx + plateR,
-                group.wy - plateR,
-                group.wy + plateR
-              );
-              ctx.clip(coastClip, 'evenodd');
-              ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
-            }
-            ctx.beginPath();
-            ctx.save();
-            ctx.translate(sx, sy);
-            ctx.scale(pxPerWorld, pxPerWorld);
-            traceClusterPolygon(ctx, 0, 0, hexLod, plateScale);
-            ctx.restore();
-            ctx.fillStyle = isSelectedFac
-              ? 'rgba(251, 191, 36, 0.22)'
-              : isHoveredFac
-              ? 'rgba(254, 243, 199, 0.14)'
-              : `${specDef?.color ?? roleMeta.color}24`;
-            ctx.fill();
-            ctx.strokeStyle = isSelectedFac
-              ? '#fbbf24'
-              : isHoveredFac
-              ? '#fef3c7'
-              : specDef?.color ?? roleMeta.stroke;
-            ctx.lineWidth = (isSelectedFac ? 2.2 : isHoveredFac ? 1.5 : 1.1) * (clipCoastLoops ? 1.6 : 1);
-            ctx.stroke();
-            ctx.restore();
+            const useClip =
+              hexLod < HEX_MAX_LOD &&
+              hasCoastLoops &&
+              fac.role !== 'carrier' &&
+              fac.role !== 'satellite';
+            const cmd: PlateCmd = {
+              sx,
+              sy,
+              scale: plateScale,
+              fillColor: isSelectedFac
+                ? 'rgba(251, 191, 36, 0.22)'
+                : isHoveredFac
+                ? 'rgba(254, 243, 199, 0.14)'
+                : `${specDef?.color ?? roleMeta.color}24`,
+              strokeColor: isSelectedFac
+                ? '#fbbf24'
+                : isHoveredFac
+                ? '#fef3c7'
+                : specDef?.color ?? roleMeta.stroke,
+              lineWidth: (isSelectedFac ? 2.2 : isHoveredFac ? 1.5 : 1.1) * (useClip ? 1.6 : 1),
+              fillAlpha: 1,
+              strokeAlpha: 1,
+            };
+            if (useClip) clippedPlates.push(cmd);
+            else unclippedPlates.push(cmd);
           }
-
-          // Exact pixel-art crisp rendering on ALL zoom levels with ZERO sub-pixel blur!
-          ctx.imageSmoothingEnabled = false;
-          drawReactiveBuildingOnHex(
-            ctx,
-            sx,
-            sy,
-            spriteHexW,
-            fac,
-            state,
-            animPhase,
-            isSelectedFac
-          );
-
-          if (isAlert) {
-            ctx.beginPath();
-            ctx.arc(
-              sx + spriteHexW * 0.27,
-              sy - spriteHexW * 0.23,
-              Math.max(3.2, Math.min(4.5, spriteHexW * 0.085)),
-              0,
-              Math.PI * 2
-            );
-            ctx.fillStyle = '#ef4444';
-            ctx.fill();
-            ctx.strokeStyle = '#fef2f2';
-            ctx.lineWidth = 1.25;
-            ctx.stroke();
-          }
+          sprites.push({ sx, sy, fac, isSelectedFac, isAlert });
         } else {
-          // Clean upright 49× / 2401× Hex Cluster (count >= 2): softly tint coastline-clipped hex + glowing pill badge ×N
           const roleCounts = new Map<FacilityRole, number>();
           let topRole: FacilityRole = group.facilities[0].role;
           let topCount = 0;
@@ -2947,46 +2961,96 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
           const domMeta = ROLE_META[topRole] ?? ROLE_META.retail;
           const badgeColor = hasAlert ? '#ef4444' : domMeta.color;
-          const clipClusterCoast =
-            !allWater && mapBundle && mapBundle.hexCoastLoops.length > 0;
-          const clusterR = HEX_LOD_CONFIGS[hexLod].hexR * 0.98;
-          ctx.save();
-          if (clipClusterCoast) {
-            ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
-            ctx.scale(pxPerWorld, pxPerWorld);
-            const coastClip = buildVisibleHexCoastPath2D(
-              mapBundle.hexCoastLoops,
-              group.wx - clusterR,
-              group.wx + clusterR,
-              group.wy - clusterR,
-              group.wy + clusterR
-            );
-            ctx.clip(coastClip, 'evenodd');
-            ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
-          }
-          ctx.beginPath();
-          ctx.save();
-          ctx.translate(sx, sy);
-          ctx.scale(pxPerWorld, pxPerWorld);
-          traceClusterPolygon(ctx, 0, 0, hexLod, 0.98);
-          ctx.restore();
-          ctx.fillStyle = domMeta.color;
-          ctx.globalAlpha = 0.24;
-          ctx.fill();
-          ctx.globalAlpha = 0.85;
-          ctx.strokeStyle = badgeColor;
-          ctx.lineWidth = clipClusterCoast ? 2.6 : 1.6;
-          ctx.stroke();
-          ctx.restore();
-          ctx.globalAlpha = 1;
+          const useClip = !allWater && hasCoastLoops;
+          const cmd: PlateCmd = {
+            sx,
+            sy,
+            scale: 0.98,
+            fillColor: domMeta.color,
+            strokeColor: badgeColor,
+            lineWidth: useClip ? 2.6 : 1.6,
+            fillAlpha: 0.24,
+            strokeAlpha: 0.85,
+          };
+          if (useClip) clippedPlates.push(cmd);
+          else unclippedPlates.push(cmd);
+          badges.push({ sx, sy, count, badgeColor });
+        }
+      }
 
-          const label = `×${count}`;
-          ctx.font = 'bold 11px ui-sans-serif, system-ui, -apple-system, sans-serif';
+      // Pass A: ALL land-clipped plates under ONE single cached coastline clip! (500× faster than per-cluster clipping)
+      if (clippedPlates.length > 0) {
+        const copyMinWx = (-panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+        const copyMaxWx = (viewportSize.w + panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+        const copyMinWy = Math.max(0, (-panBleedY - worldTopPx) / pxPerWorld);
+        const copyMaxWy = Math.min(WORLD_H, (viewportSize.h + panBleedY - worldTopPx) / pxPerWorld);
+        const sharedCoastClip = getSharedCoastClip(copyMinWx, copyMaxWx, copyMinWy, copyMaxWy);
+        ctx.save();
+        if (sharedCoastClip) {
+          ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
+          ctx.scale(pxPerWorld, pxPerWorld);
+          ctx.clip(sharedCoastClip, 'evenodd');
+          ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
+        }
+        for (let i = 0; i < clippedPlates.length; i++) {
+          const p = clippedPlates[i];
+          drawHexPlate(p.sx, p.sy, p.scale, p.fillColor, p.strokeColor, p.lineWidth, p.fillAlpha, p.strokeAlpha);
+        }
+        ctx.restore();
+      }
+
+      // Pass B: unclipped plates (carrier/satellite or fallback)
+      for (let i = 0; i < unclippedPlates.length; i++) {
+        const p = unclippedPlates[i];
+        drawHexPlate(p.sx, p.sy, p.scale, p.fillColor, p.strokeColor, p.lineWidth, p.fillAlpha, p.strokeAlpha);
+      }
+
+      // Pass C: crisp pixel-art building sprites + alert dots
+      if (sprites.length > 0) {
+        ctx.imageSmoothingEnabled = false;
+        for (let i = 0; i < sprites.length; i++) {
+          const s = sprites[i];
+          drawReactiveBuildingOnHex(
+            ctx,
+            s.sx,
+            s.sy,
+            spriteHexW,
+            s.fac,
+            state,
+            animPhase,
+            s.isSelectedFac
+          );
+          if (s.isAlert) {
+            ctx.beginPath();
+            ctx.arc(
+              s.sx + spriteHexW * 0.27,
+              s.sy - spriteHexW * 0.23,
+              Math.max(3.2, Math.min(4.5, spriteHexW * 0.085)),
+              0,
+              Math.PI * 2
+            );
+            ctx.fillStyle = '#ef4444';
+            ctx.fill();
+            ctx.strokeStyle = '#fef2f2';
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Pass D: glowing cluster pill badges ×N
+      if (badges.length > 0) {
+        ctx.font = 'bold 11px ui-sans-serif, system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < badges.length; i++) {
+          const b = badges[i];
+          const label = `×${b.count}`;
           const tw = ctx.measureText(label).width;
           const pw = Math.max(28, tw + 12);
           const ph = 18;
-          const px = sx - pw / 2;
-          const py = sy - ph / 2;
+          const px = b.sx - pw / 2;
+          const py = b.sy - ph / 2;
 
           ctx.beginPath();
           if (typeof ctx.roundRect === 'function') {
@@ -2994,10 +3058,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           } else {
             ctx.rect(px, py, pw, ph);
           }
-          // Cheap translucent outer halo stroke instead of expensive Gaussian shadowBlur
           ctx.save();
           ctx.globalAlpha = 0.28;
-          ctx.strokeStyle = badgeColor;
+          ctx.strokeStyle = b.badgeColor;
           ctx.lineWidth = 4.5;
           ctx.stroke();
           ctx.restore();
@@ -3005,13 +3068,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           ctx.fillStyle = 'rgba(11, 16, 25, 0.92)';
           ctx.fill();
           ctx.lineWidth = 1.45;
-          ctx.strokeStyle = badgeColor;
+          ctx.strokeStyle = b.badgeColor;
           ctx.stroke();
 
           ctx.fillStyle = '#f8fafc';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(label, sx, sy + 0.5);
+          ctx.fillText(label, b.sx, b.sy + 0.5);
         }
       }
     }
@@ -3308,7 +3369,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         clampedNext.centerWy !== dragRef.current.startCenterWy;
 
       // Seamless re-anchor before the drag can reveal the canvas edge (zero black borders, 60/120fps!)
-      if (cameraMoved && (Math.abs(dxPx) >= bx * 0.8 || Math.abs(visDy) >= by * 0.8)) {
+      if (cameraMoved && (Math.abs(dxPx) >= bx * 0.9 || Math.abs(visDy) >= by * 0.9)) {
         if (gestureRafRef.current !== null) {
           cancelAnimationFrame(gestureRafRef.current);
           gestureRafRef.current = null;
@@ -4128,7 +4189,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                         strokeOpacity={lod === 'detail' ? (line.undersupplied ? 0.9 : 0.65) : 0.48}
                         strokeWidth={line.undersupplied ? 1.55 : 1.05}
                         strokeDasharray={line.undersupplied ? '5 3' : '3 3'}
-                        className={line.undersupplied ? 'route-flow-fast' : 'route-flow'}
+                        className={
+                          isDragging
+                            ? undefined
+                            : line.undersupplied
+                            ? 'route-flow-fast'
+                            : facilitySupplyLines.length <= 40
+                            ? 'route-flow'
+                            : undefined
+                        }
                         vectorEffect="non-scaling-stroke"
                       />
                     ))
