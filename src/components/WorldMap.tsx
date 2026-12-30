@@ -62,17 +62,12 @@ import { getDiscoveredDomains } from '../engine/gearEngine';
 import {
   HEX_LOD_CONFIGS,
   HEX_MAX_LOD,
-  HEX_ORIGIN_Y,
-  aperture7CenterToWorldPx,
-  aperture7Children,
-  aperture7ToAncestor,
   buildHexPolygonPoints,
-  chooseAperture7Steps,
   chooseHexLod,
-  getAperture7Geometry,
   getFacilityHexRadius,
   getHexBiomeColor,
   getHexCountryId,
+  getHexRegionIndexLod6,
   getParentHex,
   getVisibleHexBounds,
   hexDistanceWrapped,
@@ -82,13 +77,13 @@ import {
   hexToWorldPxRaw,
   isHexLand,
   isHexLandMaskHydrated,
+  isHexRegionLod6Hydrated,
   lonLatToHex,
-  oddRToAxial,
   sampleHexCell,
   traceHexCountryBorderEdges,
+  traceHexGridEdgesOriented,
+  traceHexPolygonOriented,
   traceHexSetBoundaryPath,
-  traceRotatedHexEdges,
-  traceRotatedHexPolygon,
   worldPxToHex,
   type HexCellSample,
 } from '../engine/hexGrid';
@@ -321,53 +316,71 @@ function buildVisibleHexPolylinePath2D(
   return path;
 }
 
-/** Computes unwrapped Aperture-7 axial bounding box (Q, R) covering a world-pixel rectangle. */
-function getAperture7BoundsForWorldRect(
-  minWx: number,
-  maxWx: number,
-  minWy: number,
-  maxWy: number,
-  apSteps: number,
-  padWorld: number
-): { qMin: number; qMax: number; rMin: number; rMax: number } {
-  const cfg6 = HEX_LOD_CONFIGS[HEX_MAX_LOD];
-  const r6 = cfg6.hexR;
-  const y0 = HEX_ORIGIN_Y + 0.5 * cfg6.rowH;
-  const sqrt3Over3 = Math.sqrt(3) / 3;
-  const x0 = minWx - padWorld;
-  const x1 = maxWx + padWorld;
-  const yMin = minWy - padWorld;
-  const yMax = maxWy + padWorld;
-  const xm = (x0 + x1) * 0.5;
-  const ym = (yMin + yMax) * 0.5;
+interface HexRegionPathEntry {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  path: Path2D;
+}
 
-  const samples: Array<[number, number]> = [
-    [x0, yMin],
-    [x1, yMin],
-    [x0, yMax],
-    [x1, yMax],
-    [xm, yMin],
-    [xm, yMax],
-    [x0, ym],
-    [x1, ym],
-  ];
+/**
+ * Decodes `hex_region_loops_lod6.bin` into per-region Path2Ds + bounding boxes.
+ * Binary layout: Uint32 regionCount | per region: Uint16 regionIdx, Uint32 loopCount |
+ * per loop: Uint32 ptCount, ptCount * (Uint16 qx, Uint16 qy).
+ */
+function decodeHexRegionLoopsLod6(bytes: Uint8Array): Map<number, HexRegionPathEntry> {
+  const map = new Map<number, HexRegionPathEntry>();
+  if (bytes.byteLength < 4) return map;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let off = 0;
+  const regionCount = view.getUint32(off, true);
+  off += 4;
 
-  let qMin = Infinity;
-  let qMax = -Infinity;
-  let rMin = Infinity;
-  let rMax = -Infinity;
-  for (let i = 0; i < samples.length; i++) {
-    const px = samples[i][0];
-    const py = samples[i][1] - y0;
-    const q6 = Math.round((sqrt3Over3 * px - py / 3) / r6);
-    const r6Idx = Math.round(((2 / 3) * py) / r6);
-    const { Q, R } = aperture7ToAncestor(q6, r6Idx, apSteps);
-    if (Q < qMin) qMin = Q;
-    if (Q > qMax) qMax = Q;
-    if (R < rMin) rMin = R;
-    if (R > rMax) rMax = R;
+  for (let i = 0; i < regionCount; i++) {
+    if (off + 6 > view.byteLength) break;
+    const ri = view.getUint16(off, true);
+    const loopCount = view.getUint32(off + 2, true);
+    off += 6;
+
+    const path = new Path2D();
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    let hasLoop = false;
+
+    for (let l = 0; l < loopCount; l++) {
+      if (off + 4 > view.byteLength) break;
+      const ptCount = view.getUint32(off, true);
+      off += 4;
+      if (off + ptCount * 4 > view.byteLength) break;
+      if (ptCount < 3) {
+        off += ptCount * 4;
+        continue;
+      }
+      for (let p = 0; p < ptCount; p++) {
+        const qx = view.getUint16(off, true);
+        const qy = view.getUint16(off + 2, true);
+        off += 4;
+        const x = (qx / 65535) * WORLD_W;
+        const y = (qy / 65535) * WORLD_H;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (p === 0) path.moveTo(x, y);
+        else path.lineTo(x, y);
+      }
+      path.closePath();
+      hasLoop = true;
+    }
+
+    if (hasLoop) {
+      map.set(ri, { minX, minY, maxX, maxY, path });
+    }
   }
-  return { qMin: qMin - 2, qMax: qMax + 2, rMin: rMin - 2, rMax: rMax + 2 };
+  return map;
 }
 
 interface MapVectorBundle {
@@ -376,6 +389,7 @@ interface MapVectorBundle {
   hexBorderLoops: HexCoastLoop[];
   hexCoastFullPath2D: Path2D | null;
   hexBorderFullPath2D: Path2D | null;
+  regionHexPaths: Map<number, HexRegionPathEntry>;
   antarcticaPath2D: Path2D;
   bordersPath2D: Path2D;
   graticulePath2D: Path2D;
@@ -650,6 +664,10 @@ function loadMapBundle(): Promise<MapVectorBundle> {
       hexBorderLoops.length > 0
         ? buildVisibleHexPolylinePath2D(hexBorderLoops, -Infinity, Infinity, -Infinity, Infinity)
         : null;
+    const regionHexPaths =
+      assets.hexRegionLoopsLod6 && assets.hexRegionLoopsLod6.byteLength >= 4
+        ? decodeHexRegionLoopsLod6(assets.hexRegionLoopsLod6)
+        : new Map<number, HexRegionPathEntry>();
 
     const bundle: MapVectorBundle = {
       landPath2D,
@@ -657,6 +675,7 @@ function loadMapBundle(): Promise<MapVectorBundle> {
       hexBorderLoops,
       hexCoastFullPath2D,
       hexBorderFullPath2D,
+      regionHexPaths,
       antarcticaPath2D,
       bordersPath2D,
       graticulePath2D,
@@ -1131,40 +1150,6 @@ function kmToLod6HexRadius(catchmentKm: number, latDeg: number): number {
   return clamp(Math.round(catchmentKm / Math.max(4, hexKmAtLat)), 1, 10);
 }
 
-/** Traces the 3 unique upper/right edges of a pointy-top hex into the active canvas/Path2D path (no double-stroke). */
-function traceHexUpperEdges(
-  path: Pick<Path2D, 'moveTo' | 'lineTo'>,
-  cx: number,
-  cy: number,
-  r: number
-): void {
-  const dx = 0.8660254037844386 * r;
-  const dy = 0.5 * r;
-  path.moveTo(cx - dx, cy + dy);
-  path.lineTo(cx - dx, cy - dy);
-  path.lineTo(cx, cy - r);
-  path.lineTo(cx + dx, cy - dy);
-  path.lineTo(cx + dx, cy + dy);
-}
-
-/** Appends a closed pointy-top hex polygon directly to a Path2D with zero allocations. */
-function traceHexPolygon(
-  path: Path2D,
-  cx: number,
-  cy: number,
-  r: number
-): void {
-  const dx = 0.8660254037844386 * r;
-  const dy = 0.5 * r;
-  path.moveTo(cx, cy - r);
-  path.lineTo(cx + dx, cy - dy);
-  path.lineTo(cx + dx, cy + dy);
-  path.lineTo(cx, cy + r);
-  path.lineTo(cx - dx, cy + dy);
-  path.lineTo(cx - dx, cy - dy);
-  path.closePath();
-}
-
 interface TerrainCache {
   canvas: HTMLCanvasElement;
   mapBundle: MapVectorBundle;
@@ -1585,23 +1570,20 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   );
   const zoomFactor = pxPerWorld / Math.max(0.0001, minPxPerWorld);
 
-  // Active 7-LOD hex pyramid level for current zoom scale
+  // Active 9-LOD Aperture-3 hex pyramid level for current zoom scale
   const hexLodSel = useMemo(() => chooseHexLod(pxPerWorld), [pxPerWorld]);
   const hexLod = hexLodSel.lod;
-  // Aperture-7 (7-to-1) coarsening steps over finest LOD-6 grid (0 = LOD-6, 4 = world overview)
-  const apSteps = useMemo(() => chooseAperture7Steps(pxPerWorld), [pxPerWorld]);
-  const apGeo = useMemo(() => getAperture7Geometry(apSteps), [apSteps]);
 
   // Lightweight steam/overlay animation timer ONLY when zoomed into building LODs with facilities
   useEffect(() => {
-    if (hexLod < 5 || placedFacilities.length === 0) return;
+    if (hexLod < HEX_MAX_LOD - 1 || placedFacilities.length === 0) return;
     const id = window.setInterval(() => {
       setAnimPhase((p) => (p + 0.4) % 1000);
     }, 400);
     return () => window.clearInterval(id);
   }, [hexLod, placedFacilities.length]);
 
-  // Hierarchical facility grouping at active Aperture-7 level (exact 7-to-1 parent clustering!)
+  // Unified facility grouping directly on the active Aperture-3 hexLod
   const hexFacilityGroups = useMemo(() => {
     const map = new Map<
       string,
@@ -1616,44 +1598,25 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     >();
     for (const fac of placedFacilities) {
       const h6 = getFacilityLod6Hex(fac);
-      if (apSteps > 0) {
-        const ax6 = oddRToAxial(h6.col, h6.row);
-        const anc = aperture7ToAncestor(ax6.q, ax6.r, apSteps);
-        const key = `ap${apSteps}:${anc.Q},${anc.R}`;
-        const existing = map.get(key);
-        if (existing) {
-          existing.facilities.push(fac);
-        } else {
-          const pos = aperture7CenterToWorldPx(anc.Q, anc.R, apSteps);
-          map.set(key, {
-            col: pos.col6,
-            row: pos.row6,
-            lod: HEX_MAX_LOD,
-            wx: wrapWorldX(pos.wx, WORLD_W),
-            wy: pos.wy,
-            facilities: [fac],
-          });
-        }
+      const p = hexLod === HEX_MAX_LOD ? h6 : getParentHex(h6.col, h6.row, HEX_MAX_LOD, hexLod);
+      const key = `${p.col},${p.row}`;
+      const existing = map.get(key);
+      if (existing) {
+        existing.facilities.push(fac);
       } else {
-        const key = `${h6.col},${h6.row}`;
-        const existing = map.get(key);
-        if (existing) {
-          existing.facilities.push(fac);
-        } else {
-          const pos = hexToWorldPx(h6.col, h6.row, HEX_MAX_LOD);
-          map.set(key, {
-            col: h6.col,
-            row: h6.row,
-            lod: HEX_MAX_LOD,
-            wx: pos.wx,
-            wy: pos.wy,
-            facilities: [fac],
-          });
-        }
+        const pos = hexToWorldPx(p.col, p.row, hexLod);
+        map.set(key, {
+          col: p.col,
+          row: p.row,
+          lod: hexLod,
+          wx: pos.wx,
+          wy: pos.wy,
+          facilities: [fac],
+        });
       }
     }
     return map;
-  }, [placedFacilities, apSteps]);
+  }, [placedFacilities, hexLod]);
 
   const copyWidthPx = Math.max(1, WORLD_W * pxPerWorld);
   const rawWorldLeftPx = viewportSize.w / 2 - camera.centerWx * pxPerWorld;
@@ -1935,7 +1898,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     hasAntTech,
   ]);
 
-  const terrainCacheKey = `ap${apSteps}|${isHexLandMaskHydrated() ? '1' : '0'}|${terrainDataKey}`;
+  const terrainCacheKey = `lod${hexLod}|${isHexLandMaskHydrated() ? '1' : '0'}|${isHexRegionLod6Hydrated() ? '1' : '0'}|${terrainDataKey}`;
 
   // Latest inputs read only on terrain cache rebuild (never triggers effect on unrelated daily ticks)
   const terrainInputsRef = useRef({
@@ -1947,8 +1910,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     seasonMonthIndex: seasonInfo.monthIndex,
     activeHeatmap,
     heatmapOpacity,
-    apSteps,
-    apGeo,
+    hexLod,
   });
   terrainInputsRef.current = {
     state,
@@ -1959,11 +1921,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     seasonMonthIndex: seasonInfo.monthIndex,
     activeHeatmap,
     heatmapOpacity,
-    apSteps,
-    apGeo,
+    hexLod,
   };
 
-  // LAYER 1+2: Cached Static Hex Terrain Layer (full-world cache for LOD 0..2, 1.6× overscan cache for LOD 3..6)
+  // LAYER 1+2: Cached Static Hex Terrain Layer (full-world cache for LOD 0..2, 1.6× overscan cache for LOD 3..8)
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -1999,17 +1960,17 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       seasonMonthIndex: monthIdx,
       activeHeatmap: curHeatmap,
       heatmapOpacity: curOpacity,
-      apSteps: curApSteps,
-      apGeo: curApGeo,
+      hexLod: curHexLod,
     } = terrainInputsRef.current;
 
     const cfg6 = HEX_LOD_CONFIGS[HEX_MAX_LOD];
-    const hexR = cfg6.hexR;
+    const cfg = HEX_LOD_CONFIGS[curHexLod];
+    const hexR = cfg.hexR;
     const hexRFill = hexR * 1.012;
-    const apR = curApGeo.radius;
-    const apRFill = apR * 1.012;
-    const apAngle = curApGeo.angleRad;
+    const hexOrient = cfg.orientation;
     const maskHydrated = isHexLandMaskHydrated();
+    const regionLod6Hydrated = isHexRegionLod6Hydrated();
+    const hasRegionHexPaths = mapBundle.regionHexPaths.size > 0;
     const isOperationalLayer = OPERATIONAL_HEATMAPS.has(curHeatmap);
     const hasLod6Borders = mapBundle.hexBorderLoops.length > 0;
     const hasLod6Coast = mapBundle.hexCoastLoops.length > 0;
@@ -2027,8 +1988,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       hexCountryBorderCacheRef.current = { mapBundle, maskHydrated, paths: new Map() };
     }
 
-    // Full-world bitmap cache when zoomed out (coarsest Aperture-7 levels inside 2400px); overscan viewport cache otherwise
-    const useWorldMode = curApSteps >= 3 && WORLD_W * pxPerWorld * dpr <= 2400;
+    // Full-world bitmap cache when zoomed out (coarsest Aperture-3 levels inside 2400px); overscan viewport cache otherwise
+    const useWorldMode = curHexLod <= 2 && WORLD_W * pxPerWorld * dpr <= 2400;
     const existingCache = terrainCacheRef.current;
 
     let blitShift = 0;
@@ -2196,40 +2157,18 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         // Sparse, ultra-subtle ocean hex grid edges (batched once into terrain cache)
         {
           const oceanGridPath = new Path2D();
-          if (curApSteps === 0) {
-            const oceanBounds = getVisibleHexBounds(
-              -worldX0 * scaleX,
-              -worldY0 * scaleY,
-              cacheW,
-              cacheH,
-              scaleX,
-              HEX_MAX_LOD
-            );
-            for (let row = oceanBounds.rowMin; row <= oceanBounds.rowMax; row++) {
-              for (let col = oceanBounds.colMin; col <= oceanBounds.colMax; col++) {
-                const { wx, wy } = hexToWorldPxRaw(col, row, HEX_MAX_LOD);
-                traceHexUpperEdges(oceanGridPath, wx, wy, hexR);
-              }
-            }
-          } else {
-            const oceanAp = getAperture7BoundsForWorldRect(
-              worldX0,
-              worldX0 + worldW,
-              worldY0,
-              worldY0 + worldH,
-              curApSteps,
-              apR * 1.4
-            );
-            const minWx = worldX0 - apR * 1.2;
-            const maxWx = worldX0 + worldW + apR * 1.2;
-            const minWy = worldY0 - apR * 1.2;
-            const maxWy = worldY0 + worldH + apR * 1.2;
-            for (let R = oceanAp.rMin; R <= oceanAp.rMax; R++) {
-              for (let Q = oceanAp.qMin; Q <= oceanAp.qMax; Q++) {
-                const { wx, wy } = aperture7CenterToWorldPx(Q, R, curApSteps);
-                if (wx < minWx || wx > maxWx || wy < minWy || wy > maxWy) continue;
-                traceRotatedHexEdges(oceanGridPath, wx, wy, apR, apAngle);
-              }
+          const oceanBounds = getVisibleHexBounds(
+            -worldX0 * scaleX,
+            -worldY0 * scaleY,
+            cacheW,
+            cacheH,
+            scaleX,
+            curHexLod
+          );
+          for (let row = oceanBounds.rowMin; row <= oceanBounds.rowMax; row++) {
+            for (let col = oceanBounds.colMin; col <= oceanBounds.colMax; col++) {
+              const { wx, wy } = hexToWorldPxRaw(col, row, curHexLod);
+              traceHexGridEdgesOriented(oceanGridPath, wx, wy, hexR, hexOrient);
             }
           }
           offCtx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
@@ -2373,75 +2312,41 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           // Ocean orbital cones (batched Path2D outside land clip)
           if (curHeatmap === 'orbital' && satHexEntries.length > 0) {
             const orbitalOceanPath = new Path2D();
-            if (curApSteps === 0) {
-              const bounds6 = getVisibleHexBounds(
-                -copyMinWx * scaleX,
-                -worldY0 * scaleY,
-                (copyMaxWx - copyMinWx) * scaleX,
-                cacheH,
-                scaleX,
-                HEX_MAX_LOD
-              );
-              const cMin = Math.max(-1, bounds6.colMin);
-              const cMax = Math.min(cfg6.cols, bounds6.colMax);
-              for (let row = bounds6.rowMin; row <= bounds6.rowMax; row++) {
-                for (let col = cMin; col <= cMax; col++) {
-                  if (maskHydrated && isHexLand(col, row, HEX_MAX_LOD)) continue;
-                  let inOrbital = false;
-                  for (let s = 0; s < satHexEntries.length; s++) {
-                    const dKm =
-                      hexDistanceWrapped(col, row, satHexEntries[s].col, satHexEntries[s].row, HEX_MAX_LOD) *
-                      cfg6.approxKm;
-                    if (dKm <= satHexEntries[s].radKm) {
-                      inOrbital = true;
-                      break;
-                    }
-                  }
-                  if (inOrbital) {
-                    const { wx: ox, wy: oy } = hexToWorldPxRaw(col, row, HEX_MAX_LOD);
-                    traceHexPolygon(orbitalOceanPath, ox, oy, hexRFill);
+            const oBounds = getVisibleHexBounds(
+              -copyMinWx * scaleX,
+              -worldY0 * scaleY,
+              (copyMaxWx - copyMinWx) * scaleX,
+              cacheH,
+              scaleX,
+              curHexLod
+            );
+            const ocMin = Math.max(-1, oBounds.colMin);
+            const ocMax = Math.min(cfg.cols, oBounds.colMax);
+            for (let row = oBounds.rowMin; row <= oBounds.rowMax; row++) {
+              for (let col = ocMin; col <= ocMax; col++) {
+                if (maskHydrated && isHexLand(col, row, curHexLod)) continue;
+                const { wx: ox, wy: oy } = hexToWorldPxRaw(col, row, curHexLod);
+                const h6 =
+                  curHexLod === HEX_MAX_LOD
+                    ? { col, row }
+                    : worldPxToHex(wrapWorldX(ox, WORLD_W), oy, HEX_MAX_LOD);
+                let inOrbital = false;
+                for (let s = 0; s < satHexEntries.length; s++) {
+                  const dKm =
+                    hexDistanceWrapped(
+                      h6.col,
+                      h6.row,
+                      satHexEntries[s].col,
+                      satHexEntries[s].row,
+                      HEX_MAX_LOD
+                    ) * cfg6.approxKm;
+                  if (dKm <= satHexEntries[s].radKm) {
+                    inOrbital = true;
+                    break;
                   }
                 }
-              }
-            } else {
-              const apBounds = getAperture7BoundsForWorldRect(
-                copyMinWx,
-                copyMaxWx,
-                worldY0,
-                worldY0 + worldH,
-                curApSteps,
-                apR * 1.25
-              );
-              for (let R = apBounds.rMin; R <= apBounds.rMax; R++) {
-                for (let Q = apBounds.qMin; Q <= apBounds.qMax; Q++) {
-                  const center = aperture7CenterToWorldPx(Q, R, curApSteps);
-                  if (
-                    center.wx < copyMinWx - apR * 1.15 ||
-                    center.wx > copyMaxWx + apR * 1.15 ||
-                    center.wy < worldY0 - apR * 1.15 ||
-                    center.wy > worldY0 + worldH + apR * 1.15
-                  ) {
-                    continue;
-                  }
-                  if (maskHydrated && isHexLand(center.col6, center.row6, HEX_MAX_LOD)) continue;
-                  let inOrbital = false;
-                  for (let s = 0; s < satHexEntries.length; s++) {
-                    const dKm =
-                      hexDistanceWrapped(
-                        center.col6,
-                        center.row6,
-                        satHexEntries[s].col,
-                        satHexEntries[s].row,
-                        HEX_MAX_LOD
-                      ) * cfg6.approxKm;
-                    if (dKm <= satHexEntries[s].radKm) {
-                      inOrbital = true;
-                      break;
-                    }
-                  }
-                  if (inOrbital) {
-                    traceRotatedHexPolygon(orbitalOceanPath, center.wx, center.wy, apRFill, apAngle);
-                  }
+                if (inOrbital) {
+                  traceHexPolygonOriented(orbitalOceanPath, ox, oy, hexRFill, hexOrient);
                 }
               }
             }
@@ -2470,134 +2375,101 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           const hexCountryBorderPath = !hasLod6Borders && country720 ? new Path2D() : null;
           const fillBuckets = new Map<string, Path2D>();
 
-          if (curApSteps === 0) {
-            const bounds6 = getVisibleHexBounds(
-              -copyMinWx * scaleX,
-              -worldY0 * scaleY,
-              (copyMaxWx - copyMinWx) * scaleX,
-              cacheH,
-              scaleX,
-              HEX_MAX_LOD
-            );
-            const cMin = Math.max(-1, bounds6.colMin);
-            const cMax = Math.min(cfg6.cols, bounds6.colMax);
+          const bounds = getVisibleHexBounds(
+            -copyMinWx * scaleX,
+            -worldY0 * scaleY,
+            (copyMaxWx - copyMinWx) * scaleX,
+            cacheH,
+            scaleX,
+            curHexLod
+          );
+          const cMin = Math.max(-1, bounds.colMin);
+          const cMax = Math.min(cfg.cols, bounds.colMax);
+          const coarseLandSearchR =
+            curHexLod === HEX_MAX_LOD
+              ? 0
+              : Math.min(6, Math.max(1, Math.ceil(cfg.hexR / cfg6.hexW)));
 
-            for (let row = bounds6.rowMin; row <= bounds6.rowMax; row++) {
-              for (let col = cMin; col <= cMax; col++) {
-                if (maskHydrated && !isHexLand(col, row, HEX_MAX_LOD)) continue;
+          for (let row = bounds.rowMin; row <= bounds.rowMax; row++) {
+            for (let col = cMin; col <= cMax; col++) {
+              if (maskHydrated && !isHexLand(col, row, curHexLod)) continue;
 
-                const cell = sampleHexCell(col, row, HEX_MAX_LOD, mapBundle.assets, monthIdx);
-                const tx = clamp(Math.floor(((cell.lon + 180) / 360) * TEX_W), 0, TEX_W - 1);
-                const ty = clamp(Math.floor(((90 - cell.lat) / 180) * TEX_H), 0, TEX_H - 1);
-                const ri = region720[ty * TEX_W + tx];
-                const regShare = ri < REGIONS.length ? regShareArr[ri] : 0;
-                const regCompBonus = ri < REGIONS.length ? regCompBonusArr[ri] : 0;
-
-                const fillCol = computeLandFillColor(col, row, cell, regShare, regCompBonus);
-                const { wx: cx, wy: cy } = hexToWorldPxRaw(col, row, HEX_MAX_LOD);
-                if (fillCol) {
-                  let bucket = fillBuckets.get(fillCol);
-                  if (!bucket) {
-                    bucket = new Path2D();
-                    fillBuckets.set(fillCol, bucket);
-                  }
-                  traceHexPolygon(bucket, cx, cy, hexRFill);
-                }
-
-                traceHexUpperEdges(landBorderPath, cx, cy, hexR);
-
-                if (hexCountryBorderPath && country720) {
-                  const countryId = getHexCountryId(col, row, HEX_MAX_LOD, country720);
-                  if (countryId !== 0) {
-                    traceHexCountryBorderEdges(
-                      hexCountryBorderPath,
-                      col,
-                      row,
-                      HEX_MAX_LOD,
-                      hexR,
-                      cx,
-                      cy,
-                      countryId,
-                      country720
-                    );
-                  }
-                }
-              }
-            }
-          } else {
-            // Aperture-7 (7-to-1) parent hexes clipped cleanly to exact LOD-6 coastline (partial upper hexes!)
-            const apBounds = getAperture7BoundsForWorldRect(
-              copyMinWx,
-              copyMaxWx,
-              worldY0,
-              worldY0 + worldH,
-              curApSteps,
-              apR * 1.25
-            );
-            const cullMinX = copyMinWx - apR * 1.15;
-            const cullMaxX = copyMaxWx + apR * 1.15;
-            const cullMinY = worldY0 - apR * 1.15;
-            const cullMaxY = worldY0 + worldH + apR * 1.15;
-
-            for (let R = apBounds.rMin; R <= apBounds.rMax; R++) {
-              for (let Q = apBounds.qMin; Q <= apBounds.qMax; Q++) {
-                const center = aperture7CenterToWorldPx(Q, R, curApSteps);
-                if (
-                  center.wx < cullMinX ||
-                  center.wx > cullMaxX ||
-                  center.wy < cullMinY ||
-                  center.wy > cullMaxY
-                ) {
-                  continue;
-                }
-
-                let sampleCol6 = center.col6;
-                let sampleRow6 = center.row6;
+              const { wx: cx, wy: cy } = hexToWorldPxRaw(col, row, curHexLod);
+              let sampleCol6 = col;
+              let sampleRow6 = row;
+              if (curHexLod !== HEX_MAX_LOD) {
+                const c6 = worldPxToHex(wrapWorldX(cx, WORLD_W), cy, HEX_MAX_LOD);
+                sampleCol6 = c6.col;
+                sampleRow6 = c6.row;
                 if (maskHydrated && !isHexLand(sampleCol6, sampleRow6, HEX_MAX_LOD)) {
-                  const kids = aperture7Children(Q, R);
-                  let foundLand = false;
-                  for (let i = 1; i < kids.length; i++) {
-                    const kc = aperture7CenterToWorldPx(kids[i].q, kids[i].r, curApSteps - 1);
-                    if (isHexLand(kc.col6, kc.row6, HEX_MAX_LOD)) {
-                      sampleCol6 = kc.col6;
-                      sampleRow6 = kc.row6;
-                      foundLand = true;
+                  const candidates = hexSpiral(sampleCol6, sampleRow6, coarseLandSearchR, HEX_MAX_LOD);
+                  for (let i = 1; i < candidates.length; i++) {
+                    if (isHexLand(candidates[i].col, candidates[i].row, HEX_MAX_LOD)) {
+                      sampleCol6 = candidates[i].col;
+                      sampleRow6 = candidates[i].row;
                       break;
                     }
                   }
-                  if (!foundLand) continue;
                 }
+              }
 
-                const cell = sampleHexCell(
-                  sampleCol6,
-                  sampleRow6,
-                  HEX_MAX_LOD,
-                  mapBundle.assets,
-                  monthIdx
-                );
+              const cell = sampleHexCell(
+                sampleCol6,
+                sampleRow6,
+                HEX_MAX_LOD,
+                mapBundle.assets,
+                monthIdx
+              );
+              let ri = 255;
+              if (regionLod6Hydrated) {
+                ri = getHexRegionIndexLod6(sampleCol6, sampleRow6);
+              } else {
                 const tx = clamp(Math.floor(((cell.lon + 180) / 360) * TEX_W), 0, TEX_W - 1);
                 const ty = clamp(Math.floor(((90 - cell.lat) / 180) * TEX_H), 0, TEX_H - 1);
-                const ri = region720[ty * TEX_W + tx];
-                const regShare = ri < REGIONS.length ? regShareArr[ri] : 0;
-                const regCompBonus = ri < REGIONS.length ? regCompBonusArr[ri] : 0;
+                ri = region720[ty * TEX_W + tx];
+              }
+              // When exact LOD-6 region paths exist, keep clean base hexes pure biome and tint progress in exact overlay pass
+              const regShare =
+                curHeatmap === 'clean' && hasRegionHexPaths
+                  ? 0
+                  : ri < REGIONS.length
+                  ? regShareArr[ri]
+                  : 0;
+              const regCompBonus = ri < REGIONS.length ? regCompBonusArr[ri] : 0;
 
-                const fillCol = computeLandFillColor(
-                  sampleCol6,
-                  sampleRow6,
-                  cell,
-                  regShare,
-                  regCompBonus
-                );
-                if (fillCol) {
-                  let bucket = fillBuckets.get(fillCol);
-                  if (!bucket) {
-                    bucket = new Path2D();
-                    fillBuckets.set(fillCol, bucket);
-                  }
-                  traceRotatedHexPolygon(bucket, center.wx, center.wy, apRFill, apAngle);
+              const fillCol = computeLandFillColor(
+                sampleCol6,
+                sampleRow6,
+                cell,
+                regShare,
+                regCompBonus
+              );
+              if (fillCol) {
+                let bucket = fillBuckets.get(fillCol);
+                if (!bucket) {
+                  bucket = new Path2D();
+                  fillBuckets.set(fillCol, bucket);
                 }
+                traceHexPolygonOriented(bucket, cx, cy, hexRFill, hexOrient);
+              }
 
-                traceRotatedHexEdges(landBorderPath, center.wx, center.wy, apR, apAngle);
+              traceHexGridEdgesOriented(landBorderPath, cx, cy, hexR, hexOrient);
+
+              if (curHexLod === HEX_MAX_LOD && hexCountryBorderPath && country720) {
+                const countryId = getHexCountryId(col, row, HEX_MAX_LOD, country720);
+                if (countryId !== 0) {
+                  traceHexCountryBorderEdges(
+                    hexCountryBorderPath,
+                    col,
+                    row,
+                    HEX_MAX_LOD,
+                    hexR,
+                    cx,
+                    cy,
+                    countryId,
+                    country720
+                  );
+                }
               }
             }
           }
@@ -2611,7 +2483,30 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
           offCtx.restore();
 
-          // Single batched stroke for inner land hex edges
+          // Exact LOD-6 region progress overlay (100% flush with white hex borders across ALL zoom levels!)
+          if (curHeatmap === 'clean' && hasRegionHexPaths) {
+            offCtx.save();
+            for (let ri = 0; ri < REGIONS.length; ri++) {
+              const share = regShareArr[ri];
+              if (share <= 1) continue;
+              const entry = mapBundle.regionHexPaths.get(ri);
+              if (!entry) continue;
+              if (
+                entry.maxX < copyMinWx ||
+                entry.minX > copyMaxWx ||
+                entry.maxY < worldY0 ||
+                entry.minY > worldY0 + worldH
+              ) {
+                continue;
+              }
+              const alpha = clamp((share / 100) * 0.44 + 0.08, 0.08, 0.48);
+              offCtx.fillStyle = `rgba(245, 158, 11, ${alpha.toFixed(3)})`;
+              offCtx.fill(entry.path, 'evenodd');
+            }
+            offCtx.restore();
+          }
+
+          // Single batched stroke for inner land hex edges (drawn cleanly over progress overlay)
           offCtx.strokeStyle =
             curHeatmap === 'clean' ? 'rgba(226, 232, 240, 0.14)' : 'rgba(226, 232, 240, 0.18)';
           offCtx.lineWidth = landBorderLineW;
@@ -2759,9 +2654,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
     if (hexFacilityGroups.size === 0) return;
 
-    const screenHexW = apGeo.width * pxPerWorld;
-    const screenHexR = apGeo.radius * pxPerWorld;
-    const apAngle = apGeo.angleRad;
+    const cfg = HEX_LOD_CONFIGS[hexLod];
+    const screenHexW = cfg.hexW * pxPerWorld;
+    const screenHexR = cfg.hexR * pxPerWorld;
+    const hexOrient = cfg.orientation;
     const cullPad = Math.max(56, screenHexW * 1.45);
 
     ctx.save();
@@ -2797,7 +2693,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           // Selected / hovered / specialization hex highlight plate beneath building sprite
           if (isSelectedFac || isHoveredFac || specDef) {
             ctx.beginPath();
-            traceRotatedHexPolygon(ctx, sx, sy, plateR, apAngle);
+            traceHexPolygonOriented(ctx, sx, sy, plateR, hexOrient);
             ctx.fillStyle = isSelectedFac
               ? 'rgba(251, 191, 36, 0.22)'
               : isHoveredFac
@@ -2842,7 +2738,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             ctx.stroke();
           }
         } else {
-          // Hierarchical Aperture-7 Cluster (count >= 2): softly tint parent hex + glowing pill badge ×N (no shadowBlur!)
+          // Hierarchical Aperture-3 Cluster (count >= 2): softly tint parent hex + glowing pill badge ×N (no shadowBlur!)
           const roleCounts = new Map<FacilityRole, number>();
           let topRole: FacilityRole = group.facilities[0].role;
           let topCount = 0;
@@ -2859,7 +2755,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           const domMeta = ROLE_META[topRole] ?? ROLE_META.retail;
           const badgeColor = hasAlert ? '#ef4444' : domMeta.color;
           ctx.beginPath();
-          traceRotatedHexPolygon(ctx, sx, sy, screenHexR * 0.95, apAngle);
+          traceHexPolygonOriented(ctx, sx, sy, screenHexR * 0.95, hexOrient);
           ctx.fillStyle = domMeta.color;
           ctx.globalAlpha = 0.24;
           ctx.fill();
@@ -2912,8 +2808,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     worldTopPx,
     pxPerWorld,
     visibleCopies,
-    apSteps,
-    apGeo,
+    hexLod,
     hexFacilityGroups,
     spriteRevision,
     animPhase,
@@ -2946,12 +2841,17 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       ? 'cities'
       : 'detail';
 
-  // Resolve region ID accurately from real Natural Earth region_mask.bin, falling back to grid
+  // Resolve region ID accurately from canonical LOD-6 region mask (100% flush with visual borders)
   const resolveRegionAtWorld = useCallback(
     (wx: number, wy: number, allowNearestFallback: boolean): string | null => {
       const wrappedWx = wrapWorldX(wx, WORLD_W);
       const { lon, lat } = worldPxToLonLat(wrappedWx, wy, WORLD_W, WORLD_H);
-      if (mapBundle) {
+      if (isHexRegionLod6Hydrated()) {
+        const h6 = worldPxToHex(wrappedWx, wy, HEX_MAX_LOD);
+        const ri = getHexRegionIndexLod6(h6.col, h6.row);
+        if (ri < REGIONS.length) return REGIONS[ri].id;
+        if (!allowNearestFallback) return null;
+      } else if (mapBundle) {
         if (mapBundle.assets.microstateHexes) {
           const h6 = worldPxToHex(wrappedWx, wy, HEX_MAX_LOD);
           const microId = mapBundle.assets.microstateHexes[`${h6.col},${h6.row}`];
@@ -3111,7 +3011,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             if (hovGroup && hovGroup.facilities.length === 1) {
               const nextId = hovGroup.facilities[0].id;
               setHoveredFacilityId((prev) => (prev === nextId ? prev : nextId));
-            } else if (activeLod >= 5) {
+            } else if (activeLod >= HEX_MAX_LOD - 1) {
               const hit = findHitFacility(e.clientX, e.clientY);
               const nextId = hit?.id ?? null;
               setHoveredFacilityId((prev) => (prev === nextId ? prev : nextId));
@@ -3238,7 +3138,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       }
 
       // Fallback screen-space hit-test when zoomed into buildings (tall sprites overhang hex slightly)
-      if (!isHqSelection && activeLod >= 5) {
+      if (!isHqSelection && activeLod >= HEX_MAX_LOD - 1) {
         const hit = findHitFacility(e.clientX, e.clientY);
         if (hit) {
           setSelectedFacility(hit.id);
@@ -3900,9 +3800,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
               {/* Selected Cell Hex Highlight (no circle!) */}
               {!selectedFacility && activeCell && (() => {
+                const sCfg = HEX_LOD_CONFIGS[hexLod];
                 const sHex = lonLatToHex(activeCell.lon, activeCell.lat, hexLod);
                 const sPos = hexToWorldPx(sHex.col, sHex.row, hexLod);
-                const sPts = buildHexPolygonPoints(sPos.wx, sPos.wy, HEX_LOD_CONFIGS[hexLod].hexR)
+                const sPts = buildHexPolygonPoints(sPos.wx, sPos.wy, sCfg.hexR, sCfg.orientation)
                   .map((pt) => `${pt.x.toFixed(2)},${pt.y.toFixed(2)}`)
                   .join(' ');
                 return (
@@ -3916,11 +3817,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 );
               })()}
 
-              {/* Crisp Hovered Hex Highlight (all modes) & Build Catchment Preview Circle (LOD 4..6 / hub dashed) */}
+              {/* Crisp Hovered Hex Highlight (all modes) & Build Catchment Preview (near build zoom / hub dashed) */}
               {!isDragging && hoveredHex && hoveredHex.lod === hexLod && (() => {
                 const hCfg = HEX_LOD_CONFIGS[hexLod];
                 const hp = hexToWorldPx(hoveredHex.col, hoveredHex.row, hexLod);
-                const hPts = buildHexPolygonPoints(hp.wx, hp.wy, hCfg.hexR)
+                const hPts = buildHexPolygonPoints(hp.wx, hp.wy, hCfg.hexR, hCfg.orientation)
                   .map((pt) => `${pt.x.toFixed(2)},${pt.y.toFixed(2)}`)
                   .join(' ');
                 const hGroup = hexFacilityGroups.get(`${hoveredHex.col},${hoveredHex.row}`);
@@ -3952,7 +3853,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   !isSelectMode &&
                   !hoveredFacilityId &&
                   activeTier &&
-                  (hexLod >= 4 || isHubRole(activeRole));
+                  (hexLod >= HEX_MAX_LOD - 2 || isHubRole(activeRole));
                 const previewCatchment =
                   showCatchment && catchmentKm > 0
                     ? (() => {
@@ -4214,7 +4115,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               title="Aktive Hex-Auflösung"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-              <span className="font-bold text-amber-200">Stufe {hexLod + 1}/7</span>
+              <span className="font-bold text-amber-200">Stufe {hexLod + 1}/{HEX_MAX_LOD + 1}</span>
               <span className="text-slate-500">·</span>
               <span className="text-slate-200">{HEX_LOD_CONFIGS[hexLod].label}</span>
               <span className="text-[10px] text-slate-400">

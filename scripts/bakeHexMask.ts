@@ -11,21 +11,25 @@ import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson';
 import {
+  HEX_ANCHOR_Y,
   HEX_LOD6_BYTE_LENGTH,
   HEX_LOD6_COLS,
   HEX_LOD6_ROWS,
   HEX_LOD_CONFIGS,
   HEX_MAX_LOD,
-  HEX_ORIGIN_Y,
   HEX_PYRAMID_BYTE_LENGTH,
   HEX_PYRAMID_OFFSETS,
+  decodeRegionLod6Rle,
   hexNeighbors,
+  hexSpiral,
+  hexToLonLat,
   hexToWorldPx,
   hydrateHexLandPyramid,
   isHexLand,
   lonLatToHex,
   worldPxToHex,
 } from '../src/engine/hexGrid';
+import { padIsoCode } from '../src/data/regionIsoMap';
 import type { HexLodLevel } from '../src/types/game';
 import {
   TEX_H,
@@ -125,12 +129,12 @@ function rasterizeSingleRingScanline(
   const cols = HEX_LOD6_COLS;
   const rows = HEX_LOD6_ROWS;
 
-  const rowMin = Math.max(0, Math.floor((minY - HEX_ORIGIN_Y) / cfg.rowH) - 1);
-  const rowMax = Math.min(rows - 1, Math.ceil((maxY - HEX_ORIGIN_Y) / cfg.rowH) + 1);
+  const rowMin = Math.max(0, Math.floor((minY - HEX_ANCHOR_Y) / cfg.rowH) - 1);
+  const rowMax = Math.min(rows - 1, Math.ceil((maxY - HEX_ANCHOR_Y) / cfg.rowH) + 1);
   const xHits: number[] = [];
 
   for (let row = rowMin; row <= rowMax; row++) {
-    const wy = HEX_ORIGIN_Y + (row + 0.5) * cfg.rowH;
+    const wy = HEX_ANCHOR_Y + row * cfg.rowH;
     xHits.length = 0;
     for (let i = 0; i < edges.length; i++) {
       const e = edges[i];
@@ -323,15 +327,15 @@ function main() {
   ];
 
   let ok = true;
-  for (const lod of [6, 3, 0] as const) {
+  for (const lod of [HEX_MAX_LOD, 4, 0] as const) {
     console.log(`Landmark checks @ LOD ${lod}:`);
     for (const c of checks) {
       const h = lonLatToHex(c.lon, c.lat, lod);
       const got = isHexLand(h.col, h.row, lod);
       const pass = got === c.expectLand;
-      // Only fail hard on LOD 6 (coarse LOD 0 hexes near coastal cities like Sydney/New York may straddle water)
-      if (!pass && lod === 6) ok = false;
-      console.log(`  [${pass ? 'OK' : lod === 6 ? 'FAIL' : 'WARN'}] ${c.name} (${c.lon},${c.lat}) -> hex(${h.col},${h.row}) land=${got}`);
+      // Only fail hard on finest build LOD (coarse hexes near coastal cities may straddle water)
+      if (!pass && lod === HEX_MAX_LOD) ok = false;
+      console.log(`  [${pass ? 'OK' : lod === HEX_MAX_LOD ? 'FAIL' : 'WARN'}] ${c.name} (${c.lon},${c.lat}) -> hex(${h.col},${h.row}) land=${got}`);
     }
   }
 
@@ -491,7 +495,7 @@ function bakeHexCoastLod6Binary(outPath: string): {
   for (let row = 0; row < rows; row++) {
     const dirs = (row & 1) !== 0 ? DIRS_ODD : DIRS_EVEN;
     const oddOff = (row & 1) !== 0 ? 0.5 : 0;
-    const cy = HEX_ORIGIN_Y + (row + 0.5) * cfg.rowH;
+    const cy = HEX_ANCHOR_Y + row * cfg.rowH;
 
     for (let col = 0; col < cols; col++) {
       if (!isHexLand(col, row, HEX_MAX_LOD)) continue;
@@ -654,32 +658,144 @@ function bakeHexCoastLod6Binary(outPath: string): {
     `Wrote ${outHexCoastPath} (${coastStats.bytes} B, ${coastStats.loops} loops, ${coastStats.points} vertices)`
   );
 
-  // Bake exact LOD-6 hex country border polylines directly from countries-50m.json (no 720×360 stair-steps!)
+  // Bake canonical finest-LOD region mask (`regionLod6`, 0..regions.length-1, 255 = water/Antarctica)
+  const simPath = path.resolve(process.cwd(), 'src/data/countries_sim.json');
+  const microPath = path.resolve(process.cwd(), 'public/map/microstate_hexes.json');
+  const simData = JSON.parse(fs.readFileSync(simPath, 'utf8')) as {
+    regions: Array<{ id: string; name: string }>;
+    countryLonLat: Record<string, { lon: number; lat: number }>;
+    isoToCountryId: Record<string, string>;
+  };
+  const regionIdToIdx = new Map<string, number>();
+  simData.regions.forEach((r, idx) => regionIdToIdx.set(r.id, idx));
+  const iso3ToRegionIdx = new Map<string, number>();
+  for (const [iso3, cid] of Object.entries(simData.isoToCountryId)) {
+    const idx = regionIdToIdx.get(cid);
+    if (idx !== undefined) iso3ToRegionIdx.set(iso3, idx);
+  }
+
+  const regionLod6 = buildCanonicalRegionLod6Grid(
+    countriesTopoPath,
+    microPath,
+    iso3ToRegionIdx,
+    regionIdToIdx,
+    simData.regions,
+    simData.countryLonLat
+  );
+
+  // Bake exact LOD-6 hex country border polylines directly from canonical `regionLod6`
   const outHexBordersPath = path.resolve(process.cwd(), 'public/map/hex_borders_lod6.bin');
-  const countryLod6 = rasterizeCountryLod6Grid(countriesTopoPath);
-  const borderStats = bakeHexBordersLod6Binary(countryLod6, outHexBordersPath);
+  const borderStats = bakeHexBordersLod6Binary(regionLod6, outHexBordersPath);
   console.log(
     `Wrote ${outHexBordersPath} (${borderStats.bytes} B, ${borderStats.chains} chains, ${borderStats.points} vertices)`
   );
 
-function rasterizeCountryLod6Ring(
+  // Bake compact RLE-encoded `region_lod6_rle.bin` and verify byte-for-byte roundtrip
+  const outRegionRlePath = path.resolve(process.cwd(), 'public/map/region_lod6_rle.bin');
+  const rleBytes = encodeRegionLod6Rle(regionLod6);
+  const decodedCheck = decodeRegionLod6Rle(rleBytes);
+  let rleOk = decodedCheck !== null && decodedCheck.length === regionLod6.length;
+  if (rleOk && decodedCheck) {
+    for (let i = 0; i < regionLod6.length; i++) {
+      if (decodedCheck[i] !== regionLod6[i]) {
+        rleOk = false;
+        break;
+      }
+    }
+  }
+  fs.writeFileSync(outRegionRlePath, rleBytes);
+  console.log(
+    `Wrote ${outRegionRlePath} (${rleBytes.byteLength} B, roundtrip=${rleOk ? 'OK' : 'FAIL'})`
+  );
+  if (!rleOk) ok = false;
+
+  // Bake closed simplified per-region LOD-6 hex loops for exact progress fill across ALL zoom levels
+  const outRegionLoopsPath = path.resolve(process.cwd(), 'public/map/hex_region_loops_lod6.bin');
+  const regionLoopStats = bakeHexRegionLoopsLod6Binary(
+    regionLod6,
+    simData.regions.length,
+    outRegionLoopsPath
+  );
+  console.log(
+    `Wrote ${outRegionLoopsPath} (${regionLoopStats.bytes} B, ${regionLoopStats.regionsWithLoops} regions, ${regionLoopStats.loops} loops, ${regionLoopStats.points} vertices)`
+  );
+
+  // Verify zero/minimal missing region hexes (lat >= -60) & key European coastal cities
+  let nonAntLand = 0;
+  let nonAntMissing = 0;
+  for (let row = 0; row < HEX_LOD6_ROWS; row++) {
+    for (let col = 0; col < HEX_LOD6_COLS; col++) {
+      if (!isHexLand(col, row, HEX_MAX_LOD)) continue;
+      const { lat } = hexToLonLat(col, row, HEX_MAX_LOD);
+      if (lat < -60) continue;
+      nonAntLand++;
+      if (regionLod6[row * HEX_LOD6_COLS + col] === 255) nonAntMissing++;
+    }
+  }
+  const missingPct = nonAntLand > 0 ? (nonAntMissing / nonAntLand) * 100 : 0;
+  console.log(
+    `Region coverage (lat >= -60): ${nonAntLand - nonAntMissing}/${nonAntLand} land hexes assigned (${nonAntMissing} missing = ${missingPct.toFixed(4)}%)`
+  );
+
+  const cityChecks: Array<[string, number, number, string]> = [
+    ['Wilhelmshaven', 8.11, 53.52, 'reg_de'],
+    ['Berlin', 13.405, 52.52, 'reg_de'],
+    ['Köln', 6.96, 50.94, 'reg_de'],
+    ['Kopenhagen', 12.57, 55.68, 'c_208'],
+    ['Esbjerg', 8.45, 55.47, 'c_208'],
+    ['Skagen', 10.5, 57.65, 'c_208'],
+    ['Sylt', 8.33, 54.91, 'reg_de'],
+    ['Groningen', 6.57, 53.22, 'c_528'],
+    ['Amsterdam', 4.9, 52.37, 'c_528'],
+  ];
+  console.log('European coastal & city regionLod6 checks:');
+  for (const [name, lon, lat, expectedId] of cityChecks) {
+    const h = lonLatToHex(lon, lat, HEX_MAX_LOD);
+    const ri = regionLod6[h.row * HEX_LOD6_COLS + h.col];
+    const gotId = ri < simData.regions.length ? simData.regions[ri].id : 'WATER';
+    const pass = gotId === expectedId;
+    if (!pass) ok = false;
+    console.log(`  [${pass ? 'OK' : 'FAIL'}] ${name} (${lon},${lat}) -> hex(${h.col},${h.row}) got=${gotId} expected=${expectedId}`);
+  }
+
+function encodeRegionLod6Rle(regionLod6: Uint8Array): Uint8Array {
+  const out: number[] = [];
+  let i = 0;
+  const n = regionLod6.length;
+  while (i < n) {
+    const val = regionLod6[i];
+    let run = 1;
+    while (i + run < n && regionLod6[i + run] === val && run < 256) {
+      run++;
+    }
+    out.push(run - 1, val);
+    i += run;
+  }
+  return new Uint8Array(out);
+}
+
+function rasterizeRegionLod6Ring(
   ringEdges: RingEdges,
-  countryLod6: Uint8Array,
-  countryId: number,
-  isHole: boolean
+  regionLod6: Uint8Array,
+  regionIdx: number,
+  isHole: boolean,
+  iso3: string
 ): void {
   const { edges, minY, maxY } = ringEdges;
   if (edges.length === 0) return;
   const cfg = HEX_LOD_CONFIGS[HEX_MAX_LOD];
   const cols = HEX_LOD6_COLS;
   const rows = HEX_LOD6_ROWS;
+  const checkEurExclave =
+    !isHole && (iso3 === '250' || iso3 === '528' || iso3 === '826');
+  const checkDkExclave = !isHole && iso3 === '208';
 
-  const rowMin = Math.max(0, Math.floor((minY - HEX_ORIGIN_Y) / cfg.rowH) - 1);
-  const rowMax = Math.min(rows - 1, Math.ceil((maxY - HEX_ORIGIN_Y) / cfg.rowH) + 1);
+  const rowMin = Math.max(0, Math.floor((minY - HEX_ANCHOR_Y) / cfg.rowH) - 1);
+  const rowMax = Math.min(rows - 1, Math.ceil((maxY - HEX_ANCHOR_Y) / cfg.rowH) + 1);
   const xHits: number[] = [];
 
   for (let row = rowMin; row <= rowMax; row++) {
-    const wy = HEX_ORIGIN_Y + (row + 0.5) * cfg.rowH;
+    const wy = HEX_ANCHOR_Y + row * cfg.rowH;
     xHits.length = 0;
     for (let i = 0; i < edges.length; i++) {
       const e = edges[i];
@@ -700,48 +816,217 @@ function rasterizeCountryLod6Ring(
       const cEnd = Math.floor(xb / cfg.hexW - oddOffset);
       for (let rawCol = cStart; rawCol <= cEnd; rawCol++) {
         const wCol = ((rawCol % cols) + cols) % cols;
+        if (checkEurExclave || checkDkExclave) {
+          const { lon, lat } = hexToLonLat(wCol, row, HEX_MAX_LOD);
+          if (checkEurExclave && (lon < -35 || lon > 55 || lat < 22)) continue;
+          if (checkDkExclave && lon < -15 && lat > 55) continue;
+        }
         const idx = rowOffset + wCol;
         if (isHole) {
-          // Only clear pixels belonging to this country so enclaves (e.g. Lesotho) stay intact
-          if (countryLod6[idx] === countryId) countryLod6[idx] = 0;
+          // Only clear pixels belonging to this region so enclaves (e.g. Lesotho) stay intact
+          if (regionLod6[idx] === regionIdx) regionLod6[idx] = 255;
         } else {
-          countryLod6[idx] = countryId;
+          regionLod6[idx] = regionIdx;
         }
       }
     }
   }
 }
 
-function rasterizeCountryLod6Grid(topoPath: string): Uint8Array {
+function buildCanonicalRegionLod6Grid(
+  topoPath: string,
+  microstatePath: string,
+  iso3ToRegionIdx: ReadonlyMap<string, number>,
+  regionIdToIdx: ReadonlyMap<string, number>,
+  regions: ReadonlyArray<{ id: string; name: string }>,
+  countryLonLat: Record<string, { lon: number; lat: number }>
+): Uint8Array {
+  const cols = HEX_LOD6_COLS;
+  const rows = HEX_LOD6_ROWS;
+  const total = cols * rows;
+  const regionLod6 = new Uint8Array(total);
+  regionLod6.fill(255);
+
   const topo = JSON.parse(fs.readFileSync(topoPath, 'utf8')) as Topology<{
-    countries: GeometryCollection;
+    countries: GeometryCollection<{ name?: string }>;
   }>;
-  const fc = feature(topo, topo.objects.countries) as unknown as FeatureCollection;
-  const countryLod6 = new Uint8Array(HEX_LOD6_COLS * HEX_LOD6_ROWS);
+  const fc = feature(topo, topo.objects.countries) as unknown as FeatureCollection<
+    Geometry,
+    { name?: string }
+  >;
 
   for (let i = 0; i < fc.features.length; i++) {
-    const countryId = i + 1;
-    if (countryId > 255) break;
+    const f = fc.features[i];
+    const iso3 = padIsoCode(f.id as string | number | undefined) || `u${String(i).padStart(2, '0')}`;
+    const rawName = String(f.properties?.name ?? iso3).trim();
+    if (iso3 === '010' || rawName.toLowerCase() === 'antarctica') continue;
+    const regionIdx = iso3ToRegionIdx.get(iso3);
+    if (regionIdx === undefined || regionIdx >= 255) continue;
+
     const polys: Position[][][] = [];
-    collectRingsFromGeometry(fc.features[i].geometry, polys);
+    collectRingsFromGeometry(f.geometry, polys);
 
     for (const poly of polys) {
       if (poly[0]) {
         const outerEdges = buildUnwrappedRingEdges(poly[0]);
-        rasterizeCountryLod6Ring(outerEdges, countryLod6, countryId, false);
+        rasterizeRegionLod6Ring(outerEdges, regionLod6, regionIdx, false, iso3);
       }
       for (let h = 1; h < poly.length; h++) {
         const holeEdges = buildUnwrappedRingEdges(poly[h]);
-        rasterizeCountryLod6Ring(holeEdges, countryLod6, countryId, true);
+        rasterizeRegionLod6Ring(holeEdges, regionLod6, regionIdx, true, iso3);
       }
     }
   }
 
-  return countryLod6;
+  // Apply sparse microstate overrides for sub-texel sovereign states
+  if (fs.existsSync(microstatePath)) {
+    const micro = JSON.parse(fs.readFileSync(microstatePath, 'utf8')) as Record<string, string>;
+    let applied = 0;
+    for (const [key, cid] of Object.entries(micro)) {
+      const ri = regionIdToIdx.get(cid);
+      if (ri === undefined || ri >= 255) continue;
+      const comma = key.indexOf(',');
+      if (comma < 0) continue;
+      const col = Number(key.slice(0, comma));
+      const row = Number(key.slice(comma + 1));
+      if (
+        !Number.isInteger(col) ||
+        !Number.isInteger(row) ||
+        col < 0 ||
+        col >= cols ||
+        row < 0 ||
+        row >= rows
+      ) {
+        continue;
+      }
+      regionLod6[row * cols + col] = ri;
+      applied++;
+    }
+    console.log(`Applied ${applied} microstate_hexes.json overrides onto regionLod6.`);
+  }
+
+  // 100% agreement with land_lod6.bin: clear ocean hexes back to 255, enqueue assigned land hexes
+  const queue = new Int32Array(total);
+  let qHead = 0;
+  let qTail = 0;
+  const rowIsAntarctica = new Uint8Array(rows);
+  for (let row = 0; row < rows; row++) {
+    const { lat } = hexToLonLat(0, row, HEX_MAX_LOD);
+    if (lat < -60) rowIsAntarctica[row] = 1;
+    const rowOff = row * cols;
+    for (let col = 0; col < cols; col++) {
+      const idx = rowOff + col;
+      if (!isHexLand(col, row, HEX_MAX_LOD)) {
+        regionLod6[idx] = 255;
+      } else if (regionLod6[idx] < 255) {
+        queue[qTail++] = idx;
+      }
+    }
+  }
+
+  // Multi-source BFS coastal gap fill (eliminates coastal WATER holes like Wilhelmshaven/Kopenhagen/Esbjerg)
+  const DIRS_EVEN: ReadonlyArray<readonly [number, number]> = [
+    [1, 0],
+    [0, -1],
+    [-1, -1],
+    [-1, 0],
+    [-1, 1],
+    [0, 1],
+  ];
+  const DIRS_ODD: ReadonlyArray<readonly [number, number]> = [
+    [1, 0],
+    [1, -1],
+    [0, -1],
+    [-1, 0],
+    [0, 1],
+    [1, 1],
+  ];
+  let bfsFilled = 0;
+  while (qHead < qTail) {
+    const curr = queue[qHead++];
+    const ri = regionLod6[curr];
+    const row = Math.floor(curr / cols);
+    const col = curr - row * cols;
+    const dirs = (row & 1) !== 0 ? DIRS_ODD : DIRS_EVEN;
+
+    for (let d = 0; d < 6; d++) {
+      const nr = row + dirs[d][1];
+      if (nr < 0 || nr >= rows || rowIsAntarctica[nr] === 1) continue;
+      let nc = col + dirs[d][0];
+      if (nc < 0) nc += cols;
+      else if (nc >= cols) nc -= cols;
+      const nIdx = nr * cols + nc;
+      if (regionLod6[nIdx] !== 255) continue;
+      if (!isHexLand(nc, nr, HEX_MAX_LOD)) continue;
+      regionLod6[nIdx] = ri;
+      queue[qTail++] = nIdx;
+      bfsFilled++;
+    }
+  }
+
+  // Fallback for disconnected tiny coastal islets / remote islands (spiral <= 12, then nearest centroid)
+  const regionCenters = regions.map((r) => {
+    const ll = countryLonLat[r.id] ?? { lon: 10.5, lat: 50.8 };
+    const rad = Math.PI / 180;
+    return {
+      cosLat: Math.cos(ll.lat * rad),
+      sinLat: Math.sin(ll.lat * rad),
+      lonRad: ll.lon * rad,
+    };
+  });
+  let spiralFilled = 0;
+  let centroidFilled = 0;
+  for (let row = 0; row < rows; row++) {
+    if (rowIsAntarctica[row] === 1) continue;
+    const rowOff = row * cols;
+    for (let col = 0; col < cols; col++) {
+      const idx = rowOff + col;
+      if (regionLod6[idx] !== 255 || !isHexLand(col, row, HEX_MAX_LOD)) continue;
+
+      let foundRi = 255;
+      const candidates = hexSpiral(col, row, 12, HEX_MAX_LOD);
+      for (let i = 1; i < candidates.length; i++) {
+        const cand = candidates[i];
+        const v = regionLod6[cand.row * cols + cand.col];
+        if (v < 255) {
+          foundRi = v;
+          break;
+        }
+      }
+      if (foundRi < 255) {
+        regionLod6[idx] = foundRi;
+        spiralFilled++;
+        continue;
+      }
+
+      const { lon, lat } = hexToLonLat(col, row, HEX_MAX_LOD);
+      const rad = Math.PI / 180;
+      const sinL = Math.sin(lat * rad);
+      const cosL = Math.cos(lat * rad);
+      const lonR = lon * rad;
+      let bestDot = -2;
+      let bestIdx = 0;
+      for (let ri = 0; ri < regionCenters.length; ri++) {
+        const rc = regionCenters[ri];
+        const dot = sinL * rc.sinLat + cosL * rc.cosLat * Math.cos(lonR - rc.lonRad);
+        if (dot > bestDot) {
+          bestDot = dot;
+          bestIdx = ri;
+        }
+      }
+      regionLod6[idx] = bestIdx;
+      centroidFilled++;
+    }
+  }
+
+  console.log(
+    `Region coastal gap fill: BFS=${bfsFilled}, spiral=${spiralFilled}, centroid=${centroidFilled}`
+  );
+  return regionLod6;
 }
 
 function bakeHexBordersLod6Binary(
-  countryLod6: Uint8Array,
+  regionLod6: Uint8Array,
   outPath: string
 ): {
   chains: number;
@@ -780,7 +1065,7 @@ function bakeHexBordersLod6Binary(
     [2, 3],
   ];
 
-  const getCountry = (col: number, row: number): number => countryLod6[row * cols + col];
+  const getRegion = (col: number, row: number): number => regionLod6[row * cols + col];
 
   interface UndirEdge {
     ax: number;
@@ -806,13 +1091,13 @@ function bakeHexBordersLod6Binary(
   for (let row = 0; row < rows; row++) {
     const isOdd = (row & 1) !== 0;
     const dirs = isOdd ? DIRS_ODD : DIRS_EVEN;
-    const cy = HEX_ORIGIN_Y + (row + 0.5) * cfg.rowH;
+    const cy = HEX_ANCHOR_Y + row * cfg.rowH;
     const xShift = isOdd ? 0.5 * cfg.hexW : 0;
 
     for (let col = 0; col < cols; col++) {
       if (!isHexLand(col, row, HEX_MAX_LOD)) continue;
-      const cid = getCountry(col, row);
-      if (cid === 0) continue;
+      const cid = getRegion(col, row);
+      if (cid === 255) continue;
 
       const cx = col * cfg.hexW + xShift;
       for (let d = 0; d < 6; d++) {
@@ -820,8 +1105,8 @@ function bakeHexBordersLod6Binary(
         if (nr < 0 || nr >= rows) continue;
         const nc = (col + dirs[d][0] + cols) % cols;
         if (!isHexLand(nc, nr, HEX_MAX_LOD)) continue;
-        const nid = getCountry(nc, nr);
-        if (nid === 0 || nid === cid || cid > nid) continue;
+        const nid = getRegion(nc, nr);
+        if (nid === 255 || nid === cid || cid > nid) continue;
 
         const [va, vb] = EDGE_VERTS[d];
         const vx = (idx: number): number => {
@@ -867,7 +1152,6 @@ function bakeHexBordersLod6Binary(
     }
   }
 
-  // Greedily chain connected undirected edges both forward and backward to minimize header overhead
   const chains: Array<Array<[number, number]>> = [];
   let totalPoints = 0;
 
@@ -918,7 +1202,6 @@ function bakeHexBordersLod6Binary(
     const rawPts = bwd.concat(fwd);
     if (rawPts.length < 2) continue;
 
-    // Simplify strictly collinear interior points while preserving open endpoints
     const clean: Array<[number, number]> = [rawPts[0]];
     for (let p = 1; p < rawPts.length - 1; p++) {
       const prev = clean[clean.length - 1];
@@ -938,7 +1221,6 @@ function bakeHexBordersLod6Binary(
     totalPoints += clean.length;
   }
 
-  // Binary layout matches hex_coast_lod6.bin: Uint32 count | per chain: Uint32 ptCount, ptCount * (Uint16 qx, Uint16 qy)
   const totalBytes = 4 + chains.length * 4 + totalPoints * 4;
   const buf = new ArrayBuffer(totalBytes);
   const view = new DataView(buf);
@@ -963,9 +1245,241 @@ function bakeHexBordersLod6Binary(
   return { chains: chains.length, points: totalPoints, bytes: totalBytes };
 }
 
+function bakeHexRegionLoopsLod6Binary(
+  regionLod6: Uint8Array,
+  regionCount: number,
+  outPath: string
+): {
+  regionsWithLoops: number;
+  loops: number;
+  points: number;
+  bytes: number;
+} {
+  const cfg = HEX_LOD_CONFIGS[HEX_MAX_LOD];
+  const cols = HEX_LOD6_COLS;
+  const rows = HEX_LOD6_ROWS;
+  const hexR = cfg.hexR;
+  const dx = Math.sqrt(3) * 0.5 * hexR;
+  const dy = 0.5 * hexR;
+
+  const DIRS_EVEN: ReadonlyArray<readonly [number, number]> = [
+    [1, 0],
+    [0, -1],
+    [-1, -1],
+    [-1, 0],
+    [-1, 1],
+    [0, 1],
+  ];
+  const DIRS_ODD: ReadonlyArray<readonly [number, number]> = [
+    [1, 0],
+    [1, -1],
+    [0, -1],
+    [-1, 0],
+    [0, 1],
+    [1, 1],
+  ];
+  const EDGE_VERTS: ReadonlyArray<readonly [number, number]> = [
+    [1, 2],
+    [0, 1],
+    [5, 0],
+    [4, 5],
+    [3, 4],
+    [2, 3],
+  ];
+
+  interface DirEdge {
+    ax: number;
+    ay: number;
+    bx: number;
+    by: number;
+    ak: string;
+    bk: string;
+    used: boolean;
+  }
+
+  const vKey = (x: number, y: number): string =>
+    `${Math.round(x * 1000)},${Math.round(y * 1000)}`;
+
+  const edgesByRegion: DirEdge[][] = Array.from({ length: regionCount }, () => []);
+
+  for (let row = 0; row < rows; row++) {
+    const isOdd = (row & 1) !== 0;
+    const dirs = isOdd ? DIRS_ODD : DIRS_EVEN;
+    const cy = HEX_ANCHOR_Y + row * cfg.rowH;
+    const xShift = isOdd ? 0.5 * cfg.hexW : 0;
+
+    for (let col = 0; col < cols; col++) {
+      const ri = regionLod6[row * cols + col];
+      if (ri >= regionCount) continue;
+      const cx = col * cfg.hexW + xShift;
+
+      for (let d = 0; d < 6; d++) {
+        const nr = row + dirs[d][1];
+        const nc = col + dirs[d][0];
+        const isBoundary =
+          nr < 0 || nr >= rows || nc < 0 || nc >= cols || regionLod6[nr * cols + nc] !== ri;
+        if (!isBoundary) continue;
+
+        const [va, vb] = EDGE_VERTS[d];
+        const vx = (idx: number): number => {
+          switch (idx) {
+            case 0:
+            case 3:
+              return cx;
+            case 1:
+            case 2:
+              return cx + dx;
+            default:
+              return cx - dx;
+          }
+        };
+        const vy = (idx: number): number => {
+          switch (idx) {
+            case 0:
+              return cy - hexR;
+            case 1:
+            case 5:
+              return cy - dy;
+            case 2:
+            case 4:
+              return cy + dy;
+            default:
+              return cy + hexR;
+          }
+        };
+
+        const ax = Math.max(0, Math.min(WORLD_W, vx(va)));
+        const ay = Math.max(0, Math.min(WORLD_H, vy(va)));
+        const bx = Math.max(0, Math.min(WORLD_W, vx(vb)));
+        const by = Math.max(0, Math.min(WORLD_H, vy(vb)));
+        const ak = vKey(ax, ay);
+        const bk = vKey(bx, by);
+        if (ak === bk) continue;
+
+        edgesByRegion[ri].push({ ax, ay, bx, by, ak, bk, used: false });
+      }
+    }
+  }
+
+  const encodedRegions: Array<{ ri: number; loops: Array<Array<[number, number]>> }> = [];
+  let totalLoops = 0;
+  let totalPoints = 0;
+
+  for (let ri = 0; ri < regionCount; ri++) {
+    const rEdges = edgesByRegion[ri];
+    if (rEdges.length === 0) continue;
+
+    const outMap = new Map<string, DirEdge[]>();
+    for (let i = 0; i < rEdges.length; i++) {
+      const e = rEdges[i];
+      const bucket = outMap.get(e.ak);
+      if (bucket) bucket.push(e);
+      else outMap.set(e.ak, [e]);
+    }
+
+    const loops: Array<Array<[number, number]>> = [];
+    for (let i = 0; i < rEdges.length; i++) {
+      const startEdge = rEdges[i];
+      if (startEdge.used) continue;
+
+      const rawPts: Array<[number, number]> = [[startEdge.ax, startEdge.ay]];
+      let cur = startEdge;
+      cur.used = true;
+      const startKey = startEdge.ak;
+
+      while (true) {
+        rawPts.push([cur.bx, cur.by]);
+        if (cur.bk === startKey) break;
+        const nextList = outMap.get(cur.bk);
+        if (!nextList) break;
+        let found: DirEdge | undefined;
+        for (let j = 0; j < nextList.length; j++) {
+          if (!nextList[j].used) {
+            found = nextList[j];
+            break;
+          }
+        }
+        if (!found) break;
+        found.used = true;
+        cur = found;
+      }
+
+      if (
+        rawPts.length > 2 &&
+        Math.abs(rawPts[rawPts.length - 1][0] - rawPts[0][0]) < 1e-3 &&
+        Math.abs(rawPts[rawPts.length - 1][1] - rawPts[0][1]) < 1e-3
+      ) {
+        rawPts.pop();
+      }
+      if (rawPts.length < 3) continue;
+
+      const clean: Array<[number, number]> = [];
+      const n = rawPts.length;
+      for (let p = 0; p < n; p++) {
+        const prev = rawPts[(p - 1 + n) % n];
+        const curr = rawPts[p];
+        const next = rawPts[(p + 1) % n];
+        const cross =
+          (curr[0] - prev[0]) * (next[1] - curr[1]) -
+          (curr[1] - prev[1]) * (next[0] - curr[0]);
+        if (Math.abs(cross) > 1e-6) {
+          clean.push(curr);
+        }
+      }
+      if (clean.length < 3) continue;
+
+      loops.push(clean);
+      totalPoints += clean.length;
+    }
+
+    if (loops.length > 0) {
+      encodedRegions.push({ ri, loops });
+      totalLoops += loops.length;
+    }
+  }
+
+  // Binary layout: Uint32 regionCount | per region: Uint16 regionIdx, Uint32 loopCount | per loop: Uint32 ptCount, ptCount * (Uint16 qx, Uint16 qy)
+  const totalBytes =
+    4 + encodedRegions.length * 6 + totalLoops * 4 + totalPoints * 4;
+  const buf = new ArrayBuffer(totalBytes);
+  const view = new DataView(buf);
+  let off = 0;
+  view.setUint32(off, encodedRegions.length, true);
+  off += 4;
+
+  for (let i = 0; i < encodedRegions.length; i++) {
+    const er = encodedRegions[i];
+    view.setUint16(off, er.ri, true);
+    off += 2;
+    view.setUint32(off, er.loops.length, true);
+    off += 4;
+    for (let j = 0; j < er.loops.length; j++) {
+      const lp = er.loops[j];
+      view.setUint32(off, lp.length, true);
+      off += 4;
+      for (let p = 0; p < lp.length; p++) {
+        const qx = Math.max(0, Math.min(65535, Math.round((lp[p][0] / WORLD_W) * 65535)));
+        const qy = Math.max(0, Math.min(65535, Math.round((lp[p][1] / WORLD_H) * 65535)));
+        view.setUint16(off, qx, true);
+        view.setUint16(off + 2, qy, true);
+        off += 4;
+      }
+    }
+  }
+
+  fs.writeFileSync(outPath, new Uint8Array(buf));
+  return {
+    regionsWithLoops: encodedRegions.length,
+    loops: totalLoops,
+    points: totalPoints,
+    bytes: totalBytes,
+  };
+}
+
   if (!ok) {
     process.exit(1);
   }
 }
 
 main();
+

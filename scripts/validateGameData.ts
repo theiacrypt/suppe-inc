@@ -25,6 +25,8 @@ import { ACHIEVEMENTS, evaluatePressuresAndEvents, EVENT_TEMPLATES, NEWS_TEMPLAT
 import { buildFacilityInRegion } from '../src/engine/expansion';
 import { checkNodePurchase } from '../src/engine/gearEngine';
 import {
+  decodeRegionLod6Rle,
+  getHexRegionIndexLod6,
   getParentHex,
   HEX_LOD6_BYTE_LENGTH,
   HEX_LOD_CONFIGS,
@@ -32,6 +34,7 @@ import {
   hexToLonLat,
   hexToWorldPx,
   hydrateHexLandMask,
+  hydrateHexRegionLod6,
   isHexLand,
   lonLatToHex,
   worldPxToHex,
@@ -1192,18 +1195,18 @@ async function main() {
     }
   }
   assertCheck(
-    'v5.0 land_lod6.bin (409600 B & 10 Land/Wasser-Stichproben)',
+    `v5.1 land_lod6.bin (${HEX_LOD6_BYTE_LENGTH} B & 10 Land/Wasser-Stichproben)`,
     lod6Exists && lod6ByteLen === HEX_LOD6_BYTE_LENGTH && badLod6Spots.length === 0,
     !lod6Exists
       ? 'public/map/land_lod6.bin fehlt'
       : lod6ByteLen !== HEX_LOD6_BYTE_LENGTH
       ? `byteLength=${lod6ByteLen} != ${HEX_LOD6_BYTE_LENGTH}`
       : badLod6Spots.length === 0
-      ? `409600 B, 10/10 Stichproben exakt`
+      ? `${HEX_LOD6_BYTE_LENGTH} B, 10/10 Stichproben exakt`
       : badLod6Spots.join(', ')
   );
 
-  // 2. 7-LOD Hex Math check (roundtrip, bitshift getParentHex, horizontal wrap)
+  // 2. 9-LOD Aperture-3 Hex Math check (alternating orientation, roundtrip, parent, center alignment, horizontal wrap)
   const hexMathErrors: string[] = [];
   const sampleCoords: Array<[number, number]> = [
     [13.4, 52.5],
@@ -1215,7 +1218,15 @@ async function main() {
   ];
   for (let l = 0; l <= HEX_MAX_LOD; l++) {
     const lod = l as HexLodLevel;
-    const cols = HEX_LOD_CONFIGS[lod].cols;
+    const cfg = HEX_LOD_CONFIGS[lod];
+    const cols = cfg.cols;
+    const expectedOrient = ((HEX_MAX_LOD - lod) & 1) === 0 ? 'pointy' : 'flat';
+    if (cfg.orientation !== expectedOrient) {
+      hexMathErrors.push(`L${lod}: orientation=${cfg.orientation} != ${expectedOrient}`);
+    }
+    if (cfg.orientation === 'flat' && (cols & 1) !== 0) {
+      hexMathErrors.push(`L${lod}: flat-top cols=${cols} is odd (breaks wrap parity)`);
+    }
     if (wrapHexCol(-1, lod) !== cols - 1) {
       hexMathErrors.push(`L${lod}: wrap(-1)=${wrapHexCol(-1, lod)} != ${cols - 1}`);
     }
@@ -1231,12 +1242,24 @@ async function main() {
           `L${lod}: roundtrip (${h1.col},${h1.row}) -> (${ll.lon},${ll.lat}) -> (${h2.col},${h2.row})`
         );
       }
+      const cPos = hexToWorldPx(h1.col, h1.row, lod);
+      if (lod < HEX_MAX_LOD) {
+        const fine = worldPxToHex(cPos.wx, cPos.wy, HEX_MAX_LOD);
+        const fPos = hexToWorldPx(fine.col, fine.row, HEX_MAX_LOD);
+        let dx = Math.abs(cPos.wx - fPos.wx);
+        if (dx > WORLD_W / 2) dx = WORLD_W - dx;
+        const dy = Math.abs(cPos.wy - fPos.wy);
+        if (dx > 1e-4 || dy > 1e-4) {
+          hexMathErrors.push(
+            `L${lod}: center drift (${cPos.wx.toFixed(5)},${cPos.wy.toFixed(5)}) vs finest (${fPos.wx.toFixed(5)},${fPos.wy.toFixed(5)})`
+          );
+        }
+      }
       if (lod > 0) {
         const parentLod = (lod - 1) as HexLodLevel;
         const parentCfg = HEX_LOD_CONFIGS[parentLod];
         const parent = getParentHex(h1.col, h1.row, lod, parentLod);
-        const childPos = hexToWorldPx(h1.col, h1.row, lod);
-        const expectedParent = worldPxToHex(childPos.wx, childPos.wy, parentLod);
+        const expectedParent = worldPxToHex(cPos.wx, cPos.wy, parentLod);
         if (
           parent.col < 0 ||
           parent.col >= parentCfg.cols ||
@@ -1251,7 +1274,7 @@ async function main() {
         }
         const rootCfg = HEX_LOD_CONFIGS[0];
         const root = getParentHex(h1.col, h1.row, lod, 0);
-        const expectedRoot = worldPxToHex(childPos.wx, childPos.wy, 0);
+        const expectedRoot = worldPxToHex(cPos.wx, cPos.wy, 0);
         if (
           root.col < 0 ||
           root.col >= rootCfg.cols ||
@@ -1276,11 +1299,52 @@ async function main() {
     }
   }
   assertCheck(
-    'v5.0 7-LOD Hex-Mathematik (Roundtrip, Bitshift-Parent, Pacific-Wrap)',
+    'v5.1 9-LOD Aperture-3 Hex-Mathematik (Pointy↔Flat, Center-Align, Wrap)',
     hexMathErrors.length === 0,
     hexMathErrors.length === 0
-      ? 'Alle 7 LODs (0..6) fehlerfrei (Roundtrip, Bitshift-Parent, Wrap)'
+      ? 'Alle 9 LODs (0..8) fehlerfrei (Pointy↔Flat, 0-Drift Center, Parent, Wrap)'
       : hexMathErrors.slice(0, 5).join('; ')
+  );
+
+  // 2b. Canonical LOD-6 Region RLE & Region Loops verification
+  const rlePath = path.resolve(process.cwd(), 'public/map/region_lod6_rle.bin');
+  const loopsPath = path.resolve(process.cwd(), 'public/map/hex_region_loops_lod6.bin');
+  const regionErrors: string[] = [];
+  if (!fs.existsSync(rlePath)) regionErrors.push('region_lod6_rle.bin fehlt');
+  if (!fs.existsSync(loopsPath)) regionErrors.push('hex_region_loops_lod6.bin fehlt');
+  if (fs.existsSync(rlePath)) {
+    const rleBuf = fs.readFileSync(rlePath);
+    const rleBytes = new Uint8Array(rleBuf.buffer, rleBuf.byteOffset, rleBuf.byteLength);
+    if (!decodeRegionLod6Rle(rleBytes) || !hydrateHexRegionLod6(rleBytes)) {
+      regionErrors.push('region_lod6_rle.bin ungültig');
+    } else {
+      const cityRegionChecks: Array<[string, number, number, string]> = [
+        ['Wilhelmshaven', 8.11, 53.52, 'reg_de'],
+        ['Sylt', 8.33, 54.91, 'reg_de'],
+        ['Berlin', 13.405, 52.52, 'reg_de'],
+        ['Köln', 6.96, 50.94, 'reg_de'],
+        ['Kopenhagen', 12.57, 55.68, 'c_208'],
+        ['Esbjerg', 8.45, 55.47, 'c_208'],
+        ['Skagen', 10.5, 57.65, 'c_208'],
+        ['Groningen', 6.57, 53.22, 'c_528'],
+        ['Amsterdam', 4.9, 52.37, 'c_528'],
+      ];
+      for (const [name, lon, lat, expectedId] of cityRegionChecks) {
+        const h = lonLatToHex(lon, lat, HEX_MAX_LOD);
+        const ri = getHexRegionIndexLod6(h.col, h.row);
+        const gotId = ri < REGIONS.length ? REGIONS[ri].id : 'WATER';
+        if (gotId !== expectedId) {
+          regionErrors.push(`${name}: got=${gotId} expected=${expectedId}`);
+        }
+      }
+    }
+  }
+  assertCheck(
+    'v5.1 Canonical LOD-6 Regionen (RLE, Loops & 9 Küsten-/Stadt-Stichproben)',
+    regionErrors.length === 0,
+    regionErrors.length === 0
+      ? `region_lod6_rle=${fs.statSync(rlePath).size} B, hex_region_loops_lod6=${fs.statSync(loopsPath).size} B, 9/9 Städte exakt`
+      : regionErrors.slice(0, 6).join('; ')
   );
 
   // 3. 64×64 Pixel-Art Sprite check (base tiers + overlays)

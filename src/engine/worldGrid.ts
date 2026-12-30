@@ -1,6 +1,6 @@
 import { FACILITY_TIER_MAP, REGION_MAP, REGIONS } from '../data';
 import { getNearestRegionByLonLat, REGION_LON_LAT } from '../data/regionIsoMap';
-import { hydrateHexLandMask, hydrateHexLandPyramid } from './hexGrid';
+import { hydrateHexLandMask, hydrateHexLandPyramid, hydrateHexRegionLod6 } from './hexGrid';
 import {
   gridToLonLat,
   haversineKm,
@@ -95,6 +95,8 @@ export interface LoadedWorldAssets {
   country720?: Uint8Array;
   hexCoastLod6?: Uint8Array;
   hexBordersLod6?: Uint8Array;
+  regionLod6Rle?: Uint8Array;
+  hexRegionLoopsLod6?: Uint8Array;
   microstateHexes?: Record<string, string>;
   temps720: Int8Array[]; // 12 arrays (Jan..Dez °C, length TEX_SIZE)
   manifest: MapManifest;
@@ -602,6 +604,9 @@ export function hydrateWorldGridFromBuffers(input: LoadedWorldAssets): void {
       // Graceful fallback when LOD-6 land mask is absent or malformed in tests
     }
   }
+  if (input.regionLod6Rle) {
+    hydrateHexRegionLod6(input.regionLod6Rle);
+  }
   loadedAssets = input;
   cachedGrid = grid;
   cachedTemps360 = temps360;
@@ -624,7 +629,7 @@ async function fetchJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-const MAP_ASSET_VERSION = '20261229e-microstates';
+const MAP_ASSET_VERSION = '20261230a-ap3-lod6';
 
 export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets> {
   const normalizedBase = baseUrl.replace(/\/+$/, '');
@@ -658,6 +663,8 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       countryBuf,
       hexCoastBuf,
       hexBordersBuf,
+      regionLod6RleBuf,
+      hexRegionLoopsBuf,
       microstateHexes,
       manifest,
       cities,
@@ -678,6 +685,8 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       fetchBinary(`${normalizedBase}/country_mask.bin${ver}`).catch(() => null),
       fetchBinary(`${normalizedBase}/hex_coast_lod6.bin${ver}`).catch(() => null),
       fetchBinary(`${normalizedBase}/hex_borders_lod6.bin${ver}`).catch(() => null),
+      fetchBinary(`${normalizedBase}/region_lod6_rle.bin${ver}`).catch(() => null),
+      fetchBinary(`${normalizedBase}/hex_region_loops_lod6.bin${ver}`).catch(() => null),
       fetchJson<Record<string, string>>(`${normalizedBase}/microstate_hexes.json${ver}`).catch(() => null),
       fetchJson<MapManifest>(`${normalizedBase}/manifest.json${ver}`),
       fetchJson<CityPoint[]>(`${normalizedBase}/cities_lod.json${ver}`),
@@ -700,6 +709,8 @@ export function loadWorldMapAssets(baseUrl = '/map'): Promise<LoadedWorldAssets>
       country720: countryBuf ? new Uint8Array(countryBuf) : undefined,
       hexCoastLod6: hexCoastBuf ? new Uint8Array(hexCoastBuf) : undefined,
       hexBordersLod6: hexBordersBuf ? new Uint8Array(hexBordersBuf) : undefined,
+      regionLod6Rle: regionLod6RleBuf ? new Uint8Array(regionLod6RleBuf) : undefined,
+      hexRegionLoopsLod6: hexRegionLoopsBuf ? new Uint8Array(hexRegionLoopsBuf) : undefined,
       microstateHexes: microstateHexes ?? undefined,
       temps720: tempBufs.map((b) => new Int8Array(b)),
       manifest,

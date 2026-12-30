@@ -41,10 +41,20 @@ export function loadWorldMapAssetsSync(
   const landPyramidPath = path.join(mapDir, 'land_pyramid.bin');
   const countryPath = path.join(mapDir, 'country_mask.bin');
   const hexCoastPath = path.join(mapDir, 'hex_coast_lod6.bin');
+  const hexBordersPath = path.join(mapDir, 'hex_borders_lod6.bin');
+  const regionLod6RlePath = path.join(mapDir, 'region_lod6_rle.bin');
+  const hexRegionLoopsPath = path.join(mapDir, 'hex_region_loops_lod6.bin');
+  const microstatePath = path.join(mapDir, 'microstate_hexes.json');
   const landLod6 = fs.existsSync(landLod6Path) ? readUint8(landLod6Path) : undefined;
   const landPyramid = fs.existsSync(landPyramidPath) ? readUint8(landPyramidPath) : undefined;
   const country720 = fs.existsSync(countryPath) ? readUint8(countryPath) : undefined;
   const hexCoastLod6 = fs.existsSync(hexCoastPath) ? readUint8(hexCoastPath) : undefined;
+  const hexBordersLod6 = fs.existsSync(hexBordersPath) ? readUint8(hexBordersPath) : undefined;
+  const regionLod6Rle = fs.existsSync(regionLod6RlePath) ? readUint8(regionLod6RlePath) : undefined;
+  const hexRegionLoopsLod6 = fs.existsSync(hexRegionLoopsPath) ? readUint8(hexRegionLoopsPath) : undefined;
+  const microstateHexes = fs.existsSync(microstatePath)
+    ? readJson<Record<string, string>>(microstatePath)
+    : undefined;
   const assets: LoadedWorldAssets = {
     terrain720: readUint8(path.join(mapDir, 'terrain_mask.bin')),
     region720: readUint8(path.join(mapDir, 'region_mask.bin')),
@@ -59,6 +69,10 @@ export function loadWorldMapAssetsSync(
     landPyramid,
     country720,
     hexCoastLod6,
+    hexBordersLod6,
+    regionLod6Rle,
+    hexRegionLoopsLod6,
+    microstateHexes,
     temps720,
     manifest: readJson<MapManifest>(path.join(mapDir, 'manifest.json')),
     cities: readJson<CityPoint[]>(path.join(mapDir, 'cities_lod.json')),

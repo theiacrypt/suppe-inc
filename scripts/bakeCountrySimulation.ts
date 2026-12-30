@@ -24,11 +24,11 @@ import {
   latToMercatorY,
 } from '../src/engine/mapProjection';
 import {
+  HEX_ANCHOR_Y,
   HEX_LOD6_COLS,
   HEX_LOD6_ROWS,
   HEX_LOD_CONFIGS,
   HEX_MAX_LOD,
-  HEX_ORIGIN_Y,
   lonLatToHex,
 } from '../src/engine/hexGrid';
 import { LEGACY_ISO_TO_REGION, padIsoCode } from '../src/data/regionIsoMap';
@@ -571,11 +571,11 @@ function main() {
       }
       if (edges.length === 0) return;
 
-      const rowMin = Math.max(0, Math.floor((minY - HEX_ORIGIN_Y) / cfg6.rowH) - 1);
-      const rowMax = Math.min(HEX_LOD6_ROWS - 1, Math.ceil((maxY - HEX_ORIGIN_Y) / cfg6.rowH) + 1);
+      const rowMin = Math.max(0, Math.floor((minY - HEX_ANCHOR_Y) / cfg6.rowH) - 1);
+      const rowMax = Math.min(HEX_LOD6_ROWS - 1, Math.ceil((maxY - HEX_ANCHOR_Y) / cfg6.rowH) + 1);
       const xHits: number[] = [];
       for (let row = rowMin; row <= rowMax; row++) {
-        const wy = HEX_ORIGIN_Y + (row + 0.5) * cfg6.rowH;
+        const wy = HEX_ANCHOR_Y + row * cfg6.rowH;
         xHits.length = 0;
         for (let eIdx = 0; eIdx < edges.length; eIdx++) {
           const e = edges[eIdx];

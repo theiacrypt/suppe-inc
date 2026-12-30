@@ -87,7 +87,21 @@ export function migrateLoadedState(rawState: GameState): GameState {
           facility.hexRow < HEX_LOD6_ROWS;
 
         const existingKey = hasValidHex ? `${facility.hexCol},${facility.hexRow}` : '';
-        const needsSnap = !hasValidHex || (!isSatellite && occupied.has(existingKey));
+        let hexDrifted = false;
+        if (hasValidHex && hasValidLon && hasValidLat) {
+          const checkLL = hexToLonLat(
+            facility.hexCol as number,
+            facility.hexRow as number,
+            HEX_MAX_LOD
+          );
+          let dLon = Math.abs(checkLL.lon - (facility.lon as number));
+          if (dLon > 180) dLon = 360 - dLon;
+          const dLat = Math.abs(checkLL.lat - (facility.lat as number));
+          if (dLon > 0.25 || dLat > 0.25) {
+            hexDrifted = true;
+          }
+        }
+        const needsSnap = !hasValidHex || hexDrifted || (!isSatellite && occupied.has(existingKey));
 
         if (needsSnap) {
           const fallback = gridToLonLat(migrated.gx, migrated.gy, GRID_W, GRID_H);

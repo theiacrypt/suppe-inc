@@ -1,14 +1,20 @@
 /**
- * 7-LOD Virtual Pointy-Top Hex Pyramid (Suppe Inc. v5.0)
+ * 9-LOD Unified Aperture-3 Hex Pyramid (Suppe Inc. v5.1)
  *
- * Exact power-of-2 hierarchy: cols = 40 << L, rows = 20 << L for L ∈ 0..6.
- * LOD 0:   40 ×   20 (~750 km/hex)
- * LOD 1:   80 ×   40 (~375 km/hex)
- * LOD 2:  160 ×   80 (~185 km/hex)
- * LOD 3:  320 ×  160 (~92 km/hex)
- * LOD 4:  640 ×  320 (~46 km/hex)
- * LOD 5: 1280 ×  640 (~23 km/hex)
- * LOD 6: 2560 × 1280 (~11–13 km/hex — build level, 1 building = 1 hex!)
+ * Alternating 90° (≡ 30° mod 60°) Pointy-Top ↔ Flat-Top hierarchy anchored at the
+ * exact finest build-level grid (2592 × 2187 = 32×81 × 27×81):
+ *   LOD 8 (step 0, pointy): 2592 × 2187 (~12 km/hex — build level, 1 building = 1 hex)
+ *   LOD 7 (step 1, flat):   1728 × 1094 (~21 km/hex)
+ *   LOD 6 (step 2, pointy):  864 ×  729 (~36 km/hex)
+ *   LOD 5 (step 3, flat):    576 ×  365 (~62 km/hex)
+ *   LOD 4 (step 4, pointy):  288 ×  243 (~108 km/hex)
+ *   LOD 3 (step 5, flat):    192 ×  122 (~187 km/hex)
+ *   LOD 2 (step 6, pointy):   96 ×   81 (~324 km/hex)
+ *   LOD 1 (step 7, flat):     64 ×   41 (~561 km/hex)
+ *   LOD 0 (step 8, pointy):   32 ×   27 (~972 km/hex)
+ *
+ * Every parent center lands with 0.000000 drift on an exact finest hex center,
+ * and every level wraps seamlessly at the antimeridian (even cols on flat-top levels).
  *
  * ZERO Math calls for RNG — 100% deterministic pure integer coordinate math.
  */
@@ -22,24 +28,39 @@ import {
   wrapWorldX,
 } from './mapProjection';
 import { REGION_MAP, REGIONS } from '../data';
-import type { HexBiome, HexLodLevel, TerrainType } from '../types/game';
+import type { HexBiome, HexLodLevel, HexOrientation, TerrainType } from '../types/game';
 
-export const HEX_MAX_LOD: HexLodLevel = 6;
-export const HEX_BASE_COLS = 40;
-export const HEX_BASE_ROWS = 34;
+export const HEX_MAX_LOD: HexLodLevel = 8;
+export const HEX_BASE_COLS = 32;
+export const HEX_BASE_ROWS = 27;
 const SQRT3 = Math.sqrt(3);
 
-/** Vertical span shared identically by ALL 7 LOD levels inside WORLD_H = 750 (Web Mercator) */
-export const HEX_GRID_TOTAL_H = HEX_BASE_ROWS * 1.5 * (WORLD_W / HEX_BASE_COLS / SQRT3); // ≈ 736.1216
-export const HEX_ORIGIN_Y = (WORLD_H - HEX_GRID_TOTAL_H) / 2; // ≈ 6.9392 (lat ±79°)
+export const HEX_LOD6_COLS = 2592; // 32 * 3^4 (seamless across all 9 Aperture-3 levels)
+export const HEX_LOD6_ROWS = 2187; // 27 * 3^4
+export const HEX_LOD6_BITS = HEX_LOD6_COLS * HEX_LOD6_ROWS; // 5,668,704
+export const HEX_LOD6_BYTE_LENGTH = HEX_LOD6_BITS >> 3; // 708,588 bytes
+
+const FINEST_HEX_W = WORLD_W / HEX_LOD6_COLS;
+const FINEST_HEX_R = FINEST_HEX_W / SQRT3;
+const FINEST_ROW_H = 1.5 * FINEST_HEX_R;
+
+/** Vertical span of the finest build-level grid inside WORLD_H = 750 (Web Mercator) */
+export const HEX_GRID_TOTAL_H = HEX_LOD6_ROWS * FINEST_ROW_H; // ≈ 730.71
+export const HEX_ORIGIN_Y = (WORLD_H - HEX_GRID_TOTAL_H) / 2; // ≈ 9.645
+/** Shared exact center Y of (col=0, row=0) across ALL 9 Aperture-3 levels */
+export const HEX_ANCHOR_Y = HEX_ORIGIN_Y + 0.5 * FINEST_ROW_H;
 
 export interface HexLodConfig {
   lod: HexLodLevel;
   cols: number;
   rows: number;
-  hexW: number; // horizontal center-to-center distance in WORLD_W units
+  orientation: HexOrientation; // 'pointy' (0°) on even steps, 'flat' (90°/30°) on odd steps
+  angleRad: number; // 0 for pointy, Math.PI / 6 for flat
+  hexW: number; // equivalent flat-to-flat diameter = SQRT3 * hexR (scales monotonically by √3)
   hexR: number; // circumradius (center to vertex)
-  rowH: number; // vertical center-to-center distance (1.5 * hexR)
+  rowH: number; // vertical center-to-center distance (= rowStepY)
+  colStepX: number; // horizontal center-to-center step (hexW for pointy, 1.5*hexR for flat)
+  rowStepY: number; // vertical center-to-center step (1.5*hexR for pointy, SQRT3*hexR for flat)
   approxKm: number;
   label: string;
 }
@@ -47,42 +68,68 @@ export interface HexLodConfig {
 const LOD_LABELS = [
   'Welt-Übersicht',
   'Kontinent',
+  'Subkontinent',
   'Großregion',
   'Land',
+  'Bundesland',
   'Metropolregion',
   'Stadtregion',
   'Bau-Ebene',
 ] as const;
 
-/** Aperture-7 dimensions computed upwards from LOD 6 (2560 × 2176): round(size6 / 7^((6-L)/2)). */
-const LOD_COLS = [8, 20, 52, 138, 366, 968, 2560] as const;
-const LOD_ROWS = [7, 17, 44, 117, 311, 822, 2176] as const;
-const LOD_APPROX_KM = [4020, 1520, 575, 217, 82, 31, 12] as const;
+const LOD_APPROX_KM = [972, 561, 324, 187, 108, 62, 36, 21, 12] as const;
 
-export const HEX_LOD_CONFIGS: readonly HexLodConfig[] = ([0, 1, 2, 3, 4, 5, 6] as const).map(
-  (lod) => {
-    const cols = LOD_COLS[lod];
-    const rows = LOD_ROWS[lod];
-    const hexW = WORLD_W / cols;
-    const hexR = hexW / SQRT3;
-    const rowH = 1.5 * hexR;
+export const HEX_LOD_CONFIGS: readonly HexLodConfig[] = (
+  [0, 1, 2, 3, 4, 5, 6, 7, 8] as const
+).map((lod) => {
+  const step = HEX_MAX_LOD - lod;
+  if ((step & 1) === 0) {
+    // Even step (0,2,4,6,8 -> lod 8,6,4,2,0): Pointy-Top
+    const k = Math.pow(3, step / 2);
+    const cols = HEX_LOD6_COLS / k;
+    const rows = HEX_LOD6_ROWS / k;
+    const hexR = k * FINEST_HEX_R;
+    const hexW = SQRT3 * hexR;
+    const colStepX = hexW;
+    const rowStepY = 1.5 * hexR;
     return {
       lod,
       cols,
       rows,
+      orientation: 'pointy' as const,
+      angleRad: 0,
       hexW,
       hexR,
-      rowH,
+      rowH: rowStepY,
+      colStepX,
+      rowStepY,
       approxKm: LOD_APPROX_KM[lod],
       label: LOD_LABELS[lod],
     };
   }
-);
-
-export const HEX_LOD6_COLS = HEX_BASE_COLS << HEX_MAX_LOD; // 2560
-export const HEX_LOD6_ROWS = HEX_BASE_ROWS << HEX_MAX_LOD; // 2176
-export const HEX_LOD6_BITS = HEX_LOD6_COLS * HEX_LOD6_ROWS; // 5,570,560
-export const HEX_LOD6_BYTE_LENGTH = HEX_LOD6_BITS >> 3; // 409,600 bytes
+  // Odd step (1,3,5,7 -> lod 7,5,3,1): Flat-Top (rotated 90° ≡ 30°)
+  const k = Math.pow(3, (step - 1) / 2);
+  const cols = (HEX_LOD6_COLS / (3 * k)) * 2; // Always even for seamless antimeridian odd-q wrap
+  const rows = Math.ceil(HEX_LOD6_ROWS / (2 * k));
+  const hexR = k * SQRT3 * FINEST_HEX_R;
+  const hexW = SQRT3 * hexR;
+  const colStepX = 1.5 * hexR;
+  const rowStepY = SQRT3 * hexR;
+  return {
+    lod,
+    cols,
+    rows,
+    orientation: 'flat' as const,
+    angleRad: Math.PI / 6,
+    hexW,
+    hexR,
+    rowH: rowStepY,
+    colStepX,
+    rowStepY,
+    approxKm: LOD_APPROX_KM[lod],
+    label: LOD_LABELS[lod],
+  };
+});
 
 // ─── Coordinate Conversions ────────────────────────────────────────────────
 
@@ -94,6 +141,36 @@ export function oddRToAxial(col: number, row: number): { q: number; r: number } 
 export function axialToOddR(q: number, r: number): { col: number; row: number } {
   const col = q + ((r - (r & 1)) >> 1);
   return { col, row: r };
+}
+
+export function oddQToAxial(col: number, row: number): { q: number; r: number } {
+  const r = row - ((col - (col & 1)) >> 1);
+  return { q: col, r };
+}
+
+export function axialToOddQ(q: number, r: number): { col: number; row: number } {
+  const row = r + ((q - (q & 1)) >> 1);
+  return { col: q, row };
+}
+
+export function hexToAxial(
+  col: number,
+  row: number,
+  lod: HexLodLevel
+): { q: number; r: number } {
+  return HEX_LOD_CONFIGS[lod].orientation === 'pointy'
+    ? oddRToAxial(col, row)
+    : oddQToAxial(col, row);
+}
+
+export function axialToHex(
+  q: number,
+  r: number,
+  lod: HexLodLevel
+): { col: number; row: number } {
+  return HEX_LOD_CONFIGS[lod].orientation === 'pointy'
+    ? axialToOddR(q, r)
+    : axialToOddQ(q, r);
 }
 
 export function wrapHexCol(col: number, lod: HexLodLevel): number {
@@ -111,23 +188,26 @@ export function hexToWorldPx(
   row: number,
   lod: HexLodLevel
 ): { wx: number; wy: number } {
-  const cfg = HEX_LOD_CONFIGS[lod];
   const wCol = wrapHexCol(col, lod);
   const cRow = clampHexRow(row, lod);
-  const wx = wrapWorldX((wCol + ((cRow & 1) !== 0 ? 0.5 : 0)) * cfg.hexW, WORLD_W);
-  const wy = HEX_ORIGIN_Y + (cRow + 0.5) * cfg.rowH;
-  return { wx, wy };
+  const { wx, wy } = hexToWorldPxRaw(wCol, cRow, lod);
+  return { wx: wrapWorldX(wx, WORLD_W), wy };
 }
 
-/** Exact Odd-R hex center in world coordinates WITHOUT horizontal wrap (for drawing copies). */
+/** Exact hex center in world coordinates WITHOUT horizontal wrap (for drawing copies). */
 export function hexToWorldPxRaw(
   col: number,
   row: number,
   lod: HexLodLevel
 ): { wx: number; wy: number } {
   const cfg = HEX_LOD_CONFIGS[lod];
-  const wx = (col + ((row & 1) !== 0 ? 0.5 : 0)) * cfg.hexW;
-  const wy = HEX_ORIGIN_Y + (row + 0.5) * cfg.rowH;
+  if (cfg.orientation === 'pointy') {
+    const wx = (col + ((row & 1) !== 0 ? 0.5 : 0)) * cfg.colStepX;
+    const wy = HEX_ANCHOR_Y + row * cfg.rowStepY;
+    return { wx, wy };
+  }
+  const wx = col * cfg.colStepX;
+  const wy = HEX_ANCHOR_Y + (row + ((col & 1) !== 0 ? 0.5 : 0)) * cfg.rowStepY;
   return { wx, wy };
 }
 
@@ -138,11 +218,17 @@ export function worldPxToHex(
 ): { col: number; row: number } {
   const cfg = HEX_LOD_CONFIGS[lod];
   const localX = wrapWorldX(wx, WORLD_W);
-  const localY = wy - HEX_ORIGIN_Y - 0.5 * cfg.rowH;
+  const localY = wy - HEX_ANCHOR_Y;
 
-  // Fractional axial coordinates for pointy-top hexes centered at (0, HEX_ORIGIN_Y + 0.5*rowH)
-  const qf = ((SQRT3 / 3) * localX - (1 / 3) * localY) / cfg.hexR;
-  const rf = ((2 / 3) * localY) / cfg.hexR;
+  let qf: number;
+  let rf: number;
+  if (cfg.orientation === 'pointy') {
+    qf = ((SQRT3 / 3) * localX - (1 / 3) * localY) / cfg.hexR;
+    rf = ((2 / 3) * localY) / cfg.hexR;
+  } else {
+    qf = ((2 / 3) * localX) / cfg.hexR;
+    rf = ((-1 / 3) * localX + (SQRT3 / 3) * localY) / cfg.hexR;
+  }
   const sf = -qf - rf;
 
   // Cube rounding (Red Blob Games standard)
@@ -158,10 +244,10 @@ export function worldPxToHex(
     rr = -rq - rs;
   }
 
-  const odd = axialToOddR(rq, rr);
+  const coord = axialToHex(rq, rr, lod);
   return {
-    col: wrapHexCol(odd.col, lod),
-    row: clampHexRow(odd.row, lod),
+    col: wrapHexCol(coord.col, lod),
+    row: clampHexRow(coord.row, lod),
   };
 }
 
@@ -202,21 +288,39 @@ export function getParentHex(
 }
 
 const ODD_R_DIRS_EVEN: ReadonlyArray<readonly [number, number]> = [
-  [1, 0],   // 0: E
-  [0, -1],  // 1: NE
+  [1, 0], // 0: E
+  [0, -1], // 1: NE
   [-1, -1], // 2: NW
-  [-1, 0],  // 3: W
-  [-1, 1],  // 4: SW
-  [0, 1],   // 5: SE
+  [-1, 0], // 3: W
+  [-1, 1], // 4: SW
+  [0, 1], // 5: SE
 ];
 
 const ODD_R_DIRS_ODD: ReadonlyArray<readonly [number, number]> = [
-  [1, 0],   // 0: E
-  [1, -1],  // 1: NE
-  [0, -1],  // 2: NW
-  [-1, 0],  // 3: W
-  [0, 1],   // 4: SW
-  [1, 1],   // 5: SE
+  [1, 0], // 0: E
+  [1, -1], // 1: NE
+  [0, -1], // 2: NW
+  [-1, 0], // 3: W
+  [0, 1], // 4: SW
+  [1, 1], // 5: SE
+];
+
+const ODD_Q_DIRS_EVEN: ReadonlyArray<readonly [number, number]> = [
+  [1, -1], // 0: NE
+  [1, 0], // 1: SE
+  [0, 1], // 2: S
+  [-1, 0], // 3: SW
+  [-1, -1], // 4: NW
+  [0, -1], // 5: N
+];
+
+const ODD_Q_DIRS_ODD: ReadonlyArray<readonly [number, number]> = [
+  [1, 0], // 0: NE
+  [1, 1], // 1: SE
+  [0, 1], // 2: S
+  [-1, 1], // 3: SW
+  [-1, 0], // 4: NW
+  [0, -1], // 5: N
 ];
 
 export function hexNeighbors(
@@ -224,8 +328,16 @@ export function hexNeighbors(
   row: number,
   lod: HexLodLevel
 ): Array<{ col: number; row: number }> {
-  const dirs = (row & 1) !== 0 ? ODD_R_DIRS_ODD : ODD_R_DIRS_EVEN;
-  const maxR = HEX_LOD_CONFIGS[lod].rows - 1;
+  const cfg = HEX_LOD_CONFIGS[lod];
+  const dirs =
+    cfg.orientation === 'pointy'
+      ? (row & 1) !== 0
+        ? ODD_R_DIRS_ODD
+        : ODD_R_DIRS_EVEN
+      : (col & 1) !== 0
+      ? ODD_Q_DIRS_ODD
+      : ODD_Q_DIRS_EVEN;
+  const maxR = cfg.rows - 1;
   const out: Array<{ col: number; row: number }> = [];
   for (let i = 0; i < 6; i++) {
     const nr = row + dirs[i][1];
@@ -243,11 +355,12 @@ export function hexDistanceWrapped(
   lod: HexLodLevel = HEX_MAX_LOD
 ): number {
   const cols = HEX_LOD_CONFIGS[lod].cols;
-  const a1 = oddRToAxial(wrapHexCol(c1, lod), clampHexRow(r1, lod));
+  const a1 = hexToAxial(wrapHexCol(c1, lod), clampHexRow(r1, lod), lod);
   const rawC2 = wrapHexCol(c2, lod);
+  const cr2 = clampHexRow(r2, lod);
   let best = Infinity;
   for (const offset of [-cols, 0, cols]) {
-    const a2 = oddRToAxial(rawC2 + offset, clampHexRow(r2, lod));
+    const a2 = hexToAxial(rawC2 + offset, cr2, lod);
     const dq = a1.q - a2.q;
     const dr = a1.r - a2.r;
     const d = (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) >> 1;
@@ -266,7 +379,7 @@ export function hexSpiral(
   const out: Array<{ col: number; row: number; dist: number }> = [
     { col: wrapHexCol(centerCol, lod), row: clampHexRow(centerRow, lod), dist: 0 },
   ];
-  const centerAx = oddRToAxial(wrapHexCol(centerCol, lod), clampHexRow(centerRow, lod));
+  const centerAx = hexToAxial(wrapHexCol(centerCol, lod), clampHexRow(centerRow, lod), lod);
   const axDirs: ReadonlyArray<readonly [number, number]> = [
     [1, 0],
     [1, -1],
@@ -280,9 +393,9 @@ export function hexSpiral(
     let r = centerAx.r + axDirs[4][1] * k;
     for (let side = 0; side < 6; side++) {
       for (let step = 0; step < k; step++) {
-        if (r >= 0 && r <= maxR) {
-          const odd = axialToOddR(q, r);
-          out.push({ col: wrapHexCol(odd.col, lod), row: r, dist: k });
+        const coord = axialToHex(q, r, lod);
+        if (coord.row >= 0 && coord.row <= maxR) {
+          out.push({ col: wrapHexCol(coord.col, lod), row: coord.row, dist: k });
         }
         q += axDirs[side][0];
         r += axDirs[side][1];
@@ -302,25 +415,24 @@ export interface HexLodSelection {
 }
 
 /**
- * Selects the active hex LOD so rendered hex width stays comfortably in ~[44 px, 88 px]
- * across LOD 0..5, then grows cleanly up to ~160 px on LOD 6 (build zoom for 64×64 sprites).
- * Guarantees ~120–350 visible land hexes per frame at every zoom level.
+ * Selects the active Aperture-3 hex LOD so rendered hex width stays comfortably in
+ * ~[36 px, 62 px] across LOD 0..7 (ratio √3 ≈ 1.732), then grows cleanly on LOD 8.
  */
 export function chooseHexLod(pxPerWorld: number): HexLodSelection {
   let chosen: HexLodLevel = 0;
   for (let l = 0; l <= HEX_MAX_LOD; l++) {
     const wPx = HEX_LOD_CONFIGS[l].hexW * pxPerWorld;
     chosen = l as HexLodLevel;
-    if (wPx <= 88 || l === HEX_MAX_LOD) {
+    if (wPx <= 62 || l === HEX_MAX_LOD) {
       break;
     }
   }
   const hexWidthPx = HEX_LOD_CONFIGS[chosen].hexW * pxPerWorld;
   let nextLod: HexLodLevel | null = null;
   let blend = 0;
-  if (chosen < HEX_MAX_LOD && hexWidthPx > 72) {
+  if (chosen < HEX_MAX_LOD && hexWidthPx > 52) {
     nextLod = (chosen + 1) as HexLodLevel;
-    blend = Math.max(0, Math.min(1, (hexWidthPx - 72) / 16));
+    blend = Math.max(0, Math.min(1, (hexWidthPx - 52) / 10));
   }
   return { lod: chosen, nextLod, blend, hexWidthPx };
 }
@@ -346,19 +458,32 @@ export function getVisibleHexBounds(
   const minWy = -worldTopPx / pxPerWorld;
   const maxWy = (viewportH - worldTopPx) / pxPerWorld;
 
-  const colMin = Math.floor(minWx / cfg.hexW) - 2;
-  const colMax = Math.ceil(maxWx / cfg.hexW) + 2;
-  const rowMin = Math.max(0, Math.floor((minWy - HEX_ORIGIN_Y) / cfg.rowH) - 2);
-  const rowMax = Math.min(cfg.rows - 1, Math.ceil((maxWy - HEX_ORIGIN_Y) / cfg.rowH) + 2);
+  const colMin = Math.floor(minWx / cfg.colStepX) - 2;
+  const colMax = Math.ceil(maxWx / cfg.colStepX) + 2;
+  const rowMin = Math.max(0, Math.floor((minWy - HEX_ANCHOR_Y) / cfg.rowStepY) - 2);
+  const rowMax = Math.min(cfg.rows - 1, Math.ceil((maxWy - HEX_ANCHOR_Y) / cfg.rowStepY) + 2);
   return { colMin, colMax, rowMin, rowMax };
 }
 
-/** Computes the 6 vertices of a pointy-top hex centered at (cx, cy) with circumradius r. */
+/** Computes the 6 vertices of a pointy-top or flat-top hex centered at (cx, cy) with circumradius r. */
 export function buildHexPolygonPoints(
   cx: number,
   cy: number,
-  radius: number
+  radius: number,
+  orientation: HexOrientation = 'pointy'
 ): Array<{ x: number; y: number }> {
+  if (orientation === 'flat') {
+    const dx = 0.5 * radius;
+    const dy = (SQRT3 * 0.5) * radius;
+    return [
+      { x: cx + radius, y: cy },
+      { x: cx + dx, y: cy + dy },
+      { x: cx - dx, y: cy + dy },
+      { x: cx - radius, y: cy },
+      { x: cx - dx, y: cy - dy },
+      { x: cx + dx, y: cy - dy },
+    ];
+  }
   const dx = (SQRT3 * 0.5) * radius;
   const dy = 0.5 * radius;
   return [
@@ -369,6 +494,64 @@ export function buildHexPolygonPoints(
     { x: cx - dx, y: cy + dy },
     { x: cx - dx, y: cy - dy },
   ];
+}
+
+/** Appends a closed pointy-top or flat-top hex polygon directly to a Path2D/ctx. */
+export function traceHexPolygonOriented(
+  path: Pick<Path2D, 'moveTo' | 'lineTo' | 'closePath'>,
+  cx: number,
+  cy: number,
+  radius: number,
+  orientation: HexOrientation = 'pointy'
+): void {
+  if (orientation === 'flat') {
+    const dx = 0.5 * radius;
+    const dy = (SQRT3 * 0.5) * radius;
+    path.moveTo(cx + radius, cy);
+    path.lineTo(cx + dx, cy + dy);
+    path.lineTo(cx - dx, cy + dy);
+    path.lineTo(cx - radius, cy);
+    path.lineTo(cx - dx, cy - dy);
+    path.lineTo(cx + dx, cy - dy);
+    path.closePath();
+    return;
+  }
+  const dx = (SQRT3 * 0.5) * radius;
+  const dy = 0.5 * radius;
+  path.moveTo(cx, cy - radius);
+  path.lineTo(cx + dx, cy - dy);
+  path.lineTo(cx + dx, cy + dy);
+  path.lineTo(cx, cy + radius);
+  path.lineTo(cx - dx, cy + dy);
+  path.lineTo(cx - dx, cy - dy);
+  path.closePath();
+}
+
+/** Traces 3 unique non-overlapping edges per hex (no double-stroke across neighbors). */
+export function traceHexGridEdgesOriented(
+  path: Pick<Path2D, 'moveTo' | 'lineTo'>,
+  cx: number,
+  cy: number,
+  radius: number,
+  orientation: HexOrientation = 'pointy'
+): void {
+  if (orientation === 'flat') {
+    const dx = 0.5 * radius;
+    const dy = (SQRT3 * 0.5) * radius;
+    // v3 -> v4 -> v5 -> v0 (left, top-left, top)
+    path.moveTo(cx - radius, cy);
+    path.lineTo(cx - dx, cy - dy);
+    path.lineTo(cx + dx, cy - dy);
+    path.lineTo(cx + radius, cy);
+    return;
+  }
+  const dx = (SQRT3 * 0.5) * radius;
+  const dy = 0.5 * radius;
+  // v4 -> v5 -> v0 -> v1 (left, top-left, top-right)
+  path.moveTo(cx - dx, cy + dy);
+  path.lineTo(cx - dx, cy - dy);
+  path.lineTo(cx, cy - radius);
+  path.lineTo(cx + dx, cy - dy);
 }
 
 export const HEX_PYRAMID_OFFSETS: readonly number[] = (() => {
@@ -389,7 +572,7 @@ export const HEX_PYRAMID_BYTE_LENGTH = (() => {
     total += (cfg.cols * cfg.rows + 7) >> 3;
   }
   return total;
-})(); // 546,100 bytes for LOD 6..0
+})();
 
 let landMaskPyramid: Uint8Array[] | null = null;
 
@@ -410,9 +593,9 @@ export function isHexLandMaskHydrated(): boolean {
   return landMaskPyramid !== null;
 }
 
-/** Hydrates all 7 LOD land masks from the baked contour-preserving `land_pyramid.bin`. */
+/** Hydrates all 9 LOD land masks from the baked contour-preserving `land_pyramid.bin`. */
 export function hydrateHexLandPyramid(pyramidBytes: Uint8Array): boolean {
-  if (pyramidBytes.length < HEX_PYRAMID_BYTE_LENGTH) {
+  if (pyramidBytes.length !== HEX_PYRAMID_BYTE_LENGTH) {
     return false;
   }
   const pyramid: Uint8Array[] = new Array(HEX_MAX_LOD + 1);
@@ -426,9 +609,9 @@ export function hydrateHexLandPyramid(pyramidBytes: Uint8Array): boolean {
   return true;
 }
 
-/** Hydrates the 7-LOD land mask pyramid from the packed 409,600-byte LOD-6 mask (fallback). */
+/** Hydrates the 9-LOD land mask pyramid from the packed finest-level land mask (fallback). */
 export function hydrateHexLandMask(lod6Bytes: Uint8Array): void {
-  if (lod6Bytes.length < HEX_LOD6_BYTE_LENGTH) {
+  if (lod6Bytes.length !== HEX_LOD6_BYTE_LENGTH) {
     return;
   }
   const pyramid: Uint8Array[] = new Array(HEX_MAX_LOD + 1);
@@ -869,174 +1052,44 @@ export function findNearestFreeLandHex(
   return { col: wrapHexCol(col, HEX_MAX_LOD), row: clampHexRow(row, HEX_MAX_LOD) };
 }
 
-// ─── Aperture-7 (7-to-1) Hierarchical Hex Grid over LOD-6 Base ─────────────
+// ─── Finest-LOD Region Mask (RLE) — 100% Aligned with hex_borders_lod6.bin ─
 
-/** Number of 7-to-1 coarsening steps (0 = finest LOD-6, 4 = world overview). */
-export const APERTURE7_MAX_LEVEL = 4;
+let regionLod6Mask: Uint8Array | null = null;
 
-/** Exact per-step rotation angle of the Aperture-7 matrix M = [[2, -1], [1, 3]]: atan(sqrt(3) / 5) ≈ 19.1066°. */
-export const APERTURE7_STEP_ANGLE = Math.atan(Math.sqrt(3) / 5);
-
-const APERTURE7_SCALE_FACTOR = Math.sqrt(7);
-
-const AXIAL_DIRS_6: ReadonlyArray<readonly [number, number]> = [
-  [1, 0],
-  [1, -1],
-  [0, -1],
-  [-1, 0],
-  [-1, 1],
-  [0, 1],
-];
-
-/** Exact cube-coordinate rounding for fractional axial coordinates (q, r). */
-function cubeRoundAxial(qf: number, rf: number): { q: number; r: number } {
-  const sf = -qf - rf;
-  let rq = Math.round(qf);
-  let rr = Math.round(rf);
-  const rs = Math.round(sf);
-
-  const qDiff = Math.abs(rq - qf);
-  const rDiff = Math.abs(rr - rf);
-  const sDiff = Math.abs(rs - sf);
-
-  if (qDiff > rDiff && qDiff > sDiff) {
-    rq = -rr - rs;
-  } else if (rDiff > sDiff) {
-    rr = -rq - rs;
+/**
+ * Decodes `[runLenMinus1: uint8, value: uint8]` RLE bytes into a flat
+ * `HEX_LOD6_COLS * HEX_LOD6_ROWS` Uint8Array (0..254 = region index, 255 = water/none).
+ * Returns `null` if the payload is truncated or decoded length does not match.
+ */
+export function decodeRegionLod6Rle(rleBytes: Uint8Array): Uint8Array | null {
+  if ((rleBytes.length & 1) !== 0) return null;
+  const total = HEX_LOD6_COLS * HEX_LOD6_ROWS;
+  const out = new Uint8Array(total);
+  let cursor = 0;
+  for (let i = 0; i < rleBytes.length; i += 2) {
+    const runLen = rleBytes[i] + 1;
+    const val = rleBytes[i + 1];
+    if (cursor + runLen > total) return null;
+    out.fill(val, cursor, cursor + runLen);
+    cursor += runLen;
   }
-  return { q: rq === 0 ? 0 : rq, r: rr === 0 ? 0 : rr };
+  return cursor === total ? out : null;
 }
 
-/** Maps an Aperture-7 parent axial coord (Q, R) to its center child using M = [[2, -1], [1, 3]]. */
-export function aperture7ParentToCenterChild(Q: number, R: number): { q: number; r: number } {
-  return {
-    q: 2 * Q - R,
-    r: Q + 3 * R,
-  };
+export function hydrateHexRegionLod6(rleBytes: Uint8Array): boolean {
+  const decoded = decodeRegionLod6Rle(rleBytes);
+  if (!decoded) return false;
+  regionLod6Mask = decoded;
+  return true;
 }
 
-/** Returns all 7 exact child axial coordinates (center + 6 neighbors) of parent (Q, R). */
-export function aperture7Children(Q: number, R: number): Array<{ q: number; r: number }> {
-  const center = aperture7ParentToCenterChild(Q, R);
-  const out: Array<{ q: number; r: number }> = [center];
-  for (let i = 0; i < 6; i++) {
-    out.push({ q: center.q + AXIAL_DIRS_6[i][0], r: center.r + AXIAL_DIRS_6[i][1] });
-  }
-  return out;
+export function isHexRegionLod6Hydrated(): boolean {
+  return regionLod6Mask !== null;
 }
 
-/** Maps a child axial coordinate (q, r) to its unique Aperture-7 parent via M^-1 = 1/7 * [[3, 1], [-1, 2]] + cube round. */
-export function aperture7ChildToParent(q: number, r: number): { Q: number; R: number } {
-  const qf = (3 * q + r) / 7;
-  const rf = (-q + 2 * r) / 7;
-  const rounded = cubeRoundAxial(qf, rf);
-  return { Q: rounded.q, R: rounded.r };
+/** O(1) region index lookup on the finest hex grid (0..254, or 255 for water/unhydrated/oob). */
+export function getHexRegionIndexLod6(col: number, row: number): number {
+  if (!regionLod6Mask || row < 0 || row >= HEX_LOD6_ROWS) return 255;
+  const wCol = ((col % HEX_LOD6_COLS) + HEX_LOD6_COLS) % HEX_LOD6_COLS;
+  return regionLod6Mask[row * HEX_LOD6_COLS + wCol];
 }
-
-/** Applies aperture7ChildToParent `steps` times to find the ancestor axial coord at coarsening level `steps`. */
-export function aperture7ToAncestor(
-  q: number,
-  r: number,
-  steps: number
-): { Q: number; R: number } {
-  let cq = q;
-  let cr = r;
-  for (let i = 0; i < steps; i++) {
-    const p = aperture7ChildToParent(cq, cr);
-    cq = p.Q;
-    cr = p.R;
-  }
-  return { Q: cq, R: cr };
-}
-
-/** Returns the exact world-pixel center and corresponding LOD-6 axial/odd-R hex of an Aperture-7 cell. */
-export function aperture7CenterToWorldPx(
-  Q: number,
-  R: number,
-  steps: number
-): { wx: number; wy: number; q6: number; r6: number; col6: number; row6: number } {
-  let q6 = Q;
-  let r6 = R;
-  for (let i = 0; i < steps; i++) {
-    const c = aperture7ParentToCenterChild(q6, r6);
-    q6 = c.q;
-    r6 = c.r;
-  }
-  const { col: col6, row: row6 } = axialToOddR(q6, r6);
-  const { wx, wy } = hexToWorldPxRaw(col6, row6, HEX_MAX_LOD);
-  return { wx, wy, q6, r6, col6, row6 };
-}
-
-/** Returns Aperture-7 hex circumradius and rotation angle for the given coarsening step count. */
-export function getAperture7Geometry(steps: number): {
-  radius: number;
-  width: number;
-  angleRad: number;
-  approxKm: number;
-} {
-  const cfg6 = HEX_LOD_CONFIGS[HEX_MAX_LOD];
-  const scale = Math.pow(APERTURE7_SCALE_FACTOR, steps);
-  return {
-    radius: cfg6.hexR * scale,
-    width: cfg6.hexW * scale,
-    angleRad: steps * APERTURE7_STEP_ANGLE,
-    approxKm: cfg6.approxKm * scale,
-  };
-}
-
-/** Chooses the finest Aperture-7 coarsening step (0 = LOD-6, 4 = world overview) keeping hex width <= 88 px. */
-export function chooseAperture7Steps(pxPerWorld: number): number {
-  const w6 = HEX_LOD_CONFIGS[HEX_MAX_LOD].hexW;
-  let chosen = 0;
-  for (let s = 0; s <= APERTURE7_MAX_LEVEL; s++) {
-    const wPx = w6 * Math.pow(APERTURE7_SCALE_FACTOR, s) * pxPerWorld;
-    if (wPx >= 26 || s === APERTURE7_MAX_LEVEL) {
-      chosen = s;
-      break;
-    }
-    chosen = s;
-  }
-  // Ensure we don't exceed ~88 px wide unless already at finest LOD-6
-  while (chosen > 0 && w6 * Math.pow(APERTURE7_SCALE_FACTOR, chosen) * pxPerWorld > 88) {
-    chosen--;
-  }
-  return chosen;
-}
-
-/** Appends a closed rotated hex polygon directly to a Path2D (pointy-top at angleRad = 0). */
-export function traceRotatedHexPolygon(
-  path: Pick<Path2D, 'moveTo' | 'lineTo' | 'closePath'>,
-  cx: number,
-  cy: number,
-  radius: number,
-  angleRad: number
-): void {
-  const start = -Math.PI / 2 + angleRad;
-  for (let i = 0; i < 6; i++) {
-    const a = start + i * (Math.PI / 3);
-    const x = cx + Math.cos(a) * radius;
-    const y = cy + Math.sin(a) * radius;
-    if (i === 0) path.moveTo(x, y);
-    else path.lineTo(x, y);
-  }
-  path.closePath();
-}
-
-/** Traces the 3 unique rotated edges (indices 0→1→2→3) so shared edges are stroked only once. */
-export function traceRotatedHexEdges(
-  path: Pick<Path2D, 'moveTo' | 'lineTo'>,
-  cx: number,
-  cy: number,
-  radius: number,
-  angleRad: number
-): void {
-  const start = -Math.PI / 2 + angleRad;
-  const x0 = cx + Math.cos(start) * radius;
-  const y0 = cy + Math.sin(start) * radius;
-  path.moveTo(x0, y0);
-  for (let i = 1; i <= 3; i++) {
-    const a = start + i * (Math.PI / 3);
-    path.lineTo(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
-  }
-}
-
