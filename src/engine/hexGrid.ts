@@ -1074,6 +1074,60 @@ export function sampleHexCell(
   };
 }
 
+/**
+ * Zero-allocation variant of `sampleHexCell` for hot terrain/tile render loops.
+ * Writes directly into `out` and skips `REGION_MAP` object lookup.
+ */
+export function sampleHexCellInto(
+  out: HexCellSample,
+  col: number,
+  row: number,
+  lod: HexLodLevel,
+  assets: HexSampleAssets,
+  monthIndex = 0
+): HexCellSample {
+  const wCol = wrapHexCol(col, lod);
+  const cRow = clampHexRow(row, lod);
+  const { lon, lat } = hexToLonLat(wCol, cRow, lod);
+
+  const u = (lon + 180) / 360;
+  const v = (90 - lat) / 180;
+  const tx = Math.max(0, Math.min(TEX_W - 1, Math.floor(u * TEX_W)));
+  const ty = Math.max(0, Math.min(TEX_H - 1, Math.floor(v * TEX_H)));
+  const tIdx = ty * TEX_W + tx;
+
+  const rawTerrain = assets.terrain720[tIdx] as TerrainType;
+  const isLand = landMaskPyramid ? isHexLand(wCol, cRow, lod) : rawTerrain !== 0;
+  const coast = isLand && (landMaskPyramid ? isHexCoast(wCol, cRow, lod) : rawTerrain === 1);
+
+  const pop = Math.round((assets.population720[tIdx] / 255) * 100);
+  const mIdx = ((monthIndex % 12) + 12) % 12;
+  const tempC = assets.temps720[mIdx]?.[tIdx] ?? 12;
+  const h = hashHex(wCol, cRow, lod);
+  const terrain: TerrainType = !isLand ? 0 : rawTerrain === 0 ? (coast ? 1 : 2) : rawTerrain;
+
+  out.col = wCol;
+  out.row = cRow;
+  out.lod = lod;
+  out.lon = lon;
+  out.lat = lat;
+  out.isLand = isLand;
+  out.isCoast = coast;
+  out.terrain = terrain;
+  out.biome = classifyHexBiome(isLand, coast, terrain, pop, tempC, h);
+  out.regionId = null;
+  out.pop = pop;
+  out.wealth = Math.round((assets.wealth720[tIdx] / 255) * 100);
+  out.comp = Math.round((assets.competition720[tIdx] / 255) * 100);
+  out.auth = Math.round((assets.authority720[tIdx] / 255) * 100);
+  out.uw = Math.round((assets.underworld720[tIdx] / 255) * 100);
+  out.burnout = Math.round((assets.guru720[tIdx] / 255) * 100);
+  out.ore = assets.ore720 ? Math.round((assets.ore720[tIdx] / 255) * 100) : 0;
+  out.tempC = tempC;
+  out.toneJitter = (h - 0.5) * 0.14;
+  return out;
+}
+
 /** Finds the nearest free land (or ocean for carrier) LOD-6 hex starting from (col, row). */
 export function findNearestFreeLandHex(
   col: number,
