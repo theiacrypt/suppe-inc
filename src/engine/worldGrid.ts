@@ -1,6 +1,14 @@
 import { FACILITY_TIER_MAP, REGION_MAP, REGIONS } from '../data';
 import { getNearestRegionByLonLat, REGION_LON_LAT } from '../data/regionIsoMap';
-import { hydrateHexLandMask, hydrateHexLandPyramid, hydrateHexRegionLod6 } from './hexGrid';
+import {
+  HEX_MAX_LOD,
+  hydrateHexLandMask,
+  hydrateHexLandPyramid,
+  hydrateHexRegionLod6,
+  isHexLand,
+  isHexLandMaskHydrated,
+  lonLatToHex,
+} from './hexGrid';
 import {
   gridToLonLat,
   haversineKm,
@@ -863,7 +871,8 @@ export function canBuildOnCell(
   gx: number,
   gy: number,
   role: FacilityRole,
-  unlockedNodes: string[]
+  unlockedNodes: string[],
+  exactLonLat?: { lon: number; lat: number }
 ): { valid: boolean; reason?: string } {
   const grid = getWorldGrid();
   const t = grid.terrain[getCellIndex(gx, gy)] as TerrainType;
@@ -873,12 +882,25 @@ export function canBuildOnCell(
     return { valid: true }; // satellites orbit anywhere
   }
 
+  const hexLand = isHexLandMaskHydrated()
+    ? (() => {
+        const ll = exactLonLat ?? gridToLonLat(gx, gy, GRID_W, GRID_H);
+        const h6 = lonLatToHex(ll.lon, ll.lat, HEX_MAX_LOD);
+        return isHexLand(h6.col, h6.row, HEX_MAX_LOD);
+      })()
+    : null;
+
   if (role === 'carrier') {
-    if (t === 0 || t === 1) return { valid: true };
+    if (hexLand !== null) {
+      if (!hexLand || t === 0 || t === 1) return { valid: true };
+    } else if (t === 0 || t === 1) {
+      return { valid: true };
+    }
     return { valid: false, reason: 'Suppen-Träger operieren nur auf Wasser oder an Küsten.' };
   }
 
-  if (t === 0) {
+  const isWater = hexLand !== null ? !hexLand : t === 0;
+  if (isWater) {
     return {
       valid: false,
       reason: 'Offenes Wasser ist gesperrt (nur mit Schwimmendem Suppen-Träger bebaubar).',

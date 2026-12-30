@@ -3479,6 +3479,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         compPct = Math.round((a.competition720[tIdx] / 255) * 100);
       }
 
+      if (isHexLandMaskHydrated()) {
+        const h6 = lonLatToHex(lon, lat, HEX_MAX_LOD);
+        const hexLand = isHexLand(h6.col, h6.row, HEX_MAX_LOD);
+        if (hexLand && terrain === 0) terrain = 1;
+        else if (!hexLand && terrain !== 0) terrain = 0;
+      }
+
       const terrainInfo = getCellTerrainInfo(terrain);
       return {
         lon,
@@ -3499,13 +3506,17 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const hoverDetails = useMemo(() => {
     if (!hoverCoord || isDragging) return null;
     const { wx, wy } = lonLatToWorldPx(hoverCoord.lon, hoverCoord.lat, WORLD_W, WORLD_H);
-    const metrics = samplePointMetrics(hoverCoord.gx, hoverCoord.gy, {
-      lon: hoverCoord.lon,
-      lat: hoverCoord.lat,
-    });
+    const exactLL = { lon: hoverCoord.lon, lat: hoverCoord.lat };
+    const metrics = samplePointMetrics(hoverCoord.gx, hoverCoord.gy, exactLL);
     const regId = resolveRegionAtWorld(wx, wy, false);
     const regName = regId ? REGION_MAP[regId]?.name ?? regId : 'Offener Ozean';
-    const check = canBuildOnCell(hoverCoord.gx, hoverCoord.gy, activeRole, state.unlockedNodes);
+    const check = canBuildOnCell(
+      hoverCoord.gx,
+      hoverCoord.gy,
+      activeRole,
+      state.unlockedNodes,
+      exactLL
+    );
     const terrainValid = isSelectMode
       ? true
       : activeRole === 'satellite'
@@ -3554,11 +3565,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
   const activeCellInfo = useMemo(() => {
     if (!activeCell) return null;
-    const metrics = samplePointMetrics(activeCell.gx, activeCell.gy, {
-      lon: activeCell.lon,
-      lat: activeCell.lat,
-    });
-    const hqCheck = canBuildOnCell(activeCell.gx, activeCell.gy, 'retail', state.unlockedNodes);
+    const exactLL = { lon: activeCell.lon, lat: activeCell.lat };
+    const metrics = samplePointMetrics(activeCell.gx, activeCell.gy, exactLL);
+    const hqCheck = canBuildOnCell(
+      activeCell.gx,
+      activeCell.gy,
+      'retail',
+      state.unlockedNodes,
+      exactLL
+    );
     const hqValid = hqCheck.valid && metrics.terrain !== 0;
     return {
       gx: activeCell.gx,

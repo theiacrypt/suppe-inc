@@ -172,7 +172,7 @@ function validateCellAtHex(
         reason: 'Suppen-Träger operieren nur auf Wasser oder an Küsten.',
       };
     }
-    if (land || terrain !== 0) {
+    if (land) {
       return { valid: true };
     }
     return {
@@ -1374,8 +1374,11 @@ export function runAutoExpansion(state: GameState): {
           targetHubRegionId,
           'hub'
         );
+        const hubOnLand = isHexLandMaskHydrated()
+          ? isHexLand(finalHubHex.col, finalHubHex.row, HEX_MAX_LOD)
+          : terrain !== 0;
         if (
-          terrain !== 0 &&
+          hubOnLand &&
           grid.population[idx] >= MIN_AUTO_POP &&
           conn.ok &&
           !hubStillOccupied &&

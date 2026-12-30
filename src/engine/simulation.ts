@@ -377,7 +377,7 @@ export function selectHqAtCell(
   gy: number,
   exactLonLat?: { lon: number; lat: number }
 ): GameState {
-  const cellValid = canBuildOnCell(gx, gy, 'retail', state.unlockedNodes);
+  const cellValid = canBuildOnCell(gx, gy, 'retail', state.unlockedNodes, exactLonLat);
   const regionId = getNearestRegionId(gx, gy);
   const region = REGION_MAP[regionId];
   if (!region) return state;
