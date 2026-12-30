@@ -1644,19 +1644,32 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   );
   const effectiveCenterWy = (viewportSize.h / 2 - worldTopPx) / pxPerWorld;
 
+  const panBleedX = Math.min(360, Math.max(120, Math.round(viewportSize.w * 0.35)));
+  const panBleedY = Math.min(280, Math.max(120, Math.round(viewportSize.h * 0.35)));
+
   const visibleCopies = useMemo(
     () => computeVisibleWorldCopies(viewportSize.w, worldLeftPx, pxPerWorld, WORLD_W),
     [viewportSize.w, worldLeftPx, pxPerWorld]
   );
+  const paddedCopies = useMemo(
+    () =>
+      computeVisibleWorldCopies(
+        viewportSize.w + panBleedX * 2,
+        worldLeftPx + panBleedX,
+        pxPerWorld,
+        WORLD_W
+      ),
+    [viewportSize.w, panBleedX, worldLeftPx, pxPerWorld]
+  );
 
-  // Dynamic viewBox derived strictly from isotropic pxPerWorld (scaleX === scaleY === pxPerWorld)
-  const viewBoxStr = useMemo(() => {
-    const vx = -worldLeftPx / pxPerWorld;
-    const vy = -worldTopPx / pxPerWorld;
-    const vw = viewportSize.w / pxPerWorld;
-    const vh = viewportSize.h / pxPerWorld;
+  // Dynamic viewBox derived strictly from isotropic pxPerWorld (scaleX === scaleY === pxPerWorld), padded for zero-lag drag bleed
+  const paddedViewBoxStr = useMemo(() => {
+    const vx = (-panBleedX - worldLeftPx) / pxPerWorld;
+    const vy = (-panBleedY - worldTopPx) / pxPerWorld;
+    const vw = (viewportSize.w + panBleedX * 2) / pxPerWorld;
+    const vh = (viewportSize.h + panBleedY * 2) / pxPerWorld;
     return `${vx.toFixed(4)} ${vy.toFixed(4)} ${vw.toFixed(4)} ${vh.toFixed(4)}`;
-  }, [worldLeftPx, worldTopPx, pxPerWorld, viewportSize.w, viewportSize.h]);
+  }, [worldLeftPx, worldTopPx, pxPerWorld, viewportSize.w, viewportSize.h, panBleedX, panBleedY]);
 
   const projRef = useRef({
     camera,
@@ -1669,6 +1682,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     effectiveCenterWy,
     visibleCopies,
     hexLod,
+    panBleedX,
+    panBleedY,
   });
   projRef.current = {
     camera,
@@ -1681,6 +1696,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     effectiveCenterWy,
     visibleCopies,
     hexLod,
+    panBleedX,
+    panBleedY,
   };
 
   const clampCamera = useCallback(
@@ -1947,22 +1964,25 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     if (!ctx) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetW = Math.max(1, Math.round(viewportSize.w * dpr));
-    const targetH = Math.max(1, Math.round(viewportSize.h * dpr));
+    const paddedW = viewportSize.w + panBleedX * 2;
+    const paddedH = viewportSize.h + panBleedY * 2;
+    const canvasDpr = Math.min(dpr, 4096 / Math.max(1, paddedW, paddedH));
+    const targetW = Math.max(1, Math.round(paddedW * canvasDpr));
+    const targetH = Math.max(1, Math.round(paddedH * canvasDpr));
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
       canvas.height = targetH;
     }
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
 
-    // ─── Deep Calm Strategy Ocean Gradient ───
-    const oceanGrad = ctx.createLinearGradient(0, 0, 0, viewportSize.h);
+    // ─── Deep Calm Strategy Ocean Gradient (covers full bleed area!) ───
+    const oceanGrad = ctx.createLinearGradient(0, -panBleedY, 0, viewportSize.h + panBleedY);
     oceanGrad.addColorStop(0, '#060d1a');
     oceanGrad.addColorStop(0.5, '#0c1729');
     oceanGrad.addColorStop(1, '#060d1a');
     ctx.fillStyle = oceanGrad;
-    ctx.fillRect(0, 0, viewportSize.w, viewportSize.h);
+    ctx.fillRect(-panBleedX, -panBleedY, paddedW, paddedH);
 
     if (!mapBundle) return;
 
@@ -2007,6 +2027,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
     let blitShift = 0;
     let activeCache: TerrainCache | null = null;
+    const padMinWx = (-panBleedX - worldLeftPx) / pxPerWorld;
+    const padMaxWx = (viewportSize.w + panBleedX - worldLeftPx) / pxPerWorld;
+    const padMinWy = Math.max(0, (-panBleedY - worldTopPx) / pxPerWorld);
+    const padMaxWy = Math.min(WORLD_H, (viewportSize.h + panBleedY - worldTopPx) / pxPerWorld);
 
     if (useWorldMode) {
       if (
@@ -2020,26 +2044,22 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         activeCache = existingCache;
       }
     } else {
-      const viewMinWx = -worldLeftPx / pxPerWorld;
-      const viewMaxWx = (viewportSize.w - worldLeftPx) / pxPerWorld;
-      const viewMinWy = Math.max(0, -worldTopPx / pxPerWorld);
-      const viewMaxWy = Math.min(WORLD_H, (viewportSize.h - worldTopPx) / pxPerWorld);
       if (
         existingCache &&
         existingCache.mode === 'viewport' &&
         existingCache.mapBundle === mapBundle &&
         existingCache.key === terrainCacheKey &&
-        existingCache.dpr === dpr &&
+        existingCache.dpr === canvasDpr &&
         Math.abs(pxPerWorld - existingCache.pxPerWorld) /
           Math.max(0.0001, existingCache.pxPerWorld) <
           0.08 &&
-        viewMinWy >= existingCache.worldY0 - 0.001 &&
-        viewMaxWy <= existingCache.worldY0 + existingCache.worldH + 0.001
+        padMinWy >= existingCache.worldY0 - 0.001 &&
+        padMaxWy <= existingCache.worldY0 + existingCache.worldH + 0.001
       ) {
         for (const shift of [0, WORLD_W, -WORLD_W]) {
           if (
-            viewMinWx + shift >= existingCache.worldX0 - 0.001 &&
-            viewMaxWx + shift <= existingCache.worldX0 + existingCache.worldW + 0.001
+            padMinWx + shift >= existingCache.worldX0 - 0.001 &&
+            padMaxWx + shift <= existingCache.worldX0 + existingCache.worldW + 0.001
           ) {
             activeCache = existingCache;
             blitShift = shift;
@@ -2061,19 +2081,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       let invPx = 1 / Math.max(0.01, scaleX);
 
       if (!useWorldMode) {
-        const viewMinWx = -worldLeftPx / pxPerWorld;
-        const viewMaxWx = (viewportSize.w - worldLeftPx) / pxPerWorld;
-        const viewMinWy = Math.max(0, -worldTopPx / pxPerWorld);
-        const viewMaxWy = Math.min(WORLD_H, (viewportSize.h - worldTopPx) / pxPerWorld);
-        const viewW = Math.max(1, viewMaxWx - viewMinWx);
-        const viewH = Math.max(1, viewMaxWy - viewMinWy);
-        worldX0 = viewMinWx - viewW * 0.3;
-        worldW = viewW * 1.6;
-        worldY0 = Math.max(0, viewMinWy - viewH * 0.3);
-        const worldY1 = Math.min(WORLD_H, viewMaxWy + viewH * 0.3);
+        const padW = Math.max(1, padMaxWx - padMinWx);
+        const padH = Math.max(1, padMaxWy - padMinWy);
+        worldX0 = padMinWx - padW * 0.08;
+        worldW = padW * 1.16;
+        worldY0 = Math.max(0, padMinWy - padH * 0.08);
+        const worldY1 = Math.min(WORLD_H, padMaxWy + padH * 0.08);
         worldH = Math.max(1, worldY1 - worldY0);
-        const desiredW = Math.max(1, Math.round(worldW * pxPerWorld * dpr));
-        const desiredH = Math.max(1, Math.round(worldH * pxPerWorld * dpr));
+        const desiredW = Math.max(1, Math.round(worldW * pxPerWorld * canvasDpr));
+        const desiredH = Math.max(1, Math.round(worldH * pxPerWorld * canvasDpr));
         const fitScale = Math.min(1, 4096 / Math.max(desiredW, desiredH));
         cacheW = Math.max(1, Math.round(desiredW * fitScale));
         cacheH = Math.max(1, Math.round(desiredH * fitScale));
@@ -2608,16 +2624,16 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         pxPerWorld,
         cacheW,
         cacheH,
-        dpr,
+        dpr: canvasDpr,
       };
       terrainCacheRef.current = activeCache;
       blitShift = 0;
     }
 
-    // Blit cached terrain bitmap onto visible canvas (1 drawImage per visible copy!)
+    // Blit cached terrain bitmap onto visible padded canvas (1 drawImage per padded copy!)
     ctx.imageSmoothingEnabled = true;
     if (activeCache.mode === 'world') {
-      for (const k of visibleCopies) {
+      for (const k of paddedCopies) {
         ctx.drawImage(
           activeCache.canvas,
           worldLeftPx + k * copyWidthPx,
@@ -2640,12 +2656,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     terrainCacheKey,
     viewportSize.w,
     viewportSize.h,
+    panBleedX,
+    panBleedY,
     worldLeftPx,
     worldTopPx,
     copyWidthPx,
     worldHeightPx,
     pxPerWorld,
-    visibleCopies,
+    paddedCopies,
   ]);
 
   // LAYER 3: Dynamic Facility & Cluster Overlay Canvas (decoupled from static terrain!)
@@ -2656,15 +2674,18 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     if (!ctx) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetW = Math.max(1, Math.round(viewportSize.w * dpr));
-    const targetH = Math.max(1, Math.round(viewportSize.h * dpr));
+    const paddedW = viewportSize.w + panBleedX * 2;
+    const paddedH = viewportSize.h + panBleedY * 2;
+    const canvasDpr = Math.min(dpr, 4096 / Math.max(1, paddedW, paddedH));
+    const targetW = Math.max(1, Math.round(paddedW * canvasDpr));
+    const targetH = Math.max(1, Math.round(paddedH * canvasDpr));
     if (overlayCanvas.width !== targetW || overlayCanvas.height !== targetH) {
       overlayCanvas.width = targetW;
       overlayCanvas.height = targetH;
     }
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, viewportSize.w, viewportSize.h);
+    ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
+    ctx.clearRect(-panBleedX, -panBleedY, paddedW, paddedH);
 
     const hasCoastLoops = Boolean(mapBundle && mapBundle.hexCoastLoops.length > 0);
     const selCoord = !effectiveSelectedFacilityId
@@ -2694,10 +2715,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const sx = worldLeftPx + kOffsetPx + wx * pxPerWorld;
       const sy = worldTopPx + wy * pxPerWorld;
       if (
-        sx < -cullPad ||
-        sx > viewportSize.w + cullPad ||
-        sy < -cullPad ||
-        sy > viewportSize.h + cullPad
+        sx < -panBleedX - cullPad ||
+        sx > viewportSize.w + panBleedX + cullPad ||
+        sy < -panBleedY - cullPad ||
+        sy > viewportSize.h + panBleedY + cullPad
       ) {
         return;
       }
@@ -2715,7 +2736,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           wy + padR
         );
         ctx.clip(coastClip, 'evenodd');
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
       }
       ctx.beginPath();
       ctx.save();
@@ -2777,7 +2798,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     }
 
     ctx.save();
-    for (const k of visibleCopies) {
+    for (const k of paddedCopies) {
       const kOffsetPx = k * WORLD_W * pxPerWorld;
 
       // 1. Selected hex highlight (clipped strictly to coastline — zero ocean tinted!)
@@ -2810,10 +2831,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         const sx = worldLeftPx + kOffsetPx + group.wx * pxPerWorld;
         const sy = worldTopPx + group.wy * pxPerWorld;
         if (
-          sx < -cullPad ||
-          sx > viewportSize.w + cullPad ||
-          sy < -cullPad ||
-          sy > viewportSize.h + cullPad
+          sx < -panBleedX - cullPad ||
+          sx > viewportSize.w + panBleedX + cullPad ||
+          sy < -panBleedY - cullPad ||
+          sy > viewportSize.h + panBleedY + cullPad
         ) {
           continue;
         }
@@ -2855,7 +2876,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 group.wy + plateR
               );
               ctx.clip(coastClip, 'evenodd');
-              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+              ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
             }
             ctx.beginPath();
             ctx.save();
@@ -2941,7 +2962,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               group.wy + clusterR
             );
             ctx.clip(coastClip, 'evenodd');
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
           }
           ctx.beginPath();
           ctx.save();
@@ -2998,10 +3019,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   }, [
     viewportSize.w,
     viewportSize.h,
+    panBleedX,
+    panBleedY,
     worldLeftPx,
     worldTopPx,
     pxPerWorld,
-    visibleCopies,
+    paddedCopies,
     hexLod,
     hexFacilityGroups,
     spriteRevision,
@@ -3163,10 +3186,35 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       } = pinchRef.current;
       const nextCenterWx = wrapWorldX(anchorWorldX - anchorScreenOffsetX / nextPx, WORLD_W);
       const nextCenterWy = anchorWorldY - anchorScreenOffsetY / nextPx;
-      pendingCameraRef.current = clampCamera(nextCenterWx, nextCenterWy, nextPx);
+      const clampedNext = clampCamera(nextCenterWx, nextCenterWy, nextPx);
       const visScale = nextPx / Math.max(0.0001, initialPxPerWorld);
       const tx = startMidX * (1 - visScale);
       const ty = startMidY * (1 - visScale);
+      const { panBleedX: bx, panBleedY: by, viewportSize: vs } = projRef.current;
+      const leftEdge = tx - bx * visScale;
+      const rightEdge = tx + (vs.w + bx) * visScale;
+      const topEdge = ty - by * visScale;
+      const bottomEdge = ty + (vs.h + by) * visScale;
+      if (
+        nextPx !== initialPxPerWorld &&
+        (visScale < 0.76 ||
+          leftEdge > -8 ||
+          rightEdge < vs.w + 8 ||
+          topEdge > -8 ||
+          bottomEdge < vs.h + 8)
+      ) {
+        if (gestureRafRef.current !== null) {
+          cancelAnimationFrame(gestureRafRef.current);
+          gestureRafRef.current = null;
+        }
+        pinchRef.current.initialDist = dist;
+        pinchRef.current.initialPxPerWorld = clampedNext.pxPerWorld;
+        pendingCameraRef.current = null;
+        setCamera(clampedNext);
+        return;
+      }
+
+      pendingCameraRef.current = clampedNext;
       pendingTransformRef.current = `translate3d(${tx}px, ${ty}px, 0) scale(${visScale})`;
       if (gestureRafRef.current === null) {
         gestureRafRef.current = requestAnimationFrame(() => {
@@ -3253,8 +3301,28 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const nextCenterWx = wrapWorldX(dragRef.current.startCenterWx - dxPx / startPx, WORLD_W);
       const nextCenterWy = dragRef.current.startCenterWy - dyPx / startPx;
       const clampedNext = clampCamera(nextCenterWx, nextCenterWy, startPx);
-      pendingCameraRef.current = clampedNext;
       const visDy = (dragRef.current.startCenterWy - clampedNext.centerWy) * startPx;
+      const { panBleedX: bx, panBleedY: by } = projRef.current;
+      const cameraMoved =
+        clampedNext.centerWx !== dragRef.current.startCenterWx ||
+        clampedNext.centerWy !== dragRef.current.startCenterWy;
+
+      // Seamless re-anchor before the drag can reveal the canvas edge (zero black borders, 60/120fps!)
+      if (cameraMoved && (Math.abs(dxPx) >= bx * 0.8 || Math.abs(visDy) >= by * 0.8)) {
+        if (gestureRafRef.current !== null) {
+          cancelAnimationFrame(gestureRafRef.current);
+          gestureRafRef.current = null;
+        }
+        dragRef.current.startX = e.clientX;
+        dragRef.current.startY = e.clientY;
+        dragRef.current.startCenterWx = clampedNext.centerWx;
+        dragRef.current.startCenterWy = clampedNext.centerWy;
+        pendingCameraRef.current = null;
+        setCamera(clampedNext);
+        return;
+      }
+
+      pendingCameraRef.current = clampedNext;
       pendingTransformRef.current = `translate3d(${dxPx}px, ${visDy}px, 0)`;
       if (gestureRafRef.current === null) {
         gestureRafRef.current = requestAnimationFrame(() => {
@@ -3842,28 +3910,43 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           className="pointer-events-none absolute inset-0"
           style={{ willChange: 'transform', transformOrigin: '0 0' }}
         >
-        {/* Static Cached Hex Terrain Layer (world bitmap LOD 0..2, 1.6× overscan LOD 3..6) */}
+        {/* Static Cached Hex Terrain Layer (overscanned by panBleedX/Y for zero black borders during pan) */}
         <canvas
           ref={canvasRef}
-          className="pointer-events-none absolute inset-0 block"
-          style={{ width: `${viewportSize.w}px`, height: `${viewportSize.h}px` }}
+          className="pointer-events-none absolute block"
+          style={{
+            left: `${-panBleedX}px`,
+            top: `${-panBleedY}px`,
+            width: `${viewportSize.w + panBleedX * 2}px`,
+            height: `${viewportSize.h + panBleedY * 2}px`,
+          }}
         />
 
-        {/* Dynamic Facility & Cluster Overlay Canvas (decoupled from static terrain) */}
+        {/* Dynamic Facility & Cluster Overlay Canvas (decoupled from static terrain, overscanned identically) */}
         <canvas
           ref={overlayCanvasRef}
-          className="pointer-events-none absolute inset-0 block"
-          style={{ width: `${viewportSize.w}px`, height: `${viewportSize.h}px` }}
+          className="pointer-events-none absolute block"
+          style={{
+            left: `${-panBleedX}px`,
+            top: `${-panBleedY}px`,
+            width: `${viewportSize.w + panBleedX * 2}px`,
+            height: `${viewportSize.h + panBleedY * 2}px`,
+          }}
         />
 
         {/* Crisp SVG Interactive Overlay (Routes, Cones, Catchments, Facility Pins, Reticle) — strict 1:1 isotropic aspect */}
         <svg
-          width={viewportSize.w}
-          height={viewportSize.h}
-          viewBox={viewBoxStr}
+          width={viewportSize.w + panBleedX * 2}
+          height={viewportSize.h + panBleedY * 2}
+          viewBox={paddedViewBoxStr}
           preserveAspectRatio="xMidYMid meet"
-          className="pointer-events-none absolute inset-0 block"
-          style={{ width: `${viewportSize.w}px`, height: `${viewportSize.h}px` }}
+          className="pointer-events-none absolute block"
+          style={{
+            left: `${-panBleedX}px`,
+            top: `${-panBleedY}px`,
+            width: `${viewportSize.w + panBleedX * 2}px`,
+            height: `${viewportSize.h + panBleedY * 2}px`,
+          }}
         >
           <defs>
             <radialGradient id="wm4-sat-cone" cx="50%" cy="50%" r="50%">
@@ -3873,7 +3956,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             </radialGradient>
           </defs>
 
-          {visibleCopies.map((k) => (
+          {paddedCopies.map((k) => (
             <g key={`copy-${k}`} transform={`translate(${k * WORLD_W}, 0)`}>
               {/* Subtle Equator Label */}
               <text
@@ -4118,7 +4201,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
         {/* Crisp Screen-Space HTML Label Layer (Macro Regions / Cluster Counts / Collision-Culled Cities) */}
         {mapBundle && (
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="pointer-events-none absolute inset-0">
             {/* Macro Region Labels (collision-culled, non-truncated, tiled across copies) */}
             {lod === 'macro' && (() => {
               const placedBoxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
