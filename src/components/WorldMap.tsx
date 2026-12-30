@@ -374,6 +374,8 @@ interface MapVectorBundle {
   landPath2D: Path2D;
   hexCoastLoops: HexCoastLoop[];
   hexBorderLoops: HexCoastLoop[];
+  hexCoastFullPath2D: Path2D | null;
+  hexBorderFullPath2D: Path2D | null;
   antarcticaPath2D: Path2D;
   bordersPath2D: Path2D;
   graticulePath2D: Path2D;
@@ -640,11 +642,21 @@ function loadMapBundle(): Promise<MapVectorBundle> {
       assets.hexBordersLod6 && assets.hexBordersLod6.byteLength >= 4
         ? decodeHexCoastLod6Loops(assets.hexBordersLod6, 2)
         : [];
+    const hexCoastFullPath2D =
+      hexCoastLoops.length > 0
+        ? buildVisibleHexCoastPath2D(hexCoastLoops, -Infinity, Infinity, -Infinity, Infinity)
+        : null;
+    const hexBorderFullPath2D =
+      hexBorderLoops.length > 0
+        ? buildVisibleHexPolylinePath2D(hexBorderLoops, -Infinity, Infinity, -Infinity, Infinity)
+        : null;
 
     const bundle: MapVectorBundle = {
       landPath2D,
       hexCoastLoops,
       hexBorderLoops,
+      hexCoastFullPath2D,
+      hexBorderFullPath2D,
       antarcticaPath2D,
       bordersPath2D,
       graticulePath2D,
@@ -2000,6 +2012,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     const maskHydrated = isHexLandMaskHydrated();
     const isOperationalLayer = OPERATIONAL_HEATMAPS.has(curHeatmap);
     const hasLod6Borders = mapBundle.hexBorderLoops.length > 0;
+    const hasLod6Coast = mapBundle.hexCoastLoops.length > 0;
     const country720 =
       !hasLod6Borders &&
       mapBundle.assets.country720 &&
@@ -2170,8 +2183,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         const spoilageRed = clamp(1 - (curState.mods.spoilageReduction ?? 0) * 0.5, 0.2, 1.15);
 
         const landBorderLineW = clamp(0.65 * invPx, 0.008, 0.78);
-        const coastLineW = clamp(1.55 * invPx, 0.015, 2.1);
-        const coastGlowW = clamp(4.2 * invPx, 0.04, 6.0);
+        const coastInvPx = useWorldMode
+          ? 1 / Math.max(0.01, Math.min(scaleX, pxPerWorld * dpr))
+          : invPx;
+        const coastGlowW = clamp(4.2 * coastInvPx, 0.04, 6.0);
+        const coastLineW = useWorldMode
+          ? Math.max(1.1, clamp(1.55 * coastInvPx, 0.015, 2.1))
+          : clamp(1.55 * invPx, 0.015, 2.1);
         const landFillAlpha =
           curHeatmap === 'clean' ? 0.96 : Math.max(0.84, curOpacity);
 
@@ -2431,17 +2449,18 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             offCtx.fill(orbitalOceanPath);
           }
 
-          // Fast landPath2D clipping on coarse zoom levels; exact LOD-6 coastline loops when zoomed in (apSteps <= 1)
+          // Inherited LOD-6 hex coastline loops across all zoom levels (matching country borders)
           const coastPad = coastGlowW * 2;
-          const useExactLod6Coast = curApSteps <= 1 && mapBundle.hexCoastLoops.length > 0;
-          const activeCoastPath = useExactLod6Coast
-            ? buildVisibleHexCoastPath2D(
-                mapBundle.hexCoastLoops,
-                copyMinWx - coastPad,
-                copyMaxWx + coastPad,
-                worldY0 - coastPad,
-                worldY0 + worldH + coastPad
-              )
+          const activeCoastPath = hasLod6Coast
+            ? useWorldMode && mapBundle.hexCoastFullPath2D
+              ? mapBundle.hexCoastFullPath2D
+              : buildVisibleHexCoastPath2D(
+                  mapBundle.hexCoastLoops,
+                  copyMinWx - coastPad,
+                  copyMaxWx + coastPad,
+                  worldY0 - coastPad,
+                  worldY0 + worldH + coastPad
+                )
             : mapBundle.landPath2D;
 
           offCtx.save();
@@ -2608,13 +2627,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               ? Math.max(1.1, clamp(1.45 * borderInvPx, 0.015, 1.95))
               : clamp(1.45 * invPx, 0.015, 1.95);
             const activeBorderPath = hasLod6Borders
-              ? buildVisibleHexPolylinePath2D(
-                  mapBundle.hexBorderLoops,
-                  copyMinWx - coastPad,
-                  copyMaxWx + coastPad,
-                  worldY0 - coastPad,
-                  worldY0 + worldH + coastPad
-                )
+              ? useWorldMode && mapBundle.hexBorderFullPath2D
+                ? mapBundle.hexBorderFullPath2D
+                : buildVisibleHexPolylinePath2D(
+                    mapBundle.hexBorderLoops,
+                    copyMinWx - coastPad,
+                    copyMaxWx + coastPad,
+                    worldY0 - coastPad,
+                    worldY0 + worldH + coastPad
+                  )
               : hexCountryBorderPath ?? mapBundle.bordersPath2D;
 
             offCtx.save();
