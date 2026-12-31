@@ -8,7 +8,6 @@ import {
   X,
 } from 'lucide-react';
 import type { TourDef } from '../data/tourSteps';
-import type { TabId } from '../types/game';
 import {
   computeSpotlightRect,
   computeTourCardPosition,
@@ -18,7 +17,7 @@ import {
 
 export interface TourSpotlightProps {
   tour: TourDef | null;
-  onChangeView: (view: 'map' | 'upgrades', subTab?: TabId) => void;
+  onChangeView: (view: 'map' | 'upgrades') => void;
   onComplete: (tourId: string) => void;
   onSkip: (tourId: string, stepIndex: number) => void;
 }
@@ -127,16 +126,15 @@ export const TourSpotlight: React.FC<TourSpotlightProps> = ({
     return () => window.cancelAnimationFrame(rafId);
   }, [tour, safeStepIndex, currentStep?.title, currentStep?.text, currentStep?.tip]);
 
-  // Automatically switch view / subTab when the current step defines one
+  // Automatically switch view when the current step defines one
   useEffect(() => {
-    if (!tour || !currentStep) return;
-    if (!currentStep.view && !currentStep.subTab) return;
-    const targetView = currentStep.view ?? 'upgrades';
-    const dispatchKey = `${tour.id}:${safeStepIndex}:${targetView}:${currentStep.subTab ?? ''}`;
+    if (!tour || !currentStep || !currentStep.view) return;
+    const targetView = currentStep.view;
+    const dispatchKey = `${tour.id}:${safeStepIndex}:${targetView}`;
     if (lastDispatchedViewRef.current === dispatchKey) return;
     lastDispatchedViewRef.current = dispatchKey;
-    onChangeViewRef.current(targetView, currentStep.subTab);
-  }, [tour, safeStepIndex, currentStep?.view, currentStep?.subTab]);
+    onChangeViewRef.current(targetView);
+  }, [tour, safeStepIndex, currentStep?.view]);
 
   // Smooth target discovery (poll + MutationObserver) and jitter-free rect tracking
   useEffect(() => {

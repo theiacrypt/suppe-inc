@@ -1,3 +1,4 @@
+import { NODE_PATH_MAP, STARTER_PATH_IDS, UPGRADE_PATHS } from '../data';
 import type { GameState, PersistentMeta, SaveSlotMeta } from '../types/game';
 import {
   HEX_LOD6_COLS,
@@ -162,10 +163,42 @@ export function migrateLoadedState(rawState: GameState): GameState {
       }
     : rawTelemetry;
 
+  // Hydrate modular 1-tab path state from legacy discoveredSecrets / unlockedNodes
+  const hydratedUnlockedPaths = new Set<string>(STARTER_PATH_IDS);
+  if (Array.isArray(rawState.unlockedPaths)) {
+    for (const pid of rawState.unlockedPaths) {
+      if (typeof pid === 'string') hydratedUnlockedPaths.add(pid);
+    }
+  }
+  for (const nid of rawState.unlockedNodes ?? []) {
+    const p = NODE_PATH_MAP[nid];
+    if (p) hydratedUnlockedPaths.add(p.id);
+  }
+  const legacySecrets = new Set(rawState.discoveredSecrets ?? []);
+  for (const p of UPGRADE_PATHS) {
+    if (p.legacyDomain && legacySecrets.has(p.legacyDomain)) {
+      hydratedUnlockedPaths.add(p.id);
+    }
+  }
+  const unlockedPathsArr = Array.from(hydratedUnlockedPaths);
+  const seenPathPopupsArr = Array.from(
+    new Set([
+      ...(Array.isArray(rawState.seenPathPopups) ? rawState.seenPathPopups : []),
+      ...unlockedPathsArr,
+    ])
+  );
+
   return {
     ...rawState,
     placedFacilities,
     telemetry,
+    unlockedPaths: unlockedPathsArr,
+    seenPathPopups: seenPathPopupsArr,
+    pendingPathReveals: Array.isArray(rawState.pendingPathReveals) ? rawState.pendingPathReveals : [],
+    storyFlags: Array.isArray(rawState.storyFlags) ? rawState.storyFlags : [],
+    storyMemory: Array.isArray(rawState.storyMemory) ? rawState.storyMemory : [],
+    eventEscalation: rawState.eventEscalation ?? {},
+    consecutiveLossDays: typeof rawState.consecutiveLossDays === 'number' ? rawState.consecutiveLossDays : 0,
     selectedFacilityTierKey:
       rawState.selectedFacilityTierKey === null || rawState.selectedFacilityTierKey === undefined
         ? null

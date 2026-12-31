@@ -1,6 +1,6 @@
-import { ALL_NODES, NODE_MAP, REGION_MAP, SYNERGY_MAP } from '../data';
+import { FACILITY_TIER_LABELS, NODE_MAP, REGION_MAP, SYNERGY_MAP } from '../data';
+import { getDisplaySoupName } from './comboLabEngine';
 import { getActiveSpecialDomains } from './domainSystems';
-import { isHiddenIslandConditionMet, isNodeVisibleInFog } from './gearEngine';
 import { getSeasonInfo } from './worldGrid';
 import {
   DOMAIN_META,
@@ -793,42 +793,152 @@ function enrichTriggerReason(event: GameEvent, regionName: string): string {
   return raw || `Lagebericht aus ${regionName}.`;
 }
 
+interface LiveEventContext {
+  companyName: string;
+  soupName: string;
+  regionName: string;
+  seasonName: string;
+  climateTempHint: string;
+  facilityLabel: string;
+  spoilagePct: number;
+  pricePct: number;
+  flags: Set<string>;
+  escalation: number;
+}
+
+function buildLiveContext(state: GameState, regionId: string, eventId: string): LiveEventContext {
+  const region = REGION_MAP[regionId];
+  const rs = state.regions[regionId];
+  const season = getSeasonInfo(state.day);
+  const facs = (state.placedFacilities ?? []).filter((f) => f.regionId === regionId);
+  const primaryFac = facs[0];
+  const facilityLabel = primaryFac
+    ? FACILITY_TIER_LABELS[primaryFac.tierKey] ?? 'Filiale'
+    : 'Filiale';
+
+  const climateTempHint =
+    region?.climate === 'hot' || region?.climate === 'tropical'
+      ? season.monthIndex >= 5 && season.monthIndex <= 8
+        ? 'drückender Sommerhitze'
+        : 'feuchtwarmer Luft'
+      : region?.climate === 'cold'
+      ? 'klirrender Kälte'
+      : season.monthIndex <= 1 || season.monthIndex >= 10
+      ? 'eisigem Winterwind'
+      : 'mildem Wetter';
+
+  return {
+    companyName: state.effectiveCompanyName ?? state.companyName,
+    soupName: getDisplaySoupName(state.comboLab),
+    regionName: region?.name ?? 'deinem Kernmarkt',
+    seasonName: season.monthName,
+    climateTempHint,
+    facilityLabel,
+    spoilagePct: Math.round((rs?.spoilageRate ?? 0) * 100),
+    pricePct: Math.round((rs?.priceMultiplier ?? 1) * 100),
+    flags: new Set(state.storyFlags ?? []),
+    escalation: (state.eventEscalation ?? {})[eventId] ?? 0,
+  };
+}
+
+function buildEscalationLead(event: GameEvent, ctx: LiveEventContext): string | null {
+  if (event.category !== 'crisis') return null;
+
+  if (event.pressureId === 'hygieneDruck') {
+    if (ctx.escalation === 1) {
+      return `Wiederholungsbesuch im ${ctx.seasonName}: Derselbe Prüfer steht bei ${ctx.climateTempHint} erneut vor deinem ${ctx.facilityLabel} in ${ctx.regionName} – diesmal mit zwei Praktikanten und einem Klemmbrett aus gebürstetem Edelstahl.`;
+    }
+    if (ctx.escalation >= 2) {
+      return `Dritte Eskalationsstufe in ${ctx.regionName}: Sogar der Pförtner deines ${ctx.facilityLabel} kennt inzwischen die Durchwahl der Lebensmittelaufsicht auswendig, während deine Flaggschiff-Kreation „${ctx.soupName}“ bei ${ctx.spoilagePct} % Schwund fröhlich weiterdampft.`;
+    }
+    if (ctx.spoilagePct >= 8) {
+      return `Bei ${ctx.climateTempHint} im ${ctx.seasonName} kippen auf dem Weg zu deinem ${ctx.facilityLabel} in ${ctx.regionName} derzeit ${ctx.spoilagePct} % der Lieferungen – ein gefundenes Fressen für jeden Prüfer.`;
+    }
+  }
+
+  if (event.pressureId === 'fahndungsDruck') {
+    if (ctx.escalation === 1) {
+      return `Die Akte über ${ctx.companyName} ist dicker geworden: Zwischen Belegen aus ${ctx.regionName} findet sich ein eigener Reiter nur für „${ctx.soupName}“.`;
+    }
+    if (ctx.escalation >= 2) {
+      return `Inzwischen sitzen zwei Ermittler fest im Café gegenüber deines ${ctx.facilityLabel} in ${ctx.regionName} und bestellen verdächtig regelmäßig nach.`;
+    }
+  }
+
+  if (event.pressureId === 'konkurrenzDruck') {
+    if (ctx.escalation === 1) {
+      return `Runde zwei im ${ctx.seasonName}: Die Festkost-Allianz in ${ctx.regionName} druckt jetzt eigene Beilagen-Hefte mit Warnungen vor deiner „${ctx.soupName}“.`;
+    }
+    if (ctx.pricePct >= 120) {
+      return `Bei einem Preisniveau von ${ctx.pricePct} % in ${ctx.regionName} reiben sich die konkurrierenden Ketten bereits die Hände und starten eine Rabatt-Schlacht direkt vor deinem ${ctx.facilityLabel}.`;
+    }
+  }
+
+  return null;
+}
+
+function buildStoryMemoryCallback(state: GameState, event: GameEvent, ctx: LiveEventContext): string | null {
+  if (event.category !== 'crisis' && event.category !== 'followup') return null;
+
+  const recentMem = [...(state.storyMemory ?? [])].reverse();
+  if (event.pressureId === 'hygieneDruck' && ctx.flags.has('flag_hired_rats')) {
+    return 'Eine Randnotiz auf dem Prüfbericht lautet lapidar: „Auffallend kleine Kochmütze im Vorratsraum gesichtet – bitte um Stellungnahme.“';
+  }
+  if (event.pressureId === 'fahndungsDruck' && ctx.flags.has('flag_underworld_deal')) {
+    return 'Im Ordner liegt eine Kopie genau jener Serviette mit den drei Hafen-Codes – nur ohne Kaffeefleck.';
+  }
+  if (event.pressureId === 'konkurrenzDruck' && ctx.flags.has('flag_showbiz_deal')) {
+    return 'Ein Kamerateam filmt das Spektakel bereits live aus dem Nachbarhaus und fragt nach einem schnellen O-Ton.';
+  }
+  if (ctx.flags.has('flag_pyro_research') && event.pressureId === 'hygieneDruck') {
+    return 'Die Brandschutz-Beauftragte liest die Temperaturkurve deiner Gewürzmischung mit einer Mischung aus Ehrfurcht und Angst.';
+  }
+  if (recentMem.length > 0 && event.category === 'crisis') {
+    const last = recentMem[0];
+    if (state.day - last.day <= 40 && last.summary) {
+      return `Im Hinterkopf schwingt noch deine frühere Entscheidung von Tag ${last.day} nach („${last.summary}“).`;
+    }
+  }
+  return null;
+}
+
 export function composeDynamicEvent(state: GameState, baseEvent: GameEvent): GameEvent {
   const worstRegionId = resolveWorstRegionId(state, baseEvent);
-  const region = REGION_MAP[worstRegionId];
-  const regionName = region?.name ?? 'deinem Kernmarkt';
-  const rs = state.regions[worstRegionId];
-  const regionSpoilagePct = Math.round((rs?.spoilageRate ?? 0) * 100);
+  const ctx = buildLiveContext(state, worstRegionId, baseEvent.id);
 
   // Title enrichment for crises without already naming the region
   let title = baseEvent.title;
   if (
     baseEvent.category === 'crisis' &&
-    !title.includes(regionName) &&
+    !title.includes(ctx.regionName) &&
     !baseEvent.regionId
   ) {
-    title = `${baseEvent.title} in ${regionName}`;
+    title = `${baseEvent.title} in ${ctx.regionName}`;
   }
 
-  // Body enrichment with active-domain context & repeat-pattern satire
+  // Body enrichment: escalation variant + base body + live context + story memory callback
+  const escalationLead = buildEscalationLead(baseEvent, ctx);
   const contextSentences = buildDomainContextSentences(
     state,
     baseEvent,
-    regionName,
-    regionSpoilagePct
+    ctx.regionName,
+    ctx.spoilagePct
   );
-  const body =
-    contextSentences.length > 0
-      ? `${baseEvent.body}\n\n${contextSentences.join(' ')}`
-      : baseEvent.body;
+  const memoryLine = buildStoryMemoryCallback(state, baseEvent, ctx);
 
-  // Dynamic Option Injection (keep at most 2 standard options, inject up to 3 matching branch options -> max 5)
+  const paragraphs: string[] = [];
+  if (escalationLead) paragraphs.push(escalationLead);
+  paragraphs.push(baseEvent.body);
+  if (contextSentences.length > 0) paragraphs.push(contextSentences.join(' '));
+  if (memoryLine) paragraphs.push(memoryLine);
+  const body = paragraphs.join('\n\n');
+
+  // Dynamic Option Injection (keep at most 2 standard options, inject up to 3 matching unlocked options -> max 5)
   const bucket = classifyEventBucket(baseEvent);
   const owned = new Set(state.unlockedNodes);
   let finalOptions: EventOption[];
 
   if (!bucket) {
-    // Domain gate or milestone event: keep its authored options intact (ensure branchDomain is tagged if relevant)
     finalOptions = baseEvent.options.map((opt) => ({
       ...opt,
       branchDomain: detectBranchDomainForOption(opt),
@@ -842,7 +952,6 @@ export function composeDynamicEvent(state: GameState, baseEvent: GameEvent): Gam
     const usedDomains = new Set<DomainId>();
     const usedIds = new Set(standardOptions.map((o) => o.id));
 
-    // 1. Dynamic parametric branch options unlocked by specific nodes (with cross-branch ripples!)
     const candidates = BRANCH_COUNTER_TEMPLATES.filter(
       (tpl) => owned.has(tpl.nodeId) && tpl.relevantTo.includes(bucket)
     ).sort((a, b) => b.priority - a.priority);
@@ -850,7 +959,6 @@ export function composeDynamicEvent(state: GameState, baseEvent: GameEvent): Gam
     for (const tpl of candidates) {
       if (injected.length >= 3) break;
       if (usedIds.has(tpl.optionId)) continue;
-      // Prefer domain diversity across injected counters
       if (usedDomains.has(tpl.branchDomain)) continue;
 
       const node = NODE_MAP[tpl.nodeId];
@@ -868,7 +976,6 @@ export function composeDynamicEvent(state: GameState, baseEvent: GameEvent): Gam
       usedIds.add(tpl.optionId);
     }
 
-    // 2. Existing gear counters on baseEvent for other unlocked domains not yet covered
     for (const opt of baseEvent.options) {
       if (injected.length >= 3) break;
       if (!opt.isGearCounter) continue;
@@ -892,14 +999,13 @@ export function composeDynamicEvent(state: GameState, baseEvent: GameEvent): Gam
     regionId: worstRegionId,
     title,
     body,
-    triggerReason: enrichTriggerReason(baseEvent, regionName),
+    triggerReason: enrichTriggerReason(baseEvent, ctx.regionName),
     options: finalOptions,
   };
 }
 
 export function composeSynergyStoryItem(state: GameState, synergy: SynergyDef): StoryModalItem {
-  const season = getSeasonInfo(state.day);
-  const bestRegion = resolveBestRegion(state);
+  const isFriction = synergy.kind === 'friction';
 
   const modParts: string[] = [];
   for (const [k, v] of Object.entries(synergy.effects)) {
@@ -924,21 +1030,24 @@ export function composeSynergyStoryItem(state: GameState, synergy: SynergyDef): 
     }
   }
 
-  const domainNames = synergy.domains.map((d) => DOMAIN_META[d]?.short ?? d).join(' und ');
-  const body = `${synergy.desc}\n\nIm ${season.monthName} zeigt sich das besonders deutlich in ${bestRegion.name}: ${domainNames} greifen erstmals spürbar ineinander – und die Konkurrenz versucht noch herauszufinden, wie man dagegen vorgeht.`;
+  // Use rich bespoke storyText directly — NO broken generic boilerplate!
+  const body =
+    synergy.storyText && synergy.storyText.trim().length > 0
+      ? synergy.storyText.trim()
+      : synergy.desc;
 
   return {
     kind: 'synergy',
     id: `story_syn_${synergy.id}`,
     day: state.day,
     title: synergy.name,
-    subtitle: 'Neue Kombination entdeckt',
+    subtitle: isFriction ? 'Absurde Reibung entstanden' : 'Neue Symbiose entdeckt',
     body,
-    accentColor: '#14b8a6',
-    iconKeys: [...synergy.domains],
+    accentColor: isFriction ? '#fb7185' : '#14b8a6',
+    iconKeys: [...synergy.requiredNodes],
     synergyId: synergy.id,
     detailsText: modParts.length > 0 ? modParts.join(' · ') : synergy.newsHeadline,
-    dismissLabel: 'Ausgezeichnet',
+    dismissLabel: isFriction ? 'Klingt nach uns' : 'Großartig',
   };
 }
 
@@ -954,12 +1063,12 @@ export function composeDomainUnlockStoryItem(
     id: `story_dom_${domainId}_${idSuffix ?? state.day}`,
     day: state.day,
     title,
-    subtitle: 'Neuer Zweig entdeckt',
+    subtitle: 'Neue Entwicklung',
     body,
     accentColor: DOMAIN_META[domainId].color,
     iconKeys: [domainId],
     domainId,
-    dismissLabel: 'Ansehen',
+    dismissLabel: 'OK',
   };
 }
 
@@ -1005,7 +1114,7 @@ export function eventToStoryItem(state: GameState, event: GameEvent): StoryModal
       : '#f59e0b';
 
   const subtitle = isDomainGate
-    ? 'Neue Tür öffnet sich'
+    ? 'Unerwartete Anfrage'
     : isCrisis
     ? 'Dringender Vorgang'
     : composed.category === 'followup'
@@ -1031,62 +1140,16 @@ export function getHumanTagLabel(tagId: string): string {
   return HUMAN_TAG_LABELS[tagId] ?? 'aktive Konzern-Struktur';
 }
 
-export function checkAndRevealHiddenIslands(state: GameState): {
+/**
+ * Legacy stub retained for compatibility. Real path reveals now run exclusively through
+ * `checkAndUnlockPaths()` in gearEngine.ts so single starter nodes never fire phantom popups.
+ */
+export function checkAndRevealHiddenIslands(_state: GameState): {
   revealedIds: string[];
   storyItems: StoryModalItem[];
   news: NewsItem[];
 } {
-  const already = new Set(state.revealedHiddenIslands ?? []);
-  const revealedIds: string[] = [];
-  const storyItems: StoryModalItem[] = [];
-  const news: NewsItem[] = [];
-
-  for (const node of ALL_NODES) {
-    if (!node.revealCondition) continue;
-    const islandKey = node.hiddenIslandId ?? node.id;
-    if (already.has(node.id) || already.has(islandKey)) continue;
-    if (!isHiddenIslandConditionMet(state, node)) continue;
-
-    // Only reveal and fire the popup once the node is genuinely visible in the tree
-    // (e.g., if it has a prereq, wait until that prereq is owned too).
-    const candidateRevealed = [...already, node.id];
-    if (islandKey !== node.id) {
-      candidateRevealed.push(islandKey);
-    }
-    if (
-      !isNodeVisibleInFog(
-        { ...state, revealedHiddenIslands: candidateRevealed },
-        node
-      )
-    ) {
-      continue;
-    }
-
-    revealedIds.push(node.id);
-    if (islandKey !== node.id) {
-      revealedIds.push(islandKey);
-    }
-    already.add(node.id);
-    already.add(islandKey);
-
-    const copy = HIDDEN_ISLAND_STORY_COPY[islandKey] ?? {
-      title: `Neue Spur: ${node.name}`,
-      body: `Eine bisher verborgene Möglichkeit im Bereich ${DOMAIN_META[node.domain].label} ist nun im Konzernplan aufgetaucht.`,
-      domainId: node.domain,
-    };
-
-    storyItems.push(
-      composeDomainUnlockStoryItem(state, copy.domainId, copy.title, copy.body, islandKey)
-    );
-    news.push({
-      id: `news_island_${islandKey}_${state.day}`,
-      day: state.day,
-      headline: `Entdeckt: ${copy.title} – neuer Ansatzpunkt freigeschaltet.`,
-      category: 'domain',
-    });
-  }
-
-  return { revealedIds, storyItems, news };
+  return { revealedIds: [], storyItems: [], news: [] };
 }
 
 export function enqueueStoryItems(

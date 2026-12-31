@@ -20,7 +20,7 @@ import {
   Utensils,
   Zap,
 } from 'lucide-react';
-import { PRESSURE_MAP, SYNERGY_MAP, SYSTEM_TAG_MAP } from '../data';
+import { NODE_MAP, NODE_PATH_MAP, PRESSURE_MAP, SYNERGY_MAP, SYSTEM_TAG_MAP } from '../data';
 import { soundEngine } from '../engine/sound';
 import { DOMAIN_META } from '../types/game';
 import type {
@@ -121,17 +121,6 @@ function inferOptionDomain(opt: EventOption): DomainId | null {
   return null;
 }
 
-function resolveSynergyDomains(item: StoryModalItem): DomainId[] {
-  if (item.synergyId && SYNERGY_MAP[item.synergyId]?.domains?.length) {
-    return SYNERGY_MAP[item.synergyId].domains;
-  }
-  const fromKeys = (item.iconKeys ?? []).filter(isDomainId);
-  if (fromKeys.length > 0) {
-    return Array.from(new Set(fromKeys));
-  }
-  return ['gastro', 'industrie'];
-}
-
 function getOptionAvailability(
   opt: EventOption,
   state: GameState
@@ -202,8 +191,8 @@ function getEffectChips(opt: EventOption): Array<{ label: string; tone: 'pos' | 
       }
     );
   }
-  if (eff.unlockEventGate) {
-    chips.push({ label: 'Öffnet neuen Zweig', tone: 'pos' });
+  if (eff.unlockEventGate || eff.unlockPathId) {
+    chips.push({ label: 'Öffnet neue Entwicklung', tone: 'pos' });
   }
   if (eff.clearBlockades) {
     chips.push({ label: 'Blockaden gelöst', tone: 'pos' });
@@ -236,7 +225,22 @@ export const StoryModal: React.FC<StoryModalProps> = ({
   const isCrisis = item.kind === 'event' && eventCategory === 'crisis';
   const domainMeta =
     item.kind === 'domain' && item.domainId ? DOMAIN_META[item.domainId] : null;
-  const synergyDomains = item.kind === 'synergy' ? resolveSynergyDomains(item) : [];
+  const synergyDef =
+    item.kind === 'synergy' && item.synergyId ? SYNERGY_MAP[item.synergyId] ?? null : null;
+  const isFrictionSynergy = synergyDef?.kind === 'friction';
+  const synergyNodePills =
+    item.kind === 'synergy'
+      ? (synergyDef?.requiredNodes ?? [])
+          .filter((nid) => Boolean(NODE_MAP[nid]))
+          .map((nid) => ({
+            id: nid,
+            name: NODE_MAP[nid].name,
+            color: NODE_PATH_MAP[nid]?.color ?? '#f59e0b',
+            border: NODE_PATH_MAP[nid]?.border ?? '#fbbf24',
+            bg: NODE_PATH_MAP[nid]?.bg ?? 'rgba(245, 158, 11, 0.16)',
+            text: NODE_PATH_MAP[nid]?.text ?? '#fde68a',
+          }))
+      : [];
 
   // Card border & header classes per item.kind
   let cardBorderClass = 'border-slate-700/90';
@@ -266,7 +270,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
       headerBgClass =
         'border-amber-500/35 bg-gradient-to-br from-amber-950/75 via-slate-950 to-slate-900';
       badgeClass = 'border-amber-400/50 bg-amber-500/20 text-amber-200';
-      badgeLabel = 'Angebot';
+      badgeLabel = 'Gelegenheit';
       headerIcon = <Sparkles className="h-5 w-5 text-amber-300" />;
     } else {
       cardBorderClass = 'border-amber-500/50 shadow-amber-950/40';
@@ -277,12 +281,21 @@ export const StoryModal: React.FC<StoryModalProps> = ({
       headerIcon = <AlertTriangle className="h-5 w-5 text-amber-300" />;
     }
   } else if (item.kind === 'synergy') {
-    cardBorderClass = 'border-teal-400/55 shadow-teal-950/45';
-    headerBgClass =
-      'border-teal-500/35 bg-gradient-to-br from-amber-900/45 via-teal-950/80 to-slate-950';
-    badgeClass = 'border-amber-400/55 bg-amber-500/20 text-amber-200';
-    badgeLabel = 'Synergie entdeckt';
-    headerIcon = <Sparkles className="h-5 w-5 text-amber-300" />;
+    if (isFrictionSynergy) {
+      cardBorderClass = 'border-rose-400/55 shadow-rose-950/45';
+      headerBgClass =
+        'border-rose-500/35 bg-gradient-to-br from-rose-950/65 via-amber-950/40 to-slate-950';
+      badgeClass = 'border-rose-400/55 bg-rose-500/20 text-rose-200';
+      badgeLabel = 'Absurde Reibung';
+      headerIcon = <Flame className="h-5 w-5 text-rose-300" />;
+    } else {
+      cardBorderClass = 'border-teal-400/55 shadow-teal-950/45';
+      headerBgClass =
+        'border-teal-500/35 bg-gradient-to-br from-amber-900/45 via-teal-950/80 to-slate-950';
+      badgeClass = 'border-teal-400/55 bg-teal-500/20 text-teal-200';
+      badgeLabel = 'Symbiose entdeckt';
+      headerIcon = <Sparkles className="h-5 w-5 text-amber-300" />;
+    }
   } else if (item.kind === 'domain') {
     const color = domainMeta?.color ?? item.accentColor ?? '#f59e0b';
     cardBorderClass = 'border-slate-600/80';
@@ -292,7 +305,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
       borderBottomColor: `${color}55`,
     };
     badgeClass = 'text-slate-100';
-    badgeLabel = 'Neuer Zweig';
+    badgeLabel = 'Neue Entwicklung';
     headerIcon = item.domainId ? (
       getDomainIcon(item.domainId, 'h-5 w-5')
     ) : (
@@ -429,34 +442,45 @@ export const StoryModal: React.FC<StoryModalProps> = ({
                 </div>
               </div>
 
-              {/* Synergy Connected Icon Pills */}
-              {item.kind === 'synergy' && synergyDomains.length > 0 && (
-                <div className="mt-3.5 flex flex-wrap items-center justify-center gap-0 rounded-xl border border-teal-500/25 bg-slate-950/55 px-3 py-2.5">
-                  {synergyDomains.map((dom, idx) => {
-                    const meta = DOMAIN_META[dom];
-                    return (
-                      <React.Fragment key={`${dom}-${idx}`}>
-                        {idx > 0 && (
-                          <span
-                            aria-hidden="true"
-                            className="mx-1 h-[2px] w-7 shrink-0 rounded-full bg-gradient-to-r from-amber-400 via-teal-300 to-amber-400 shadow-[0_0_8px_rgba(45,212,191,0.75)] sm:w-10"
-                          />
-                        )}
+              {/* Symbiose / Absurde Reibung Concrete Upgrade Pills (ZERO domain names!) */}
+              {item.kind === 'synergy' && synergyNodePills.length > 0 && (
+                <div
+                  className={`mt-3.5 flex flex-wrap items-center justify-center gap-1 rounded-xl border px-3 py-2.5 ${
+                    isFrictionSynergy
+                      ? 'border-rose-500/30 bg-slate-950/60'
+                      : 'border-teal-500/25 bg-slate-950/55'
+                  }`}
+                >
+                  {synergyNodePills.map((pill, idx) => (
+                    <React.Fragment key={pill.id}>
+                      {idx > 0 && (
                         <span
-                          className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold shadow-sm"
-                          style={{
-                            borderColor: `${meta.color}88`,
-                            backgroundColor: `${meta.color}22`,
-                            color: meta.text,
-                            boxShadow: `0 0 12px ${meta.color}28`,
-                          }}
-                        >
-                          {getDomainIcon(dom, 'h-3.5 w-3.5')}
-                          {meta.short}
-                        </span>
-                      </React.Fragment>
-                    );
-                  })}
+                          aria-hidden="true"
+                          className={`mx-0.5 h-[2px] w-5 shrink-0 rounded-full sm:w-7 ${
+                            isFrictionSynergy
+                              ? 'bg-gradient-to-r from-rose-400 via-amber-400 to-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.65)]'
+                              : 'bg-gradient-to-r from-amber-400 via-teal-300 to-amber-400 shadow-[0_0_8px_rgba(45,212,191,0.75)]'
+                          }`}
+                        />
+                      )}
+                      <span
+                        className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-sm"
+                        style={{
+                          borderColor: pill.border,
+                          backgroundColor: pill.bg,
+                          color: pill.text,
+                          boxShadow: `0 0 10px ${pill.color}26`,
+                        }}
+                      >
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: pill.color }}
+                          aria-hidden="true"
+                        />
+                        {pill.name}
+                      </span>
+                    </React.Fragment>
+                  ))}
                 </div>
               )}
             </>
@@ -663,7 +687,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
                 }}
                 className="rounded-xl border border-slate-700 bg-slate-800/90 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white"
               >
-                Zweig öffnen
+                Entwicklung öffnen
               </button>
             )}
             <button

@@ -13,17 +13,19 @@ import {
   REGIONS,
   REZEPT_TREE,
   SPECIALS_TREE,
+  STARTER_PATH_IDS,
   SYNERGIES,
   SYSTEM_TAG_MAP,
   SYSTEM_TAGS,
   TREES_BY_TAB,
+  UPGRADE_PATHS,
 } from '../src/data/index';
 import { BUILDING_BASE_TIERS, BUILDING_OVERLAY_IDS } from '../src/data/buildingVisuals';
 import { getIsoCodesForRegion } from '../src/data/regionIsoMap';
 import { composeDynamicEvent, CROSS_BRANCH_RIPPLES } from '../src/engine/eventComposer';
 import { ACHIEVEMENTS, evaluatePressuresAndEvents, EVENT_TEMPLATES, NEWS_TEMPLATES } from '../src/engine/eventEngine';
 import { buildFacilityInRegion } from '../src/engine/expansion';
-import { checkNodePurchase } from '../src/engine/gearEngine';
+import { checkAndUnlockPaths, checkNodePurchase } from '../src/engine/gearEngine';
 import {
   buildClusterSvgPoints,
   decodeRegionLod6Rle,
@@ -58,6 +60,7 @@ import {
   advanceDay,
   claimRegionMilestone,
   createNewGameState,
+  dismissPathReveal,
   dismissStoryModal,
   purchaseNode,
   resolveActiveEvent,
@@ -98,15 +101,16 @@ function stripComments(code: string): string {
 }
 
 function validateStaticData() {
-  const tabCounts: Record<TabId, number> = {
-    rezept: REZEPT_TREE.nodes.length,
-    infrastruktur: INFRASTRUKTUR_TREE.nodes.length,
-    specials: SPECIALS_TREE.nodes.length,
-  };
+  const starterPaths = UPGRADE_PATHS.filter((p) => p.starter);
+  const unlockablePaths = UPGRADE_PATHS.filter((p) => !p.starter);
   assertCheck(
-    'Node-Anzahl (v4.0)',
-    ALL_NODES.length === 459 && tabCounts.rezept === 153 && tabCounts.infrastruktur === 153 && tabCounts.specials === 153,
-    `total=${ALL_NODES.length} (rezept=${tabCounts.rezept}, infra=${tabCounts.infrastruktur}, specials=${tabCounts.specials})`
+    'Modulare 1-Tab-Pfade & Node-Anzahl',
+    UPGRADE_PATHS.length === 18 &&
+      starterPaths.length === 4 &&
+      unlockablePaths.length === 14 &&
+      STARTER_PATH_IDS.length === 4 &&
+      ALL_NODES.length === 459,
+    `paths=${UPGRADE_PATHS.length} (starter=${starterPaths.length}, unlockable=${unlockablePaths.length}), nodes=${ALL_NODES.length}`
   );
 
   const validTileKinds = new Set(['core', 'standard', 'keystone', 'bridge', 'secret']);
@@ -114,8 +118,8 @@ function validateStaticData() {
   const bridgeCount = ALL_NODES.filter((n) => n.tileKind === 'bridge').length;
   const keystoneCount = ALL_NODES.filter((n) => n.tileKind === 'keystone').length;
   assertCheck(
-    'v4.0 Kachel-Struktur (tileKind)',
-    badTileKinds.length === 0 && bridgeCount >= 18 && keystoneCount >= 20,
+    'Kachel-Struktur (tileKind)',
+    badTileKinds.length === 0 && keystoneCount >= 20,
     `invalid=${badTileKinds.length}, bridges=${bridgeCount}, keystones=${keystoneCount}`
   );
 
@@ -127,62 +131,58 @@ function validateStaticData() {
   const ghostDomains = Array.from(usedDomains).filter((d) => !expectedDomains.has(d));
   const missingDomains = Array.from(expectedDomains).filter((d) => !usedDomains.has(d));
   assertCheck(
-    '12 Domänen komplett (0 Geister-Domänen)',
+    'Interne Domänen-IDs komplett (0 Geister)',
     ghostDomains.length === 0 && missingDomains.length === 0,
     `used=${usedDomains.size}/12, ghost=${ghostDomains.length}, missing=${missingDomains.length}`
   );
 
-  // v4.1 Airy Cluster Geometry & 0-Crossing Check (hexDist <= 2, 0 edge crossings)
+  // Global 1-Tab Hex Geometry & 0-Crossing Check (hexDist <= 2, 0 edge crossings across all 459 nodes)
   const nonAdjEdges: string[] = [];
   let crossingCount = 0;
   const axialToXY = (q: number, r: number): [number, number] => [q + r * 0.5, (r * Math.sqrt(3)) / 2];
   const orient2d = (a: [number, number], b: [number, number], c: [number, number]): number =>
     (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 
-  (['rezept', 'infrastruktur', 'specials'] as TabId[]).forEach((tab) => {
-    const nodes = TREES_BY_TAB[tab].nodes;
-    const byId = new Map(nodes.map((n) => [n.id, n]));
-    const edges: Array<{ fromId: string; toId: string; p1: [number, number]; p2: [number, number] }> = [];
-    for (const n of nodes) {
-      for (const pId of [...(n.prereq ?? []), ...(n.unlockAnyOf ?? [])]) {
-        const p = byId.get(pId);
-        if (!p) continue;
-        const dq = n.q - p.q;
-        const dr = n.r - p.r;
-        const dist = (Math.abs(dq) + Math.abs(dq + dr) + Math.abs(dr)) / 2;
-        if (dist < 1 || dist > 2) nonAdjEdges.push(`${tab}:${n.id}->${pId}(d=${dist})`);
-        edges.push({ fromId: p.id, toId: n.id, p1: axialToXY(p.q, p.r), p2: axialToXY(n.q, n.r) });
+  const globalEdges: Array<{ fromId: string; toId: string; p1: [number, number]; p2: [number, number] }> = [];
+  for (const n of ALL_NODES) {
+    for (const pId of [...(n.prereq ?? []), ...(n.unlockAnyOf ?? [])]) {
+      const p = NODE_MAP[pId];
+      if (!p) continue;
+      const dq = n.q - p.q;
+      const dr = n.r - p.r;
+      const dist = (Math.abs(dq) + Math.abs(dq + dr) + Math.abs(dr)) / 2;
+      if (dist < 1 || dist > 2) nonAdjEdges.push(`${n.id}->${pId}(d=${dist})`);
+      globalEdges.push({ fromId: p.id, toId: n.id, p1: axialToXY(p.q, p.r), p2: axialToXY(n.q, n.r) });
+    }
+  }
+  for (let i = 0; i < globalEdges.length; i++) {
+    for (let j = i + 1; j < globalEdges.length; j++) {
+      const e1 = globalEdges[i];
+      const e2 = globalEdges[j];
+      if (e1.fromId === e2.fromId || e1.fromId === e2.toId || e1.toId === e2.fromId || e1.toId === e2.toId) {
+        continue;
+      }
+      const o1 = orient2d(e1.p1, e1.p2, e2.p1);
+      const o2 = orient2d(e1.p1, e1.p2, e2.p2);
+      const o3 = orient2d(e2.p1, e2.p2, e1.p1);
+      const o4 = orient2d(e2.p1, e2.p2, e1.p2);
+      if (
+        ((o1 > 1e-6 && o2 < -1e-6) || (o1 < -1e-6 && o2 > 1e-6)) &&
+        ((o3 > 1e-6 && o4 < -1e-6) || (o3 < -1e-6 && o4 > 1e-6))
+      ) {
+        crossingCount++;
       }
     }
-    for (let i = 0; i < edges.length; i++) {
-      for (let j = i + 1; j < edges.length; j++) {
-        const e1 = edges[i];
-        const e2 = edges[j];
-        if (e1.fromId === e2.fromId || e1.fromId === e2.toId || e1.toId === e2.fromId || e1.toId === e2.toId) {
-          continue;
-        }
-        const o1 = orient2d(e1.p1, e1.p2, e2.p1);
-        const o2 = orient2d(e1.p1, e1.p2, e2.p2);
-        const o3 = orient2d(e2.p1, e2.p2, e1.p1);
-        const o4 = orient2d(e2.p1, e2.p2, e1.p2);
-        if (
-          ((o1 > 1e-6 && o2 < -1e-6) || (o1 < -1e-6 && o2 > 1e-6)) &&
-          ((o3 > 1e-6 && o4 < -1e-6) || (o3 < -1e-6 && o4 > 1e-6))
-        ) {
-          crossingCount++;
-        }
-      }
-    }
-  });
+  }
   assertCheck(
-    'v4.1 Hex-Geometrie & 0-Kreuzungs-Check (hexDist <= 2)',
+    'Globale 1-Tab Hex-Geometrie & 0-Kreuzungs-Check (hexDist <= 2)',
     nonAdjEdges.length === 0 && crossingCount === 0,
     nonAdjEdges.length === 0 && crossingCount === 0
-      ? '0 lange Sprünge (maxDist=2) & 0 Kanten-Kreuzungen in allen 3 Tabs'
+      ? `0 lange Sprünge (maxDist=2) & 0 Kanten-Kreuzungen über ${globalEdges.length} Kanten`
       : `nonAdj=${nonAdjEdges.slice(0, 3).join('; ')}, crossings=${crossingCount}`
   );
 
-  // v3.0 Zero Spoiler Leaks in Core Gastro/Industrie
+  // Zero Spoiler Leaks in Core Gastro/Industrie
   const spoilerRx = /(militär|militaer|mafia|unterwelt|raumfahrt|orbit|mond|kult|sekte|guru|ratte|ameise|schwarm|vorstufe|schlüssel-brücke|geheim|kriminell|waffen|putsch|schmuggel|schatten)/i;
   const leaks: string[] = [];
   for (const n of ALL_NODES) {
@@ -196,13 +196,13 @@ function validateStaticData() {
     leaks.length === 0 ? '0 Spoiler in Gastro/Industrie-Texten' : leaks.join(', ')
   );
 
-  // v4.2 Realistic Building Costs (Economies of Scale)
-  const standTier = INFRASTRUKTUR_TREE.nodes.find((n) => n.facilityTier?.key === 'stand')?.facilityTier;
-  const bistroTier = INFRASTRUKTUR_TREE.nodes.find((n) => n.facilityTier?.key === 'bistro')?.facilityTier;
-  const flagshipTier = INFRASTRUKTUR_TREE.nodes.find((n) => n.facilityTier?.key === 'flagship')?.facilityTier;
-  const megaTier = INFRASTRUKTUR_TREE.nodes.find((n) => n.facilityTier?.key === 'megakuppel')?.facilityTier;
+  // Realistic Building Costs (Economies of Scale)
+  const standTier = ALL_NODES.find((n) => n.facilityTier?.key === 'stand')?.facilityTier;
+  const bistroTier = ALL_NODES.find((n) => n.facilityTier?.key === 'bistro')?.facilityTier;
+  const flagshipTier = ALL_NODES.find((n) => n.facilityTier?.key === 'flagship')?.facilityTier;
+  const megaTier = ALL_NODES.find((n) => n.facilityTier?.key === 'megakuppel')?.facilityTier;
   assertCheck(
-    'Realistische v4.2 Baukosten',
+    'Realistische Baukosten',
     standTier?.buildCostEur === 2200 &&
       bistroTier?.buildCostEur === 22000 &&
       flagshipTier?.buildCostEur === 115000 &&
@@ -217,37 +217,34 @@ function validateStaticData() {
     `${uniqueIds.size}/${ALL_NODES.length} eindeutig`
   );
 
+  // Global (q, r) collision check across the entire single 459-node canvas
   const collisions: string[] = [];
-  (['rezept', 'infrastruktur', 'specials'] as TabId[]).forEach((tab) => {
-    const seen = new Map<string, string>();
-    for (const node of TREES_BY_TAB[tab].nodes) {
-      const key = `${node.q},${node.r}`;
-      const existing = seen.get(key);
-      if (existing) collisions.push(`${tab}(${key}): ${existing} vs ${node.id}`);
-      else seen.set(key, node.id);
-    }
-  });
+  const seenCoords = new Map<string, string>();
+  for (const node of ALL_NODES) {
+    const key = `${node.q},${node.r}`;
+    const existing = seenCoords.get(key);
+    if (existing) collisions.push(`(${key}): ${existing} vs ${node.id}`);
+    else seenCoords.set(key, node.id);
+  }
   assertCheck(
-    'Koordinaten-Kollisionen (q, r)',
+    'Globale Koordinaten-Kollisionen (q, r)',
     collisions.length === 0,
-    collisions.length === 0 ? '0 Kollisionen in allen 3 Tabs' : collisions.join('; ')
+    collisions.length === 0 ? '0 Kollisionen über alle 459 Nodes' : collisions.slice(0, 5).join('; ')
   );
 
   const badPrereqs: string[] = [];
   const badTags: string[] = [];
-  const badGates: string[] = [];
-  const knownEventGates = new Set(Object.keys(EVENT_TEMPLATES));
+  let legacyCrossTabCount = 0;
   for (const node of ALL_NODES) {
     for (const p of node.prereq) {
       if (!NODE_MAP[p]) badPrereqs.push(`${node.id}.prereq -> ${p}`);
-      else if (NODE_MAP[p].tab !== node.tab) badPrereqs.push(`${node.id}.prereq cross-tab -> ${p}`);
+      else if (NODE_MAP[p].pathId !== node.pathId) badPrereqs.push(`${node.id}.prereq cross-path -> ${p}`);
     }
     for (const up of node.unlockAnyOf ?? []) {
       if (!NODE_MAP[up]) badPrereqs.push(`${node.id}.unlockAnyOf -> ${up}`);
     }
-    for (const cp of node.crossTabPrereq ?? []) {
-      if (!NODE_MAP[cp]) badPrereqs.push(`${node.id}.crossTabPrereq -> ${cp}`);
-      else if (NODE_MAP[cp].tab === node.tab) badPrereqs.push(`${node.id}.crossTabPrereq same-tab -> ${cp}`);
+    if ((node.crossTabPrereq?.length ?? 0) > 0) {
+      legacyCrossTabCount += node.crossTabPrereq!.length;
     }
     for (const t of node.tags ?? []) {
       if (!SYSTEM_TAG_MAP[t]) badTags.push(`${node.id}.tags -> ${t}`);
@@ -255,38 +252,51 @@ function validateStaticData() {
     if (node.tagBonus && !SYSTEM_TAG_MAP[node.tagBonus.tag]) {
       badTags.push(`${node.id}.tagBonus -> ${node.tagBonus.tag}`);
     }
-    if (node.eventGate && !knownEventGates.has(node.eventGate)) {
-      badGates.push(`${node.id}.eventGate -> ${node.eventGate}`);
-    }
   }
   assertCheck(
-    'Prereq / unlockAnyOf / CrossTabPrereq',
-    badPrereqs.length === 0,
-    badPrereqs.length === 0 ? '100 % gültige IDs' : badPrereqs.join('; ')
+    'Intra-Path Prereqs & 0 crossTabPrereq',
+    badPrereqs.length === 0 && legacyCrossTabCount === 0,
+    badPrereqs.length === 0 && legacyCrossTabCount === 0
+      ? '100 % intra-path prereqs, 0 crossTabPrereq'
+      : `bad=${badPrereqs.slice(0, 5).join('; ')}, crossTab=${legacyCrossTabCount}`
   );
   assertCheck(
     'System-Tag Referenzen',
     badTags.length === 0,
     badTags.length === 0 ? `${SYSTEM_TAGS.length} Tags geprüft, 0 ungültige Referenzen` : badTags.join('; ')
   );
-  assertCheck(
-    'Event-Gate Referenzen',
-    badGates.length === 0,
-    badGates.length === 0 ? 'Alle eventGate-IDs vorhanden' : badGates.join('; ')
-  );
 
   const badSynergies: string[] = [];
+  const missingComboName: string[] = [];
+  const shortStoryText: string[] = [];
+  const dupDomains: string[] = [];
   for (const syn of SYNERGIES) {
     for (const req of syn.requiredNodes) {
       if (!NODE_MAP[req]) badSynergies.push(`${syn.id} -> ${req}`);
     }
+    if (!syn.comboName || syn.comboName.trim().length === 0) missingComboName.push(syn.id);
+    if (!syn.storyText || syn.storyText.trim().length < 160) shortStoryText.push(`${syn.id}(${syn.storyText?.length ?? 0})`);
+    if (new Set(syn.domains).size !== syn.domains.length) dupDomains.push(syn.id);
   }
   const frictions = SYNERGIES.filter((s) => s.kind === 'friction');
   const frictionsWithoutTag = frictions.filter((s) => !s.sideEffectTag);
+  const klassiker = SYNERGIES.find((s) => s.id === 'syn_v3_klassiker');
+  const klassikerNotStarter = Boolean(
+    klassiker &&
+      !klassiker.requiredNodes.includes('rez_gemuesebruehe') &&
+      !klassiker.requiredNodes.includes('inf_stand')
+  );
   assertCheck(
-    'Synergien & Weiche Reibungen (v4.0)',
-    SYNERGIES.length >= 120 && badSynergies.length === 0 && frictions.length >= 15 && frictionsWithoutTag.length === 0,
-    `count=${SYNERGIES.length}, frictions=${frictions.length}, ungültige Refs=${badSynergies.length}, missingTags=${frictionsWithoutTag.length}`
+    '138 Symbiosen & Absurde Reibungen (Qualität & Textlänge)',
+    SYNERGIES.length === 138 &&
+      badSynergies.length === 0 &&
+      frictions.length >= 15 &&
+      frictionsWithoutTag.length === 0 &&
+      missingComboName.length === 0 &&
+      shortStoryText.length === 0 &&
+      dupDomains.length === 0 &&
+      klassikerNotStarter,
+    `count=${SYNERGIES.length}, frictions=${frictions.length}, badRefs=${badSynergies.length}, noCombo=${missingComboName.length}, shortStory=${shortStoryText.length}, dupDom=${dupDomains.length}, klassikerFixed=${klassikerNotStarter}`
   );
 
   const badRegionRefs: string[] = [];
@@ -317,7 +327,7 @@ function validateStaticData() {
     adjacency.set(node.id, []);
   }
   for (const node of ALL_NODES) {
-    const deps = new Set([...node.prereq, ...(node.unlockAnyOf ?? []), ...(node.crossTabPrereq ?? [])]);
+    const deps = new Set([...node.prereq, ...(node.unlockAnyOf ?? [])]);
     inDegree.set(node.id, deps.size);
     for (const d of deps) adjacency.get(d)?.push(node.id);
   }
@@ -339,31 +349,36 @@ function validateStaticData() {
     `${visited}/${ALL_NODES.length} Nodes sortiert (${ALL_NODES.length - visited} in Zyklen)`
   );
 
-  const reachable = new Set<string>(
-    ALL_NODES.filter((n) => n.prereq.length === 0 && (!n.unlockAnyOf || n.unlockAnyOf.length === 0)).map((n) => n.id)
-  );
-  const anchorCount = reachable.size;
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const node of ALL_NODES) {
-      if (reachable.has(node.id)) continue;
-      const pOk = node.prereq.every((id) => reachable.has(id));
-      const cOk = (node.crossTabPrereq ?? []).every((id) => reachable.has(id));
-      const uOk =
-        !node.unlockAnyOf || node.unlockAnyOf.length === 0
-          ? true
-          : node.unlockAnyOf.some((id) => reachable.has(id));
-      if (pOk && cOk && uOk) {
-        reachable.add(node.id);
-        changed = true;
+  // Per-path reachability from each path's anchor (prereq.length === 0)
+  const unreachablePerPath: string[] = [];
+  for (const p of UPGRADE_PATHS) {
+    const anchors = p.nodes.filter((n) => n.prereq.length === 0);
+    if (anchors.length !== 1) {
+      unreachablePerPath.push(`${p.id}:anchors=${anchors.length}`);
+      continue;
+    }
+    const reach = new Set<string>(anchors.map((a) => a.id));
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const n of p.nodes) {
+        if (reach.has(n.id)) continue;
+        if (n.prereq.every((id) => reach.has(id))) {
+          reach.add(n.id);
+          changed = true;
+        }
       }
+    }
+    if (reach.size !== p.nodes.length) {
+      unreachablePerPath.push(`${p.id}:${reach.size}/${p.nodes.length}`);
     }
   }
   assertCheck(
-    'Zentraler Kern-Start & Erreichbarkeit (100%)',
-    reachable.size === ALL_NODES.length && anchorCount === 3,
-    `anchors=${anchorCount} (1 pro Tab), erreichbar=${reachable.size}/${ALL_NODES.length}`
+    'Pfad-Erreichbarkeit (je 1 Anker, 100 % erreichbar)',
+    unreachablePerPath.length === 0,
+    unreachablePerPath.length === 0
+      ? `Alle ${UPGRADE_PATHS.length} Pfade vollständig ab Anker erreichbar`
+      : unreachablePerPath.join('; ')
   );
 
   // Zero Math.random() in src/engine/ AND scripts/bakeWorldMaps.ts
@@ -878,7 +893,7 @@ async function main() {
   const cLokalPr = NODE_MAP['spc_lokal_pr']?.cost.eur ?? -1;
   const cSuop = NODE_MAP['spc_ind_suopdeutsche']?.cost.eur ?? -1;
   const cMedien = NODE_MAP['spc_ind_medien_monopol']?.cost.eur ?? -1;
-  const autoHasAnc = hasAncestor('inf_ind_auto_franchise', ['inf_zentralkueche', 'inf_franchise_handbuch']);
+  const autoHasAnc = hasAncestor('inf_ind_auto_franchise', ['inf_ind_container_modul']);
 
   const monoOk =
     cHefe > 0 && cHefe < cUht && cUht < cEwig &&
@@ -895,6 +910,10 @@ async function main() {
   const stepSafe = (s: ReturnType<typeof createNewGameState>): ReturnType<typeof createNewGameState> => {
     let cur = s;
     for (let guard = 0; guard < 12; guard++) {
+      if ((cur.pendingPathReveals?.length ?? 0) > 0) {
+        cur = dismissPathReveal(cur);
+        continue;
+      }
       if ((cur.storyQueue?.length ?? 0) > 0 && !cur.storyQueue[0].event) {
         cur = dismissStoryModal(cur);
         continue;
@@ -1013,6 +1032,57 @@ async function main() {
     autoTimelineEntries.length > 0,
     `autoEntries=${autoTimelineEntries.length}, totalBuildTimeline=${(autoState.telemetry?.buildTimeline ?? []).length}`
   );
+
+  // 7. Anti-Phantom Path Reveal & kein Tag-16 Hausbank-Spam (60 Tage frischer Run)
+  let fresh60 = selectHqRegion(createNewGameState('NoPhantom-Test', 'standard'), 'reg_de');
+  const starterOnlyReveals = checkAndUnlockPaths(fresh60).newReveals;
+  let day16KostenDruck = 0;
+  for (let d = 0; d < 60 && fresh60.phase === 'playing'; d++) {
+    fresh60 = stepSafe(fresh60);
+    if (fresh60.day === 17) day16KostenDruck = fresh60.pressures.kostenDruck.value;
+  }
+  const hasPhantomPopup = (fresh60.pendingPathReveals ?? []).some((r) =>
+    STARTER_PATH_IDS.includes(r.pathId)
+  );
+  const prematureHausbank = fresh60.eventHistory.some(
+    (h) => h.eventId === 'evt_hausbank_brief' && h.day <= 24
+  );
+  assertCheck(
+    'Anti-Phantom Pfad-Popups & kein Tag-16 Hausbank-Spam (60 T.)',
+    starterOnlyReveals.length === 0 && !hasPhantomPopup && day16KostenDruck === 0 && !prematureHausbank,
+    `starterReveals=${starterOnlyReveals.length}, phantom=${hasPhantomPopup}, d16Kosten=${day16KostenDruck.toFixed(1)}, earlyBank=${prematureHausbank}`
+  );
+
+  // 8. Event-Entscheidungs-Pfadfreischaltung (exakt einmalig)
+  let evUnlockState = selectHqRegion(createNewGameState('EventUnlock-Test', 'standard'), 'reg_de');
+  const ratsEv = EVENT_TEMPLATES['evt_kuechen_rascheln'];
+  const ratsAccept = ratsEv?.options.find((o) => o.effects.unlockPathId === 'path_rats');
+  if (ratsEv && ratsAccept) {
+    evUnlockState = {
+      ...evUnlockState,
+      activeEvent: {
+        ...ratsEv,
+        id: `${ratsEv.id}_test`,
+        triggerReason: 'Test',
+      },
+    };
+    evUnlockState = resolveActiveEvent(evUnlockState, ratsAccept.id);
+    const revealsAfterAccept = (evUnlockState.pendingPathReveals ?? []).filter(
+      (r) => r.pathId === 'path_rats'
+    ).length;
+    const unlockedNow = (evUnlockState.unlockedPaths ?? []).includes('path_rats');
+    const seenNow = (evUnlockState.seenPathPopups ?? []).includes('path_rats');
+    const secondCheck = checkAndUnlockPaths(evUnlockState).newReveals.filter(
+      (r) => r.pathId === 'path_rats'
+    ).length;
+    assertCheck(
+      'Event-Pfadfreischaltung (einmaliges Reveal)',
+      unlockedNow && seenNow && revealsAfterAccept === 1 && secondCheck === 0,
+      `unlocked=${unlockedNow}, seen=${seenNow}, reveals=${revealsAfterAccept}, recheck=${secondCheck}`
+    );
+  } else {
+    assertCheck('Event-Pfadfreischaltung (einmaliges Reveal)', false, 'evt_kuechen_rascheln oder unlockPathId fehlt');
+  }
 
   // =========================================================================
   // v4.1 VALIDIERUNGS-CHECKS

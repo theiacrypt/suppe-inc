@@ -21,12 +21,12 @@ import { getDisplaySoupName } from '../engine/comboLabEngine';
 import { getEmpireTitle } from '../engine/reviewPressEngine';
 import { soundEngine } from '../engine/sound';
 import type { ActiveView } from '../engine/pauseState';
-import type { GameState, TabId } from '../types/game';
+import type { GameState } from '../types/game';
 
 export interface HudBarProps {
   state: GameState;
   activeView: ActiveView;
-  buyableCounts: Record<TabId, number>;
+  buyableCount: number;
   isEffectivelyPaused: boolean;
   userSpeed: 1 | 2 | 4;
   onToggleUpgradesView: () => void;
@@ -59,7 +59,7 @@ function fmtCompact(n: number): string {
 export const HudBar: React.FC<HudBarProps> = ({
   state,
   activeView,
-  buyableCounts,
+  buyableCount,
   isEffectivelyPaused,
   userSpeed,
   onToggleUpgradesView,
@@ -74,10 +74,7 @@ export const HudBar: React.FC<HudBarProps> = ({
   onOpenRegionPriceHint,
 }) => {
   const isInUpgrades = activeView === 'upgrades';
-  const totalBuyable =
-    (buyableCounts.rezept ?? 0) +
-    (buyableCounts.infrastruktur ?? 0) +
-    (buyableCounts.specials ?? 0);
+  const totalBuyable = buyableCount;
 
   // Strict visual consistency: Play / Fast never light up while effectively paused
   const showPaused = isEffectivelyPaused;

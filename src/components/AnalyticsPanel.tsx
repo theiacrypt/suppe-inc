@@ -71,8 +71,17 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state }) => {
   const flags: BalanceFlag[] = state.telemetry?.diagnostics?.flags ?? [];
   const antFrozen = domainSystems.biology.antThroughputFactor < 0.7;
 
-  const crisisPressures = PRESSURES.filter((p) => p.type === 'crisis');
-  const gatePressures = PRESSURES.filter((p) => p.type === 'domain_gate');
+  const OPERATIONAL_LABELS: Record<string, string> = {
+    hygieneDruck: 'Qualitäts- & Hygiene-Risiko',
+    fahndungsDruck: 'Rechts- & Behörden-Reibung',
+    konkurrenzDruck: 'Markt-Gegenwind',
+    kostenDruck: 'Liquiditäts-Notlage',
+  };
+  const operationalPressures = PRESSURES.filter((p) => {
+    if (p.type !== 'crisis') return false;
+    if (p.id === 'kostenDruck') return (pressures.kostenDruck?.value ?? 0) > 0;
+    return true;
+  });
 
   const activeTagEntries = SYSTEM_TAGS.filter((t) => (mods.activeTags[t.id] ?? 0) > 0).map(
     (t) => ({ def: t, count: mods.activeTags[t.id] ?? 0 })
@@ -159,7 +168,9 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state }) => {
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-sm font-bold text-slate-100">{def.name}</h4>
+              <h4 className="text-sm font-bold text-slate-100">
+                {OPERATIONAL_LABELS[def.id] ?? def.name}
+              </h4>
               {isCritical && (
                 <span className="rounded border border-red-400/60 bg-red-500/25 px-1.5 py-0.5 text-[10px] font-bold uppercase text-red-200">
                   Kritisch
@@ -806,38 +817,27 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state }) => {
           </div>
         </section>
 
-        {/* Deterministic Pressure Monitor */}
+        {/* Operational Pressure Monitor */}
         <section className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
           <div className="mb-4">
             <h2 className="flex items-center gap-2 text-lg font-bold text-slate-100">
               <Activity className="h-5 w-5 text-amber-400" />
-              Deterministischer Druck-Monitor
+              Operative Spannungen
             </h2>
             <p className="text-xs text-slate-400">
-              Kein Zufall: Jede Krise und jede geheime Anfrage baut sich transparent über
-              messbare Ursachen auf (Warnung ab 65%, Auslösung bei 100%).
+              Jede betriebliche Reibung baut sich transparent über messbare Ursachen auf
+              (Warnung ab 65%, Auslösung bei 100%). Neue Pfade entstehen durch Entscheidungen,
+              Physik und Meilensteine — nicht durch künstliche Interessens-Balken.
             </p>
           </div>
 
-          <div className="space-y-5">
-            <div>
-              <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-red-300">
-                <Shield className="h-3.5 w-3.5" />
-                Krisen-Druckwerte (4)
-              </h3>
-              <div className="grid gap-4 md:grid-cols-2">
-                {crisisPressures.map(renderPressureCard)}
-              </div>
-            </div>
-
-            <div>
-              <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
-                <Sparkles className="h-3.5 w-3.5" />
-                Domänen-Interesse & Geheime Tore (4)
-              </h3>
-              <div className="grid gap-4 md:grid-cols-2">
-                {gatePressures.map(renderPressureCard)}
-              </div>
+          <div>
+            <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
+              <Shield className="h-3.5 w-3.5" />
+              Aktive Belastungen ({operationalPressures.length})
+            </h3>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {operationalPressures.map(renderPressureCard)}
             </div>
           </div>
         </section>
@@ -920,7 +920,7 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state }) => {
               Aktive System-Tags ({activeTagEntries.length}/{SYSTEM_TAGS.length})
             </h2>
             <p className="mt-0.5 text-xs text-slate-400">
-              Tags koppeln Knoten über alle drei Bäume und schalten Konter-Optionen frei
+              Tags koppeln Knoten über den gesamten Entwicklungsbaum und schalten Konter-Optionen frei
             </p>
 
             <div className="mt-4">

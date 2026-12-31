@@ -11,15 +11,13 @@ import {
   Newspaper,
   Save,
   Scale,
-  Soup,
   Sparkles,
   Terminal,
-  Truck,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
-import { TREES_BY_TAB } from './data';
+import { ALL_NODES } from './data';
 import { TOUR_MAP } from './data/tourSteps';
 import { checkNodePurchase } from './engine/gearEngine';
 import { buildFacilityAtCell } from './engine/expansion';
@@ -30,6 +28,7 @@ import {
   claimRegionMilestone,
   createNewGameState,
   demolishFacility,
+  dismissPathReveal,
   dismissStoryModal,
   executeInfLobbying,
   executeRegionalCoup,
@@ -95,7 +94,6 @@ import {
   type PersistentMeta,
   type SaveSlotMeta,
   type StoryModalItem,
-  type TabId,
 } from './types/game';
 import { AlmanacModal } from './components/AlmanacModal';
 import { AnalyticsPanel } from './components/AnalyticsPanel';
@@ -111,6 +109,7 @@ import { MapCreditsModal } from './components/MapCreditsModal';
 import { MissionBoardModal } from './components/MissionBoardModal';
 import { MissionDock } from './components/MissionDock';
 import { NewsTicker } from './components/NewsTicker';
+import { PathRevealSpotlight } from './components/PathRevealSpotlight';
 import { StoryModal } from './components/StoryModal';
 import { TelemetryDrawer } from './components/TelemetryDrawer';
 import { TourMenuModal } from './components/TourMenuModal';
@@ -144,7 +143,8 @@ export function App() {
   const [gameState, setGameState] = useState<GameState | null>(null);
 
   const [activeView, setActiveView] = useState<ActiveView>('map');
-  const [upgradeSubTab, setUpgradeSubTab] = useState<TabId>('rezept');
+  const [revealCardHeight, setRevealCardHeight] = useState<number>(220);
+  const [revealReturnToken, setRevealReturnToken] = useState<number>(0);
   const [userPaused, setUserPaused] = useState<boolean>(false);
   const [userSpeed, setUserSpeed] = useState<1 | 2 | 4>(1);
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
@@ -191,6 +191,7 @@ export function App() {
   const cloudSlotsRef = useRef<SaveSlotMeta[]>([]);
   const lastCloudAutosaveAtRef = useRef<number>(0);
   const activePlaySecondsRef = useRef<number>(0);
+  const revealOriginViewRef = useRef<ActiveView | null>(null);
 
   const lastSavedDayRef = useRef<number>(-1);
   const lastSyncedDayRef = useRef<number>(-1);
@@ -199,6 +200,7 @@ export function App() {
   const autoStartedQuickstartRef = useRef<boolean>(false);
   const lastPhaseRef = useRef<GameState['phase'] | null>(null);
   const lastStoryIdRef = useRef<string | null>(null);
+  const lastRevealIdRef = useRef<string | null>(null);
   const popupOpenedAtRef = useRef<Record<string, number>>({});
   const toastTimerRef = useRef<number | null>(null);
 
@@ -382,6 +384,30 @@ export function App() {
     }
     return [];
   }, [gameState]);
+
+  const activePathReveal = useMemo(() => {
+    if (!gameState || gameState.phase !== 'playing') return null;
+    if (effectiveStoryQueue.length > 0) return null;
+    return gameState.pendingPathReveals?.[0] ?? null;
+  }, [gameState, effectiveStoryQueue.length]);
+
+  useEffect(() => {
+    if (!activePathReveal) {
+      lastRevealIdRef.current = null;
+      return;
+    }
+    if (revealOriginViewRef.current === null) {
+      revealOriginViewRef.current = activeView;
+    }
+    if (activeView !== 'upgrades') {
+      setActiveView('upgrades');
+    }
+    if (lastRevealIdRef.current !== activePathReveal.id) {
+      lastRevealIdRef.current = activePathReveal.id;
+      popupOpenedAtRef.current[`reveal:${activePathReveal.id}`] = Date.now();
+      soundEngine.playSynergy();
+    }
+  }, [activePathReveal, activeView]);
 
   // Helper to upload telemetry to Cloudflare D1 without blocking gameplay
   const runTelemetrySync = useCallback(
@@ -626,6 +652,7 @@ export function App() {
     hasActiveChaosArc: Boolean(gameState?.activeChaosArc),
     hasActiveCharacterDialog: Boolean(activeCharacterEp),
     hasActiveStoryPopup: effectiveStoryQueue.length > 0,
+    hasPendingPathReveal: Boolean(gameState?.pendingPathReveals?.length),
     hasActiveModal,
     tourActive: Boolean(activeTourId),
     legalOpen,
@@ -689,11 +716,6 @@ export function App() {
 
   const handleToggleUpgradesView = useCallback(() => {
     setActiveView((prev) => (prev === 'map' ? 'upgrades' : 'map'));
-  }, []);
-
-  const handleOpenUpgradeTab = useCallback((tab: TabId) => {
-    setUpgradeSubTab(tab);
-    setActiveView('upgrades');
   }, []);
 
   // Spacebar pause/resume, U/Tab upgrades toggle, F9 TelemetryDrawer, Escape top-layer close
@@ -777,7 +799,12 @@ export function App() {
           setMenuOpen(false);
           return;
         }
-        if (activeView === 'upgrades' && effectiveStoryQueue.length === 0 && !activeCharacterEp) {
+        if (
+          activeView === 'upgrades' &&
+          effectiveStoryQueue.length === 0 &&
+          !activeCharacterEp &&
+          !activePathReveal
+        ) {
           e.preventDefault();
           soundEngine.playClick();
           setActiveView('map');
@@ -792,6 +819,7 @@ export function App() {
         !activeTourId &&
         !legalOpen &&
         effectiveStoryQueue.length === 0 &&
+        !activePathReveal &&
         !activeCharacterEp &&
         !gameState.activeChaosArc
       ) {
@@ -817,7 +845,13 @@ export function App() {
       ) {
         return;
       }
-      if (effectiveStoryQueue.length > 0 || activeCharacterEp || gameState.activeChaosArc) return;
+      if (
+        effectiveStoryQueue.length > 0 ||
+        activePathReveal ||
+        activeCharacterEp ||
+        gameState.activeChaosArc
+      )
+        return;
       e.preventDefault();
       soundEngine.playClick();
       setUserPaused((p) => !p);
@@ -843,22 +877,14 @@ export function App() {
     activeTourId,
     hasActiveModal,
     effectiveStoryQueue.length,
+    activePathReveal,
     activeCharacterEp,
   ]);
 
-  // Compute buyable counts per tree tab for HudBar badges
-  const buyableCounts = useMemo<Record<TabId, number>>(() => {
-    if (!gameState) return { rezept: 0, infrastruktur: 0, specials: 0 };
-    return {
-      rezept: TREES_BY_TAB.rezept.nodes.filter((n) => checkNodePurchase(gameState, n.id).canBuy)
-        .length,
-      infrastruktur: TREES_BY_TAB.infrastruktur.nodes.filter(
-        (n) => checkNodePurchase(gameState, n.id).canBuy
-      ).length,
-      specials: TREES_BY_TAB.specials.nodes.filter(
-        (n) => checkNodePurchase(gameState, n.id).canBuy
-      ).length,
-    };
+  // Compute total buyable upgrades across the single 1-tab canvas
+  const buyableCount = useMemo<number>(() => {
+    if (!gameState) return 0;
+    return ALL_NODES.filter((n) => checkNodePurchase(gameState, n.id).canBuy).length;
   }, [gameState]);
 
   // Internal helper to initialize a fresh game with guaranteed runId
@@ -893,7 +919,7 @@ export function App() {
       }
       setGameState(next);
       setActiveView('map');
-      setUpgradeSubTab('rezept');
+      revealOriginViewRef.current = null;
       setUserPaused(false);
       setUserSpeed(1);
       setSelectedRegionId(null);
@@ -1167,11 +1193,8 @@ export function App() {
     }
   }, []);
 
-  const handleTourChangeView = useCallback((view: 'map' | 'upgrades', subTab?: TabId) => {
+  const handleTourChangeView = useCallback((view: 'map' | 'upgrades') => {
     setActiveView(view);
-    if (subTab) {
-      setUpgradeSubTab(subTab);
-    }
   }, []);
 
   const handleCompleteTour = useCallback(
@@ -1288,13 +1311,59 @@ export function App() {
     [showToast]
   );
 
-  const handleJumpToNode = useCallback(
-    (tab: TabId, nodeId: string) => {
-      handleOpenUpgradeTab(tab);
-      setFocusNodeId(nodeId);
-    },
-    [handleOpenUpgradeTab]
-  );
+  const handlePathRevealOk = useCallback(() => {
+    setGameState((prev) => {
+      if (!prev) return prev;
+      const front = prev.pendingPathReveals?.[0];
+      const dismissed = dismissPathReveal(prev);
+      if (!front) return dismissed;
+      const dwellMs = consumeDwellMs(`reveal:${front.id}`);
+      const remaining = dismissed.pendingPathReveals?.length ?? 0;
+      if (remaining === 0) {
+        revealOriginViewRef.current = null;
+      }
+      return {
+        ...dismissed,
+        telemetry: recordTelemetryPopup(dismissed, {
+          category: 'story',
+          popupId: front.id,
+          title: front.title,
+          chosenOptionId: 'ok',
+          dwellMs,
+        }),
+      };
+    });
+  }, [consumeDwellMs]);
+
+  const handlePathRevealBack = useCallback(() => {
+    setGameState((prev) => {
+      if (!prev) return prev;
+      const front = prev.pendingPathReveals?.[0];
+      const dismissed = dismissPathReveal(prev);
+      if (!front) return dismissed;
+      const dwellMs = consumeDwellMs(`reveal:${front.id}`);
+      const remaining = dismissed.pendingPathReveals?.length ?? 0;
+      if (remaining === 0) {
+        const origin = revealOriginViewRef.current;
+        revealOriginViewRef.current = null;
+        if (origin === 'map') {
+          setActiveView('map');
+        } else {
+          setRevealReturnToken((n) => n + 1);
+        }
+      }
+      return {
+        ...dismissed,
+        telemetry: recordTelemetryPopup(dismissed, {
+          category: 'story',
+          popupId: front.id,
+          title: front.title,
+          chosenOptionId: 'back',
+          dwellMs,
+        }),
+      };
+    });
+  }, [consumeDwellMs]);
 
   const handleResolveEvent = useCallback(
     (optionId: string) => {
@@ -1659,11 +1728,6 @@ export function App() {
   }
 
   const milestonePopupsOn = gameState.milestonePopupsEnabled !== false;
-  const UPGRADE_SUBTABS: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
-    { id: 'rezept', label: 'Rezept', icon: <Soup className="h-3.5 w-3.5 shrink-0" /> },
-    { id: 'infrastruktur', label: 'Infrastruktur', icon: <Truck className="h-3.5 w-3.5 shrink-0" /> },
-    { id: 'specials', label: 'Specials', icon: <Sparkles className="h-3.5 w-3.5 shrink-0" /> },
-  ];
 
   return (
     <div
@@ -1673,7 +1737,7 @@ export function App() {
       <HudBar
         state={gameState}
         activeView={activeView}
-        buyableCounts={buyableCounts}
+        buyableCount={buyableCount}
         isEffectivelyPaused={isSimulationEffectivelyPaused}
         userSpeed={userSpeed}
         onToggleUpgradesView={handleToggleUpgradesView}
@@ -1745,76 +1809,67 @@ export function App() {
           />
         )}
 
-        {/* Hauptansicht 2: Semi-transparent blurred Upgrades Overlay (Plague Inc. style) */}
+        {/* Hauptansicht 2: Single-Tab Nameless Upgrades Overlay */}
         {activeView === 'upgrades' && (
           <div
             className="absolute inset-0 z-[35] flex flex-col bg-slate-950/72 backdrop-blur-[3px]"
             role="region"
             aria-label="Entwicklung und Upgrades"
           >
-            {/* Segmented Sub-Tab Bar + Close (✕) */}
+            {/* Minimal 1-Tab Top Bar (NO path/domain tabs!) */}
             <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-slate-700/70 bg-slate-950/88 px-3 backdrop-blur-md">
-              <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-0.5">
-                {UPGRADE_SUBTABS.map((t) => {
-                  const active = upgradeSubTab === t.id;
-                  const count = buyableCounts[t.id] ?? 0;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playClick();
-                        setUpgradeSubTab(t.id);
-                      }}
-                      className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
-                        active
-                          ? 'bg-amber-500 text-slate-950 shadow-sm'
-                          : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                      }`}
-                    >
-                      {t.icon}
-                      <span>{t.label}</span>
-                      {count > 0 && (
-                        <span
-                          className={`inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-[10px] font-bold tabular-nums ${
-                            active
-                              ? 'bg-slate-950/25 text-slate-950'
-                              : 'bg-amber-500/25 text-amber-300 ring-1 ring-amber-400/50'
-                          }`}
-                        >
-                          {count}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/45 bg-amber-500/15 text-amber-300">
+                  <Sparkles className="h-3.5 w-3.5" />
+                </span>
+                <span className="text-sm font-extrabold tracking-tight text-slate-100">
+                  Entwicklung
+                </span>
+                {buyableCount > 0 && (
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-500/25 px-1.5 font-mono text-[10.5px] font-bold tabular-nums text-amber-200 ring-1 ring-amber-400/50">
+                    {buyableCount}
+                  </span>
+                )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playClick();
-                  setActiveView('map');
-                }}
-                aria-label="Zurück zur Karte"
-                title="Zurück zur Weltkarte (ESC oder U)"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-600/80 bg-slate-900/95 px-3 text-xs font-bold text-slate-100 transition hover:border-amber-400 hover:bg-slate-800 hover:text-amber-200"
-              >
-                <X className="h-4 w-4" />
-                <span className="hidden sm:inline">Zurück zur Karte</span>
-              </button>
+              {!activePathReveal && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setActiveView('map');
+                  }}
+                  aria-label="Zurück zur Karte"
+                  title="Zurück zur Weltkarte (ESC oder U)"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-600/80 bg-slate-900/95 px-3 text-xs font-bold text-slate-100 transition hover:border-amber-400 hover:bg-slate-800 hover:text-amber-200"
+                >
+                  <X className="h-4 w-4" />
+                  <span className="hidden sm:inline">Zurück zur Karte</span>
+                </button>
+              )}
             </div>
 
-            {/* Airy Hex-Tree Canvas over shimmering WorldMap */}
+            {/* Airy Single-Tab Hex-Tree Canvas over shimmering WorldMap */}
             <div className="relative min-h-0 flex-1 overflow-hidden">
               <HexSkillTree
                 state={gameState}
-                tab={upgradeSubTab}
                 focusNodeId={focusNodeId}
                 onFocusConsumed={() => setFocusNodeId(null)}
                 onBuyNode={handleBuyNode}
-                onJumpToNode={handleJumpToNode}
+                activeReveal={activePathReveal}
+                revealReservedBottomPx={revealCardHeight}
+                revealReturnToken={revealReturnToken}
+                animSpeed={meta.settings.animSpeed}
               />
+              {activePathReveal && (
+                <PathRevealSpotlight
+                  reveal={activePathReveal}
+                  queueLength={gameState.pendingPathReveals?.length ?? 1}
+                  onOk={handlePathRevealOk}
+                  onBack={handlePathRevealBack}
+                  onCardHeightChange={setRevealCardHeight}
+                />
+              )}
             </div>
           </div>
         )}
@@ -2113,7 +2168,7 @@ export function App() {
             } else if (tab === 'map') {
               setActiveView('map');
             } else {
-              handleOpenUpgradeTab(tab);
+              setActiveView('upgrades');
             }
             handleDismissStory();
           }}

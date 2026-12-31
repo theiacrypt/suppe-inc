@@ -170,9 +170,85 @@ export type TileKind = 'core' | 'standard' | 'keystone' | 'bridge' | 'secret';
 
 export type SynergyKind = 'synergy' | 'cross_domain' | 'friction' | 'chain';
 
+export interface PathUnlockCondition {
+  anyNodes?: string[];
+  allNodes?: string[];
+  anyFlags?: string[];
+  allFlags?: string[];
+  eventGate?: string;
+  minFacilities?: number;
+  minRegions?: number;
+  minDay?: number;
+  minGlobalShare?: number;
+  minTotalRevenue?: number;
+  minPhysics?: {
+    shelfLifeDays?: number;
+    stability?: number;
+    nutrition?: number;
+    naturalness?: number;
+    addiction?: number;
+    flammability?: number;
+  };
+  hasCoastalFacility?: boolean;
+  allOf?: PathUnlockCondition[];
+  anyOf?: PathUnlockCondition[];
+}
+
+export interface PathRevealCopy {
+  title: string;
+  body: string;
+}
+
+export interface UpgradePathDef {
+  id: string;
+  color: string;
+  border: string;
+  bg: string;
+  text: string;
+  icon: string;
+  starter?: boolean;
+  /** Internal-only mapping for legacy subsystems (heatmaps/roles/domain systems). NEVER rendered in UI. */
+  legacyDomain?: DomainId;
+  nearPathId?: string;
+  unlockRule?: PathUnlockCondition;
+  revealCopy?: PathRevealCopy;
+  nodes: SkillNodeData[];
+}
+
+export interface PathTreeFileData {
+  version: string;
+  coordinateSystem: string;
+  totalNodes: number;
+  totalPaths: number;
+  basePhysics?: BasePhysics;
+  paths: UpgradePathDef[];
+}
+
+export interface PathRevealItem {
+  id: string; // reveal_${pathId}
+  pathId: string;
+  day: number;
+  title: string;
+  body: string;
+  accentColor: string;
+  icon: string;
+  anchorNodeId: string;
+  nodeIds: string[];
+}
+
+export interface StoryMemoryEntry {
+  day: number;
+  eventId: string;
+  optionId: string;
+  flag?: string;
+  regionId?: string;
+  summary: string;
+}
+
 export interface SkillNodeData {
   id: string;
   domain: DomainId;
+  pathId?: string;
   ring: number;
   q: number;
   r: number;
@@ -203,6 +279,7 @@ export interface SkillNodeData {
 
 export interface IndexedSkillNode extends SkillNodeData {
   tab: TabId;
+  pathId: string;
 }
 
 export interface BasePhysics {
@@ -275,6 +352,7 @@ export interface SynergyDef {
   hint: string;
   newsHeadline: string;
   desc: string;
+  storyText?: string;
 }
 
 export interface SynergiesAndTagsData {
@@ -497,6 +575,9 @@ export interface EventOptionEffect {
     preventedByTag?: string;
   };
   newsText?: string;
+  setStoryFlags?: string[];
+  unlockPathId?: string;
+  memorySummary?: string;
 }
 
 export interface EventOption {
@@ -947,6 +1028,15 @@ export interface GameState {
   autoExpansionPaused?: boolean;
   lastLobbyDay?: number;
   runId?: string;
+  // --- v5.1 Modular 1-tab nameless paths & situational narrative engine ---
+  unlockedPaths?: string[];
+  seenPathPopups?: string[];
+  pendingPathReveals?: PathRevealItem[];
+  storyFlags?: string[];
+  storyMemory?: StoryMemoryEntry[];
+  eventEscalation?: Record<string, number>;
+  lastDynamicEventDay?: number;
+  consecutiveLossDays?: number;
 }
 
 export type SandboxMood = 'freies_imperium' | 'chaos_kessel';

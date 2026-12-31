@@ -38,13 +38,13 @@ const CATEGORY_META: Record<
     icon: <AlertTriangle className="h-3 w-3" />,
   },
   synergy: {
-    label: 'Synergie',
+    label: 'Symbiose',
     dotClass: 'bg-emerald-400',
     badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
     icon: <Sparkles className="h-3 w-3" />,
   },
   domain: {
-    label: 'Branche',
+    label: 'Entdeckung',
     dotClass: 'bg-cyan-400',
     badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
     icon: <Zap className="h-3 w-3" />,

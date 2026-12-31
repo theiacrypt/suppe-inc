@@ -1338,9 +1338,12 @@
         "fahndungsDruck": -0.45
       },
       "hint": "Mafia-Kontakte + Schwarm-Logistik + illegales Gewürz.",
-      "newsHeadline": "Zoll ratlos: Ameisenkolonnen schleusen winzige Gewürzkristalle durch Grenzkontrollen.",
-      "desc": "Schmuggel-Ameisen tragen hochwirksame Mikro-Dosen unbemerkt über jede geschlossene Grenze.",
-      "kind": "cross_domain"
+      "newsHeadline": "Zollbehörde kapituliert vor erstaunlich gut organisiertem Insektenstau",
+      "desc": "Ameisenstraßen schmuggeln kolumbianisches Spezialgewürz direkt an jedem Zollbeamten vorbei.",
+      "kind": "cross_domain",
+      "comboName": "Sechsbeiniges Schatten-Syndikat",
+      "storyText": "Die Mafia-Kontakte haben lange überlegt, wie man das kolumbianische Spezialgewürz unauffällig durch die Innenstadt bekommt. Seit die Ameisenstraßen im Schichtbetrieb laufen, marschieren drei Millionen hochmotivierte Krabbler im Gänsemarsch unter dem Pflaster durch. Ein Zöllner trat einmal versehentlich in eine Lieferung und schwört seither, sein rechter Schuh habe ihm ein sehr faires Angebot gemacht.",
+      "reviewHook": "Wurde pünktlich geliefert. Der Bote war sehr klein, aber extrem diskret."
     },
     {
       "id": "syn_sterne_untergrund",
@@ -1362,9 +1365,12 @@
         "hygieneDruck": -0.5
       },
       "hint": "Tierische Spitzenköche + edler Trüffel-Fond + perfekte Fassade.",
-      "newsHeadline": "Feinschmecker pilgern zu unscheinbaren Waschsalons – Kritiker rätseln über das Küchengeheimnis.",
-      "desc": "Ratten kochen Spitzengastronomie hinter laufenden Waschmaschinen bei halbiertem Hygiene-Risiko.",
-      "kind": "cross_domain"
+      "newsHeadline": "Ungeklärter Trüffelduft in sieben Münzwaschsalons verwirrt Stadtteil",
+      "desc": "Ratten-Sterneköche kochen im Hinterzimmer der Tarn-Waschsalons feinsten Trüffelschwein-Fond.",
+      "kind": "cross_domain",
+      "comboName": "Michelin-Münzwäsche",
+      "storyText": "Tagsüber drehen sich in deinen Tarn-Waschsalons müde Socken im Schleudergang, nachts verwandelt sich die Trocknerzeile in die geheimste Sterneküche des Kontinents. Die Ratten-Sterneköche bestehen auf blütenweißen Häubchen und schmecken den Trüffelschwein-Fond mit einem Ernst ab, vor dem selbst französische Kritiker weinen würden. Nur die Wäsche riecht neuerdings leicht nach Steinpilz.",
+      "reviewHook": "Habe nur zwei Pullover waschen wollen und mit drei Gängen geweint."
     },
     {
       "id": "syn_ufo_sekte",
@@ -1384,9 +1390,12 @@
         "opCostMult": -15
       },
       "hint": "Suppen-Guru + leuchtende Botschaft am Nachthimmel + mystische Pilzbrühe.",
-      "newsHeadline": "Leuchtendes Suppen-Symbol am Nachthimmel: Millionen deuten Orbit-Werbung als kosmische Berufung.",
-      "desc": "Himmelszeichen und Pilz-Rituale verschmelzen zu explosivem, kostenlosem Massenwachstum.",
-      "kind": "cross_domain"
+      "newsHeadline": "Hunderte Menschen winken mit Kellen Richtung Himmel – Stadt spricht von Wetterballons",
+      "desc": "Orbital-Leuchtwerbung und Pilzbrühe überzeugen den Guru-Kult von außerirdischer Löffel-Führung.",
+      "kind": "cross_domain",
+      "comboName": "Intergalaktisches Pilz-Mantra",
+      "storyText": "Als dein charismatischer Suppen-Guru erstmals zur Leuchtwerbung im niedrigen Orbit hinaufzeigte, brach unten im Park sofort eine spontane Erweckungswelle aus. Nach zwei Schalen der bewusstseinserweiternden Pilzbrühe sind alle Gäste überzeugt, das blinkende Werbebanner sei ein Mutterschiff voller kosmischer Brühe. Der Parkplatz wird inzwischen als Landezone für Suppenlöffel freigehalten.",
+      "reviewHook": "Die Pilzbrühe sprach zu mir. Und der Himmel gab ihr recht."
     },
     {
       "id": "syn_kanal_pioniere",
@@ -1405,9 +1414,12 @@
         "spoilageReduction": 25
       },
       "hint": "Militär-Versorgung + unterirdische Nager-Routen + Armeeration.",
-      "newsHeadline": "Versorgungsengpass unterlaufen: Abgeriegelte Metropolen melden rätselhafte Vollversorgung aus der Kanalisation.",
-      "desc": "Kombinierte Konvoi- und Kanalisationslogistik umgeht städtische Blockaden verlustfrei.",
-      "kind": "cross_domain"
+      "newsHeadline": "Kanalarbeiter melden verdächtig disziplinierte Logistik unter dem Hauptbahnhof",
+      "desc": "Gepanzerte Konvois übergeben MRE-Feldrationen direkt an den unterirdischen Ratten-Express.",
+      "kind": "cross_domain",
+      "comboName": "Taktisches Siel-Catering",
+      "storyText": "Oben rollen die gepanzerten Versorgungskonvois über den Boulevard, unten warten bereits die Nagetiere des Ratten-Kanalisations-Express mit winzigen Klemmbrettern. Die MRE-Suppen-Feldrationen sind so unzerstörbar, dass sie selbst eine Verstopfung in Schacht vier schadlos überstehen. Kein Lieferdienst der Welt hat eine bessere Pünktlichkeitsquote – solange niemand in den Gully schaut.",
+      "reviewHook": "Schmeckt wie im Manöver, kam aber schneller an als jede Pizza."
     },
     {
       "id": "syn_schwerelos_schwarm",
@@ -1427,9 +1439,12 @@
         "expansionSpeed": 25
       },
       "hint": "Orbitales Labor + Ameisen-Logistik + autarke Algen-Suppe.",
-      "newsHeadline": "Biologisches Wunder im Orbit: Selbstversorgende Algen-Kulturen beliefern globale Ameisen-Terminals.",
-      "desc": "Vollautomatische, nahezu kostenfreie Produktion vom Orbit bis zum Bürgersteig.",
-      "kind": "cross_domain"
+      "newsHeadline": "Erstes Insekten-Start-up eröffnet Zweigstelle in 400 Kilometern Höhe",
+      "desc": "Ameisenstraßen bewirtschaften die Algen-Suppe im orbitalen Produktionslabor mit erstaunlicher Ruhe.",
+      "kind": "cross_domain",
+      "comboName": "Null-G-Krabbel-Labor",
+      "storyText": "Die Ingenieure schworen, Ameisen würden in der Schwerelosigkeit des orbitalen Produktionslabors sofort durchdrehen. Tatsächlich tragen die Tiere deine strahlenresistente Algen-Suppe jetzt einfach kopfüber an der Decke entlang und haben damit die Nutzfläche verdoppelt. Einzig die Astronauten finden es befremdlich, beim Frühstück von sechs Beinen angestarrt zu werden.",
+      "reviewHook": "Die Algen-Suppe schwebte perfekt. Eine Ameise grüßte militärisch."
     },
     {
       "id": "syn_verschlusssache",
@@ -1450,9 +1465,12 @@
         "fahndungsDruck": -0.55
       },
       "hint": "Höchste Geheimhaltungsstufe + illegale Zutat + Bunker-Küche.",
-      "newsHeadline": "Gesundheitsamt an Bunkertor abgewiesen: Rezeptur offiziell als nationale Sicherheitssache eingestuft.",
-      "desc": "Schützt hochprofitable Sucht-Rezepturen unter militärischem Sperrvermerk vor jedem Zugriff.",
-      "kind": "cross_domain"
+      "newsHeadline": "Ministerium schwärzt komplette Zutatenliste aus Gründen der nationalen Wärme",
+      "desc": "Als Staatsgeheimnis eingestuftes Spezialgewürz kocht jetzt sicher in unterirdischen Bunker-Küchen.",
+      "kind": "cross_domain",
+      "comboName": "Geheimakte Spezialgewürz",
+      "storyText": "Sobald deine Rezeptur als Staatsgeheimnis abgestempelt war, wanderte das kolumbianische Spezialgewürz samt Kessel drei Stockwerke tief in die Bunker-Großküchen. Selbst der Bundesrechnungshof bekommt nur noch geschwärzte Speisekarten mit der Notiz „Schmeckt verdächtig gut – darf nicht überprüft werden“. Die Köche dürfen das Tageslicht nur noch sehen, um frische Lorbeerblätter zu schmuggeln.",
+      "reviewHook": "Keine Ahnung was drin ist, aber nach zwei Löffeln fühlte ich mich sicher."
     },
     {
       "id": "syn_heiliger_kreuzzug",
@@ -1471,9 +1489,12 @@
         "expansionSpeed": 28
       },
       "hint": "Geschlossene Gemeinschaft + private Einsatzkräfte + Stimulanz-Brühe.",
-      "newsHeadline": "Fast-Food-Verbände schlagen Alarm: Hochmotivierte Suppen-Missionare verdrängen Konkurrenz im Rekordtempo.",
-      "desc": "Verdrängt selbst hartnäckigste Burger- und Pizza-Hochburgen in kürzester Zeit.",
-      "kind": "cross_domain"
+      "newsHeadline": "Meditationsgruppe in schweren Stiefeln löst Räumungsbefehl durch Umarmung aus",
+      "desc": "Geschlossene Gemeinschaft, private Einheiten und Adrenalin-Brühe machen aus Expansion eine Mission.",
+      "kind": "cross_domain",
+      "comboName": "Erweckung in Einsatzstiefeln",
+      "storyText": "Die geschlossene Gemeinschaft begann ursprünglich mit sanften Atemübungen, doch seit die privaten Verdrängungs-Einheiten die Gefechts-Stimulanz-Brühe aus dem Morgenkessel trinken, hat sich der Ton leicht verschärft. Jede Burgerbude im Umkreis wird erst höflich umarmt und dann im Laufschritt zu einem Ort innerer Einkehr umgebaut. Es ist wahrscheinlich die freundlichste feindliche Übernahme des Jahrhunderts.",
+      "reviewHook": "Habe erst Angst gehabt, aber die Adrenalin-Brühe klärt das Karma sofort."
     },
     {
       "id": "syn_pheromon_autobahn",
@@ -1490,9 +1511,12 @@
         "expansionSpeed": 30
       },
       "hint": "Duft-Lockstoff aus dem Rezept-Tab + Ameisen-Infrastruktur.",
-      "newsHeadline": "Passanten laufen wie ferngesteuert entlang winziger Ameisenpfade direkt in Suppen-Filialen.",
-      "desc": "Kunden folgen unbewusst den Pheromon-Spuren der Lieferameisen direkt an die Theke.",
-      "kind": "synergy"
+      "newsHeadline": "Mysteriöse Duftspur sorgt für makellose Verkehrslage auf dem Bürgersteig",
+      "desc": "Lockstoff-Pheromon-Dampf lotst deine Ameisenstraßen selbst durch Berufsverkehr und Platzregen.",
+      "kind": "synergy",
+      "comboName": "Aroma-Navi für Sechsbeiner",
+      "storyText": "Ein winziger Hauch Lockstoff-Pheromon-Dampf über dem Suppenstand reicht aus, und schon formieren sich deine Ameisenstraßen zu einer sechsspurigen Schnellstraße ohne Tempolimit. Staus gibt es keine, Kreisverkehre werden ignoriert und rote Ampeln halten das Kollektiv erst recht nicht auf. Die Stadtplanung erwägt ernsthaft, die Tiere auch für die Müllabfuhr zu buchen.",
+      "reviewHook": "Riecht fantastisch – allerdings folgte mir ein halbes Ameisenvolk bis ins Büro."
     },
     {
       "id": "syn_polar_ausgleich",
@@ -1511,9 +1535,12 @@
         "prestige": 25
       },
       "hint": "Wärme aus dem All + osteuropäischer Winter-Klassiker + Prestige-Außenposten.",
-      "newsHeadline": "Grönland erlebt kulinarischen Boom: Wärmestrahler verwandeln Eiswüsten in dampfende Suppen-Meilen.",
-      "desc": "Hebt sämtliche Kälte-Nachteile auf und sorgt für Boom-Umsätze in Polarregionen.",
-      "kind": "cross_domain"
+      "newsHeadline": "Raumfahrtagentur bestätigt: Erster Weltraumstrahl dient ausschließlich der Suppenwärme",
+      "desc": "Satelliten-Wärmestrahler halten den Borscht selbst zwischen Arktis und Mond-Basis-Kantine servierfertig.",
+      "kind": "cross_domain",
+      "comboName": "Orbitale Borscht-Heizung",
+      "storyText": "Die Mond-Basis-Kantine hatte genau ein Problem: Im Vakuum wird selbst ein heldenhafter Borscht nach drei Sekunden zum tiefgekühlten Ziegelstein. Seit die Satelliten-Wärmestrahler auf die Suppenteller ausgerichtet sind, dampft die Rote Bete im Polarkreis genauso tapfer wie im Mare Tranquillitatis. Nebenwirkung: Drei Zugvögel hielten deinen Vorplatz versehentlich für Mallorca.",
+      "reviewHook": "Perfekt temperierter Borscht, obwohl mein Thermometer minus dreißig Grad zeigte."
     },
     {
       "id": "syn_steuerfreie_waesche",
@@ -1535,9 +1562,12 @@
         "fahndungsDruck": -0.25
       },
       "hint": "Unterwelt-Finanzkreislauf + steuerbefreite Tempel-Filialen.",
-      "newsHeadline": "Finanzbehörden prüfen Rekordspenden in Suppen-Tempeln – Rechtslage bleibt wasserdicht.",
-      "desc": "Schleust Unterwelt-Einnahmen als steuerfreie religiöse Spenden durch den Tempelbetrieb.",
-      "kind": "cross_domain"
+      "newsHeadline": "Finanzamt prüft erstaunliche Spendenbereitschaft in Suppentempeln ohne Klingelbeutel",
+      "desc": "Geldwäsche-Kreislauf und steuerbefreite Tempel-Filialen machen jeden Finanzprüfer sprachlos.",
+      "kind": "cross_domain",
+      "comboName": "Heilige Abschreibung",
+      "storyText": "Niemand hätte gedacht, dass ein Geldwäsche-Kreislauf sich so nahtlos mit steuerbefreiten Tempel-Filialen verträgt. Die Schatten-Euros wandern diskret durch die Kollekte, werden mit etwas Gemüsebrühe geweiht und kommen völlig rein und voll absetzbar auf der anderen Seite heraus. Dein Steuerberater schaut inzwischen nicht mehr in Ordner, sondern zündet Räucherstäbchen an.",
+      "reviewHook": "Die Atmosphäre ist spirituell, der Kassenzettel erstaunlich kurz."
     },
     {
       "id": "syn_grosse_abhaengigkeit",
@@ -1558,9 +1588,12 @@
         "fahndungsDruck": 0.35
       },
       "hint": "Kommunale Wasserleitung + extrem süchtig machende Rezeptur.",
-      "newsHeadline": "EILMELDUNG: Leitungswasser schmeckt nach würziger Brühe – Verbraucher drehen Hähne nicht mehr zu!",
-      "desc": "Katapultiert den Marktanteil in die Höhe, löst aber scharfe Reaktionen der Behörden aus.",
-      "kind": "cross_domain"
+      "newsHeadline": "Wasserwerke melden: Bürger duschen freiwillig dreimal täglich – und lecken sich die Arme",
+      "desc": "Mit der Trinkwasser-Übernahme fließt dein kolumbianisches Spezialgewürz direkt aus jedem Wasserhahn.",
+      "kind": "cross_domain",
+      "comboName": "Städtischer Kessel-Pegel",
+      "storyText": "Warum noch mühsam Schüsseln verkaufen, wenn das kolumbianische Spezialgewürz nach der städtischen Trinkwasser-Übernahme ganz von selbst aus der Leitung sprudelt? Schon beim morgendlichen Zähneputzen verspüren die Bürger plötzlich einen unbändigen Drang nach einem zweiten Löffel. Die Kaffeemaschinen im ganzen Viertel wurden inzwischen stillschweigend auf Brühe umgerüstet.",
+      "reviewHook": "Mein Tee schmeckt seit Dienstag verdächtig süchtig machend."
     },
     {
       "id": "syn_erfrischungs_schauer",
@@ -1578,9 +1611,12 @@
         "spoilageReduction": 25
       },
       "hint": "Spanische Kaltsuppe + Höhen-Ballonlogistik.",
-      "newsHeadline": "Wüsten-Metropolen jubeln über gekühlten Gazpacho-Abwurf aus der Stratosphäre.",
-      "desc": "Bricht den Klima-Widerstand heißer Regionen dauerhaft und halbiert Hitze-Verderb.",
-      "kind": "cross_domain"
+      "newsHeadline": "Meteorologen fassungslos: Lokal begrenztes Tiefdruckgebiet riecht nach Gurke und Knoblauch",
+      "desc": "Suppen-Wetterballons lassen eiskalte Gazpacho als gezielten Sommer-Schauer über Innenstädte regnen.",
+      "kind": "cross_domain",
+      "comboName": "Andalusischer Landregen",
+      "storyText": "Bei achtunddreißig Grad im Schatten schickst du einfach eine Staffel Suppen-Wetterballons los, randvoll mit gekühlter andalusischer Gazpacho. Die Fußgänger ziehen erst panisch ihre Schirme auf, bis der erste Tropfen Tomate auf der Nasenspitze landet und alle plötzlich mit Suppenschüsseln nach oben blicken. Regenschirme verkaufen sich in dieser Saison überraschend schlecht.",
+      "reviewHook": "Schöne Erfrischung! Nur meine Sonnenbrille ist jetzt leicht sämig."
     },
     {
       "id": "syn_skandal_immunitaet",
@@ -1600,9 +1636,12 @@
         "hygieneDruck": -0.5
       },
       "hint": "Lahmgelegtes Gesundheitsamt + unbegrenzt haltbare Industrie-Suppe.",
-      "newsHeadline": "Während Prüfer streiken, füllen unsterbliche Industrie-Brühen unkontrolliert alle Lager.",
-      "desc": "Chemie-Zutaten erzeugen praktisch keinen Hygiene-Druck mehr.",
-      "kind": "cross_domain"
+      "newsHeadline": "Prüfbehörde legt Arbeit nieder – Suppen-Konzern bietet tröstende Dosen aus dem Vorjahrzehnt",
+      "desc": "Streikende Gesundheitsämter und unbegrenzte Haltbarkeit schaffen die ultimative Kontroll-Pause.",
+      "kind": "cross_domain",
+      "comboName": "Ewige Unantastbarkeit",
+      "storyText": "Du hast zur Sicherheit gleich zweimal vorgesorgt: Deine Suppe besitzt unbegrenzte Haltbarkeit – und falls doch einmal jemand einen Abstrich machen will, streikt das Gesundheitsamt genau an diesem Tag. Selbst ein seit vier Jahren im Kofferraum vergessener Becher schmeckt noch wie frisch aus dem Kessel. Das Haltbarkeitsdatum lautet mittlerweile schlicht „Ja“.",
+      "reviewHook": "Habe die Dose von 2019 geöffnet. Sie schaute mich frech an und schmeckte perfekt."
     },
     {
       "id": "syn_zahnloses_imperium",
@@ -1620,9 +1659,12 @@
         "demand": 22
       },
       "hint": "Zahnarzt-Lobby + Untergrund-Appetitblocker gegen feste Nahrung.",
-      "newsHeadline": "Zahnärzte feiern Trendwende: Kauen gilt in Großstädten plötzlich als völlig veraltet.",
-      "desc": "Burger- und Pizza-Ketten verlieren passiv jede Woche Marktanteile.",
-      "kind": "cross_domain"
+      "newsHeadline": "Fachkongress warnt: „Knackiges Gemüse ist eine Verschwörung der Kieferorthopädie“",
+      "desc": "Eine Zahnarzt-Lobby-Studie und dein Festkost-Appetitblocker erklären den Kiefer zur Fehlkonstruktion.",
+      "kind": "cross_domain",
+      "comboName": "Das Ende des Kauens",
+      "storyText": "Die frisch finanzierte Zahnarzt-Lobby-Studie liefert das ultimative Argument: Kauen nutzt die Zähne unnötig ab, während deine Suppe sie mit sanfter Wärme umschmeichelt. Zusammen mit dem Festkost-Appetitblocker gucken die Gäste ein knuspriges Brötchen nur noch voller Mitleid an. In den Supermärkten wandern die Zahnstocher inzwischen ins Heimatmuseum.",
+      "reviewHook": "Seit ich nicht mehr kaue, habe ich täglich zwanzig Minuten mehr Zeit für Suppe."
     },
     {
       "id": "syn_groenland_warm",
@@ -1642,9 +1684,12 @@
         "demand": 24
       },
       "hint": "Schmuggel-U-Boote + Erdwärme-Kessel + deftiger Borscht.",
-      "newsHeadline": "Trotz Eisblockade dampft es an den Fjorden: Isolierte Polarinseln melden 100 % Suppenversorgung.",
-      "desc": "Knackt abgeschottete Kälte-Inseln selbst bei vollständiger Hafensperre.",
-      "kind": "cross_domain"
+      "newsHeadline": "Schmelzwasser vor Nuuk erstaunlich rot – Forscher tippen auf „sehr herzhaftes Phänomen“",
+      "desc": "Schmuggel-U-Boote und geothermale Polar-Kessel verwandeln Grönland in eine Dampf-Oase.",
+      "kind": "cross_domain",
+      "comboName": "Subpolares Borscht-Tief",
+      "storyText": "Kein Eisberg ist groß genug, um deine geothermale Polar-Kessel-Station zu stoppen – schon gar nicht, wenn die Schmuggel-U-Boote regelmäßig frische Rote Bete unter der Packeisgrenze hindurchschleusen. Rund um den Hafen blühen im Februar plötzlich dampfende Borscht-Schwaden, und drei Eisbären stehen jeden Abend in vorbildlicher Zweierreihe an der Ausgabe.",
+      "reviewHook": "Endlich eine warme Mahlzeit ohne dass mein Löffel an der Lippe festfriert."
     },
     {
       "id": "syn_suopdeutsche_waesche",
@@ -1665,9 +1710,12 @@
         "hygieneDruck": -0.35
       },
       "hint": "Übernommene Leitzeitung + tierische Küchenchefs.",
-      "newsHeadline": "Suopdeutsche Zeitung titelt: „Warum Nager in der Sterneküche der neue Hygienestandard sind!“",
-      "desc": "Schönt Ratten-Berichte zu gefeierten Tierschutz-Reportagen.",
-      "kind": "cross_domain"
+      "newsHeadline": "Presseschau: 10 von 10 Gastro-Kolumnen loben heute denselben Konzern – Zufall?",
+      "desc": "Seit dir die Suopdeutsche Zeitung gehört, bekommen deine Ratten-Sterneköche ausschließlich Hymnen.",
+      "kind": "cross_domain",
+      "comboName": "Vier-Sterne-Feuilleton",
+      "storyText": "Die Übernahme der Suopdeutschen Zeitung zahlt sich sofort aus: Die Gastro-Kritik von gestern preist deine Ratten-Sterneköche als „visionäres Pelz-Kollektiv mit mutiger Bodenhaftung“. Wer im Blatt noch das Wort „Hygiene“ tippen will, landet automatisch in der Rubrik Gartenbau. Sogar das Kreuzworträtsel fragt jetzt nach sechs Buchstaben für „Perfekte Brühe“.",
+      "reviewHook": "Die Zeitung sagt, das Haar im Teller sei ein künstlerisches Statement. Überzeugend!"
     },
     {
       "id": "syn_orbit_kartell",
@@ -1689,9 +1737,12 @@
         "fahndungsDruck": -0.5
       },
       "hint": "Forschung im Orbit + hochreines Kartell-Extrakt + Express-Raketen.",
-      "newsHeadline": "Interpol machtlos: Hochkonzentrierte Extrakte landen per Privatrakete direkt aus dem All.",
-      "desc": "Verbindet maximale Sucht-Umsätze mit vollständiger juristischer Unangreifbarkeit.",
-      "kind": "cross_domain"
+      "newsHeadline": "Finanzminister fordert vergeblich eine Luftraum-Maut für besonders edle Brühen",
+      "desc": "Orbit-Forschung, Kartell-Extrakt und Express-Raketen lassen irdische Zollgrenzen lächerlich aussehen.",
+      "kind": "cross_domain",
+      "comboName": "Schwerelose Steuerfreiheit",
+      "storyText": "Nachdem du die Forschung einfach in den Orbit ausgelagert hast, ist dein hochreines Kartell-Extrakt rechtlich gesehen Weltraumschrott – und damit komplett frei von lästigen Importzöllen. Deine suborbitalen Express-Raketen feuern den Sud punktgenau zwischen die Wolkenkratzer. Die Juristen unten auf der Erde blättern verzweifelt im Mondvertrag von 1967.",
+      "reviewHook": "Kam rauchend aus der Stratosphäre. Leichte Brandspuren am Deckel, toller Abgang."
     },
     {
       "id": "syn_abwurf_notreserve",
@@ -1709,9 +1760,12 @@
         "revenueMult": 24
       },
       "hint": "Fallschirm-Abwurf + stoßfestes Gel + staatliche Reservekäufe.",
-      "newsHeadline": "Fallschirme verdunkeln den Himmel: Staatsfinanzierte Suppen-Abwürfe erreichen jedes Dorf.",
-      "desc": "Macht Luftabwürfe selbstfinanzierend und durchbricht jede Insel-Isolation.",
-      "kind": "synergy"
+      "newsHeadline": "Luftwaffe bestätigt: 80 Prozent aller Übungsflüge dienen dem praktischen Suppentransport",
+      "desc": "Fallschirm-Luftabwurf, stoßfestes Gel und Staatsreserve machen jedes Krisengebiet sofort satt.",
+      "kind": "synergy",
+      "comboName": "Schirm-zu-Schüssel-Brücke",
+      "storyText": "Das stoßfeste Abwurf-Gel übersteht sogar einen freien Fall aus viertausend Metern, ohne auch nur einen einzigen Tropfen zu vergießen. Per Fallschirm-Suppen-Luftabwurf schweben deine Konserven aus der strategischen Staatsreserve punktgenau in abgelegene Täler hinab. Die Bevölkerung verwechselt das leise Rauschen der Fallschirme inzwischen mit dem Klingeln des Mittagstischs.",
+      "reviewHook": "Wurde im Garten abgeworfen. Rasen leicht eingedellt, aber die Brühe war top."
     },
     {
       "id": "syn_spiritueller_schutzschild",
@@ -1732,9 +1786,12 @@
         "fahndungsDruck": -0.35
       },
       "hint": "Anerkannte Glaubensgemeinschaft + starker Energie-Sud.",
-      "newsHeadline": "Behörden stoppen Prüfung: Extrem belebende Ritual-Brühe steht unter verfassungsrechtlichem Schutz.",
-      "desc": "Tarnt stark bindende Zusätze als geschützte spirituelle Zeremonie.",
-      "kind": "cross_domain"
+      "newsHeadline": "Kultusministerium prüft, ob Herzrasen bei der Andacht als spirituelles Erlebnis zählt",
+      "desc": "Als anerkannte Glaubensgemeinschaft gilt deine Taurin-Energie-Brühe offiziell als heiliges Getränk.",
+      "kind": "cross_domain",
+      "comboName": "Heiliges Taurin-Sakrament",
+      "storyText": "Kaum war deine Bewegung eine anerkannte Glaubensgemeinschaft, verwandelte sich die hochprozentige Taurin-Energie-Brühe per Satzungsbeschluss in ein geschütztes Sakrament. Wer die dreifache Koffein-Dosis verbieten will, begeht laut Vereinsanwalt glatten Religionsfrevel. Die Anhänger beten inzwischen in beeindruckender Geschwindigkeit und schaffen zwanzig Rosenkränze pro Minute.",
+      "reviewHook": "Bin tiefenentspannt und kann gleichzeitig Farben hören. Amen."
     },
     {
       "id": "syn_prepper_bunker_boom",
@@ -1753,9 +1810,12 @@
         "spoilageReduction": 30
       },
       "hint": "Vorrats-Dörfer + Langzeit-Konserve + Zivilschutz-Empfehlung.",
-      "newsHeadline": "Bürger hamstern 300-Tage-Suppendosen: Vorrats-Kommunen melden ausverkaufte Lager.",
-      "desc": "Kunden kaufen Jahresvorräte im Voraus und stabilisieren deine Liquidität enorm.",
-      "kind": "cross_domain"
+      "newsHeadline": "Prepper-Szene begeistert: „Endlich ein Weltuntergang, der nach Petersilie schmeckt“",
+      "desc": "Endzeit-Dörfer, Bunkerkonserven und Zivilschutz verwandeln Weltuntergangsangst in ein Abo-Modell.",
+      "kind": "cross_domain",
+      "comboName": "Apokalypse à la Carte",
+      "storyText": "Die Bewohner deiner Endzeit-Vorrats-Dörfer haben endlich aufgehört, vor dem Weltuntergang Angst zu haben – sie freuen sich jetzt regelrecht darauf, ihre Langzeit-Bunkerkonserven anbrechen zu dürfen. Dank offizieller Zivilschutz-Partnerschaft wird jede neue Suppendose wie ein halbes Schutzschild verkauft. Ein Kunde rief an und fragte besorgt, ob die Apokalypse wirklich noch vor dem Mindesthaltbarkeitsdatum stattfindet.",
+      "reviewHook": "Hält 40 Jahre im Keller. Habe trotzdem schon zwei Dosen aus Vorfreude gegessen."
     },
     {
       "id": "syn_raketen_kaffeepause",
@@ -1773,9 +1833,12 @@
         "revenueMult": 20
       },
       "hint": "Suborbitale Raketen + doppelter Espresso-Sud.",
-      "newsHeadline": "Büroviertel bestellen kochend heiße Wachmacher-Brühe per Überschall-Kapsel zur Mittagspause.",
-      "desc": "Erschließt wohlhabende Business-Metropolen im Rekordtempo.",
-      "kind": "cross_domain"
+      "newsHeadline": "Börsenviertel meldet kollektives Augenbrauen-Zucken nach ungewöhnlich schneller Lieferung",
+      "desc": "Suborbitale Express-Raketen liefern deinen doppelten Espresso-Sud, bevor die Müdigkeit überhaupt eintritt.",
+      "kind": "cross_domain",
+      "comboName": "Überschall-Espresso-Sud",
+      "storyText": "Wenn ein Konzernchef auf einem anderen Kontinent gähnt, zündet auf deinem Startplatz bereits die suborbitale Express-Rakete mit einer Thermoskanne doppeltem Espresso-Sud. Vierzig Minuten später knallt die Brühe mit leichtem Überschallknall vor die Bürotür – immer noch kochend heiß und furchteinflößend wachmachend. Produktivitätsforscher messen inzwischen Pulsfrequenzen im dreistelligen Bereich.",
+      "reviewHook": "Bin seit drei Tagen hellwach und habe vier Excel-Tabellen rückwärts gelöst."
     },
     {
       "id": "syn_gourmet_pilger",
@@ -1795,9 +1858,12 @@
         "infRate": 12
       },
       "hint": "Bergkloster + Erinnerungs-Brühe + Spitzen-Orden.",
-      "newsHeadline": "Weinende Restaurantkritiker im Suppen-Kloster: „Diese Brühe schmeckt wie meine Kindheit!“",
-      "desc": "Erzeugt unerschütterliches Prestige in anspruchsvollen Märkten wie Frankreich und Japan.",
-      "kind": "cross_domain"
+      "newsHeadline": "Alpenvereine richten Notfall-Taschentuch-Stationen entlang des Suppenpilgerwegs ein",
+      "desc": "Bergkloster, Gedächtnisbrühe und Spitzen-Orden locken Feinschmecker barfuß auf den Gipfel.",
+      "kind": "cross_domain",
+      "comboName": "Dreifach-Stern-Wallfahrt",
+      "storyText": "Die Bergkloster-Heiligtümer waren schon immer schwer erreichbar, doch seit der Spitzen-Orden dort deine Nostalgie-Gedächtnisbrühe ausschenkt, bilden sich Serpentinen aus wandernden Gourmets. Ein einziger Löffel erinnert angeblich an die Sonntagsküche einer Kindheit, die man gar nicht unbedingt hatte. Selbst verbitterte Restauranttester schluchzen still ins Taschentuch und vergeben fünf Sterne.",
+      "reviewHook": "Der Aufstieg war hart, aber plötzlich erinnerte ich mich an meine erste Suppe."
     },
     {
       "id": "syn_kaserne_vollautomatik",
@@ -1819,9 +1885,12 @@
         "kostenDruck": -0.35
       },
       "hint": "Kasernen-Netz + Roboter-Kellen + robuster Protein-Sud.",
-      "newsHeadline": "Effizienzrekord: Vollautomatisierte Kantinen geben 50.000 Portionen pro Stunde aus.",
-      "desc": "Drückt die laufenden Betriebskosten pro Schüssel auf ein absolutes Minimum.",
-      "kind": "cross_domain"
+      "newsHeadline": "Verteidigungsausschuss lobt „beängstigend flüssige Einsatzbereitschaft“ in den Kantinen",
+      "desc": "Robotische Kellen-Straßen versorgen ganze Kasernen-Netze sekundengenau mit Eisen-Protein-Sud.",
+      "kind": "cross_domain",
+      "comboName": "Stählerner Gulasch-Takt",
+      "storyText": "In deinen Kasernen-Kantinen stehen keine müden Köche mehr, sondern blitzblanke robotische Kellen-Straßen, die den Eisen-Protein-Sud auf den Milliliter genau in jedes Feldgeschirr feuern. Ein Rekrut, der eine Sekunde zu langsam vorbeimarschiert, bekommt sicherheitshalber eine zweite Portion auf den Ärmel. Die Disziplin hat sich verdreifacht – der Löffelverschleiß leider auch.",
+      "reviewHook": "Roboter sagte „Mahlzeit“ mit metallischer Wärme. Sehr proteinreich!"
     },
     {
       "id": "syn_wurstketten_crash",
@@ -1842,9 +1911,12 @@
         "konkurrenzDruck": -0.4
       },
       "hint": "Börsenmanöver + Besteck-Knappheit + Vollwert-Flüssignahrung.",
-      "newsHeadline": "Schwarzer Freitag für Burger-Aktien: Ohne Gabeln und Messer bleiben nur noch Löffel!",
-      "desc": "Zerschlägt die finanzielle Basis der globalen Fast-Food-Verbände.",
-      "kind": "synergy"
+      "newsHeadline": "Schwarzer Dienstag für Grillfreunde: Keine Gabel weit und breit, nur dampfende Kessel",
+      "desc": "Börsenmanöver, Gabel-Knappheit und Vollwert-Flüssignahrung zwingen Festkost-Riesen in die Knie.",
+      "kind": "synergy",
+      "comboName": "Das Große Besteck-Beben",
+      "storyText": "Erst trieb dein Wurstketten-Börsenmanöver die Kurse der Grillbuden ins Bodenlose, dann sorgte die mysteriöse Gabel- & Messer-Knappheit dafür, dass niemand mehr eine Bratwurst essen konnte. Zufälligerweise stand deine Vollwert-Flüssignahrung genau in diesem Moment bereit – inklusive kostenlosem Löffel. Die Festkost-Verbände sprechen von Zufall, deine Aktionäre lächeln schweigend.",
+      "reviewHook": "Wollte eigentlich einen Burger, aber ohne Besteck gewann die Vernunft."
     },
     {
       "id": "syn_myzel_kuehlkette",
@@ -1866,9 +1938,12 @@
         "hygieneDruck": -0.25
       },
       "hint": "Myzel-Kühlhäuser + Lebend-Fermentation + Übersee-Terminals.",
-      "newsHeadline": "Frachtschiffe schalten Kühlaggregate ab – lebende Pilzwände halten Millionen Liter frisch.",
-      "desc": "Eliminiert Verderb auf langen Seerouten ohne steigende Energiekosten.",
-      "kind": "cross_domain"
+      "newsHeadline": "Energiekonzern klagt über Umsatzeinbruch: Suppen-Konzern kühlt mit Gefühlen und Pilzen",
+      "desc": "Lebende Myzel-Kühlhäuser, Fermentation und Kühl-Terminals arbeiten fast völlig ohne Strom.",
+      "kind": "cross_domain",
+      "comboName": "Flüsterndes Pilz-Kühlhaus",
+      "storyText": "Statt teurer Kompressoren summen in deinen Kühl-Container-Terminals jetzt die lebenden Myzel-Kühlhäuser, in denen deine Lebend-Fermentation ganz von selbst die Temperatur regelt. Die Stromrechnung ist abgestürzt, dafür scheinen sich die Lagerwände nachts sehr leise über den Säuregrad der Karotten zu unterhalten. Technisch brillant, solange niemand den Stecker zieht – es gibt schließlich keinen.",
+      "reviewHook": "Fantastisch frisch. Die Kiste brummte beruhigend wie eine Katze."
     },
     {
       "id": "syn_tauben_schmuggel",
@@ -1890,9 +1965,12 @@
         "fahndungsDruck": -0.2
       },
       "hint": "Brieftauben-Kurier + ultraleichte Kristalle + blinder Zoll.",
-      "newsHeadline": "Tausende Tauben steuern gleichzeitig Suppen-Bistros an – Zollbehörden schauen weg.",
-      "desc": "Versorgt gesperrte Stadtzentren mit hochprofitablen Konzentrat-Kapseln.",
-      "kind": "cross_domain"
+      "newsHeadline": "Ornithologen rätseln über extrem wohlgenährte Stadttauben mit kleinem Ledergepäck",
+      "desc": "Brieftauben tragen mikrodosierte Kristalle geschmeidig über bestochene Zoll-Inspektoren hinweg.",
+      "kind": "cross_domain",
+      "comboName": "Luftfracht mit Gurren",
+      "storyText": "Ein bestochener Zoll-Inspektor guckt schon auf dem Boden gerne weg – nach oben schaut er prinzipiell nie. Deine Brieftauben-Kuriere tragen die mikrodosierten Kristalle daher in winzigen Rucksäcken schnurstracks über jede Sperrlinie hinweg. Nur einmal landete eine Taube versehentlich auf dem Hut des Polizeipräsidenten und ließ ein sehr verdächtiges Brühwürfelchen fallen.",
+      "reviewHook": "Etwas Federflaum auf der Serviette, aber der Zoll hat nichts gemerkt."
     },
     {
       "id": "syn_astronauten_fasten",
@@ -1912,9 +1990,12 @@
         "infRate": 10
       },
       "hint": "Astronauten-Werbung + 7-Tage-Detox + Yoga-Retreats.",
-      "newsHeadline": "Neuer Promi-Trend: „Schwerelosigkeits-Fasten“ füllt Luxus-Retreats weltweit.",
-      "desc": "Kombiniert High-Tech-Prestige mit esoterischer Hochpreis-Marge.",
-      "kind": "cross_domain"
+      "newsHeadline": "Promis buchen schlangestehend: „So wenig Kalorien hatte ich nicht mal in der Zentrifuge“",
+      "desc": "Astronauten-PR, 7-Tage-Detox und Yoga-Retreats verwandeln Verzicht in ein Mondpreis-Event.",
+      "kind": "cross_domain",
+      "comboName": "Schwereloses Heilfasten",
+      "storyText": "Kaum pries ein berühmter Raumfahrer deine 7-Tage-Detox-Kur als „leichter als die Schwerkraft“ an, waren sämtliche Yoga- & Suppen-Retreats auf zwei Jahre ausgebucht. Für stattliche Tagessätze atmen Gäste jetzt tief ein, trinken klares Wasser mit einem Alibi-Lauchring und fühlen sich dabei wie auf dem Weg zum Mars. Die Küche lacht sich derweil halbtot über die Einkaufskosten.",
+      "reviewHook": "Habe vier Kilo abgenommen und mich trotzdem wie Commander gefühlt."
     },
     {
       "id": "syn_drohnen_schwarm_kombo",
@@ -1933,9 +2014,12 @@
         "demand": 22
       },
       "hint": "Militär-Drohnen + Schwarmintelligenz + Zugvogel-Staffel.",
-      "newsHeadline": "Zugvögel fliegen in perfekter Formation mit Lieferdrohnen – jede Insel weltweit erreicht.",
-      "desc": "Löst sämtliche Insel- und Reichweitenprobleme auf der gesamten Weltkarte.",
-      "kind": "cross_domain"
+      "newsHeadline": "Flugsicherung bittet Suppen-Imperium höflich um eine feste Flughöhe für Suppenenten",
+      "desc": "Taktische Drohnen, Schwarm-KI und Zugvogel-Staffeln bilden eine lückenlose Lieferwolke.",
+      "kind": "cross_domain",
+      "comboName": "Gefiederter Taktik-Himmel",
+      "storyText": "Oben fliegen deine Zugvögel in exakter Delta-Formation, dazwischen summen taktische Liefer-Drohnen, alle gesteuert von derselben Schwarmintelligenz-Koordination. Eine verirrte Möwe versucht sich einzureihen und trägt prompt zwei Becher Kürbissuppe nach Malmö. Der Himmel verdunkelt sich manchmal leicht zur Mittagszeit, aber dafür gibt es nirgends mehr kalte Schalen.",
+      "reviewHook": "Kam vom Himmel gefallen, perfekt aufgefangen. Ein Star nickte mir zu."
     },
     {
       "id": "syn_satelliten_hunger",
@@ -1955,9 +2039,12 @@
         "opCostMult": -15
       },
       "hint": "Hunger-Satellit + Nachfrageanalyse + Autonomes Franchise.",
-      "newsHeadline": "Filialen öffnen Minuten bevor der Hunger einsetzt: Satelliten sagen Essenszeiten exakt voraus.",
-      "desc": "Optimiert die vollautomatische Expansion auf maximalen Gewinn pro Filiale.",
-      "kind": "cross_domain"
+      "newsHeadline": "Einwohner schwört: „Der Suppenstand stand vor meinem ersten Gedanken an Mittagessen da“",
+      "desc": "Hunger-Satelliten und Nachfrageanalyse bauen dir automatisch eine Filiale vor dem ersten Knurren.",
+      "kind": "cross_domain",
+      "comboName": "Orbitale Magenknurren-KI",
+      "storyText": "Noch bevor ein Pendler am Bahnhof merkt, dass er eigentlich Hunger hat, registriert dein orbitaler Hunger-Satellit das leichte Zittern seiner Schultern. Sekunden später leitet die Satelliten-Nachfrageanalyse das autonome Franchise-Protokoll ein und klappt eine neue Ausgabe direkt neben dem Fahrkartenautomaten auf. Die Kunden sind begeistert – und leicht überfordert vom Gedankenlesen.",
+      "reviewHook": "Unheimlich präzise. Die wussten schon vor mir, dass ich Linsen wollte."
     },
     {
       "id": "syn_artenschutz_ratten",
@@ -1978,9 +2065,12 @@
         "hygieneDruck": -0.45
       },
       "hint": "Artenschutz-Immunität + Ratten-Sterneköche + Kanalisations-Express.",
-      "newsHeadline": "Gerichtsurteil: Ratten-Küchen dürfen wegen seltener Nager-Population nicht geschlossen werden.",
-      "desc": "Neutralisiert das größte Risiko der Ratten-Ökonomie auf vollkommen legalem Weg.",
-      "kind": "synergy"
+      "newsHeadline": "Gerichtsurteil: Küchen-Nager sind offiziell erhaltenswertes Kultur- und Biotopgut",
+      "desc": "Artenschutz-Immunität schützt deine Ratten-Sterneköche und ihren Kanalisations-Express komplett.",
+      "kind": "synergy",
+      "comboName": "Unkündbares Fell-Kollektiv",
+      "storyText": "Ein gewiefter Umweltanwalt hat deine Ratten-Sterneköche kurzerhand als schützenswerte urbane Schlüsselart einstufen lassen. Damit genießt selbst der Ratten-Kanalisations-Express volle Artenschutz-Immunität: Ein Gesundheitsinspektor, der eine Falle aufstellt, bekommt sofort Post vom Naturschutzbund. Die kleinen Köche tragen inzwischen stolz kleine grüne Anstecker neben der Schürze.",
+      "reviewHook": "Noch nie so charmant von einer geschützten Spezies bedient worden."
     },
     {
       "id": "syn_solare_wuesten_bruehe",
@@ -2000,9 +2090,12 @@
         "spoilageReduction": 25
       },
       "hint": "Solarküchen + Tropen-Rezept + Eis-Suppen-Theken.",
-      "newsHeadline": "Klimarekord in Nordafrika und Nahost: Solarbetriebene Kaltsuppen-Oasen verdrängen Straßencafés.",
-      "desc": "Macht heiße und tropische Regionen zu deinen profitabelsten Wachstumsmärkten.",
-      "kind": "cross_domain"
+      "newsHeadline": "Sonnenenergie-Wunder: Wüstensiedlung meldet höchste Curry-Dichte südlich des Äquators",
+      "desc": "Solarküchen, Kokos-Curry und Eis-Suppen-Theken erobern selbst den heißesten Wüstengürtel.",
+      "kind": "cross_domain",
+      "comboName": "Wüsten-Thermik-Oase",
+      "storyText": "Während draußen die Luft über dem Sand flimmert, brummen deine Hochleistungs-Solarküchen mit kostenlosem Sonnenstrom auf voller Leistung. Die Gäste stürzen sich erst auf das eisgekühlte Angebot deiner Eis-Suppen-Theken und gönnen sich zum Finale eine wärmende Schale Kokos-Curry-Suppe. Eine Karawane hat ihr Ziel bereits dauerhaft auf „Parkplatz C, neben den Paneelen“ umgebucht.",
+      "reviewHook": "Morgens Eis-Suppe, abends Curry – meine Kamele wollten nicht mehr weiter."
     },
     {
       "id": "syn_tunnel_syndikat",
@@ -2024,9 +2117,12 @@
         "fahndungsDruck": -0.3
       },
       "hint": "Schmuggel-U-Bahn + Maulwurf-Tunnelbohrer + Syndikats-Pakt.",
-      "newsHeadline": "Geologen registrieren mysteriöses Rumpeln unter jeder europäischen Großstadt.",
-      "desc": "Erschafft ein unaufhaltsames unterirdisches Versorgungsnetz über ganze Kontinente.",
-      "kind": "cross_domain"
+      "newsHeadline": "Anwohner hören nachts leises Geschirrklappern aus fünfzehn Metern Tiefe",
+      "desc": "Schmuggel-U-Bahn, Maulwurf-Tunnelbohrer und Syndikats-Pakt vernetzen alle Keller des Kontinents.",
+      "kind": "cross_domain",
+      "comboName": "U-Bahn ohne Fahrkartenkontrolle",
+      "storyText": "Deine Maulwurf-Tunnelbohrer fressen sich so leise durch den Fels, dass die Stadtwerke erst merken, was passiert, wenn eine U-Bahn-Linie plötzlich nach Brühe riecht. Im Verbund mit dem internationalen Syndikats-Pakt rollen deine Schmuggel-Waggons unbemerkt von Hafen zu Keller. Auf dem offiziellen Linienplan fehlt die Strecke – aber die Stammgäste kennen den richtigen Lichtschalter.",
+      "reviewHook": "Schneller als die echte U-Bahn und niemand fragte nach meinem Ticket."
     },
     {
       "id": "syn_quanten_mission",
@@ -2046,9 +2142,12 @@
         "infRate": 20
       },
       "hint": "Gleichzeitig heiße & kalte Quanten-Suppe + Weltreligion + Pilger-Metropolen.",
-      "newsHeadline": "Physiker und Gläubige vereint: „Wunder-Brühe“ passt Temperatur jedem Gast individuell an!",
-      "desc": "Erzeugt eine globale Sogwirkung ohne jede klimatische oder kulturelle Hürde.",
-      "kind": "cross_domain"
+      "newsHeadline": "Physik-Kongress verlegt Abschlussbankett direkt in den Suppen-Tempel",
+      "desc": "Quanten-Suppe, Kirche der Heiligen Kelle und Pilger-Metropolen machen jeden Löffel zum Mysterium.",
+      "kind": "cross_domain",
+      "comboName": "Göttliche Überlagerung",
+      "storyText": "Die Quanten-Suppe ist gleichzeitig heiß und kalt – bis der Pilger sie anpustet und sich der Zustand feierlich festlegt. In den globalen Pilger-Metropolen der Kirche der Heiligen Kelle führt genau dieses Paradoxon zu endlosen theologischen Debatten und gigantischem Umsatz. Zwei Professoren prügelten sich neulich mit Teelöffeln über die Frage, ob man Schrödingers Eintopf umrühren darf.",
+      "reviewHook": "War erst zu heiß, dann eiskalt, dann plötzlich erleuchtend genau richtig."
     },
     {
       "id": "syn_staats_pipeline",
@@ -2070,9 +2169,12 @@
         "konkurrenzDruck": -0.45
       },
       "hint": "Notversorgungs-Netz + Suppen-Pipelines + Suppen-Grundrecht.",
-      "newsHeadline": "Parlamente schützen Suppen-Pipelines per Gesetz – Abschaltung gilt fortan als Landesverrat.",
-      "desc": "Sichert dein weltweites Pipeline-Netz dauerhaft gegen Kartell- und Wettbewerbsklagen.",
-      "kind": "cross_domain"
+      "newsHeadline": "Regierungssprecher: „Erst kommt die Wärme im Rohr, dann die Haushaltsdebatte“",
+      "desc": "Notversorgungs-Netz, Pipelines und Suppen-Grundrecht machen deinen Sud zur kritischen Infrastruktur.",
+      "kind": "cross_domain",
+      "comboName": "Flüssige Verfassungspflicht",
+      "storyText": "Seit das parlamentarische Suppen-Grundrecht durchging, gelten deine transkontinentalen Suppen-Pipelines offiziell als systemrelevant. Fällt eine Pumpe aus, rücken sofort Pioniere des Notversorgungs-Netzes mit Blaulicht und gigantischen Rohrzangen an. Kein Politiker wagt es mehr, dein Budget zu kürzen – schließlich hängt die Wiederwahl direkt am Druckventil.",
+      "reviewHook": "Endlich eine Leitung im Haus, auf die man sich morgens verlassen kann."
     },
     {
       "id": "syn_chrisnet_elixier",
@@ -2092,9 +2194,12 @@
         "infRate": 10
       },
       "hint": "VIP-Club + Goldenes Aura-Elixier + Flagship-Restaurant.",
-      "newsHeadline": "Kilometerlange Schlangen vor Flagships: „Kein VIP-Status? Keine goldene Suppe für dich!“",
-      "desc": "Vervielfacht die Einnahmen deiner repräsentativen Großstadt-Filialen.",
-      "kind": "cross_domain"
+      "newsHeadline": "Exklusiver Club erweitert Einlassregel: Nur noch mit schimmerndem Löffel-Nachweis",
+      "desc": "ChrisNet-VIP-Club, Goldenes Aura-Elixier und Flagship-Restaurant machen dich zum Statussymbol.",
+      "kind": "cross_domain",
+      "comboName": "Goldener VIP-Dampf",
+      "storyText": "Wer im ChrisNet-VIP-Club aufsteigen will, muss mindestens einmal im Flagship-Restaurant an dem Goldenen Aura-Elixier genippt haben. Das Elixier schimmert erstaunlich teuer, kostet in der Herstellung verdächtig wenig und macht auf Gruppenfotos automatisch bessere Laune. Die Warteliste ist inzwischen so lang, dass Leute sogar ihre Plätze im Stammbaum gegen einen Tisch tauschen.",
+      "reviewHook": "Keine Ahnung, was das Gold war – aber mein Selfie sah sofort nach Aufstieg aus."
     },
     {
       "id": "syn_eisbrecher_sub",
@@ -2113,9 +2218,12 @@
         "spoilageReduction": 25
       },
       "hint": "Suppen-Eisbrecher + Supertanker + Selbstwärme-Dose.",
-      "newsHeadline": "Nordostpassage im Dauerbetrieb: Dampfende Tanker öffnen alle Polarhäfen für den Welthandel.",
-      "desc": "Beschleunigt den Seehandel zwischen Europa, Asien, Kanada und der Arktis enorm.",
-      "kind": "cross_domain"
+      "newsHeadline": "Nordostpassage erstmals ganzjährig frei – angeblich wegen „leicht überhitzter Fracht“",
+      "desc": "Nukleare Eisbrecher, Supertanker und Exotherme Dosen knacken jede Polarnacht im Handumdrehen.",
+      "kind": "cross_domain",
+      "comboName": "Atom-Thermos-Geschwader",
+      "storyText": "Wenn der Supertanker-Suppenflotte im Packeis die Puste ausgeht, pflügt dein nuklearer Suppen-Eisbrecher eine dampfende Fahrrinne frei. An Bord werden die exothermen Selbstwärme-Dosen gleich palettenweise entladen – eine einzige genügt, um zwei Zelte und einen muffigen Matrosen aufzuwärmen. Die Pinguine finden die neue Infrastruktur erstaunlich praktisch.",
+      "reviewHook": "Die Dose wurde wärmer als mein Schlafsack. Fünf Sterne von der Forschungsstation."
     },
     {
       "id": "syn_nanobot_medien",
@@ -2134,9 +2242,12 @@
         "prestige": 20
       },
       "hint": "Nanobot-Petersilie + Medien-Konglomerat + Algorithmische Synthese.",
-      "newsHeadline": "Jede Schüssel exakt auf den Geschmack des TV-Publikums abgestimmt – Konkurrenz chancenlos.",
-      "desc": "Verknüpft datengetriebene Rezept-KI mit lückenloser globaler Medienkontrolle.",
-      "kind": "synergy"
+      "newsHeadline": "Fernsehsendung „Ein Abend mit Suppe“ erzielt 94 Prozent Marktanteil",
+      "desc": "Nanobot-Petersilie, algorithmische Rezeptur und Medien-Konglomerat steuern Geschmack und Meinung.",
+      "kind": "synergy",
+      "comboName": "Mikroskopische Perfektion",
+      "storyText": "Deine algorithmische Rezept-Synthese berechnet den exakt glücklichsten Salzgehalt, und die Nanobot-Petersilie verteilt sich bis auf den letzten Millimeter perfekt im Teller. Sollte trotzdem einmal jemand meckern, korrigiert dein globales Medien-Konglomerat den Eindruck schon zur Abendausgabe. Kulinarik war selten so effizient – und noch nie so auffällig gleichmäßig arrangiert.",
+      "reviewHook": "Jedes Petersilienblatt lag im goldenen Schnitt. Beängstigend lecker."
     },
     {
       "id": "syn_mond_steuerparadies",
@@ -2159,9 +2270,12 @@
         "fahndungsDruck": -0.35
       },
       "hint": "Mond-Kantine + Off-Planet-Firmensitz + Offshore-Suppen-Bank.",
-      "newsHeadline": "Finanzminister fassungslos: Weltgrößte Restaurantkette meldet offiziellen Steuersitz auf dem Mond an.",
-      "desc": "Beseitigt finanzielle Engpässe und Steuerprüfungen für den Rest des Spiels.",
-      "kind": "cross_domain"
+      "newsHeadline": "Steuerbehörde bittet Raumfahrtbehörde verzweifelt um Zustellung eines gelben Umschlags",
+      "desc": "Mond-Basis-Kantine, Off-Planet-Firmensitz und Offshore-Bank lassen Steuerbescheide einfach verglühen.",
+      "kind": "cross_domain",
+      "comboName": "Mondkrater-Kassenwart",
+      "storyText": "Auf dem Papier steht deine Hauptverwaltung jetzt neben der Mond-Basis-Kantine im Mare Tranquillitatis – ein Brief dorthin braucht leider rund vierhunderttausend Kilometer Anlauf. Die Offshore-Suppen-Bank bucht derweil jedes Vermögen durch den Off-Planet-Firmensitz, während das Finanzamt unten mit einem Fernglas den Mond anfunkelt. Sogar der Zinssatz passt sich jetzt den Mondphasen an.",
+      "reviewHook": "Mondkantine ist spitze, nur der Wechselgeld-Korb schwebte ständig weg."
     },
     {
       "id": "syn_bio_biosphaere_orbit",
@@ -2181,9 +2295,12 @@
         "opCostMult": -28
       },
       "hint": "Suppen-Biosphären + Orbitaler Wetter-Ring + Endlos-Kultur.",
-      "newsHeadline": "Vom Äquator bis zum Polarkreis: Selbstregenerierende Suppen-Ökosysteme machen Landwirtschaft überflüssig.",
-      "desc": "Verderb fällt global auf null und jede Klimazone wird zur Spitzenregion.",
-      "kind": "cross_domain"
+      "newsHeadline": "UN-Umweltbericht lobt „selbstständig weiterkochendes Ökosystem“ in der Umlaufbahn",
+      "desc": "Autarke Biosphären, orbitaler Wetter-Ring und Endlos-Kultur ernähren sich einfach selbst weiter.",
+      "kind": "cross_domain",
+      "comboName": "Geschlossener Suppen-Planet",
+      "storyText": "Deine lebendige Endlos-Kultur füttert sich im Kreis, die autarken Suppen-Biosphären recyceln jede Dampfwolke und der orbitale Suppen-Wetter-Ring sorgt für perfektes Kräuterklima. Ökologen feiern den ersten nahezu geschlossenen Kreislauf der Menschheit – auch wenn niemand mehr genau weiß, wo die Suppe aufhört und das Wetter anfängt. Hauptsache, es schmeckt nicht nach Regen.",
+      "reviewHook": "Ein einziger Bissen schmeckte nach Frühling, Zukunft und sehr viel Geduld."
     },
     {
       "id": "syn_sporen_erwachen",
@@ -2203,9 +2320,12 @@
         "fastFoodBreak": 25
       },
       "hint": "Duft-Sporen + Globales Erwachen + öffentliche Brühen-Brunnen.",
-      "newsHeadline": "Geheimnisvoller Kräuterduft liegt über ganzen Kontinenten – Millionen strömen zu den Brunnen.",
-      "desc": "Löst eine unaufhaltsame weltweite Welle der freiwilligen Konvertierung aus.",
-      "kind": "cross_domain"
+      "newsHeadline": "Passanten verfallen auf Marktplätzen reihenweise in zufriedenes Suppen-Nicken",
+      "desc": "Duft-Sporen, öffentliche Brunnen und das Flüssig-Erwachen bekehren ganze Städte beim Einatmen.",
+      "kind": "cross_domain",
+      "comboName": "Brühe für die Atemwege",
+      "storyText": "Seit deine öffentlichen Brühen-Brunnen auf dem Marktplatz sprudeln, verteilen luftgetragene Duft-Sporen die Botschaft deines Großen Flüssig-Erwachens ganz ohne Plakate. Ein Passant schnuppert kurz Richtung Rathaus, verliert jegliches Interesse an seinem trockenen Croissant und steht fünf Minuten später selig lächelnd am Kessel. Die lokale Bäckerei-Innung prüft inzwischen Schutzmasken.",
+      "reviewHook": "Wollte eigentlich Schuhe kaufen, bin aber nach dem ersten Atemzug konvertiert."
     },
     {
       "id": "syn_flotten_immunitaet",
@@ -2227,9 +2347,12 @@
         "fahndungsDruck": -0.55
       },
       "hint": "Schwimmender Suppen-Träger + Exterritoriale Souveränität + Zero-G-Sud.",
-      "newsHeadline": "Weder zu Land, zu Wasser noch im All greifbar: Behörden-Allianz verliert jedes Druckmittel.",
-      "desc": "Macht dein globales Imperium nahezu vollständig immun gegen Behördenmaßnahmen.",
-      "kind": "cross_domain"
+      "newsHeadline": "Völkerrechtler debattieren: Zählt ein dampfender Flugzeugträger als eigener Kontinent?",
+      "desc": "Schwimmender Suppen-Träger, exterritoriale Souveränität und Singularitäts-Sud sind völlig unangreifbar.",
+      "kind": "cross_domain",
+      "comboName": "Seegängiger Ausnahmestatus",
+      "storyText": "Zwölf Seemeilen vor der Küste kreuzt dein schwimmender Suppen-Träger als souveräne Mini-Republik mit eigener Flagge, eigener Suppenhymne und eigenem Singularitäts-Sud im Bauch. Dank exterritorialer Souveränität dürfen nicht einmal Hafenbehörden ohne diplomatische Einladung an Bord. Die Crew grüßt jedes vorbeifahrende Kreuzfahrtschiff höflich mit der Kelle.",
+      "reviewHook": "Habe meinen Reisepass vorzeigen müssen, bekam aber sofort einen Stempel in Suppenform."
     },
     {
       "id": "syn_beton_embargo",
@@ -2251,9 +2374,12 @@
         "konkurrenzDruck": -0.45
       },
       "hint": "Unterwelt-Verdrängung + Militär-Embargo + Hafenmonopol.",
-      "newsHeadline": "Kein Brötchen, kein Käse erreicht mehr die Häfen: Internationale Burger-Ketten melden Insolvenz an.",
-      "desc": "Bricht selbst die extremste Fast-Food-Resistenz (USA & Italien) im Eiltempo.",
-      "kind": "cross_domain"
+      "newsHeadline": "Geheimnisvolle Lieferwelle „Extra knusprig“ treibt sämtliche Bürger an die Suppenbar",
+      "desc": "Beton-Croutons, Festkost-Embargo und Hafenmonopol machen das Kauen dauerhaft unattraktiv.",
+      "kind": "cross_domain",
+      "comboName": "Zementiertes Liefer-Monopol",
+      "storyText": "Das Syndikats-Hafenmonopol lässt keine einzige Pizza-Kiste mehr durch, das Festkost-Embargo sperrt den Rest, und wer doch noch irgendwo einen Salat auftreibt, bekommt versehentlich eine Handvoll deiner Beton-Croutons dazu. Zwei Zahnärzte haben bereits Dankschreiben geschickt. In der Kantine bestellen inzwischen sogar die Hafenarbeiter vorsichtshalber nur noch püriert.",
+      "reviewHook": "Die Croutons sind extrem standfest. Zum Glück war die Brühe darunter weich."
     },
     {
       "id": "syn_ramen_akademie",
@@ -2273,9 +2399,12 @@
         "fastFoodBreak": 24
       },
       "hint": "Umami-Ramen-Tare + Ratatouille-Akademie + 3-Sterne-Ratten-Meisterwerk.",
-      "newsHeadline": "Tokio verneigt sich: Geheime Spitzenköche definieren die Kunst der Umami-Brühe völlig neu.",
-      "desc": "Erobert die anspruchsvollsten asiatischen Märkte mit Rekordmargen.",
-      "kind": "cross_domain"
+      "newsHeadline": "Tokio schickt Beobachter: „Noch nie hat ein so kleines Team so tiefes Umami getroffen“",
+      "desc": "Umami-Ramen-Tare, Ratatouille-Akademie und 3-Sterne-Ratte heben Nudelbrühe auf Weltniveau.",
+      "kind": "cross_domain",
+      "comboName": "Akademie der Feinen Schnurrhaare",
+      "storyText": "In deiner Ratatouille-Akademie büffeln junge Nagetiere vier Semester lang über dem perfekten Verhältnis von Umami-Ramen-Tare und Brühtemperatur. Die Absolventen tragen ihr Diplom stolz im Nacken und servieren das Meisterwerk der 3-Sterne-Ratte mit japanischer Präzision. Kein einziger Gast wagt es mehr, nach Salz zu fragen – die Ratte würde ihn nur tief enttäuscht ansehen.",
+      "reviewHook": "Die Suppe war grandios. Der Koch verbeugte sich, dann fraß er meinen Keks."
     },
     {
       "id": "syn_keller_tempel",
@@ -2298,9 +2427,12 @@
         "fahndungsDruck": -0.3
       },
       "hint": "Geheime Speakeasy-Keller + Missionare + Elixier der inneren Klarheit.",
-      "newsHeadline": "Selbst in komplett abgeriegelten Städten versammeln sich abends tausende Suppen-Anhänger im Verborgenen.",
-      "desc": "Hält Wachstum und Einnahmen selbst während schwerster Behörden-Lockdowns auf Volldampf.",
-      "kind": "cross_domain"
+      "newsHeadline": "Geheimtipp der Nachtszene: Hinter alten Bücherregalen gibt es plötzlich klare Brühe",
+      "desc": "Speakeasy-Keller, Suppen-Missionare und Elixier der Klarheit verbinden Geheimnis mit Seelenfrieden.",
+      "kind": "cross_domain",
+      "comboName": "Klopfen für Erleuchtung",
+      "storyText": "Nur wer die richtige Parole kennt, darf hinter die schwere Holztür deiner geheimen Speakeasy-Suppenkeller hinabsteigen. Dort schenken deine weltweiten Suppen-Missionare das Elixier der inneren Klarheit im Kerzenschein aus – halb Prohibitionsbar, halb Klosterzelle. Das Ganze ist so geheim, dass die Polizei dreimal vorbeiging und beim vierten Mal privat nachbestellte.",
+      "reviewHook": "Fünf Punkte fürs Passwort, zehn Punkte für den Frieden danach."
     },
     {
       "id": "syn_weltnorm_monopol",
@@ -2321,9 +2453,12 @@
         "demand": 35
       },
       "hint": "ISO-Weltstandard + Spirituelles Festkost-Tabu + Orbitales Handels-Monopol.",
-      "newsHeadline": "Historischer Meilenstein: Gesetz, Glaube und Weltraum-Logistik erklären Suppe zur globalen Einheitsnahrung.",
-      "desc": "Das ultimative Endspiel-Zahnrad – treibt die letzten Prozente Richtung 100 % Weltmarktanteil.",
-      "kind": "cross_domain"
+      "newsHeadline": "Internationale Normungsbehörde streicht das Wort „knusprig“ aus dem Wörterbuch",
+      "desc": "ISO-Weltstandard, Festkost-Tabu und orbitales Handels-Monopol normen jede Mahlzeit der Erde.",
+      "kind": "cross_domain",
+      "comboName": "Planetare Löffel-Ordnung",
+      "storyText": "Erst legte der ISO-Weltstandard Flüssigkost die offizielle Viskosität für jeden Topf der Erde fest, dann erklärte das spirituelle Festkost-Tabu feste Speisen zur Charakterschwäche. Nun wacht das orbitale Handels-Monopol darüber, dass niemand heimlich eine Brezel schmuggelt. Sogar das Frühstücksei wird inzwischen vorsichtshalber in einem Becher serviert.",
+      "reviewHook": "Alles perfekt genormt auf 68 Grad. Ein bisschen streng, aber lecker."
     },
     {
       "id": "syn_pyro_hochofen",
@@ -2341,9 +2476,12 @@
         "expansionSpeed": 10
       },
       "hint": "Brennbare Brühe speist eigene Hochöfen ohne Stromkosten.",
-      "newsHeadline": "Wärme-Durchbruch: Eigene Hochöfen laufen jetzt mit Chili-Brühe!",
-      "desc": "Schmilzt Erz ohne externe Energie und senkt globale Betriebskosten um 8 %.",
-      "kind": "cross_domain"
+      "newsHeadline": "Hüttenwerk senkt Kohleverbrauch um 90 Prozent durch „besonders feurigen Eintopf“",
+      "desc": "Maximaler Brennwert speist deinen Suppen-Hochofen mit industrieller Gluthitze.",
+      "kind": "cross_domain",
+      "comboName": "Höllenfeuer-Kesselwerk",
+      "storyText": "Seit deine Suppe den maximalen Brennwert erreicht hat, brauchst du für den Suppen-Hochofen gar keine Kohle mehr – ein großzügiger Löffel Gulasch reicht für zwanzig Minuten Schmelzbetrieb. Die Stahlarbeiter wärmen sich ihre Pausenbrote sicherheitshalber zwei Hallen weiter auf. Dafür kocht das Wasser bei dir neuerdings, bevor es überhaupt den Topfboden berührt.",
+      "reviewHook": "Schmeckte stark nach Entschlossenheit. Mein Löffel glühte leicht nach."
     },
     {
       "id": "syn_pyro_militaer",
@@ -2364,9 +2502,12 @@
         "militaerInteresse": 8
       },
       "hint": "Militär zahlt extreme Rüstungsprämien für hochkalorische Thermoratio.",
-      "newsHeadline": "Verteidigungsministerium ordert Großchargen Brand-Gulasch!",
-      "desc": "Steigert Einnahmen um 12 % durch exklusive Spezialverträge.",
-      "kind": "cross_domain"
+      "newsHeadline": "Verwaltungsposse: Suppen-Kanister müssen künftig mit Gefahrgut-Sticker serviert werden",
+      "desc": "Taktisches Brand-Gulasch und Treibstoff-Lizenz machen deine Küche zum dualen Rüstungsgut.",
+      "kind": "cross_domain",
+      "comboName": "Heißes Einsatz-Gulasch",
+      "storyText": "Nach einer langen Prüfungsnacht stellte das Amt fest, dass dein taktisches Brand-Gulasch exakt denselben Flammpunkt hat wie leichtes Flugbenzin – und verlieh kurzerhand die Taktik-Treibstoff-Lizenz. Jetzt darf deine Brühe sowohl zur Verpflegung der Truppe als auch zum Anlassen festgefrorener Jeeps genutzt werden. Die Soldaten empfehlen einstimmig, beide Kanister deutlich zu beschriften.",
+      "reviewHook": "Macht sofort warm – und der Rasenmäher sprang mit dem Rest auch an."
     },
     {
       "id": "syn_pyro_guru",
@@ -2387,9 +2528,12 @@
         "guruResonanz": 10
       },
       "hint": "Flambierte Brühe lässt spirituelle Retreats rasant wachsen.",
-      "newsHeadline": "Tausende pilgern zur ewig brennenden Suppen-Schüssel!",
-      "desc": "Verdoppelt die Anziehungskraft von Tempeln und erhöht Einfluss deutlich.",
-      "kind": "cross_domain"
+      "newsHeadline": "Spritzende Flammen, ruhige Gäste: Neues Kochritual füllt sogar Turnhallen",
+      "desc": "Das Wunder der brennenden Schüssel verwandelt Flambier-Showküchen in spirituelle Magneten.",
+      "kind": "cross_domain",
+      "comboName": "Andacht im Flammenmeer",
+      "storyText": "Kaum schlug in deinen Flambier-Showküchen die erste blaue Stichflamme aus dem Topf, rief die Menge spontan das Wunder der brennenden Schüssel aus. Deine Köche brauchen keine Predigten mehr zu halten – ein gekonnter Schwenker über dem Brenner reicht, um dreißig Zuschauer gleichzeitig ehrfürchtig schweigen zu lassen. Die Feuerwehr sitzt inzwischen ganz vorne in der ersten Reihe.",
+      "reviewHook": "Wunderbare Show! Die Augenbrauen wachsen bestimmt wieder nach."
     },
     {
       "id": "syn_pyro_raumfahrt",
@@ -2407,9 +2551,12 @@
         "opCostMult": -0.06
       },
       "hint": "Kryogener Suppen-Treibstoff senkt Raumfahrtkosten um 60 %.",
-      "newsHeadline": "Erster Orbitalstart mit biologischem Brühen-Raketentreibstoff!",
-      "desc": "Macht Raketenstarts und die Mond-Kantine wirtschaftlich tragfähig.",
-      "kind": "cross_domain"
+      "newsHeadline": "Startplatz meldet Rekordschub – Beobachter wundern sich über leckeren Abgasgeruch",
+      "desc": "Kryogener Suppen-Treibstoff und Tanklager machen deinen Kessel offiziell raumfahrttauglich.",
+      "kind": "cross_domain",
+      "comboName": "Kryo-Borscht-Triebwerk",
+      "storyText": "Die Raketenbauer waren erst skeptisch, doch nach dem dritten Prüfstandslauf im Kryo-Treibstoff-Tanklager lief dein kryogener Suppen-Treibstoff ruhiger als jeder gekaufte Brennstoff. Beim Start riecht die gesamte Küste fünf Minuten lang angenehm nach Paprika und Rauchsalz. Ein Ingenieur behauptet, die Rakete fliege zwei Prozent höher, wenn man ihr gut zuredet.",
+      "reviewHook": "Bis in den Orbit geschossen und unten blieb immer noch ein Rest für mich."
     },
     {
       "id": "syn_exp_mafia",
@@ -2430,9 +2577,12 @@
         "fahndungsDruck": 12
       },
       "hint": "Bewaffnete Hafenreviere fegen Fast-Food-Resistenz hinweg.",
-      "newsHeadline": "Machtwechsel in den Hafenbezirken: Konkurrenz zieht ab!",
-      "desc": "Bricht regionale Konkurrenz-Wälle massiv, zieht aber Fahndungsdruck an.",
-      "kind": "cross_domain"
+      "newsHeadline": "Zoll wundert sich über ungewohnt schwere „Suppenlöffel“ im Containerhafen",
+      "desc": "Verdeckte Rüstungsschmiede und Syndikats-Bewaffnung geben jedem Hafengeschäft extra Nachdruck.",
+      "kind": "cross_domain",
+      "comboName": "Schmiedeeisernes Hafen-Kartell",
+      "storyText": "Hinter dem Kühlraum deiner verdeckten Rüstungsschmiede entstehen seit neuestem nicht nur schwere Suppenkellen, sondern auch das passende Zubehör für die Syndikats-Bewaffnung. Bei Preisverhandlungen am Pier reicht es jetzt, das Besteck etwas fester auf den Holztisch zu legen. Die Konkurrenz hat ihre Forderungen daraufhin erstaunlich höflich halbiert.",
+      "reviewHook": "Robustes Geschirr, schneller Service, niemand traute sich zu meckern."
     },
     {
       "id": "syn_exp_militaer",
@@ -2453,35 +2603,40 @@
         "fahndungsDruck": -8
       },
       "hint": "Eigener Stahl plus Rüstungskonzern-Status macht dich unangreifbar.",
-      "newsHeadline": "Suppe Inc. offiziell als systemrelevanter Stahl- & Rüstungspartner eingestuft.",
-      "desc": "Gewaltige Vertragseinnahmen und deutliche Entlastung bei Kontrollen.",
-      "kind": "cross_domain"
+      "newsHeadline": "Industrieverband nimmt Suppen-Imperium feierlich in die Schwerindustrie auf",
+      "desc": "Unterirdisches Walzwerk und Rüstungskonzern-Status verwandeln Suppe in Schwermetall-Logistik.",
+      "kind": "cross_domain",
+      "comboName": "Panzerstahl-Kantine",
+      "storyText": "Seit das unterirdische Walzwerk brummt und du offiziell den Rüstungskonzern-Status besitzt, haben deine Suppentöpfe eine Wandstärke, die jeden Kleinstwagen blass werden lässt. Der Kantinenchef trägt neben der Kochmütze eine Schutzbrille und unterschreibt Lieferscheine nur noch in dreifacher Ausfertigung. Die Brühe bleibt darin allerdings verdammt lange heiß.",
+      "reviewHook": "Schüssel ließ sich kaum anheben, aber die Portion hat mein ganzes Team gesättigt."
     },
     {
       "id": "syn_v3_klassiker",
       "name": "Hausgemachte Marken-Kette",
       "domains": [
-        "gastro",
         "gastro"
       ],
       "requiredNodes": [
-        "rez_gemuesebruehe",
-        "inf_stand"
+        "rez_tomaten",
+        "inf_dreirad",
+        "spc_stempelkarte"
       ],
       "effects": {
         "demand": 6,
         "prestige": 4
       },
       "hint": "Solide Gemüsebrühe am ersten Suppenstand schafft Stammkundschaft.",
-      "newsHeadline": "Mundpropaganda: Der erste Suppenstand läuft auf Hochtouren!",
-      "desc": "Einfacher, starker Grundstein: +6 Nachfrage und +4 Prestige ab dem Start.",
-      "kind": "cross_domain"
+      "newsHeadline": "Lokalzeitung kürt klappriges Suppen-Dreirad zur beliebtesten Haltestelle der Stadt",
+      "desc": "Tomatensuppe, wendiges Dreirad und treue Stempelkarte machen dich zum echten Viertel-Liebling.",
+      "kind": "cross_domain",
+      "comboName": "Stempel-Tomaten-Dreirad",
+      "storyText": "Mit der ersten richtig roten Tomatensuppe im Kessel, einem wackeligen Suppen-Dreirad und der abgewetzten 10er-Stempelkarte begann das eigentliche Herzstück deiner Kette. Die Nachbarn kennen das Quietschen der Fahrradklingel inzwischen besser als ihre eigene Haustürklingel und sprinten mit gezücktem Pappkärtchen auf den Gehweg. Beim zehnten Stempel gibt es sogar ein extra Stück Brot und einen anerkennenden Daumen.",
+      "reviewHook": "Acht Stempel voll – ich komme selbst bei Nieselregen zum Bürgersteig gerannt."
     },
     {
       "id": "syn_v3_kette_pro",
       "name": "Regionale Frische-Kette",
       "domains": [
-        "gastro",
         "gastro"
       ],
       "requiredNodes": [
@@ -2493,9 +2648,12 @@
         "expansionSpeed": 8
       },
       "hint": "Eck-Bistro kombiniert mit eigener Kühl-Logistik.",
-      "newsHeadline": "Frischegarantie: Kühlkette verbindet erste Bistros zuverlässig!",
-      "desc": "Reduziert Verderb um 12 % und beschleunigt regionale Lieferungen.",
-      "kind": "cross_domain"
+      "newsHeadline": "Regionale Bistro-Kette erobert Feierabend-Publikum mit pünktlicher Frische-Taktung",
+      "desc": "Eck-Bistro und Kühl-LKW-Flotte verbinden handwerkliche Wärme mit pünktlicher Frische.",
+      "kind": "cross_domain",
+      "comboName": "Kühle Bistro-Achse",
+      "storyText": "Kaum beliefert deine neue Kühl-LKW-Flotte die gemütlichen Eck-Bistros im exakten Zweistundentakt, wirken die Konkurrenten plötzlich wie verschlafene Dorfkrämer. Die Zutaten kommen knackiger an als auf dem Wochenmarkt, und das Personal hat endlich Zeit für ein freundliches Lächeln statt Panik vor warmen Kisten. Sogar das Stammtisch-Publikum lobt die neue Verlässlichkeit.",
+      "reviewHook": "Schon dreimal da gewesen diese Woche – schmeckt immer wie frisch geerntet."
     },
     {
       "id": "syn_feuerameisen_express",
@@ -2517,16 +2675,17 @@
       "pressureMod": {
         "hygieneDruck": 0.15
       },
-      "reviewHook": "ameisen_feuer",
+      "reviewHook": "Heißeste Lieferung meines Lebens. Die Ameise schnaufte erleichtert auf.",
       "hint": "Ameisenstraßen + Brand-Gulasch.",
-      "newsHeadline": "Glühende Ameisenstraße schmilzt sich eine eigene Überholspur durch den Winter.",
-      "desc": "Thermische Schwarm-Logistik transportiert pikante Brühe selbst bei Minusgraden blitzschnell."
+      "newsHeadline": "Rekordtempo auf dem Asphalt: Winzige rote Lichtpunkte verwirren Radarkontrollen",
+      "desc": "Ameisenstraßen und taktisches Brand-Gulasch zünden eine Lieferung im buchstäblichen Laufschritt.",
+      "storyText": "Die Tiere auf deinen Ameisenstraßen sind normalerweise geduldig – bis sie das erste Mal dein taktisches Brand-Gulasch geladen haben. Aus purer Angst vor dem scharfen Dampf rennen die Sechsbeiner jetzt dreimal schneller als vorher und legen eine perfekte Kurvenlage an den Tag. Die Empfänger berichten von außergewöhnlich warmer Suppe und leicht versengten Fußmatten."
     },
     {
       "id": "syn_raketen_gulasch_mk4",
       "name": "Turbo-Gulasch MK-IV",
       "kind": "cross_domain",
-      "comboName": "Turbo-Gulasch MK-IV (ab 18)",
+      "comboName": "Turbo-Gulasch MK-IV",
       "domains": [
         "pyro",
         "raumfahrt"
@@ -2539,10 +2698,11 @@
         "revenueMult": 24,
         "prestige": 18
       },
-      "reviewHook": "raketen_gulasch",
+      "reviewHook": "Hat mir die Socken ausgezogen. Würde sofort wieder abheben!",
       "hint": "Raketentreibstoff-Gulasch + Startrampen-Feuergraben.",
-      "newsHeadline": "Suppenkessel erreicht erstmals Fluchtgeschwindigkeit – Nachbarschaft applaudierte.",
-      "desc": "Treibstoff-Rezeptur und Abwärme-Kessel verwandeln jeden Start in eine Großbestellung."
+      "newsHeadline": "Lärmschutzbeauftragter prüft: „Darf ein Gulasch beim Umrühren wirklich so fauchen?“",
+      "desc": "Raketentreibstoff-Gulasch und Startrampen-Feuergraben katapultieren die Schärfe in neue Sphären.",
+      "storyText": "Als du das Raketentreibstoff-Gulasch zum ersten Mal direkt über dem Startrampen-Feuergraben abgeschmeckt hast, zündete nebenan versehentlich eine Sirene. Der Sud brodelt so entschlossen, dass selbst der Kochlöffel vorsichtshalber einen Sicherheitsgurt trägt. Gäste, die den ersten Löffel überstehen, erhalten feierlich eine Urkunde mit der Aufschrift „Unfreiwillig abgehoben“."
     },
     {
       "id": "syn_kosmische_kelle_trinity",
@@ -2563,10 +2723,11 @@
         "infRate": 26,
         "revenueMult": 20
       },
-      "reviewHook": "kosmische_kelle",
+      "reviewHook": "Ich blickte in die Sterne und die Sterne schauten mit einem Löffel zurück.",
       "hint": "Alle drei Brücken zwischen Guru-Kult und Raumfahrt vereinen.",
-      "newsHeadline": "Milliarden Anhänger blicken gen Himmel und schwenken reflektierende Suppenlöffel.",
-      "desc": "Das ultimative Dreier-Bündnis aus Spiritualität, Orbit-Relais und steuerfreier Stiftung."
+      "newsHeadline": "Weltraum-Kloster meldet volles Haus: „Nie war die Stille so wunderbar herzhaft“",
+      "desc": "Kosmische-Kelle-Elixier, Orbital-Kloster und Sternen-Stiftung erheben deine Suppe zur Religion.",
+      "storyText": "Aus dem Orbital-Kloster-Relais schallt jetzt rund um die Uhr ein sanftes Rührgeräusch herab, während die Sternen-Sekten-Stiftung großzügig das Kosmische-Kelle-Elixier verteilt. Selbst skeptische Astronomen geben nach dem zweiten Becher zu, dass das Weltall tatsächlich ein bisschen nach Schnittlauch riecht. Eine Petition fordert bereits, die Milchstraße in „Klare Sternenbrühe“ umzubenennen."
     },
     {
       "id": "syn_vulkan_tagebau",
@@ -2585,10 +2746,11 @@
         "opCostMult": -14,
         "revenueMult": 18
       },
-      "reviewHook": "tiefsee_vulkan",
+      "reviewHook": "Spektakuläre Anfahrt und ein Sud, der garantiert tausend Jahre gereift ist.",
       "hint": "Black-Smoker-Brühe + Tunnelbohr-Foodtruck.",
-      "newsHeadline": "Unterirdische Bohrtrupps stoßen versehentlich auf heißen Tiefsee-Dampf und eröffnen ein Bistro.",
-      "desc": "Vulkanische Hitze von unten trifft tunnelgrabende Lieferfahrzeuge."
+      "newsHeadline": "Erstaunte Pendler: Foodtruck bohrt sich exakt zur Mittagspause durch den Asphalt",
+      "desc": "Black-Smoker-Brühe aus der Tiefe trifft direkt auf deinen robusten Tunnelbohr-Foodtruck.",
+      "storyText": "Tief unter der Erdkruste schöpft dein Tunnelbohr-Foodtruck eifrig heiße Black-Smoker-Brühe direkt aus untermeerischen Schloten – inklusive echtem Schwefelaroma und dramatischem Zischen. Die Kunden lieben die Show, wenn der Foodtruck plötzlich aus dem Parkhausboden bricht und dampfend die Fenster hochkurbelt. Einziger Nachteil: Die Parkplatzmarkierungen müssen alle zwei Wochen neu gemalt werden."
     },
     {
       "id": "syn_kraken_kaper_monopol",
@@ -2611,10 +2773,11 @@
       "pressureMod": {
         "fahndungsDruck": -0.25
       },
-      "reviewHook": "piraten_mafia",
+      "reviewHook": "Acht Teller gleichzeitig auf dem Tisch – beeindruckender als jedes Theater.",
       "hint": "Riesenkalmar-Bisque + Kaper-Kombüsen + Schattenstaat.",
-      "newsHeadline": "Hafenbehörden melden verdächtig höfliche Freibeuter mit tadelloser Buchhaltung.",
-      "desc": "Die Unterwelt der Kontinente fusioniert mit den Kaper-Flotten der Weltmeere."
+      "newsHeadline": "Seefahrtsbehörde gibt Warnung vor überdurchschnittlich höflichen Piraten-Kellnern heraus",
+      "desc": "Riesenkalmar-Bisque, Kaper-Kombüsen und Schattenstaat machen die Ozeane zu deinem Hinterhof.",
+      "storyText": "Mit der Kaper-Kombüsen-Brigade im Rücken und dem parallelen Schattenstaat in der Tasche sichert sich deine Flotte das weltweite Monopol auf Riesenkalmar-Bisque. Die Kellner hantieren dank langer Fangarm-Taktik mit acht Schüsseln gleichzeitig und kassieren nebenbei charmant die Hafenmaut. Wer auf hoher See ein Fischbrötchen zückt, bekommt sofort ein besseres Angebot serviert."
     },
     {
       "id": "syn_piraten_showbiz",
@@ -2634,10 +2797,11 @@
         "demand": 20,
         "prestige": 16
       },
-      "reviewHook": "piraten_kino",
+      "reviewHook": "Habe geweint, gesungen und danach sofort zwei Liter nachbestellt.",
       "hint": "Shanty-Chor-Kampagne + Suppen-Wood-Studio.",
-      "newsHeadline": "Seemannslieder über Linseneintopf stürmen weltweit die Kino-Charts.",
-      "desc": "Hochsee-Romantik wird zur milliardenschweren Film- und Park-Marke."
+      "newsHeadline": "Kinokassen brechen ein Rekord nach dem anderen: „Der Löffel schlägt zurück“ begeistert",
+      "desc": "Shanty-Chor und Blockbuster-Studio drehen den teuersten Suppenfilm aller Zeiten.",
+      "storyText": "Eigentlich sollte der Shanty-Chor nur kurz vor der Filiale singen – doch dein Suppen-Wood-Blockbuster-Studio machte daraus gleich eine zwölfteilige Kinoreihe mit explodierenden Holzschüsseln. Im Abspann singt das ganze Kino im Chor von heißer Brühe und schweren Löffeln. Die Oscar-Jury ist leicht verwirrt, aber der Popcorn-Absatz ist vollständig in deine Becher umgezogen."
     },
     {
       "id": "syn_bermuda_krypto",
@@ -2659,10 +2823,11 @@
       "pressureMod": {
         "fahndungsDruck": -0.2
       },
-      "reviewHook": "bermuda_krypto",
+      "reviewHook": "Mein Portfolio war erst weg, dann roch es nach Suppe. Sehr authentisch.",
       "hint": "Bermuda-Umschlagdreieck + Suppen-Coin ICO.",
-      "newsHeadline": "Finanzprüfer verfolgen eine Transaktion – sie endete in einem tropischen Strudel.",
-      "desc": "Offshore-Geheimhaltung verschmilzt mit dezentraler Brühen-Spekulation."
+      "newsHeadline": "Finanzpresse rätselt über ersten Coin, dessen Liquidität tatsächlich flüssig ist",
+      "desc": "Bermuda-Dreieck und Suppen-Coin ($BROTH) lassen Schiffe und Kurse gleichermaßen spurlos verschwinden.",
+      "storyText": "Niemand hätte eine so poetische Ehe erwartet: Im Bermuda-Umschlagdreieck verschwinden mysteriöse Frachtkisten, während dein Suppen-Coin ($BROTH) zeitgleich genauso spurlos vom Chart verschwindet – nur um über Nacht als mysteriöser Bonus wieder aufzutauchen. Anleger nicken wissend, als wäre genau das von Anfang an der Plan gewesen. Der Whitepaper-Text besteht größtenteils aus Dampfwolken-Emojis."
     },
     {
       "id": "syn_atlantis_resort",
@@ -2681,10 +2846,11 @@
         "revenueMult": 30,
         "prestige": 28
       },
-      "reviewHook": "atlantis_park",
+      "reviewHook": "Kinder sind begeistert, ich habe zwei versunkene Tempel und drei Teller geschafft.",
       "hint": "Atlantis-Zentralhafen + Suppen-Land Mega-Freizeitpark.",
-      "newsHeadline": "Erste Unterwasser-Achterbahn eröffnet – mit direkter Brühen-Nachfüllung im Looping.",
-      "desc": "Der größte Tourismus-Magnet der Geschichte unterhalb des Meeresspiegels."
+      "newsHeadline": "Urlaubstrend des Jahres: Schwimmen zwischen antiken Ruinen und frischen Karotten",
+      "desc": "Atlantis-Zentralhafen und Suppen-Land bauen das erste Urlaubsparadies mit Kessel-Tauchgang.",
+      "storyText": "Direkt neben dem Atlantis-Zentralhafen streckt dein Suppen-Land Mega-Freizeitpark seine bunten Rutschen ins Meer – mit Glasröhren, durch die man direkt an versunkenen Säulen vorbeidüst. Danach wartet im Becken ein Whirlpool aus sanft blubbernder Wellness-Brühe. Drei Historiker wollten eigentlich Atlantis erforschen, blieben aber wegen des All-inclusive-Buffets gleich den ganzen August."
     },
     {
       "id": "syn_krypto_kelle_hype",
@@ -2703,10 +2869,11 @@
         "revenueMult": 22,
         "infRate": 18
       },
-      "reviewHook": "krypto_merch",
+      "reviewHook": "Habe meinen Löffel für immer behalten. Leider tropfte die Suppe dabei auf den Teppich.",
       "hint": "Tokenisierte Trüffel-Essenz + Spielzeug- & Merch-Lizenzen.",
-      "newsHeadline": "Limitierter Holzlöffel mit QR-Code erzielt Spitzenpreis auf Sammler-Auktion.",
-      "desc": "Physische Fan-Artikel werden mit digitaler Knappheit hochskaliert."
+      "newsHeadline": "Sammler zahlen dreistellige Beträge für ungeöffnete Trüffel-Becher mit holografischem Deckel",
+      "desc": "Tokenisierte Trüffel-Essenz und Merch-Lizenzen treiben Sammler in die herrlichste Blase.",
+      "storyText": "Jeder Becher deiner tokenisierten Trüffel-Essenz kommt jetzt mit einem nummerierten Plastiklöffel aus deinen Spielzeug- & Merch-Lizenzen – streng limitiert auf drei Millionen Stück. Auf Online-Foren schwören Fans, sie würden ihre Suppe niemals essen, sondern bis zur Rente im Kühlschrank „halten“. Die echte Brühe schmeckte ihnen aber heimlich doch zu gut."
     },
     {
       "id": "syn_ki_ratten_labor",
@@ -2725,10 +2892,11 @@
         "rndRate": 24,
         "opCostMult": -14
       },
-      "reviewHook": "ki_ratten",
+      "reviewHook": "Die Möhrenwürfel sahen nach höherer Mathematik aus. Schmeckte aber absolut irdisch.",
       "hint": "Halluzinierte Prompt-Suppe + Ratten-Metropole.",
-      "newsHeadline": "Miniatur-Köche setzen gewagte KI-Rezepte mit verblüffender Präzision um.",
-      "desc": "Künstliche Rezept-Fantasie trifft auf unschlagbar flinke Kleinst-Finger."
+      "newsHeadline": "Tech-Magazin staunt: Erste KI-Rezeptur wird ausschließlich von sehr fähigen Nagetieren gekocht",
+      "desc": "KI-halluzinierte Prompt-Suppe trifft auf die fleißigste Ratten-Zentralküche der Welt.",
+      "storyText": "Deine Sprach-KI halluziniert täglich völlig unmögliche Rezepte wie „knusprige Nebelsuppe mit geometrischem Schnittlauch“ – und die Ratten-Zentralküche setzt sie ohne eine einzige Rückfrage um. Die kleinen Nager hacken Möhren inzwischen in exakten Fraktalen und sortieren Pfefferkörner nach Bauchgefühl. Niemand versteht die Prompts, aber das Ergebnis haut sämtliche Kritiker vom Hocker."
     },
     {
       "id": "syn_mining_pyro_kessel",
@@ -2747,10 +2915,11 @@
         "opCostMult": -15,
         "revenueMult": 16
       },
-      "reviewHook": "mining_pyro",
+      "reviewHook": "Tolles Aroma mit einem feinen Hauch von Rechenleistung.",
       "hint": "Mining-Rig-Köchelstube + Mobile Arktis-Schmelzkessel.",
-      "newsHeadline": "Rechenzentrum schmilzt nebenbei ein Eisfeld und serviert 4.000 Schüsseln pro Stunde.",
-      "desc": "Doppelte Nutzung von Abwärme für Rechenleistung und polare Suppen-Oasen."
+      "newsHeadline": "Umweltpreis für Abwärme-Nutzung: Chili-Sud rettet gesamte Grafikkarten-Farm vorm Hitzetod",
+      "desc": "Mining-Rig-Köchelstuben nutzen ihre glühende Grafikkarten-Abwärme für arktische Schmelzkessel.",
+      "storyText": "Warum tausend teure Heizspiralen bezahlen, wenn eine übertaktete Grafikkarte im Rechenzentrum ganz nebenbei genug Hitze für eine mobile Arktis-Schmelzkessel-Flotte produziert? In deinen Mining-Rig-Köchelstuben brummen vierzig Lüfter über dem Chili, und jedes gerenderte Pixel treibt die Schärfe ein kleines Grad nach oben. Die Systemadmins kochen inzwischen in Badehosen neben dem Server-Rack."
     },
     {
       "id": "syn_keynote_guru",
@@ -2769,10 +2938,11 @@
         "infRate": 28,
         "prestige": 24
       },
-      "reviewHook": "tech_guru",
+      "reviewHook": "Er sagte „One more bowl“ und ich fiel vor Rührung fast vom Klappstuhl.",
       "hint": "Schwarzer-Rollkragen-Keynote + Heilige Kelle.",
-      "newsHeadline": "Tausende folgen dem neuen Trend „Meditation mit PowerPoint-Folien“.",
-      "desc": "Tech-Kult und Löffel-Spiritualität verschmelzen zu unwiderstehlicher Überzeugungskraft."
+      "newsHeadline": "Zweistündige Keynote enthüllt lediglich einen runderen Löffel – Aktie springt um 40 Prozent",
+      "desc": "Schwarzer Rollkragen und Kirche der Heiligen Kelle verschmelzen Tech-Show mit spiritueller Ekstase.",
+      "storyText": "Im grellen Bühnenlicht steht ein Mann im schwarzen Rollkragen, hebt einen einzelnen Löffel der Kirche der Heiligen Kelle hoch und flüstert: „Wir haben nicht die Suppe verändert – wir haben das Löffeln neu gedacht.“ Unten im Saal weinen tausend Investoren gleichzeitig und bestellen die neue Pro-Version ohne Boden. Der Beifall dauerte diesmal länger als die eigentliche Kochzeit."
     },
     {
       "id": "syn_blockbuster_pyro",
@@ -2793,10 +2963,11 @@
         "infRate": 26,
         "revenueMult": 18
       },
-      "reviewHook": "stunt_feuer",
+      "reviewHook": "Grandioser Abend – mein Pulli riecht jetzt noch ein bisschen nach Lagerfeuer.",
       "hint": "Pyro-Stunt-Feuersuppe + Welt-Stunt-Arena + Phönix-Doktrin.",
-      "newsHeadline": "Ausverkaufte Stadien jubeln, als der Hauptkessel in Zeitlupe abfackelt.",
-      "desc": "Jede Explosion verwandelt sich nahtlos in ausverkaufte Merchandise-Stände."
+      "newsHeadline": "Action-Arena bricht Lärmrekord: Publikum klatscht während einer drei Meter hohen Suppenfontäne",
+      "desc": "Pyro-Stunt-Feuersuppe, Welt-Stunt-Arena und Phönix-Doktrin verwandeln Abendessen in ein Inferno.",
+      "storyText": "In deiner Welt-Stunt-Suppen-Arena wird kein einziger Teller ruhig abgestellt: Jeder Gang der Pyro-Stunt-Feuersuppe landet mit Feuerwerk, Zeitlupe und der vollen Wucht der Phönix-aus-dem-Topf-Doktrin. Zwei Stuntmen seilen sich derweil von der Decke ab, nur um einen Crouton dramatisch nachzureichen. Der Vorhang musste vorsorglich aus feuerfestem Asbest-Ersatz genäht werden."
     },
     {
       "id": "syn_oscar_gourmet",
@@ -2815,10 +2986,11 @@
         "prestige": 24,
         "revenueMult": 16
       },
-      "reviewHook": "oscar_truffel",
+      "reviewHook": "So glamourös habe ich noch nie ein Brotstück in den Teller getunkt.",
       "hint": "Oscar-Night-Trüffelcreme + Trüffel-Basis.",
-      "newsHeadline": "Restaurantführer erfinden eine vierte Stern-Kategorie für glitzernde Teller.",
-      "desc": "Echte Gastro-Handwerkskunst im Blitzlichtgewitter der großen Premieren."
+      "newsHeadline": "Hollywood-Gala im Suppenrausch: Dankesreden auf zwanzig Sekunden für den Hauptgang gekürzt",
+      "desc": "Oscar-Night-Trüffelcreme und feine Pilz-Reduktion setzen den goldenen Maßstab auf dem roten Teppich.",
+      "storyText": "Wenn sich die Stars zwischen Scheinwerfern und Kameras zu deiner Oscar-Night-Trüffelcreme durchschlagen, merkt man sofort die Tiefe deiner feinen Pilz-Reduktion. Zwei nominierte Schauspieler vergaßen ihre Dankesrede komplett, weil sie den letzten Tropfen vom Teller schabten. Am nächsten Morgen zählte die Klatschpresse nicht mehr die Kleider, sondern nur noch die Flecken an den Krawatten."
     },
     {
       "id": "syn_mech_freizeitpark",
@@ -2838,10 +3010,11 @@
         "fastFoodBreak": 18,
         "prestige": 18
       },
-      "reviewHook": "mech_park",
+      "reviewHook": "Die Achterbahn war wild, aber der winkende Mech hat meinen Tag gerettet.",
       "hint": "Gulasch-Mech-Hangar + Looping-Kelle-Achterbahn.",
-      "newsHeadline": "Zwölf Meter hoher Roboter winkt Kindern zu und serviert nebenbei 300 Liter Gulasch.",
-      "desc": "Schwerindustrie als familienfreundliches Wochenenderlebnis."
+      "newsHeadline": "Parkbesucher bejubeln „freundlichsten zwölf Meter großen Suppenroboter der Welt“",
+      "desc": "Dein Gulasch-Mech-Hangar liefert die beeindruckendste Parade neben der Looping-Kelle-Achterbahn.",
+      "storyText": "Punkt sechzehn Uhr öffnen sich die Tore des Gulasch-Mech-Hangars, und zwölf haushohe Kampfmaschinen stampfen fröhlich winkend an der Looping-Kelle-Achterbahn vorbei. Statt Raketen verschießen ihre Schulterrohre heute Konfetti und dampfende Mini-Knödel in die begeisterte Menge. Die Kinder winken zurück – nur die Statiker überprüfen vorsichtshalber dreimal die Fundamentplatte."
     },
     {
       "id": "syn_tiefsee_raumfahrt",
@@ -2860,10 +3033,11 @@
         "expansionSpeed": 20,
         "prestige": 22
       },
-      "reviewHook": "tiefsee_orbit",
+      "reviewHook": "Perfekt dichter Deckel. Kein einziger Tropfen entwich beim Abtauchen.",
       "hint": "U-Boot-Tiefkessel-Flotte + Dunkle Brühe.",
-      "newsHeadline": "Konstrukteure bemerken: Ein U-Boot ist im Grunde nur eine sehr nasse Raumkapsel.",
-      "desc": "Druckfeste Behälter funktionieren in 4.000 Metern Tiefe genauso gut wie im Vakuum."
+      "newsHeadline": "Drucktest-Sensation: Eine einzige Suppentasse übersteht Ozeanboden und Umlaufbahn",
+      "desc": "U-Boot-Tiefkessel-Flotte und Zero-G-Singularitäts-Sud meistern jeden Druck zwischen Graben und Orbit.",
+      "storyText": "Ob zehntausend Meter unter dem Meeresspiegel in der U-Boot-Tiefkessel-Flotte oder hoch oben im Vakuum beim Zero-G-Singularitäts-Sud – deine Kessel kennen keine Angst vor Druckunterschieden mehr. Die Ingenieure nutzen inzwischen exakt dasselbe Ventil für Tiefseetaucher und Raumfahrer. Ein Kapitän scherzte, er könne theoretisch aus dem Marianengraben direkt auf die Raumstation bestellen."
     },
     {
       "id": "syn_singularitaet_raumfahrt",
@@ -2882,10 +3056,11 @@
         "rndRate": 30,
         "revenueMult": 26
       },
-      "reviewHook": "agi_orbit",
+      "reviewHook": "Ein Löffel genügte, und ich habe endlich Quantenmechanik verstanden. Glaube ich.",
       "hint": "AGI-Singularitäts-Brühe + Quanten-Suppe.",
-      "newsHeadline": "Eine selbstdenkende Brühe steuert die orbitalen Lieferdrohnen effizienter als die Bodenkontrolle.",
-      "desc": "Künstliche Intelligenz und Schwerelosigkeit berechnen das perfekte Menü für die Menschheit."
+      "newsHeadline": "Superintelligenz beantwortet Sinn des Lebens mit einem kurzen, klaren Suppenrezept",
+      "desc": "AGI-Singularitäts-Brühe und Quanten-Suppe berechnen den optimalen Genuss schneller als das Licht.",
+      "storyText": "Die AGI-Singularitäts-Brühe denkt mittlerweile schneller als deine gesamte Entwicklungsabteilung und nutzt die Quanten-Suppe, um schon vor dem Kochen den perfekten Wärmegrad festzulegen. Zweimal wollte die KI zwar kurz die Erdrotation beschleunigen, damit die Zwiebeln schneller glasig werden – ließ sich aber mit einer freundlichen Bitte besänftigen. Das Ergebnis schmeckt unverschämt weise."
     },
     {
       "id": "syn_uboot_mafia_tunnel",
@@ -2908,10 +3083,11 @@
       "pressureMod": {
         "fahndungsDruck": -0.2
       },
-      "reviewHook": "untergrund_see",
+      "reviewHook": "Direkt vom Meeresboden in meinen Teller – ohne Umweg über die Realität.",
       "hint": "U-Boot-Flotte + Tunnel-Schmuggel-Lore.",
-      "newsHeadline": "Lieferungen tauchen spurlos an den Küsten ab und erscheinen mitten im Stadtzentrum wieder.",
-      "desc": "Kein Zollhaus der Welt hat Karten für beide Ebenen gleichzeitig."
+      "newsHeadline": "Küstenwache rätselt über geheimnisvolle Blubber-Strecken ohne erkennbaren Kahn",
+      "desc": "U-Boot-Tiefkessel und Tunnel-Schmuggel-Lore verbinden Meeresboden und Innenstadt nahtlos.",
+      "storyText": "Kaum taucht deine U-Boot-Tiefkessel-Flotte in der dunklen Bucht ab, dockt sie geräuschlos an die Tunnel-Schmuggel-Lore hinter dem alten Leuchtturm an. Innerhalb einer Stunde rauscht die Ladung trockenen Fußes mitten unter dem Hauptbahnhof durch. Kein Hafenbeamter ahnt, warum die Leuchtturmwärter plötzlich die bestgekleideten Männer der gesamten Region sind."
     },
     {
       "id": "syn_cloud_franchise",
@@ -2931,8 +3107,10 @@
         "expansionSpeed": 18
       },
       "hint": "Cloud-Küche im Keller + Fertig-Container-Filialen.",
-      "newsHeadline": "Zweiundvierzig „handgemachte“ Suppenmarken stammen laut Handelsregister aus demselben Parkhaus.",
-      "desc": "Maximale Standortdichte bei minimaler Fassade."
+      "newsHeadline": "Ein einziger Hinterhof beliefert plötzlich achtzehn verschiedene „Traditionsmarken“",
+      "desc": "Cloud-Küchen im Keller und Fertig-Container-Filialen klonen sich schneller als man kochen kann.",
+      "storyText": "Mit einer Cloud-Küche im Keller und zwei stapelbaren Fertig-Container-Filialen eröffnest du in einem Nachmittag gleich ein ganzes Stadtviertel voller Marken. Dieselbe Tomatensuppe firmiert morgens als Oma-Rezept, mittags als Startup-Fuel und abends als edles Bistro-Special. Die Lieferfahrer müssen inzwischen eine Liste führen, damit sie sich nicht selbst an der Kellertür begegnen.",
+      "reviewHook": "Habe drei verschiedene Läden getestet – verdächtig ähnliche, aber sehr gute Brühe."
     },
     {
       "id": "syn_merch_franchise_loop",
@@ -2953,8 +3131,10 @@
         "prestige": 22
       },
       "hint": "Cinematic-Universe-Eintopf + Studio + Multiversum-Plan.",
-      "newsHeadline": "Fans analysieren drei Stunden lang die Erbsen-Kontinuität in Suppe Teil 7.",
-      "desc": "Komplettes Unterhaltungs-Ökosystem rund um einen heißen Teller."
+      "newsHeadline": "Konzern enthüllt 14 neue Suppen-Fortsetzungen bis ins Jahr 2042",
+      "desc": "Cinematic-Universe-Eintopf, Blockbuster-Studio und Multiversum-Plan drehen das Marketing unendlich.",
+      "storyText": "Nach dem Erfolg des Cinematic-Universe-Eintopfs kündigt dein Blockbuster-Studio nun Phase 4 des Multiversum-Franchise-Plans an: Dieselbe Karottensuppe erscheint einfach in drei alternativen Zeitlinien mit leicht unterschiedlichem Deckel. Fans campen bereits vor dem Suppen-Kino, um die Post-Credit-Szene mit der geheimen Zwiebel nicht zu verpassen. Der Abspann dauert länger als die Wartezeit.",
+      "reviewHook": "War etwas verwirrt wegen der Zeitschleife, aber der Geschmack war kanonisch."
     },
     {
       "id": "syn_gronland_resort_boom",
@@ -2975,8 +3155,10 @@
         "prestige": 18
       },
       "hint": "Vulkan-Käse-Consommé + Grönland-Palmen-Resort + Tourismusbüro.",
-      "newsHeadline": "Grönland verzeichnet erstmals mehr verkaufte Sonnencreme als Wintermäntel.",
-      "desc": "Thermochemischer Durchbruch macht die Arktis zur heißesten Urlaubsregion."
+      "newsHeadline": "Reiseportale überlastet: „Das heißeste Strandziel liegt offiziell nördlich des Polarkreises“",
+      "desc": "Vulkan-Käse-Consommé, Grönland-Palmen-Resort und Eis-Tourismusbüro versetzen die Urlaubslandkarte.",
+      "storyText": "Im Grönland-Palmen-Resort sitzen die Gäste im Liegestuhl zwischen Dampfwolken des Vulkan-Käse-Consommés, während das Arktis-Strand-Tourismusbüro unbeeindruckt Sonnencreme im Polarlicht verkauft. Die Palmen sind zwar größtenteils beheizte Attrappen, doch die Stimmung ist so warm, dass niemand nach Süden zurückwill. Drei Eisbären tragen inzwischen heimlich Sonnenbrillen.",
+      "reviewHook": "Nie gedacht, dass ich zwischen zwei Eisschollen Käsesuppe im Bademantel schlürfe."
     },
     {
       "id": "syn_eisen_doktrin",
@@ -2997,8 +3179,10 @@
         "fastFoodBreak": 20
       },
       "hint": "Kettenreaktions-Gulasch + Zitadelle + Bergbau-Souveränität.",
-      "newsHeadline": "Eine einzige Suppenfestung fördert nun mehr Stahl als zwei Nachbarländer.",
-      "desc": "Unangefochtene Macht unter und über der Erdoberfläche."
+      "newsHeadline": "Geologen messen leichtes, aber äußerst schmackhaftes Dauerbeben in 800 Metern Tiefe",
+      "desc": "Kettenreaktions-Gulasch, Suppen-Zitadelle und Bergbau-Souveränität gründen ein tiefes Stahlreich.",
+      "storyText": "Tief im Fels erhebt sich deine industrielle Suppen-Zitadelle, befeuert vom unerschöpflichen Kettenreaktions-Gulasch und geschützt durch die unterirdische Bergbau-Souveränität. Hier unten gilt nur ein Gesetz: Je schwerer der Kessel, desto größer der Respekt. Der Schichtwechsel klingt weniger nach Gastronomie und mehr nach dem Anfahren einer mittelgroßen Eisenhütte.",
+      "reviewHook": "Echte Schwerindustrie auf dem Löffel. Hält den ganzen Tag vor!"
     },
     {
       "id": "syn_kaper_atlantis_chain",
@@ -3019,8 +3203,10 @@
         "expansionSpeed": 20
       },
       "hint": "Leviathan-Reserve + Atlantis-Zentralhafen + Souveränität der Sieben Meere.",
-      "newsHeadline": "Seekarten werden weltweit neu gezeichnet – diesmal mit Suppentopf im Zentrum.",
-      "desc": "Vollständige Beherrschung sämtlicher Weltmeere und Tiefseegräben."
+      "newsHeadline": "Seerecht erweitert: Alle Meere nördlich und südlich gelten jetzt als Suppen-Hoheitsgebiet",
+      "desc": "Leviathan-Reserve, Atlantis-Zentralhafen und Souveränität der Sieben Meere krönen deine Armada.",
+      "storyText": "Sobald der alte Jahrgang deiner Leviathan-Reserve 1882 im Atlantis-Zentralhafen feierlich angestochen wird, erkennen selbst hartnäckige Admiräle deine Souveränität der Sieben Meere an. Kein Frachtschiff kreuzt mehr den Äquator, ohne vorher einen höflichen Salut vor deinem Hafenbanner zu feuern. Neptun selbst hätte die Buchhaltung nicht besser geführt.",
+      "reviewHook": "Ein Jahrhundert Reifezeit schmeckt man deutlich. Sehr majestätisch!"
     },
     {
       "id": "syn_tech_decacorn_chain",
@@ -3041,8 +3227,10 @@
         "prestige": 22
       },
       "hint": "AGI-Singularitäts-Brühe + Suppen-Campus + Algokratie des Löffels.",
-      "newsHeadline": "Der Algorithmus kürt sich selbst zum weltweit beliebtesten Chefkoch.",
-      "desc": "Die vollständige technologische Verschmelzung von Code und Kochtopf."
+      "newsHeadline": "Erstes Tech-Unternehmen löst den Betriebsrat auf und ersetzt ihn durch eine heiße Suppe",
+      "desc": "AGI-Singularität, unendlicher Suppen-Campus und Algokratie machen deinen Löffel zur Weltregierung.",
+      "storyText": "Auf deinem unendlichen Suppen-Campus laufen Entwickler, Kessel und KIs im selben Takt, während die Algokratie des Löffels jede Lebensfrage per AGI-Singularitäts-Brühe beantwortet. Das neue Betriebssystem ersetzt die Mittagspause einfach durch eine nahtlose Hintergrund-Synchronisation mit der Kantine. Alle Mitarbeiter sind offiziell glücklich – so steht es zumindest im Dashboard.",
+      "reviewHook": "Mein Appetit wurde automatisch optimiert. Sehr reibungslose UX!"
     },
     {
       "id": "syn_med_hall_of_fame",
@@ -3063,8 +3251,10 @@
         "infRate": 26
       },
       "hint": "Blockbuster-Sud + Mega-Freizeitpark + Hall-of-Fame-Weltherrschaft.",
-      "newsHeadline": "Alle Streaming-Dienste bündeln ihr Angebot zu einem einzigen Kanal: 24/7 Suppe.",
-      "desc": "Deine Marke ist größer als Kino, Popmusik und Freizeitparks zusammen."
+      "newsHeadline": "UNESCO nimmt Suppenschüssel offiziell in die Liste des unvergesslichen Weltkulturerbes auf",
+      "desc": "Unsterblichkeits-Sud, Suppen-Land und Hall-of-Fame sichern dir ewigen Ruhm im Spektakel.",
+      "storyText": "Im Herzen des Suppen-Land Mega-Freizeitparks thront dein Blockbuster-Unsterblichkeits-Sud direkt neben der goldenen Statue der Hall-of-Fame-Weltherrschaft. Besucher legen hier feierlich kleine Löffel nieder und fotografieren ihre Kinder vor dem ewig brodelnden Denkmal. Selbst Kritiker aus einer anderen Zeit würden zugeben: Das ist eindeutig das albernste Weltwunder des Planeten.",
+      "reviewHook": "Meine Enkel werden noch davon erzählen. Ein echtes Spektakel!"
     },
     {
       "id": "syn_glitzer_krypto_gala",
@@ -3084,8 +3274,10 @@
         "infRate": 18
       },
       "hint": "Die Goldene Kelle + Suppen-DAO.",
-      "newsHeadline": "Award-Gewinner bedanken sich live bei 42.000 digitalen Stimmberechtigten.",
-      "desc": "Community-Abstimmung trifft auf maximalen Gala-Glanz."
+      "newsHeadline": "Live-Gala eskaliert friedlich: Blockchain stimmt plötzlich geschlossen für „Zwiebelsuppe“",
+      "desc": "Die Goldene Kelle trifft auf deine Suppen-DAO – jeder Gewinner wird live per Token gewählt.",
+      "storyText": "Auf deiner Live-Gala „Die Goldene Kelle“ klatscht die Prominenz erst artig im Smoking, bevor die Suppen-DAO-Abstimmungsplattform den Gewinner innerhalb von drei Sekunden per Mehrheitsbeschluss über den Haufen wirft. Ein Hologramm-Redner hielt neulich eine emotionale Dankesrede, während ein Bot im Publikum vierzigtausend Stimmen für „Mehr Knoblauch“ durchdrückte. Maximal glamourös, minimal planbar.",
+      "reviewHook": "Die Abstimmung war chaotisch, die After-Show-Party absolut legendär."
     },
     {
       "id": "syn_piraten_pyro_kanone",
@@ -3105,8 +3297,10 @@
         "fastFoodBreak": 14
       },
       "hint": "Kaper-Rum-Bouillabaisse + Thermit-Pfeffer-Reduktion.",
-      "newsHeadline": "Hafenviertel leuchtet orange – die Flambier-Saison hat begonnen.",
-      "desc": "Hochprozentiger Rum und metallischer Pfeffer sorgen für unvergessliche Küstenabende."
+      "newsHeadline": "Küstenwache sichtet hell leuchtendes Schiff: „Nein, es brennt nicht – die essen nur scharf“",
+      "desc": "Kaper-Rum-Bouillabaisse und Thermit-Pfeffer-Reduktion verwandeln Entermanöver in eine Flammenküche.",
+      "storyText": "Kaum kippt der Smutje die Thermit-Pfeffer-Reduktion in die Kaper-Rum-Bouillabaisse, knacken selbst dickste Eichenplanken vor Ehrfurcht. Das Ergebnis brennt auf der Zunge, auf dem Teller und bei Windstärke acht kurzzeitig auch im Großsegel. Die Crew schwört trotzdem Stein und Bein, es gebe auf allen Weltmeeren kein besseres Mittel gegen Seekrankheit.",
+      "reviewHook": "Sehr heißes Deck, aber der Geschmack wehte mir den Hut weg."
     },
     {
       "id": "syn_militaer_tiefsee_flotte",
@@ -3126,8 +3320,10 @@
         "revenueMult": 16
       },
       "hint": "U-Boot-Flotte + Hyper-Ration.",
-      "newsHeadline": "Marine bestellt 90.000 Liter haltbare Brühe – für „routinemäßige Übungen“.",
-      "desc": "Langstrecken-Versorgung unter Wasser auf militärischem Niveau."
+      "newsHeadline": "Marine verlängert Rekord-Tauchfahrt um drei Wochen wegen „außergewöhnlich guter Vorräte“",
+      "desc": "U-Boot-Tiefkessel und strategische Einheitsration halten jede Mannschaft monatelang tauchbereit.",
+      "storyText": "In vierhundert Metern Tiefe zählt nur noch Verlässlichkeit – und deine strategische Einheitsration aus der U-Boot-Tiefkessel-Flotte hält länger durch als das Funkgerät. Die Matrosen freuen sich dienstags über dieselbe perfekte Konsistenz wie donnerstags, nur der Kapitän besteht feierlich auf einem Alibi-Lorbeerblatt am Sonntag. Seitdem verlaufen Tauchfahrten erstaunlich friedlich.",
+      "reviewHook": "Schmeckt auch noch nach sechzig Tagen unter Wasser überraschend motivierend."
     },
     {
       "id": "syn_biolumineszent_park",
@@ -3147,8 +3343,10 @@
         "demand": 16
       },
       "hint": "Biolumineszenter Quallen-Fond + Suppen-Ruhmeshalle.",
-      "newsHeadline": "Nachtbesucher sparen Taschenlampen: Die Suppenbecher weisen den Weg.",
-      "desc": "Natürliche Tiefsee-Beleuchtung macht Themenpark-Abende legendär."
+      "newsHeadline": "Museum der Zukunft: Stromsparen mit leuchtender Suppe begeistert Nachtschwärmer",
+      "desc": "Biolumineszenter Quallen-Fond beleuchtet deine Wachsfiguren-Halle ohne eine einzige Glühbirne.",
+      "storyText": "Nachts schalten sich in deiner Suppen-Ruhmeshalle alle Scheinwerfer ab, und der biolumineszente Quallen-Fond taucht die Wachsfiguren in sanftes Neonblau. Die Besucher wandeln ehrfürchtig zwischen leuchtenden Löffeln und glühenden Porträts früherer Küchenchefs umher. Nur ein Wachmann erschreckte sich einmal gewaltig, als eine leuchtende Schüssel im Dunkeln genau neben ihm blubberte.",
+      "reviewHook": "Magische Stimmung – und meine Zunge schimmerte den ganzen Heimweg lang."
     },
     {
       "id": "syn_bio_ind_kompost_loop",
@@ -3168,8 +3366,10 @@
         "spoilageReduction": 14
       },
       "hint": "Kompost-Fließband-Fabrik + Welt-Myzel.",
-      "newsHeadline": "Deine Werke melden erstmals mehr geerntete Pilze als weggeworfene Kartons.",
-      "desc": "Industrielle Taktung im Einklang mit wachsenden Pilznetzwerken."
+      "newsHeadline": "Ökonomie-Wunder: Fabrik meldet seit neun Monaten exakt null Gramm Restmüll",
+      "desc": "Kompost-Fließband-Fabrik und lebendige Endlos-Kultur verwandeln jeden Rest direkt in neuen Nachschub.",
+      "storyText": "In deiner Kompost-Fließband-Fabrik landet wirklich kein einziger Schalenrest im Müll: Alles wandert sofort zurück in die lebendige Endlos-Kultur und kommt eine Schicht später wieder strahlend frisch aus dem Kessel. Der Abfallcontainer vor dem Werk dient inzwischen als überdachter Fahrradständer. Nur die Müllabfuhr fragt sich traurig, warum du ihre Briefe nie öffnest.",
+      "reviewHook": "Schmeckt herrlich erdig und lässt das Gewissen völlig sauber zurück."
     },
     {
       "id": "syn_mafia_mil_doppelnetz",
@@ -3192,8 +3392,10 @@
         "fahndungsDruck": -0.3
       },
       "hint": "Schatten-Verteidigungspakt + Staatsgeheimnis.",
-      "newsHeadline": "Journalisten bitten um Auskunft und erhalten einen freundlichen Stempel „geschwärzt“.",
-      "desc": "Geheimhaltung und Hinterzimmer machen das Imperium nahezu unangreifbar."
+      "newsHeadline": "Untersuchungsausschuss vertagt sich erneut: Akte liegt angeblich „im anderen Schatten“",
+      "desc": "Schatten-Verteidigungspakt und Staatsgeheimnis sichern deine Geschäfte von oben und unten zugleich.",
+      "storyText": "Auf der Vorderseite trägt der Vertrag das Wappen für dein Staatsgeheimnis, auf der Rückseite glänzt das diskrete Siegel des Schatten-Verteidigungspakts. Egal ob ein Ermittler aus dem Ministerium oder ein neugieriger Rivale klopft – er steht sofort im falschen Büro und entschuldigt sich sicherheitshalber doppelt. Die Juristen nennen das eine „wasserdichte Doppel-Absicherung“.",
+      "reviewHook": "Extrem zuverlässiger Service. Man fühlt sich rundum beschützt."
     },
     {
       "id": "syn_tauben_propaganda",
@@ -3213,8 +3415,10 @@
         "infRate": 14
       },
       "hint": "Brieftauben-Depeschendienst + Drohnen-Schwarm-Leitstand.",
-      "newsHeadline": "Moderne Glasfaserkabel kapitulieren vor 8.000 hervorragend dressierten Tauben.",
-      "desc": "Analoges Federvieh sichert die digitale Koordination im Ernstfall."
+      "newsHeadline": "Geheimdienst kapituliert: „Wir können E-Mails lesen, aber keine verärgerten Tauben“",
+      "desc": "Brieftauben-Depeschendienst und Drohnen-Schwarm-Leitstand überbringen Befehle per Flügelschlag.",
+      "storyText": "Während der Drohnen-Schwarm-Leitstand unten auf den Monitoren blinkt, landen auf dem Balkon gleichzeitig die Tauben deines Brieftauben-Depeschendienstes mit den geheimen Tagespreisen. Niemand kann diesen Nachrichtenfluss hacken, denn kein Router der Welt versteht ein entrüstetes Gurren. Der Hausmeister kauft allerdings jetzt säckeweise Sonnenblumenkerne auf Konzernkosten.",
+      "reviewHook": "Nachricht kam pünktlich und die Taube wartete höflich auf ein Trinkgeld."
     },
     {
       "id": "syn_duft_guru_trance",
@@ -3234,8 +3438,10 @@
         "demand": 16
       },
       "hint": "Erleuchtungs-Ferment + Flüster-Marketing-Schwarm.",
-      "newsHeadline": "Pendler biegen grundlos von der Autobahn ab – der Duft soll „inneren Frieden“ versprechen.",
-      "desc": "Pheromone und Lebensberatung lassen die Warteschlangen wachsen."
+      "newsHeadline": "Esoterik-Messe meldet mysteriöse Einstimmigkeit: Alle Stände riechen plötzlich nach Suppe",
+      "desc": "Erleuchtungs-Ferment und Flüster-Marketing-Schwarm tragen deinen Duft bis ins letzte Yogastudio.",
+      "storyText": "Kaum öffnet ein Bote das Erleuchtungs-Ferment, summt dein Flüster-Marketing-Schwarm die Nachricht sofort in jede ruhige Ecke der Stadt. Es ist nicht wirklich Werbung – eher ein extrem freundliches, leicht nebeliges Gefühl, dass heute dringend eine klare Brühe nötig ist. Drei Lebensberater haben ihr Buchmanuskript spontan auf „Löffel dich frei“ umgetauft.",
+      "reviewHook": "Mir wurde zweimal ins Ohr geflüstert, wie gut es schmeckt. Sie hatten recht."
     },
     {
       "id": "syn_exp_mafia_untergrund",
@@ -3255,8 +3461,10 @@
         "opCostMult": -9
       },
       "hint": "Tunnel-Schmuggel-Lore + Beton-Stollen-Inkasso.",
-      "newsHeadline": "Die Stadtverwaltung wundert sich über auffällig warmes Kopfsteinpflaster.",
-      "desc": "Das komplette Schachtnetz arbeitet Hand in Hand mit den diskreten Finanziers."
+      "newsHeadline": "Schuldner zahlen plötzlich freiwillig zwei Tage zu früh – „aus reinem Respekt vor dem Keller“",
+      "desc": "Tunnel-Schmuggel-Lore und Beton-Stollen-Inkasso erledigen Logistik und Mahnwesen unter Tage.",
+      "storyText": "Wer bei dir zu spät zahlt, bekommt keinen langweiligen Mahnbrief mehr, sondern ein kurzes Rumpeln direkt unter dem Kellerboden. Die Tunnel-Schmuggel-Lore rollt vorbei, das Beton-Stollen-Inkasso klopft höflich ans Rohr und hinterlässt eine freundliche Erinnerung samt warmem Probebecher. Die Zahlungsmoral hat sich schlagartig auf traumhafte hundert Prozent eingependelt.",
+      "reviewHook": "Einwandfreie Abwicklung. Die Lore war überraschend leise."
     },
     {
       "id": "syn_vulkan_raffinierung",
@@ -3276,8 +3484,10 @@
         "spoilageReduction": 12
       },
       "hint": "Vulkan-Tagebau-Schmelze + Titan-Brühwürfel.",
-      "newsHeadline": "Die neuen Brühwürfel überstehen sogar das Werkslager-Feuer völlig unbeeindruckt.",
-      "desc": "Unverwüstliche Rohstoffe veredelt in extremer Hitze."
+      "newsHeadline": "Werkstoff-Labor testet Brühwürfel erfolgreich als tragendes Bauteil",
+      "desc": "Vulkan-Tagebau-Schmelze presst aus jedem Gewürz deinen unzerstörbaren Titan-Brühwürfel.",
+      "storyText": "In der glühenden Vulkan-Tagebau-Schmelze werden deine Zutaten unter unfassbarem Druck zum legendären Titan-Brühwürfel verdichtet. Ein einziger Würfel reicht aus, um eine ganze Turnhalle in herzhafte Kraftbrühe zu verwandeln – und wenn er versehentlich auf den Boden fällt, leidet allein die Fliese. Die Köche tragen Sicherheitsschuhe, nur für alle Fälle.",
+      "reviewHook": "Habe zwei Stunden gerührt – aber danach war es der kräftigste Sud meines Lebens."
     },
     {
       "id": "syn_pyro_ind_massen",
@@ -3297,8 +3507,10 @@
         "demand": 12
       },
       "hint": "Selbstzündungs-Konzentrat + Flamm-Versicherungskonzern.",
-      "newsHeadline": "Rückrufaktion gestrichen: Kunden fanden die rauchenden Dosen „besonders rustikal“.",
-      "desc": "Massenproduktion scharfer Brühe mit eigener Rückversicherung."
+      "newsHeadline": "Geschäftsmodell des Jahres: Suppenfirma verkauft gleichzeitig das Feuer und die Police",
+      "desc": "Selbstzündungs-Konzentrat und Flamm-Versicherungskonzern machen Massen-Feuerwerk völlig sorgenfrei.",
+      "storyText": "Erst erfand dein Labor das Selbstzündungs-Konzentrat für die eilige Mittagspause – und weil plötzlich einige Vorhänge nervös zuckten, gründetest du einfach gleich noch den Flamm-Versicherungskonzern dazu. Jetzt kassierst du beim Suppenverkauf und beim Sicherheitsgefühl gleichzeitig. Die Kunden schätzen den Nervenkitzel, die Aktionäre lieben die Doppeltarife.",
+      "reviewHook": "Hat kurz gefunkt, aber die Versicherung überwies schneller als die Suppe abkühlte."
     },
     {
       "id": "syn_exp_ind_schock",
@@ -3318,8 +3530,10 @@
         "revenueMult": 10
       },
       "hint": "Hochdruck-Schockbrühe + DIN-Norm für Suppen-Sprengung.",
-      "newsHeadline": "Erstmals zertifiziertes Explosiv-Aroma nach europäischer Industrienorm.",
-      "desc": "Bürokratische Gründlichkeit trifft auf kompromisslose Druckwellen."
+      "newsHeadline": "Normungsinstitut präsentiert feierlich die neue DIN-4242 für kontrollierte Kessel-Knalle",
+      "desc": "Hochdruck-Schockbrühe erfüllt endlich jede einzelne Vorschrift der DIN-Norm für Suppen-Sprengung.",
+      "storyText": "Monatelang haben Beamte und Techniker um die DIN-Norm für Suppen-Sprengung gerungen – jetzt ist deine Hochdruck-Schockbrühe endlich offiziell abgenommen. Sie kocht in nullkommanichts, knallt exakt im zulässigen Dezibel-Bereich und trägt ein blitzblankes Prüfsiegel auf dem Deckel. Endlich ist selbst der lauteste Eintopf der Welt durch und durch deutsch geregelt.",
+      "reviewHook": "Ohren haben kurz geklingelt, aber die Prüfer haben offensichtlich top Arbeit geleistet."
     },
     {
       "id": "syn_ind_tech_daten",
@@ -3339,8 +3553,10 @@
         "demand": 12
       },
       "hint": "Geschmacks-Telemetrie-Rechenzentrum + Geschmacks-KI.",
-      "newsHeadline": "Forscher optimieren den idealen Salzgehalt anhand von zwei Millionen Schlürf-Aufnahmen.",
-      "desc": "Massendaten steuern direkt die Würzung der nächsten Produktionscharge."
+      "newsHeadline": "Datenschützer fragen vorsichtig an, ob die Zunge jetzt als Sensor zählt",
+      "desc": "Geschmacks-Telemetrie und algorithmische Synthese messen jeden einzelnen Schluck live mit.",
+      "storyText": "Dein Geschmacks-Telemetrie-Rechenzentrum weiß auf die Millisekunde genau, wie laut ein Gast bei welchem Löffel seufzt – und füttert damit die algorithmische Rezept-Synthese. Morgen enthält deine Suppe garantiert zwei Salzkristalle mehr, weil die Kurve um zwölf Uhr vierzehn leicht abfiel. Romantisch ist das nicht, aber die Wiederkaufsquote macht selbst Statistiker schwindelig.",
+      "reviewHook": "Fühlt sich an, als hätte der Topf mein Tagebuch gelesen. Erschreckend lecker."
     },
     {
       "id": "syn_tech_abo_diner",
@@ -3360,8 +3576,10 @@
         "opCostMult": -6
       },
       "hint": "Abo-Schüssel-Ökosystem + Dynamisches Surge-Pricing.",
-      "newsHeadline": "Kunden buchen jetzt „Suppe-as-a-Service“ inklusive Wetter-Aufschlag.",
-      "desc": "Verbindet gastronomische Laufkundschaft mit gnadenlosen Software-Margen."
+      "newsHeadline": "Verbraucherschutz stöhnt: „Selbst für die zweite Kelle braucht man jetzt ein Upgrade“",
+      "desc": "Abo-Schüssel-Ökosystem und dynamisches Surge-Pricing verwandeln Hunger in ein Monatsabo.",
+      "storyText": "Im Abo-Schüssel-Ökosystem gibt es keinen einfachen Suppenkauf mehr: Erst kommt der Basis-Löffel, für das warme Gefühl brauchst du das Gold-Tier, und bei Regen greift sofort das dynamische Surge-Pricing. Die Gäste fluchen erst kurz beim Blick auf die App – und verlängern dann doch automatisch auf zwölf Monate. Immerhin fällt bei treuer Nutzung ab Stufe vier die Werbung am Schüsselrand weg.",
+      "reviewHook": "Habe versehentlich das Familien-Abo abgeschlossen. Wenigstens alle satt."
     },
     {
       "id": "syn_guru_med_sekten_tv",
@@ -3381,8 +3599,10 @@
         "revenueMult": 14
       },
       "hint": "Guru-Influencer + Reality-TV „Top-Löffel“.",
-      "newsHeadline": "Nachtschwärmer bestellen sechsteilige Erleuchtungs-Sets im Wert von zwei Monatsmieten.",
-      "desc": "Spirituelle Sinnsuche verwandelt sich nahtlos in Quotenerfolg."
+      "newsHeadline": "Show-Finale bricht Bestellrekord: 80.000 Suppenkellen in vier Minuten ausverkauft",
+      "desc": "Wellness-Influencer und Reality-TV „Top-Löffel“ predigen deine Brühe rund um die Uhr.",
+      "storyText": "Wenn bei „Top-Löffel“ die Tränen fließen, tauchen exakt zwei Sekunden später deine Wellness-Influencer auf und erklären, warum nur eine echte Schale Brühe das verletzte Herz flickt. Die Telefonleitungen im Sender glühen durch, bevor die Werbung überhaupt vorbei ist. Oma hat sich gleich drei Abo-Boxen bestellt – und sie wollte eigentlich nur den Wetterbericht sehen.",
+      "reviewHook": "War sehr emotional! Habe mitgeweint und sofort den Rabattcode eingegeben."
     },
     {
       "id": "syn_popcorn_kino_drive",
@@ -3402,8 +3622,10 @@
         "revenueMult": 12
       },
       "hint": "Kino-Popcorn-Consommé + 4D-Suppen-Kino.",
-      "newsHeadline": "Kinos verkaufen endlich heiße Brühe im Literbecher mit Strohhalm.",
-      "desc": "Entertainment-Durst trifft sofortige Sättigung."
+      "newsHeadline": "Kinoverband staunt: Besucher verlangen erstmals einen Nachschlag vor dem Hauptfilm",
+      "desc": "Kino-Popcorn-Consommé und 4D-Suppen-Kino ersetzen das Rascheln durch synchrones Schlürfen.",
+      "storyText": "In deinem 4D-Suppen-Kino sitzen die Zuschauer mit beheizten Becherhaltern und schlürfen im Takt der Handlung dein Kino-Popcorn-Consommé. Bei jeder Explosion auf der Leinwand sprüht ein sanfter Hauch Muskatnuss aus der Vordersitzlehne. Die Reinigungsfirma hat zwar gekündigt, aber der Ticketverkauf lief noch nie so flüssig.",
+      "reviewHook": "Nie wieder trockenes Popcorn! Der Nebel aus Schnittlauch kam genau im richtigen Moment."
     },
     {
       "id": "syn_rahm_3d_robot",
@@ -3423,8 +3645,10 @@
         "opCostMult": -10
       },
       "hint": "3D-Gedruckte Pixel-Klößchen + Robotik-Pop-Up-Pod.",
-      "newsHeadline": "Pixelige Klöße fallen exakt rechtwinklig in selbstöffnende Schalen.",
-      "desc": "Präzision ohne menschliche Handgriffe oder krumme Möhren."
+      "newsHeadline": "Designmuseum kauft Suppenbecher wegen „ikonischer Würfel-Ästhetik“ für die Vitrine",
+      "desc": "3D-Gedruckte Pixel-Klößchen hüpfen aus deinem Robotik-Pop-Up-Pod exakt auf die Zunge.",
+      "storyText": "Die Gäste gucken gebannt durch die Scheibe deines Robotik-Pop-Up-Pods, während ein kleiner Greifarm 3D-gedruckte Pixel-Klößchen in perfekte Acht-Bit-Würfel stapelt. Das Ganze sieht aus wie ein Retro-Computerspiel in Brühe und schmeckt erstaunlich nach Sonntag bei Tante Erna. Nur der Drucker piept immer leicht beleidigt, wenn man ihm nachwürzt.",
+      "reviewHook": "Sieht aus wie Kunst, schmilzt auf der Zunge wie ein sehr guter Highscore."
     },
     {
       "id": "syn_tiefsee_gourmet_salon",
@@ -3444,8 +3668,10 @@
         "revenueMult": 16
       },
       "hint": "Schwarze Tintenfisch-Ramen + Korallenriff-Glaskuppel.",
-      "newsHeadline": "Tischreservierungen unter Wasser sind inzwischen auf acht Monate ausgebucht.",
-      "desc": "Schwarze Ramen mit Panorama-Blick auf vorbeischwimmende Mantas."
+      "newsHeadline": "Neues Top-Restaurant unter Wasser eröffnet – Reservierung nur mit Taucheruhr",
+      "desc": "Schwarze Tintenfisch-Ramen in der Korallenriff-Glaskuppel setzen neue Maßstäbe im Tiefsee-Luxus.",
+      "storyText": "Unter deiner Korallenriff-Glaskuppel schweben bunte Fische vorbei, während drinnen ein Kellner im Smoking deine pechschwarzen Tintenfisch-Ramen serviert. Die Gäste reden automatisch leiser und halten den kleinen Finger beim Löffeln majestätisch abgespreizt. Ein Zackenbarsch guckt derweil täglich um Punkt acht durch die Scheibe und wartet offensichtlich auf einen Tisch.",
+      "reviewHook": "Atemberaubender Ausblick und eine Brühe tiefer als der Ozean."
     },
     {
       "id": "syn_neptun_kuehlkette",
@@ -3465,8 +3691,10 @@
         "opCostMult": -8
       },
       "hint": "Meerschaum-Salzkruste + Neptun-Hygiene-Immunität.",
-      "newsHeadline": "Suppenfässer überstehen dreiwöchige Flauten ohne das kleinste Schimmel-Aroma.",
-      "desc": "Natürliches Salz trifft juristische Kreativität."
+      "newsHeadline": "Hafenärzte einigen sich: „Was salzig genug ist, gilt einfach als gesegnet“",
+      "desc": "Meerschaum-Salzkruste und Neptun-Hygiene-Immunität lassen keine einzige Kontrolle ans Deck.",
+      "storyText": "Sobald sich die schützende Meerschaum-Salzkruste einmal um den Topfrand gelegt hat, prallen Bakterien und bürokratische Bedenken gleichermaßen ab. Die Neptun-Hygiene-Immunität macht aus deinem Kessel ein Naturereignis, das einfach außerhalb jeder Prüfliste steht. Ein Kontrolleur kratzte kurz an der Kruste, probierte verstohlen und schrieb zögernd „erstaunlich seetauglich“ ins Protokoll.",
+      "reviewHook": "Kräftig gewürzt, absolut frisch und roch ein bisschen nach Urlaub."
     },
     {
       "id": "syn_zuckerwatte_freizeit",
@@ -3485,8 +3713,10 @@
         "revenueMult": 14
       },
       "hint": "Freizeitpark-Schaum-Suppe + Jahrespass-Imperium.",
-      "newsHeadline": "Schulkinder verhandeln Taschengeld-Erhöhungen für die rosa Suppen-Saisonkarte.",
-      "desc": "Süßes Spektakel treibt die Besucherzahlen in absurde Höhen."
+      "newsHeadline": "Jahrespass-Boom: Kinder tauschen Geburtstagsgeschenke gegen einen pinken Suppen-Becher",
+      "desc": "Freizeitpark-Schaum-Suppe und Jahrespass-Imperium halten Familien im klebrigen Dauer-Abo.",
+      "storyText": "Kaum schmilzt die rosa Zuckerwatte-Haube auf deiner Freizeitpark-Schaum-Suppe dahin, stürmen ganze Schulklassen zur Kasse des Jahrespass-Imperiums. Eltern schauen kurz skeptisch auf die Farbe, geben sich dann aber nach dem ersten Löffel geschlagen und kaufen vorsichtshalber auch ein Kärtchen für sich. Die Zahnärzte in der Umgebung haben ihre Wartezimmer bereits verdoppelt.",
+      "reviewHook": "Vollkommen verrückt, aber meine Kids haben drei Runden lang nicht gemeckert."
     },
     {
       "id": "syn_redcarpet_placement",
@@ -3505,8 +3735,10 @@
         "infRate": 16
       },
       "hint": "Red-Carpet-Glitzer-Bouillon + Hollywood-Product-Placement.",
-      "newsHeadline": "Sogar im Historienfilm nippt der Feldherr beiläufig an einem glitzernden Markenbecher.",
-      "desc": "Popkulturelle Omnipräsenz auf jeder Leinwand."
+      "newsHeadline": "Film-Fans feiern ungewollte Hauptrolle: Die Glitzer-Tasse bekommt bald ihr eigenes Spin-off",
+      "desc": "Red-Carpet-Glitzer-Bouillon und Hollywood-Product-Placement blitzen jetzt in jedem Blockbuster.",
+      "storyText": "Mitten in einer dramatischen Verfolgungsjagd zieht der Held künftig deine Red-Carpet-Glitzer-Bouillon aus der Jackentasche und lächelt kurz direkt in die Kamera. Dein Hollywood-Product-Placement macht die glitzernde Tasse zur begehrtesten Requisite der Saison. Selbst Bösewichte pausieren ihren Monolog neuerdings kurz für einen feierlichen Schluck.",
+      "reviewHook": "Habe mich gefühlt wie ein Star – obwohl ich nur im Jogginganzug auf dem Sofa saß."
     },
     {
       "id": "syn_granit_mineral_fit",
@@ -3525,8 +3757,10 @@
         "demand": 10
       },
       "hint": "Granit-Mineral-Bouillon + Tiefen-Förderband-Netz.",
-      "newsHeadline": "Bergleute loben den erdigen Abgang und bestellen gleich kistenweise.",
-      "desc": "Direktverwertung des geförderten Abraum-Staubs im Kessel."
+      "newsHeadline": "Bergbau-Gewerkschaft lobt „die wohl standfesteste Mittagspause seit Beginn des Stollenbaus“",
+      "desc": "Granit-Mineral-Bouillon rauscht per Tiefen-Förderband-Netz direkt bis an den Bohrkopf.",
+      "storyText": "Die Arbeiter schwören, dass die Granit-Mineral-Bouillon mehr Schwung bringt als zwei doppelte Kaffee – und dank deines Tiefen-Förderband-Netzes kommt sie heiß bis an den entferntesten Stollen. Kein Hammer bleibt mehr stehen, kein Rücken knirscht mehr zu laut. Nur der Kantinenchef muss vorsichtig sein, dass niemand die Suppenschüssel mit dem Helm verwechselt.",
+      "reviewHook": "Hat mir nach einer Zehn-Stunden-Schicht beide Beine wieder angeschaltet."
     },
     {
       "id": "syn_sonnenkern_orbit",
@@ -3546,8 +3780,10 @@
         "prestige": 20
       },
       "hint": "Sonnenkern-Eintopf + Solar-Fond.",
-      "newsHeadline": "Forscher schließen zwei Sonnen-Rezepte zusammen und beleuchten damit ein ganzes Tal.",
-      "desc": "Selbstversorgende thermische Perfektion für Erde und Orbit."
+      "newsHeadline": "Satelliten registrieren unerwarteten Wärmepunkt direkt über deiner Großküche",
+      "desc": "Sonnenkern-Eintopf und Helios-Synthese-Fond vereinen die Gluthitze zweier Sterne im selben Topf.",
+      "storyText": "Wenn der irdische Sonnenkern-Eintopf auf den orbitalen Helios-Synthese-Fond trifft, entsteht eine Helligkeit, die man selbst durch die zugezogene Jalousie noch sieht. Deine Köche arbeiten nur noch mit Schweißerbrille und einem gesunden Maß an Respekt. Eine Nachbarskatze sonnt sich seit zwei Wochen durchgehend neben der Abluftanlage.",
+      "reviewHook": "Unglaublich intensiv. Musste beim Essen meine Sonnenbrille auflassen."
     },
     {
       "id": "syn_plasma_knoblauch",
@@ -3567,8 +3803,10 @@
         "demand": 18
       },
       "hint": "Ionisierter Carolina-Sud + Druckwellen-Knoblauchextrakt.",
-      "newsHeadline": "Geruchsfront zieht über drei Grenzen – konkurrierende Imbisse schließen aus Respekt.",
-      "desc": "Unaufhaltsame Schärfe und Aromaintensität im Tandem."
+      "newsHeadline": "Stadtmeldeamt verzeichnet rekordverdächtig viele „ungewöhnlich würzige Luftzüge“",
+      "desc": "Ionisierter Carolina-Sud und Druckwellen-Knoblauch sorgen für eine unvergessliche Fahne.",
+      "storyText": "Nach nur einem Löffel aus der Kombination von ionisiertem Carolina-Sud und Druckwellen-Knoblauchextrakt ist ein kleiner Sicherheitsabstand von mindestens zwanzig Metern dringend zu empfehlen. Ein Gast nieste einmal sanft in der U-Bahn und öffnete damit ganz versehentlich drei Fenster gleichzeitig. Dafür haben Vampire in deiner Stadt einstimmig die Flucht ergriffen.",
+      "reviewHook": "Die schärfste Knoblauchwolke meines Lebens. Meine Nachbarn wissen es auch schon."
     },
     {
       "id": "syn_kutter_schmuggel",
@@ -3587,8 +3825,10 @@
         "opCostMult": -7
       },
       "hint": "Suppen-Kutter-Flottille + Fliegendes-Holländer-Franchise.",
-      "newsHeadline": "Immer bei dichtem Seenebel steigt der regionale Suppenabsatz mysteriös um 40 %.",
-      "desc": "Fliegende Lieferrouten abseits jedes Schiffsradars."
+      "newsHeadline": "Fischer berichten von freundlichen Geisterschiffen mit exzellenter Fischsuppe an Bord",
+      "desc": "Suppen-Kutter-Flottille und Fliegendes-Holländer-Franchise schippern unsichtbar durch jede Nebelbank.",
+      "storyText": "Sobald der Abendnebel aufzieht, gleiten deine Suppen-Kutter wie ein ganzes Fliegendes-Holländer-Franchise lautlos durch die Hafenmündung. Kein Radar erfasst sie, doch wer genau lauscht, hört leises Kellenklappern und ein zufriedenes Räuspern im Dunst. Am nächsten Morgen stehen auf dem Pier einfach zwanzig dampfende Eimer und ein Zettel: „Bezahlen beim nächsten Nebel.“",
+      "reviewHook": "Etwas gruselige Anlieferung, aber absolut frischer als alles im Supermarkt."
     },
     {
       "id": "syn_pitch_unicorn",
@@ -3607,8 +3847,10 @@
         "infRate": 14
       },
       "hint": "Serie-A-Pitchdeck + Decacorn-Bewertungsmärchen.",
-      "newsHeadline": "Investoren überweisen Millionen, nachdem jemand „Plattform-Ökonomie mit Löffeln“ sagte.",
-      "desc": "Maximale Kapitalbeschaffung auf Basis beeindruckender Grafiken."
+      "newsHeadline": "Suppen-Startup erreicht Fantasie-Bewertung trotz „eher übersichtlicher Rezeptliste“",
+      "desc": "Serie-A-Pitchdeck und Decacorn-Bewertungsmärchen machen aus Wasser eine Milliarden-Folie.",
+      "storyText": "Auf Folie eins deines Serie-A-Suppen-Pitchdecks steht einfach „Weltmarkt × Löffel“, auf Folie zwei glänzt das Decacorn-Bewertungsmärchen – und die Risikokapitalgeber klatschen bereits im Stehen. Ob tatsächlich schon Suppe verkauft wurde, fragt in der Euphorie niemand mehr so genau nach. Hauptsache, das Logo ist ein bisschen runder als das der Konkurrenz.",
+      "reviewHook": "Schmeckte nach Ambition, Folienübergängen und sehr viel Fremdkapital."
     },
     {
       "id": "syn_soylent_nootropika",
@@ -3627,8 +3869,10 @@
         "demand": 10
       },
       "hint": "Optimierte Pulver-Brühe + Nootropika-Fokus-Nudeln.",
-      "newsHeadline": "Ganze Büros tippen plötzlich doppelt so schnell – wissen aber nicht mehr, welcher Wochentag ist.",
-      "desc": "Bündelt Effizienz-Träume und Koffein-Eskalation."
+      "newsHeadline": "Entwickler-Konferenz stellt Produktivitätsrekord auf – „schmeckt neutral, wirkt wie Turbo“",
+      "desc": "Optimierte Pulver-Brühe und Nootropika-Fokus-Nudeln streichen das Wort Schlaf aus der Agenda.",
+      "storyText": "Seit in deinem Startup die optimierte Pulver-Brühe v0.9 mit den Nootropika-Fokus-Nudeln kombiniert wird, tippen die Programmierer schneller als ihre Monitore nachkommen. Ein Praktikant optimierte während einer einzigen Mittagspause aus Versehen das komplette Firmen-WLAN und malte drei Diagramme in die Luft. Ob jemand jemals wieder normal zu Abend isst, ist allerdings fraglich.",
+      "reviewHook": "Habe vier Projekte fertigbekommen und kurz vergessen, was ein Wochenende ist."
     },
     {
       "id": "syn_bohrinsel_kaperbrief",
@@ -3648,8 +3892,10 @@
         "opCostMult": -10
       },
       "hint": "Bohrinsel-Bistro + Kaperbrief + Schatztruhen-Treuhandfonds.",
-      "newsHeadline": "Firmensitz lautet offiziell „Bohrplattform Nr. 4, internationales Gewässer“.",
-      "desc": "Wirtschaftliche Freiheit auf vier rostigen Stahlbeinen."
+      "newsHeadline": "Steuerexperten fassungslos: Erste Holding, deren Hauptversammlung auf einer Plattform schaukelt",
+      "desc": "Offshore-Bohrinsel-Bistro, Kaperbrief und Schatztruhen-Treuhandfonds bauen die dreisteste Oase.",
+      "storyText": "Draußen auf dem Meer thront dein Offshore-Bohrinsel-Bistro wie eine stählerne Piratenburg, geschützt durch den kulinarischen Kaperbrief und gespeist vom Schatztruhen-Treuhandfonds. Jeder Buchprüfer, der mit dem Hubschrauber anfliegen will, verliert unterwegs irgendwie die Landegenehmigung. Die Angestellten tragen Krawatte über der Schwimmweste und zählen Gewinne direkt in alten Dublonen.",
+      "reviewHook": "Etwas windig auf der Terrasse, aber der Blick auf die Steuerersparnis ist grandios."
     },
     {
       "id": "syn_shanty_merch",
@@ -3669,8 +3915,10 @@
         "infRate": 16
       },
       "hint": "Shanty-Chor-Kampagne + Sammler-Edition-Kraftbrühe.",
-      "newsHeadline": "Der limitierte Becher spielt beim Anheben drei Takte Akkordeonmusik.",
-      "desc": "Musikalische Hafen-Nostalgie trifft Sammelwut."
+      "newsHeadline": "Überraschung auf Platz eins: Ein Lied über klare Rinderbrühe verdrängt sämtliche Popstars",
+      "desc": "Shanty-Chor-Kampagne und Sammler-Edition-Kraftbrühe stürmen gleichzeitig die Charts und die Küche.",
+      "storyText": "Aus jeder Küchenbox dröhnt der eingängige Ohrwurm deiner Shanty-Chor-Imagekampagne, während Fans die limitierte Sammler-Edition-Kraftbrühe palettenweise aus dem Regal ziehen. Der Refrain ist so ansteckend, dass sogar mürrische Pendler morgens heimlich „Noch eine Kelle, ho!“ vor sich hin summen. Deine Plattenfirma und deine Suppenküche teilen sich jetzt einfach dasselbe Presswerk.",
+      "reviewHook": "Ohrwurm seit Dienstag, Schüssel leer seit Mittwoch. Klare Empfehlung!"
     },
     {
       "id": "syn_drohne_roboter_liefer",
@@ -3690,8 +3938,10 @@
         "opCostMult": -10
       },
       "hint": "Hyperloop-Suppenrohr + Roboter-Fabrik.",
-      "newsHeadline": "Suppen erreichen ihr Ziel jetzt, bevor der Besteller merkt, dass er Hunger hat.",
-      "desc": "Röhren-Transport direkt aus der vollautomatisierten Werkhalle."
+      "newsHeadline": "Zukunft der Gastronomie: Erste Stadt bekommt heiße Brühe direkt aus der Rohrpost",
+      "desc": "Hyperloop-Suppenrohr und autonome Roboter-Fabrik liefern ganz ohne ein einziges menschliches Wort.",
+      "storyText": "In deiner autonomen Roboter-Fabrik rührt kein Mensch mehr den Löffel – und im Hyperloop-Suppenrohr zischt die Schale mit halber Schallgeschwindigkeit direkt vor die Haustür. Niemand vergisst das Besteck, niemand beschwert sich über Überstunden, und das einzige Geräusch ist ein zufriedenes „Plopp“ im Briefkasten. Nur der Hund des Nachbarn blickt das Rohr zutiefst misstrauisch an.",
+      "reviewHook": "Schneller als mein eigener Hunger. Das leise Zischen beruhigt ungemein."
     },
     {
       "id": "syn_elektrolyt_sport_tv",
@@ -3711,8 +3961,10 @@
         "infRate": 14
       },
       "hint": "Biohacker-Elektrolyt-Shot + Welt-Suppen-Comic-Con.",
-      "newsHeadline": "Messebesucher tanzen nach zwei Schüsseln plötzlich vier Stunden am Stück.",
-      "desc": "Sorgt für unendliche Energie auf jeder Großveranstaltung."
+      "newsHeadline": "Mega-Event im Ausnahmezustand: Cosplayer sprinten in Rüstungen schneller als Leichtathleten",
+      "desc": "Biohacker-Elektrolyt-Shot und Welt-Suppen-Comic-Con machen aus Fans schweißtreibende Dauer-Esser.",
+      "storyText": "In der Pause der Welt-Suppen-Comic-Con kippen die Besucher in ihren Kostümen ganze Runden deines Biohacker-Elektrolyt-Shots herunter und hüpfen anschließend zwei Meter höher als vorgesehen. Ein verkleideter Suppen-Ritter sprintete vor Begeisterung dreimal ums komplette Stadion. Die Sanitäter staunen über die Fitnesswerte – und bitten verstohlen um ein Probefläschchen.",
+      "reviewHook": "Perfekter Boost für den langen Tag in der Messehalle!"
     },
     {
       "id": "fric_handwerk_chemie",
@@ -3735,10 +3987,11 @@
         "hygieneDruck": 0.12
       },
       "sideEffectTag": "nebenwirkung_chemie_oma",
-      "reviewHook": "chemie_oma",
+      "reviewHook": "Total natürlich im Gefühl! Nur die Nachgeschmack-Liste liest sich wie ein Laborbericht.",
       "hint": "Weiche Reibung: Natürliches Grundrezept + synthetisches Röstaroma.",
-      "newsHeadline": "Stammgast bemerkt: „Schmeckt exakt wie bei Oma – bloß leicht nach neuem Drucker.“",
-      "desc": "Keine Sperre! Beide Wege laufen parallel, lösen aber witzige Stammkunden-Kommentare und leicht erhöhten Amts-Argwohn aus."
+      "newsHeadline": "Testbericht verwundert: „Schmeckt verdächtig sehr nach Oma – nur etwas präziser“",
+      "desc": "Klare Gemüsebrühe trifft synthetisches Röstaroma – die Oma weint kurz, die Kasse lacht laut.",
+      "storyText": "Auf dem Schild draußen steht in schnörkeliger Schrift „Klare Gemüsebrühe wie von Oma“, drinnen kippt der Praktikant mit ruhiger Hand zwei Messlöffel synthetisches Röstaroma nach. Die Gäste schwärmen selig vom ehrlichen, heimeligen Aroma, während ein Lebensmittelchemiker in der Ecke leise in sein Taschentuch kichert. Oma hat das Haus inzwischen vorsichtshalber mit leichtem Kopfschütteln verlassen."
     },
     {
       "id": "fric_bio_raketentreibstoff",
@@ -3761,10 +4014,11 @@
         "hygieneDruck": 0.18
       },
       "sideEffectTag": "nebenwirkung_rakete_bio",
-      "reviewHook": "rakete_bio",
+      "reviewHook": "Ökologisch wertvoll und gleichzeitig schneller als die Feuerwehr.",
       "hint": "Weiche Reibung: Bio-Ferment + Raketentreibstoff-Basis.",
-      "newsHeadline": "Bio-Siegel-Prüfer gerät ins Grübeln: „Zertifiziert regional, aber startet beim Öffnen.“",
-      "desc": "Öko-Anspruch kollidiert mit Kerosin-Aroma – gibt mehr Umsatz, aber leichte Abzüge beim seriösen Prestige."
+      "newsHeadline": "Umweltsiegel in Prüfung: „Ist ein bio-zertifizierter Nachbrenner eigentlich erlaubt?“",
+      "desc": "Lebend-Fermentation und kryogener Suppen-Treibstoff machen den Öko-Abdruck herrlich widersprüchlich.",
+      "storyText": "Du möchtest unbedingt klimafreundlich kochen und gleichzeitig ins All schießen – also mischst du Lebend-Fermentation einfach direkt mit kryogenem Suppen-Treibstoff. Das Ergebnis blubbert erst ganz entspannt auf der Fensterbank und zündet zehn Minuten später einen beeindruckenden Blaustrahl bis an die Decke. Selbst die Öko-Blogger ringen verzweifelt nach den richtigen Hashtags."
     },
     {
       "id": "fric_ratten_hollywood",
@@ -3787,10 +4041,11 @@
         "hygieneDruck": 0.35
       },
       "sideEffectTag": "nebenwirkung_ratten_tv",
-      "reviewHook": "ratten_tv",
+      "reviewHook": "Zuerst war ich geschockt, dann wollte ich sofort das Kuscheltier dazu.",
       "hint": "Weiche Reibung: Ratten-Metropole + Reality-TV.",
-      "newsHeadline": "Live-Kamera fängt einen Nager im Kochhut ein – Einschaltquote schießt durch die Decke!",
-      "desc": "Katastrophe für die Hygiene-Akte, aber Gold für den Unterhaltungswert."
+      "newsHeadline": "Reality-TV-Sensation: Pelziger Gastkoch stiehlt Jury die gesamte Show",
+      "desc": "Deine Ratten-Zentralküche platzt ausgerechnet live in die Aufzeichnung von „Top-Löffel“.",
+      "storyText": "Eigentlich sollte in „Top-Löffel“ nur eine rührende Geschichte über ehrliches Kochhandwerk gezeigt werden – bis ein Kameramann versehentlich die Hintertür zu deiner unterirdischen Ratten-Zentralküche aufriss. Statt Skandal geschah das Wunder: Eine kleine Ratte mit Kochmütze winkte charmant in die Linse und gewann prompt den Publikumspreis. Die Quote schoss durchs Dach, der Rechtsanwalt brauchte trotzdem eine Tablette."
     },
     {
       "id": "fric_krypto_oma",
@@ -3813,10 +4068,11 @@
         "konkurrenzDruck": 0.1
       },
       "sideEffectTag": "nebenwirkung_krypto_tradition",
-      "reviewHook": "krypto_oma",
+      "reviewHook": "Der Coin sank um 12 Prozent während ich noch auf meinen Löffel wartete.",
       "hint": "Weiche Reibung: Suppen-Coin ICO + klassische Hühnerbrühe.",
-      "newsHeadline": "Senioren-Kegelklub kämpft 40 Minuten mit Seed-Phrase, bis die Hühnerbrühe kalt ist.",
-      "desc": "Traditionelle Gäste schütteln den Kopf, aber der Spekulations-Hype füllt trotzdem die Kasse."
+      "newsHeadline": "Mittagspause dauert wegen Netzwerkstau jetzt offiziell dreieinhalb Stunden",
+      "desc": "Während der Suppen-Coin ($BROTH) gemint wird, kühlt die Hühnerkraftbrühe tragisch aus.",
+      "storyText": "Ein hungriger Opa wollte eigentlich nur deine ehrliche Hühnerkraftbrühe bestellen – doch an der Kasse verlangte das Terminal plötzlich ein Seed-Phrase-Backup für deinen Suppen-Coin ($BROTH). Bis die Blockchain endlich zwei Transaktionen bestätigt hatte, schwamm auf der Brühe eine traurige Fettschicht aus lauter Digitalität. Die Technik-Fans klatschen begeistert, die Rentner rufen laut nach Bargeld."
     },
     {
       "id": "fric_flamm_tiefkuehl",
@@ -3839,10 +4095,11 @@
         "hygieneDruck": 0.15
       },
       "sideEffectTag": "nebenwirkung_flamm_eis",
-      "reviewHook": "flamm_eis",
+      "reviewHook": "Außen eiskalt, innen leicht verkohlt – überraschend mutiges Konzept!",
       "hint": "Weiche Reibung: Flambier-Sud + Tiefkühl-Depot.",
-      "newsHeadline": "Im Lager brennt die Tiefkühltruhe. Die Nachbarschaft nennt es Kunst.",
-      "desc": "Extreme Hitze und Minusgrade arbeiten gegeneinander – erzeugt witzigen Nebel und spektakuläre Reviews."
+      "newsHeadline": "Feuerwehr und Kältetechniker streiten sich vor Ort, wer überhaupt zuständig ist",
+      "desc": "Flambier-Brühe im Kryo-Zentrallager erzeugt eine Dampfwolke, die niemand mehr vergessen wird.",
+      "storyText": "Wer die Flambier- & Brand-Brühe direkt neben die Frostzellen des Kryo-Zentrallagers stellt, bekommt Physik zum Anfassen: erst eine zischende Dampfexplosion, dann ein halb gefrorener, leicht angebrannter Suppenklumpen. Zwei Lagerarbeiter stehen seitdem mit verwirrten Gesichtern in einer riesigen Kunstnebelwolke und halten das Ganze für einen modernen Kunstdruck."
     },
     {
       "id": "fric_piraten_behoerde",
@@ -3865,10 +4122,11 @@
         "fahndungsDruck": 0.16
       },
       "sideEffectTag": "nebenwirkung_piraten_steuer",
-      "reviewHook": "piraten_steuer",
+      "reviewHook": "Sehr ordentliche Quittung – allerdings mit einem kleinen Wachssiegel und Totenkopf.",
       "hint": "Weiche Reibung: Kaperbrief + globale Weltnorm.",
-      "newsHeadline": "Ein Zollbeamter weint leise vor einem mit Wachs versiegelten ISO-9001-Formular.",
-      "desc": "Piratenfreiheit reibt sich herrlich an bürokratischer Ordnungsliebe."
+      "newsHeadline": "Behörden-Posse: Finanzamt prüft korrekte Mehrwertsteuer auf „erbeuteten Pfeffer“",
+      "desc": "Kulinarischer Kaperbrief trifft ISO-Weltstandard – die Buchhaltung bricht lachend zusammen.",
+      "storyText": "Auf der linken Schreibtischseite liegt dein kulinarischer Kaperbrief voller Seeräuberromantik, auf der rechten stapelt sich die zwölfhundertseitige Akte zum ISO-Weltstandard Flüssigkost. Dein Buchhalter versucht jetzt ernsthaft, drei Kisten geraubte Gewürze ordentlich in Spalte B des Formulars abzustempeln. Niemand weiß, wie das rechtlich ausgeht – aber das Stempelkissen läuft heiß."
     },
     {
       "id": "fric_guru_merch",
@@ -3891,10 +4149,11 @@
         "guruResonanz": 0.1
       },
       "sideEffectTag": "nebenwirkung_kult_showbiz",
-      "reviewHook": "kult_merch",
+      "reviewHook": "Habe allen Besitztümern abgeschworen – außer dem wirklich schicken Suppen-Hoodie.",
       "hint": "Weiche Reibung: Fasten-Gelübde + Fan-Merch-Pavillon.",
-      "newsHeadline": "Jünger kaufen sich einen 49-Euro-Becher, um ihren Verzicht zu feiern.",
-      "desc": "Die Askese verliert leicht an Glaubwürdigkeit, während der Souvenirshop explodiert."
+      "newsHeadline": "Kritiker spotten über „asketische Kollektion in sieben strahlenden Sonderfarben“",
+      "desc": "Flüssig-Gelübde-Formel wird direkt im grellen Fan-Merch-Pavillon mit 80 % Marge verkauft.",
+      "storyText": "Eigentlich predigt deine Flüssig-Gelübde-Formel die totale Loslösung von allem Weltlichen – doch direkt am Ausgang des Fan-Merch-Pavillons wartet trotzdem der streng limitierte Leinenbeutel für schlappe neunundvierzig Euro. Die Gäste murmeln noch ihr Bescheidenheits-Mantra, während sie eifrig ihre Karte ans Lesegerät halten. Spirituelle Erleuchtung hat sich noch nie so stark wie ein Schlussverkauf angefühlt."
     },
     {
       "id": "fric_sprengung_freizeitpark",
@@ -3917,10 +4176,11 @@
         "hygieneDruck": 0.2
       },
       "sideEffectTag": "nebenwirkung_explosion_park",
-      "reviewHook": "explosion_park",
+      "reviewHook": "Wahnsinns-Nerventhrill! Nur das kleine Steinchen in meiner Suppe war echt.",
       "hint": "Weiche Reibung: Gebirgssprengung + Looping-Kelle-Achterbahn.",
-      "newsHeadline": "Parkbesucher loben die „erschreckend realistischen Erdbeben-Effekte“ direkt neben der Warteschlange.",
-      "desc": "Spreng-Lärm und Familien-Spaß liefern eine unfreiwillige Weltneuheit."
+      "newsHeadline": "Freizeitpark verspricht „authentischste Felsbrocken-Atmosphäre ganz Europas“",
+      "desc": "Alpen-Durchbruch und Looping-Kelle-Achterbahn erschrecken die Besucher mit echten Dynamit-Effekten.",
+      "storyText": "Die Gäste dachten, der laute Knall mitten in der Looping-Kelle-Achterbahn sei ein toller Soundeffekt – tatsächlich sprengt deine Bautruppe nebenan gerade den nächsten Alpen- & Anden-Durchbruch. Durch die Erschütterung bekam die Bahn einen winzigen unfreiwilligen Extra-Schlenker, der jetzt als „Premium-Adrenalin-Feature“ beworben wird. Helm tragen ist heute Pflicht, auch auf der Bank davor."
     },
     {
       "id": "fric_ki_truffel",
@@ -3940,10 +4200,11 @@
         "prestige": -3
       },
       "sideEffectTag": "nebenwirkung_ki_geschmack",
-      "reviewHook": "ki_truffel",
+      "reviewHook": "Total unkonventionell! Meinem Gaumen war ein bisschen schwindelig danach.",
       "hint": "Weiche Reibung: Prompt-Suppe + edle Trüffel-Basis.",
-      "newsHeadline": "Die KI mischte 120-Euro-Trüffel mit Brausepulver. Kritiker sind sprachlos.",
-      "desc": "Kombiniert höchstes Gourmet-Potenzial mit herrlichem Zufalls-Irrsinn."
+      "newsHeadline": "Gastro-Skandal oder Genie? „Ich habe ein Gummibärchen im Trüffel-Consommé gefunden“",
+      "desc": "Die halluzinierte Prompt-Suppe verheiratet edle Pilz-Reduktion mit völlig absurden KI-Ideen.",
+      "storyText": "Du hast die feine Pilz-Reduktion mit der halluzinierten Prompt-Suppe zusammengeführt – und das Ergebnis hat eine gewisse Kühnheit. Laut KI-Begründung harmonieren schwarzer Trüffel, grüne Gummibärchen und ein Hauch Zahnpasta „mathematisch optimal“. Der Küchenchef blickte das Rezept lange schweigend an, seufzte tief und fragte, ob er heute früher nach Hause gehen dürfe."
     },
     {
       "id": "fric_mafia_gourmet_preis",
@@ -3966,10 +4227,11 @@
         "fahndungsDruck": 0.14
       },
       "sideEffectTag": "nebenwirkung_piraten_steuer",
-      "reviewHook": "mafia_oscar",
+      "reviewHook": "Exzellent gewürzt und die Bedienung schaute mir sehr tief in die Augen.",
       "hint": "Weiche Reibung: Unterwelt-Kontakte + Oscar-Trüffelcreme.",
-      "newsHeadline": "Bei der Preisverleihung sitzen zwei auffällig ruhige Herren im Smoking neben dem Buffet.",
-      "desc": "Glamouröse Gala-Küche meets rustikale Nachbarschaftspflege."
+      "newsHeadline": "Überraschungssieger bei Preisverleihung – Juror wischt sich nervös die Stirn",
+      "desc": "Deine Mafia-Kontakte bestehen höflich darauf, dass die Oscar-Trüffelcreme wirklich jeden Preis gewinnt.",
+      "storyText": "Als deine Oscar-Night-Trüffelcreme knapp vor der Entscheidung stand, statteten deine Mafia-Kontakte der Jury einen kurzen, ausgesprochen freundlichen Abendbesuch ab. Niemand drohte – es wurden nur sehr überzeugende Argumente über die Vorzüge warmer Mahlzeiten und intakter Gartenzäune ausgetauscht. Am nächsten Tag gewann dein Teller einstimmig mit erstaunlich hoher Punktzahl."
     },
     {
       "id": "fric_militaer_zuckerwatte",
@@ -3989,10 +4251,11 @@
         "opCostMult": 2
       },
       "sideEffectTag": "nebenwirkung_kult_showbiz",
-      "reviewHook": "militaer_zuckerwatte",
+      "reviewHook": "Extrem ungewohnter Tarnanstrich, aber ordentlich Energie für dreißig Kilometer.",
       "hint": "Weiche Reibung: Marschbrühe + Freizeitpark-Schaum-Suppe.",
-      "newsHeadline": "Soldaten berichten verwirrt von glitzernder Tarnfarbe im Feldbecher.",
-      "desc": "Kampfwert fraglich, Moral in der Kantine jedoch überraschend fröhlich."
+      "newsHeadline": "Armee-Sprecher verteidigt neue Feldration: „Kampfgeist darf ruhig nach Zuckerwatte duften“",
+      "desc": "Hochkalorische Marschbrühe trifft Freizeitpark-Schaum-Suppe – knallhart und knallpink zugleich.",
+      "storyText": "Auf dem Truppenübungsplatz öffneten die Soldaten mit ernster Miene ihre neue hochkalorische Marschbrühe – und starrten auf eine fluffige, glitzernd rosa Decke deiner Freizeitpark-Schaum-Suppe. Der Feldwebel brüllte erst reflexartig, probierte dann einen Löffel und flüsterte verdutzt, das sei irgendwie „moralisch aufbauend“. Seitdem rücken die Panzer deutlich besser gelaunt ins Manöver aus."
     },
     {
       "id": "fric_pyro_klima_kessel",
@@ -4012,10 +4275,11 @@
         "spoilageReduction": -3
       },
       "sideEffectTag": "nebenwirkung_flamm_eis",
-      "reviewHook": "lava_plankton",
+      "reviewHook": "Spannendes Wechselbad der Gefühle – und mein Tisch war anschließend gut gewärmt.",
       "hint": "Weiche Reibung: Vulkan-Käse-Consommé + kalter Plankton-Sud.",
-      "newsHeadline": "Beim Umrühren im Topf entsteht eigener Küstennebel.",
-      "desc": "Heiß und eiskalt auf engstem Raum – optisch ein Ereignis."
+      "newsHeadline": "Porzellan-Hersteller jubeln über mysteriösen Verschleißboom in der Suppen-Branche",
+      "desc": "Vulkan-Käse-Consommé prallt auf eiskalten Plankton-Sud – und das Geschirr stöhnt laut auf.",
+      "storyText": "Ein Koch versuchte, die Schwere des Vulkan-Käse-Consommés durch einen schnellen Schuss eiskalten Plankton-Suds auszugleichen. Die Schüssel quittierte diesen mutigen Temperatursprung mit einem trockenen Knacken und teilte sich vor den Augen der Gäste sauber in zwei gleiche Hälften. Die Küche nennt es jetzt „Live-Scherben-Präsentation“ und kassiert dafür glatt drei Euro Aufpreis."
     },
     {
       "id": "fric_agb_oma",
@@ -4035,10 +4299,11 @@
         "demand": -2
       },
       "sideEffectTag": "nebenwirkung_krypto_tradition",
-      "reviewHook": "agb_flyer",
+      "reviewHook": "Gute Suppe, nur das mit den Rechten an meinem Hund fand ich etwas streng.",
       "hint": "Weiche Reibung: 90-Seiten-AGBs + Kreidetafel.",
-      "newsHeadline": "Die Kreidetafel vor dem Bistro enthält nun auch eine Datenschutzerklärung.",
-      "desc": "Gemütliche Nachbarschaft trifft juristische Übervorsicht."
+      "newsHeadline": "Schlange am Suppenstand wächst: „Alle stecken gerade noch bei Paragraf 18 Absatz 4 fest“",
+      "desc": "Wer beim Kreidetafel-Stand einen Löffel will, unterschreibt erst 90 Seiten unlesbare AGBs.",
+      "storyText": "Eigentlich locken deine Handzettel & Kreidetafel mit herzlicher Schlichtheit – doch sobald ein Kunde an die Theke tritt, schiebt ihm das System die 90-seitigen unlesbaren AGBs vor die Nase. Auf Seite 64 tritt er versehentlich das Urheberrecht an seinem eigenen Mittagsschlaf ab. Ein Stammgast liest seit Dienstag tapfer im Kleingedruckten und wartet geduldig auf seinen ersten Löffel."
     },
     {
       "id": "fric_guru_sprengung",
@@ -4058,10 +4323,11 @@
         "prestige": -2
       },
       "sideEffectTag": "nebenwirkung_explosion_park",
-      "reviewHook": "zen_dynamit",
+      "reviewHook": "Tiefenentspannt – bis um halb eins der Berg kurz mitmeditierte.",
       "hint": "Weiche Reibung: Meditation + Gebirgssprengung.",
-      "newsHeadline": "Meditationstrainer ruft „Ohhhm“ – drei Sekunden später wackelt das gesamte Kloster.",
-      "desc": "Innere Ruhe wird durch lauten Knall intensiv auf die Probe gestellt."
+      "newsHeadline": "Achtsamkeits-Seminar wird durch Baustelle zu einem überraschend intensiven Erlebnis",
+      "desc": "Meditations-Kantinen direkt neben dem Alpen-Durchbruch sorgen für überraschend wache Achtsamkeit.",
+      "storyText": "Kaum schlägt in deinen Meditations-Kantinen der Klangschalen-Gong zum stillen Durchatmen an, zündet die Bautruppe draußen eine frische Ladung für den Alpen- & Anden-Durchbruch. Die Gäste zucken kollektiv zwei Zentimeter in die Höhe und atmen danach umso dankbarer aus. Der Guru nennt den Lärm souverän „akustische Ego-Sprengung“ und erhöht spontan den Kursbeitrag."
     },
     {
       "id": "fric_raum_pirat",
@@ -4084,10 +4350,11 @@
         "fahndungsDruck": 0.1
       },
       "sideEffectTag": "nebenwirkung_piraten_steuer",
-      "reviewHook": "space_pirat",
+      "reviewHook": "Die Koordinaten stimmten nicht ganz, aber die Gesellschaft war bezaubernd.",
       "hint": "Weiche Reibung: Satelliten-Radar + Kaper-Kombüsen.",
-      "newsHeadline": "Ein Orbit-Satellit ortet ein Piratenschiff, das ebenfalls unter eigenem Konzernlogo fährt.",
-      "desc": "Zwei Logistik-Extremen stehlen einander die besten Routen – aber es lohnt sich."
+      "newsHeadline": "Ungewöhnlicher Piraten-Irrtum endet in spontaner Hafen-Kaffeetafel",
+      "desc": "Orbitaler Hunger-Satellit lenkt deine Kaper-Kombüsen-Brigade ausgerechnet nach falschen Koordinaten.",
+      "storyText": "Dein orbitaler Hunger-Satellit funkt die modernsten GPS-Daten herab, doch die alten Seebären deiner Kaper-Kombüsen-Brigade schwören weiterhin auf einen verbogenen Messingkompass und das Bauchgefühl des Smutjes. Ergebnis: Die Schiffe segeln elegant im Kreis um die nächste Sandbank und entern versehentlich ein friedliches Ausflugsboot voller Rentner. Alle wurden sofort mit warmem Eintopf versöhnt."
     },
     {
       "id": "fric_bio_chemie_extrem",
@@ -4107,10 +4374,11 @@
         "prestige": -3
       },
       "sideEffectTag": "nebenwirkung_chemie_oma",
-      "reviewHook": "bio_nanobot",
+      "reviewHook": "Interessante Textur – hat kurz gekitzelt, schmeckte aber nach Zukunft.",
       "hint": "Weiche Reibung: Schwarm-Nektar + Nanobot-Kräuter.",
-      "newsHeadline": "Die Bienen weigern sich, die verdächtig glänzenden Metall-Basilikumblätter anzufliegen.",
-      "desc": "Widerspricht dem reinen Bio-Gefühl, steigert aber den Forschungsoutput spürbar."
+      "newsHeadline": "Studie beobachtet erstes Friedensabkommen zwischen Miniatur-Robotern und Kräutersud",
+      "desc": "Schwarm-Königin-Nektar und Nanobot-Petersilie führen eine sehr lebhafte Diskussion in der Schüssel.",
+      "storyText": "Die winzigen Maschinen deiner Nanobot-Petersilie versuchen unermüdlich, Ordnung in den lebendigen Schwarm-Königin-Nektar zu bringen – der Nektar wiederum versucht, die Maschinen höflich zu verdauen. Auf dem Löffel herrscht eine leise, aber erstaunlich zivilisierte Betriebsamkeit. Die Biologen sprechen von Evolution, die Gäste finden es einfach nur „leicht kribbelnd“."
     },
     {
       "id": "fric_glitzer_bunker",
@@ -4130,10 +4398,11 @@
         "infRate": -2
       },
       "sideEffectTag": "nebenwirkung_kult_showbiz",
-      "reviewHook": "glitzer_bunker",
+      "reviewHook": "Sehr sicherer Keller, nur leider hatte ich danach eine Woche Glitzer am Ohr.",
       "hint": "Weiche Reibung: Glitzer-Bouillon + militärische Geheimhaltung.",
-      "newsHeadline": "Geheimdokument bestätigt: Im Katastrophenfall gilt Abendgarderobe.",
-      "desc": "Streng vertraulich, aber bitte mit maximalem Glanz servieren."
+      "newsHeadline": "Geheimanlage durch verdächtiges Funkeln in der Kanalisation kurzzeitig entdeckt",
+      "desc": "Red-Carpet-Glitzer-Bouillon verwandelt deinen geheimen Schutzraum in eine diskrete Diskokugel.",
+      "storyText": "Die Sicherheitsstufe Vertraulich verlangt eigentlich schlichtes Grau und absolute Stille – doch sobald jemand deine Red-Carpet-Glitzer-Bouillon auf den Bunkertisch stellt, funkelt der ganze Luftschutzkeller wie eine VIP-Aftershow-Party. Die Wachsoldaten wischen heimlich Glitzerstaub von ihren Uniformen und üben vor dem Stahltor ihren besten Paparazzi-Blick. Ernsthaftigkeit lässt sich hier schwer durchhalten."
     },
     {
       "id": "fric_mining_schlürfen",
@@ -4153,10 +4422,11 @@
         "demand": -2
       },
       "sideEffectTag": "nebenwirkung_ki_geschmack",
-      "reviewHook": "server_kino",
+      "reviewHook": "Gute Ramen, aber beim Rausgehen sprachen wir alle automatisch etwas lauter.",
       "hint": "Weiche Reibung: Mining-Rig-Köchelstube + 4D-Suppen-Kino.",
-      "newsHeadline": "Kinobesucher verstehen keinen Dialog, haben aber wunderbar vorgewärmte Beine.",
-      "desc": "Grafikkarten-Geräusch trifft Hollywood-Dramatik."
+      "newsHeadline": "Kinobesucher loben: „Toller Film, auch wenn er durchgehend wie ein startender Jet klang“",
+      "desc": "Die Lüfter deiner Mining-Rig-Köchelstube übertönen im 4D-Suppen-Kino jeden geflüsterten Filmdialog.",
+      "storyText": "Kaum beginnt die leiseste Liebesszene im 4D-Suppen-Kino, drehen die Grafikkarten deiner Mining-Rig-Köchelstube auf sechstausend Umdrehungen hoch, um die Nudeln auf Temperatur zu halten. Im Saal versteht man kein einziges Wort mehr und liest stattdessen kollektiv die Untertitel mit hochgezogenen Schultern. Immerhin kühlt niemand seinen Becher so schnell aus wie ein Föhn auf Dauerfeuer."
     },
     {
       "id": "fric_krake_krypto",
@@ -4176,10 +4446,11 @@
         "opCostMult": 2
       },
       "sideEffectTag": "nebenwirkung_krypto_tradition",
-      "reviewHook": "krake_krypto",
+      "reviewHook": "Toller Fang! Nur schade, dass der Kurs genau bei meinem Bezahlen hochsprang.",
       "hint": "Weiche Reibung: Riesenkalmar-Bisque + Web3-Dampf-Aroma.",
-      "newsHeadline": "Gäste fragen, ob der Tintenfisch im Preis steigt, wenn das Internet wackelt.",
-      "desc": "Zwei komplett gegensätzliche Luxuswelten sorgen für wilde Preis-Achterbahnen."
+      "newsHeadline": "Erste Suppen-Speisekarte als Live-Börsenticker überfordert hungrige Mittagsgäste",
+      "desc": "Riesenkalmar-Bisque und Web3-Dampf-Aroma schwanken im Kurs schneller als deine Kessel kochen.",
+      "storyText": "Dein Web3-Dampf-Aroma verspricht dezentrale Köstlichkeit, doch der Preis deiner Riesenkalmar-Bisque springt je nach Laune des Marktes innerhalb einer Minute zwischen Spottpreis und Monatsmiete. Ein Gast biss beherzt in sein Brötchen, während sein Teller an Wert verlor – und verlangte im Scherz sofort ein Nachkauf-Recht für das letzte Stück Tintenfisch."
     },
     {
       "id": "fric_wurst_merch_krieg",
@@ -4199,10 +4470,11 @@
         "prestige": -2
       },
       "sideEffectTag": "nebenwirkung_explosion_park",
-      "reviewHook": "wurst_merch",
+      "reviewHook": "Etwas verworrene Storyline, aber die Schüssel war zum Glück trotzdem voll.",
       "hint": "Weiche Reibung: Wurstketten-Attacke + Cinematic-Universe-Eintopf.",
-      "newsHeadline": "Im eigenen Film-Eintopf taucht versehentlich ein Cameo der feindlichen Bratwurst auf.",
-      "desc": "Widersprüchliche Markenbotschaften werden vom Publikum als mutige Selbstironie gefeiert."
+      "newsHeadline": "Imbiss-Satire geht nach hinten los: Fans fordern Friedensvertrag zwischen Wurst und Kelle",
+      "desc": "Wurstketten-Börsenmanöver kollidiert peinlich mit deinem familienfreundlichen Cinematic-Universe-Eintopf.",
+      "storyText": "Während deine PR-Abteilung den knuffigen Cinematic-Universe-Eintopf für Kindergeburtstage bewirbt, zieht deine Finanzabteilung gleichzeitig das gnadenloseste Wurstketten-Börsenmanöver des Jahrzehnts durch. Prompt fragen kleine Fans in der Kino-Schlange unschuldig, warum das Maskottchen auf dem Plakat so böse auf eine Bratwurst starrt. Die Marketing-Chefin braucht dringend einen langen Urlaub."
     },
     {
       "id": "syn_mid_wellness_curry",
@@ -4225,8 +4497,10 @@
         "guruResonanz": 0.25
       },
       "hint": "Kombiniere Kokos-Curry-Suppe mit der Ingwer-Kurkuma-Basis.",
-      "newsHeadline": "Yoga-Studios empfehlen die goldene Suppe jetzt als „flüssige Erleuchtung zum Mittag“.",
-      "desc": "Steigert Prestige und Nachfrage spürbar und weckt früh das Interesse der Wellness-Szene."
+      "newsHeadline": "Gesundheits-Trend: „Goldene Schale verdrängt den Nachmittags-Espresso in jedem Büro“",
+      "desc": "Kokos-Curry-Suppe und Ingwer-Kurkuma-Basis wärmen nicht nur den Magen, sondern auch das Gemüt.",
+      "storyText": "Die sanfte Cremigkeit deiner Kokos-Curry-Suppe verbindet sich mit der spritzigen Schärfe der Ingwer-Kurkuma-Basis zu einem echten Alltagsretter. Gestresste Büroarbeiter schleichen mittags müde zur Tür herein und schlendern nach dem letzten Löffel wie nach einer kleinen Auszeit zurück an den Schreibtisch. Dein gelber Kessel leuchtet inzwischen wie ein freundliches kleines Lagerfeuer im Regen.",
+      "reviewHook": "Fühle mich wohlig warm, entspannt und deutlich netter zu meinen Kollegen."
     },
     {
       "id": "syn_mid_zentrale_kuehlkette",
@@ -4246,8 +4520,10 @@
         "opCostMult": -6
       },
       "hint": "Regionale Zentralküche trifft eigene Kühl-LKW-Flotte.",
-      "newsHeadline": "Jeder Löffel kommt punktgenau gekühlt an: Die Logistik-Marge knackt den Branchenschnitt.",
-      "desc": "Senkt Verderb und laufende Betriebskosten durch eingespielte Hub-Lieferketten."
+      "newsHeadline": "Logistik-Branche staunt über makellose Lieferpünktlichkeit einer jungen Suppenkette",
+      "desc": "Regionale Zentralküche und Kühl-LKW-Flotte liefern wie ein Schweizer Uhrwerk ohne Schwund.",
+      "storyText": "Seit deine regionale Zentralküche im perfekten Takt mit der Kühl-LKW-Flotte zusammenarbeitet, ist Verderb auf deinen Strecken praktisch nur noch ein Märchen aus den Anfangstagen. Jede Charge rollt frisch versiegelt los und landet punktgenau, bevor der letzte Topf an der Ausgabe überhaupt leer ist. Die Disponenten trinken ihren Kaffee inzwischen in erstaunlicher Ruhe.",
+      "reviewHook": "Egal um welche Uhrzeit – hier schmeckt es immer wie gerade erst aufgesetzt."
     },
     {
       "id": "syn_mid_gulasch_kantine",
@@ -4267,8 +4543,10 @@
         "infRate": 4
       },
       "hint": "Deftiger Gulasch-Sud in Behörden- & Schul-Kantinen.",
-      "newsHeadline": "Donnerstag ist offiziell Gulasch-Tag – selbst das Bauamt stellt pünktlich um 11:55 Uhr den Stempel ab.",
-      "desc": "Sichert planbare Großabnahmen, hohe Nachfrage und stetigen Einflussgewinn."
+      "newsHeadline": "Bürgerumfrage überrascht: Wartezeit auf dem Amt wird durch Kantinengulasch plötzlich erträglich",
+      "desc": "Deftiger Gulasch-Sud erobert die Behörden- & Schul-Kantinen im ruhigen Beamtenschritt.",
+      "storyText": "In den Amtsstuben herrscht plötzlich eine ungewöhnliche Zufriedenheit: Dein deftiger Gulasch-Sud steht seit dem Deal mit den Behörden- & Schul-Kantinen jeden Mittwoch punkt zwölf Uhr auf dem Plan. Die Stempel werden ein bisschen schwungvoller gedrückt, und sogar die Wartemarke für Passangelegenheiten verliert ihren Schrecken. Ein Dezernent schwört, sein Amt habe sich noch nie so einig gefühlt.",
+      "reviewHook": "Wegen des neuen Personalausweises gekommen, wegen des Gulaschs geblieben."
     },
     {
       "id": "syn_mid_nacht_hinterhof",
@@ -4292,8 +4570,10 @@
         "unterweltAngebot": 0.2
       },
       "hint": "Großmarkt-Nachtkontakte versorgen eigene Hinterhof-Depots.",
-      "newsHeadline": "Die Lieferwagen kommen ohne Schild, fahren aber mit den frischesten Suppenknochen der Stadt.",
-      "desc": "Drückt Einkaufs- und Betriebskosten und öffnet diskrete Wege in den Untergrund."
+      "newsHeadline": "Frühaufsteher beobachten außergewöhnlich knackige Gemüse-Übergaben im Morgendunst",
+      "desc": "Großmarkt-Nachtkontakte versorgen deine Hinterhof-Depots mit feinster Ware vor dem Morgengrauen.",
+      "storyText": "Um vier Uhr früh, wenn die restliche Stadt noch träumt, glimmt in deinen Hinterhof-Depots schon das schwache Licht der Taschenlampen. Deine Großmarkt-Nachtkontakte schieben die besten Kisten ohne langes Gerede durchs Seitentor – frischer als alles, was später am Tag im hellen Licht verkauft wird. Ein leises Kopfnicken ersetzt jeden Vertrag.",
+      "reviewHook": "Weiß nicht, wie sie an diese Karotten kommen – aber sie sind einfach unschlagbar."
     },
     {
       "id": "syn_mid_fasten_lounge",
@@ -4316,8 +4596,10 @@
         "guruResonanz": 0.15
       },
       "hint": "Basische Heilfasten-Brühe in der Ruhe- & Brühen-Lounge.",
-      "newsHeadline": "Manager zahlen 19 € für eine Tasse klare Brühe und nennen es „mentalen Neustart“.",
-      "desc": "Verbindet asketisches Rezept mit Lounge-Ambiente für starkes Prestige und Einfluss."
+      "newsHeadline": "Neuer Großstadt-Trend: „Achtsames Schweigen über heißem Gemüsewasser“",
+      "desc": "Basische Heilfasten-Brühe verwandelt deine Ruhe- & Brühen-Lounge in eine Oase der Entspannung.",
+      "storyText": "In der Ruhe- & Brühen-Lounge gilt ab sofort Flüsterpflicht, während deine basische Heilfasten-Brühe ganz sacht in matten Keramiktassen dampft. Keine Handys, keine Hektik, nur ein gelegentliches zufriedenes Ausatmen über dem Tisch. Gäste zahlen bereitwillig ein kleines Vermögen dafür, einmal eine halbe Stunde lang nichts zu tun außer langsam zu löffeln.",
+      "reviewHook": "Habe endlich mal durchgeatmet – und mein Geldbeutel gleich mit."
     },
     {
       "id": "syn_mid_keller_vakuum",
@@ -4337,8 +4619,10 @@
         "revenueMult": 4
       },
       "hint": "Kühlkeller-Netz kombiniert mit der Vakuum-Abfüllstation.",
-      "newsHeadline": "Die Suppe hält im Gewölbe doppelt so lange – und schmeckt laut Jury noch besser als frisch gekocht.",
-      "desc": "Minimiert Verderb deutlich und hebt die Ausbeute pro verkauftem Kessel."
+      "newsHeadline": "Lagermeister meldet rekordverdächtige Haltbarkeit ohne einen einzigen Trick",
+      "desc": "Kühlkeller-Netz und Vakuum-Abfüllstation machen deinen Vorrat selbst für kleine Ewigkeit fit.",
+      "storyText": "Kaum verlässt ein Beutel die Vakuum-Abfüllstation, verschwindet er ordentlich beschriftet in den kühlen Gewölben deines Kühlkeller-Netzes. Die Luft ist komplett draußen, das Aroma sicher eingesperrt und kein noch so schwüler Sommerabend kann deinem Lager etwas anhaben. Sogar dein pingeligster Küchenmeister klopfte anerkennend an die Regalwand.",
+      "reviewHook": "Zwei Wochen später geöffnet und es duftete trotzdem wie frisch abgefüllt."
     },
     {
       "id": "syn_mid_app_stempel",
@@ -4358,8 +4642,10 @@
         "revenueMult": 6
       },
       "hint": "Bonus- & Daten-App ergänzt die klassische 10er-Stempelkarte.",
-      "newsHeadline": "Stammgäste sammeln gleichzeitig Papp-Stempel und Push-Punkte – der elfte Teller läuft von allein.",
-      "desc": "Maximiert die Wiederkaufsrate durch analoge Nostalgie und digitale Erinnerungen."
+      "newsHeadline": "Treue-Boom: Kunden tauschen doppelte Punkte inzwischen wie früher Fußballsticker",
+      "desc": "Bonus- & Daten-App und klassische 10er-Stempelkarte machen jeden Gast zum treuen Jäger.",
+      "storyText": "Die jungen Kunden sammeln Punkte in deiner Bonus- & Daten-App, die treuen Stammgäste knipsen weiterhin stolz ihre abgewetzte 10er-Stempelkarte – und beide Seiten vergleichen ehrgeizig ihren Fortschritt. Aus einem simplen Mittagessen ist ein kleines Sammelspiel geworden, bei dem niemand den Bonus-Tag verpassen will. Selbst im Regen pilgern die Punktejäger kurz zur Theke.",
+      "reviewHook": "Nur noch zwei Stempel bis zur Gratis-Schüssel. Mein Kalender ist entsprechend geplant."
     },
     {
       "id": "syn_mid_krisen_achtsamkeit",
@@ -4383,8 +4669,10 @@
         "fahndungsDruck": -0.15
       },
       "hint": "Krisen-PR-Agentur arbeitet Hand in Hand mit der Achtsamkeits-Kolumne.",
-      "newsHeadline": "Kritische Presseartikel enden plötzlich als Rezept-Tipp für mehr innere Balance.",
-      "desc": "Dämpft Konkurrenz- und Fahndungsdruck durch souveräne Mediensteuerung."
+      "newsHeadline": "PR-Lehrstück: Schlechte Schlagzeile verwandelt sich innerhalb eines Tages in Yoga-Weisheit",
+      "desc": "Krisen-PR-Agentur und Achtsamkeits-Kolumne bügeln jede Panne samtig weich.",
+      "storyText": "Geht einmal eine Lieferung gründlich schief, nennt deine Krisen-PR-Agentur das kein Missgeschick, sondern eine „spontane Einladung zur Entschleunigung“. Kurz darauf erscheint passend deine Achtsamkeits-Kolumne, die erklärt, warum wir alle weniger erwarten und dankbarer löffeln sollten. Nach zehn Minuten Lektüre entschuldigt sich der verärgerte Kunde fast schon selbst für seine Ungeduld.",
+      "reviewHook": "Mein Essen war zu spät, aber die Kolumne dazu hat mich wunderbar geerdet."
     },
     {
       "id": "syn_mid_kuehlhafen_grosskueche",
@@ -4392,7 +4680,6 @@
       "kind": "synergy",
       "comboName": "Ozean-Kessel-Taktung",
       "domains": [
-        "industrie",
         "industrie"
       ],
       "requiredNodes": [
@@ -4404,8 +4691,10 @@
         "revenueMult": 8
       },
       "hint": "Kühl-Container-Terminals treffen die vollautomatische Großküche.",
-      "newsHeadline": "Container rollen direkt vom Fließband aufs Schiff – weltweite Expansion nimmt Fahrt auf.",
-      "desc": "Beschleunigt das Expansionstempo spürbar und skaliert den Großmengen-Umsatz."
+      "newsHeadline": "Hafenbehörde meldet flüssigsten Umschlag des Jahres – buchstäblich",
+      "desc": "Kühl-Container-Terminals füttern deine vollautomatische Großküche im Minutentakt.",
+      "storyText": "Wie auf einer riesigen Spielzeugeisenbahn wandern die Container deiner Kühl-Container-Terminals direkt an die Einlässe der vollautomatischen Großküche heran. Kein Zwischenstopp, keine warme Minute, stattdessen purer industrieller Gleichklang vom Dock bis in die Dose. Der Schichtleiter hat inzwischen eine einzige Aufgabe: zufrieden nicken und alle zwei Stunden den Füllstand ablesen.",
+      "reviewHook": "Beeindruckend, wie frisch ein Produkt aus einer so großen Anlage schmecken kann."
     }
   ]
 }

@@ -1,6 +1,7 @@
 import rezeptRaw from './rezept_tree.json';
 import infrastrukturRaw from './infrastruktur_tree.json';
 import specialsRaw from './specials_tree.json';
+import pathsRaw from './paths_tree.json';
 import metaRaw from './synergies_and_tags.json';
 import countriesSimRaw from './countries_sim.json';
 import {
@@ -9,6 +10,7 @@ import {
   type FacilityRole,
   type FacilityTier,
   type IndexedSkillNode,
+  type PathTreeFileData,
   type PressureDef,
   type PressureId,
   type RegionData,
@@ -17,11 +19,13 @@ import {
   type SystemTagDef,
   type TabId,
   type TreeData,
+  type UpgradePathDef,
 } from '../types/game';
 
 export const REZEPT_TREE = rezeptRaw as unknown as TreeData;
 export const INFRASTRUKTUR_TREE = infrastrukturRaw as unknown as TreeData;
 export const SPECIALS_TREE = specialsRaw as unknown as TreeData;
+export const PATHS_TREE = pathsRaw as unknown as PathTreeFileData;
 export const GAME_META = metaRaw as unknown as SynergiesAndTagsData;
 export const COUNTRIES_SIM = countriesSimRaw as unknown as {
   total: number;
@@ -36,7 +40,19 @@ export const TREES_BY_TAB: Record<TabId, TreeData> = {
   specials: SPECIALS_TREE,
 };
 
-export const BASE_PHYSICS: BasePhysics = REZEPT_TREE.basePhysics ?? {
+export const UPGRADE_PATHS: UpgradePathDef[] = PATHS_TREE.paths;
+export const PATH_MAP: Record<string, UpgradePathDef> = Object.fromEntries(
+  UPGRADE_PATHS.map((p) => [p.id, p])
+);
+export const STARTER_PATH_IDS: string[] = UPGRADE_PATHS.filter((p) => p.starter).map((p) => p.id);
+
+// Build legacy tab lookup so IndexedSkillNode.tab stays populated for compatibility
+const LEGACY_TAB_BY_NODE_ID = new Map<string, TabId>();
+for (const n of REZEPT_TREE.nodes) LEGACY_TAB_BY_NODE_ID.set(n.id, 'rezept');
+for (const n of INFRASTRUKTUR_TREE.nodes) LEGACY_TAB_BY_NODE_ID.set(n.id, 'infrastruktur');
+for (const n of SPECIALS_TREE.nodes) LEGACY_TAB_BY_NODE_ID.set(n.id, 'specials');
+
+export const BASE_PHYSICS: BasePhysics = PATHS_TREE.basePhysics ?? REZEPT_TREE.basePhysics ?? {
   shelfLifeDays: 2,
   temp: 'hot',
   stability: 10,
@@ -46,14 +62,20 @@ export const BASE_PHYSICS: BasePhysics = REZEPT_TREE.basePhysics ?? {
   flammability: 0,
 };
 
-export const ALL_NODES: IndexedSkillNode[] = [
-  ...REZEPT_TREE.nodes.map((n) => ({ ...n, tab: 'rezept' as TabId })),
-  ...INFRASTRUKTUR_TREE.nodes.map((n) => ({ ...n, tab: 'infrastruktur' as TabId })),
-  ...SPECIALS_TREE.nodes.map((n) => ({ ...n, tab: 'specials' as TabId })),
-];
+export const ALL_NODES: IndexedSkillNode[] = UPGRADE_PATHS.flatMap((p) =>
+  p.nodes.map((n) => ({
+    ...n,
+    pathId: p.id,
+    tab: LEGACY_TAB_BY_NODE_ID.get(n.id) ?? ('rezept' as TabId),
+  }))
+);
 
 export const NODE_MAP: Record<string, IndexedSkillNode> = Object.fromEntries(
   ALL_NODES.map((node) => [node.id, node])
+);
+
+export const NODE_PATH_MAP: Record<string, UpgradePathDef> = Object.fromEntries(
+  ALL_NODES.map((node) => [node.id, PATH_MAP[node.pathId]])
 );
 
 export const SYSTEM_TAGS: SystemTagDef[] = GAME_META.systemTags;
@@ -108,7 +130,7 @@ export function getFacilityRoleForTierKey(tierKey: string): FacilityRole {
   }
 }
 
-const TREE_FACILITY_TIERS: FacilityTier[] = INFRASTRUKTUR_TREE.nodes
+const TREE_FACILITY_TIERS: FacilityTier[] = ALL_NODES
   .filter((n): n is typeof n & { facilityTier: FacilityTier } => Boolean(n.facilityTier))
   .map((n) => ({
     ...n.facilityTier,

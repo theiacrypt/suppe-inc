@@ -99,7 +99,7 @@ export const EndScreenModal: React.FC<EndScreenModalProps> = ({
       ),
     },
     {
-      label: 'Synergien aktiviert',
+      label: 'Symbiosen aktiviert',
       value: `${state.stats.synergiesTriggered}`,
       icon: <Sparkles className="h-4 w-4 text-amber-300" />,
     },

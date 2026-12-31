@@ -19,7 +19,7 @@ import {
   isHubRole,
   requiresHubSupply,
 } from './economy';
-import { checkAndRevealHiddenIslands, enqueueStoryItems } from './eventComposer';
+import { checkAndUnlockPaths } from './gearEngine';
 import { recordTelemetryAction } from './telemetryLogger';
 import {
   HEX_LOD_CONFIGS,
@@ -1125,29 +1125,36 @@ export function buildFacilityAtCell(
     },
   };
 
-  const hiddenRes = checkAndRevealHiddenIslands(baseBuiltState);
-  if (hiddenRes.revealedIds.length === 0) {
+  const pathRes = checkAndUnlockPaths(baseBuiltState);
+  if (pathRes.newReveals.length === 0) {
     return {
       ok: true,
-      state: baseBuiltState,
+      state: {
+        ...baseBuiltState,
+        unlockedPaths: pathRes.unlockedPaths,
+        seenPathPopups: pathRes.seenPathPopups,
+        discoveredSecrets: pathRes.syncedSecrets,
+      },
     };
   }
 
-  const nextStoryQueue = enqueueStoryItems(
-    baseBuiltState.storyQueue ?? [],
-    hiddenRes.storyItems
-  );
-  const nextNews = [...hiddenRes.news, ...baseBuiltState.news].slice(0, 120);
+  const nextPendingReveals = [
+    ...(baseBuiltState.pendingPathReveals ?? []),
+    ...pathRes.newReveals.filter(
+      (r) => !(baseBuiltState.pendingPathReveals ?? []).some((e) => e.id === r.id)
+    ),
+  ];
+  const nextNews = [...pathRes.news, ...baseBuiltState.news].slice(0, 120);
 
   return {
     ok: true,
     state: {
       ...baseBuiltState,
-      revealedHiddenIslands: Array.from(
-        new Set([...(baseBuiltState.revealedHiddenIslands ?? []), ...hiddenRes.revealedIds])
-      ),
-      storyQueue: nextStoryQueue,
-      speed: nextStoryQueue.length > 0 && !isAuto ? 0 : baseBuiltState.speed,
+      unlockedPaths: pathRes.unlockedPaths,
+      seenPathPopups: pathRes.seenPathPopups,
+      discoveredSecrets: pathRes.syncedSecrets,
+      pendingPathReveals: nextPendingReveals,
+      speed: nextPendingReveals.length > 0 && !isAuto ? 0 : baseBuiltState.speed,
       news: nextNews,
     },
   };

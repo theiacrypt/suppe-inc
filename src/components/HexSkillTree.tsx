@@ -74,14 +74,13 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { NODE_MAP, TREES_BY_TAB } from '../data';
+import { ALL_NODES, NODE_MAP, NODE_PATH_MAP, UPGRADE_PATHS } from '../data';
 import {
   FACILITY_MODULES,
   FACILITY_SPECIALIZATIONS,
 } from '../data/facilityUpgrades';
 import {
   checkNodePurchase,
-  getDiscoveredDomains,
   isNodeVisibleInFog,
 } from '../engine/gearEngine';
 import {
@@ -89,13 +88,13 @@ import {
   getSynergiesForNode,
 } from '../engine/synergyEngine';
 import { soundEngine } from '../engine/sound';
-import { DOMAIN_META } from '../types/game';
 import type {
   DomainId,
+  GameSettings,
   GameState,
   NodeMods,
+  PathRevealItem,
   SkillNodeData,
-  TabId,
   TileKind,
 } from '../types/game';
 
@@ -123,23 +122,19 @@ const NODE_FACILITY_UNLOCK_MAP: Record<string, NodeFacilityUnlockInfo> = (() => 
 
 export interface HexSkillTreeProps {
   state: GameState;
-  tab: TabId;
   focusNodeId?: string | null;
   onFocusConsumed?: () => void;
   onBuyNode: (nodeId: string) => void;
-  onJumpToNode: (tab: TabId, nodeId: string) => void;
+  activeReveal?: PathRevealItem | null;
+  revealReservedBottomPx?: number;
+  revealReturnToken?: number;
+  animSpeed?: GameSettings['animSpeed'];
+  onRevealReturnDone?: () => void;
 }
 
-/** Local extension so v3/v4 tree fields typecheck cleanly */
+/** Local extension so v3/v4/v5 tree fields typecheck cleanly */
 type V3SkillNode = SkillNodeData & {
   unlockAnyOf?: string[];
-  revealCondition?: {
-    nodes?: string[];
-    minFacilities?: number;
-    minTotalRevenue?: number;
-    eventGate?: string;
-  };
-  hiddenIslandId?: string;
   tileKind?: TileKind;
   flavorText?: string;
   clusterId?: string;
@@ -154,16 +149,47 @@ interface CameraState {
 const HEX_SIZE = 42;
 const HEX_SPACING = 1.28;
 const SQRT3 = Math.sqrt(3);
-const MIN_ZOOM = 0.35;
+const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4.0;
-const LABEL_ZOOM_THRESHOLD = 1.6;
+const LABEL_ZOOM_THRESHOLD = 1.35;
 
-const LEGAL_SHIELD_IDS = [
-  'spc_mil_staatsgeheimnis',
-  'spc_mafia_streik',
-  'spc_guru_religion',
-  'spc_raum_auslagerung',
-] as const;
+const ANIM_SPEED_CAMERA_MULT: Record<GameSettings['animSpeed'], number> = {
+  slow: 1.35,
+  normal: 1.0,
+  fast: 0.65,
+};
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function getNodePalette(nodeId: string): {
+  color: string;
+  border: string;
+  bg: string;
+  text: string;
+} {
+  const path = NODE_PATH_MAP[nodeId];
+  if (path) {
+    return {
+      color: path.color,
+      border: path.border,
+      bg: path.bg,
+      text: path.text,
+    };
+  }
+  return {
+    color: '#f59e0b',
+    border: '#fbbf24',
+    bg: 'rgba(245, 158, 11, 0.16)',
+    text: '#fde68a',
+  };
+}
 
 const HEX_POINTS = Array.from({ length: 6 }, (_, i) => {
   const angle = (Math.PI / 180) * (60 * i - 30);
@@ -199,22 +225,6 @@ function shortenLabel(name: string): string[] {
   const t2 = rest.length > 14 ? rest.slice(0, 13) + '…' : rest;
   return [t1, t2];
 }
-
-const TAB_LABELS: Record<TabId, string> = {
-  rezept: 'Rezeptur',
-  infrastruktur: 'Netzwerk',
-  specials: 'Strategie',
-};
-
-const EVENT_GATE_HINTS: Record<string, string> = {
-  evt_militaer_anfrage: 'Wartet auf eine Anfrage des Beschaffungsamts.',
-  evt_unterwelt_angebot: 'Wartet auf ein vertrauliches Angebot.',
-  evt_guru_resonanz: 'Wartet auf besondere Medienresonanz.',
-  evt_raumfahrt_interesse: 'Wartet auf ein Forschungsinteresse.',
-  evt_tipping_pyro: 'Wartet auf auffälligen Laborbericht.',
-  evt_tipping_explosiv: 'Wartet auf Überdruck-Untersuchung.',
-  evt_tipping_biologie: 'Wartet auf Feldnotiz aus der Logistik.',
-};
 
 type IconComp = React.ComponentType<React.SVGProps<SVGSVGElement> & { strokeWidth?: number }>;
 
@@ -445,24 +455,37 @@ function getHumanEffectBullets(node: SkillNodeData): EffectBullet[] {
 
 export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   state,
-  tab,
   focusNodeId,
   onFocusConsumed,
   onBuyNode,
-  onJumpToNode,
+  activeReveal = null,
+  revealReservedBottomPx = 0,
+  revealReturnToken = 0,
+  animSpeed = 'normal',
+  onRevealReturnDone,
 }) => {
-  const tree = TREES_BY_TAB[tab];
-  const nodes = useMemo(() => tree.nodes as V3SkillNode[], [tree.nodes]);
+  const nodes = useMemo(() => ALL_NODES as V3SkillNode[], []);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [previousSelectedId, setPreviousSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [domainFilter, setDomainFilter] = useState<'all' | DomainId>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'buyable' | 'owned'>('all');
 
-  const [camera, setCamera] = useState<CameraState>({ tx: 0, ty: 0, scale: 0.9 });
+  const [camera, setCamera] = useState<CameraState>({ tx: 0, ty: 0, scale: 0.72 });
   const cameraRef = useRef<CameraState>(camera);
   cameraRef.current = camera;
+
+  const animRafRef = useRef<number | null>(null);
+  const preRevealCameraRef = useRef<CameraState | null>(null);
+  const preRevealSelectedRef = useRef<string | null>(null);
+  const wasRevealingRef = useRef<boolean>(false);
+  const lastReturnTokenRef = useRef<number>(revealReturnToken);
+  const revealHighlightIds = useMemo(
+    () => new Set<string>(activeReveal?.nodeIds ?? []),
+    [activeReveal]
+  );
 
   const [containerSize, setContainerSize] = useState<{ w: number; h: number }>({ w: 1000, h: 640 });
   const [svgViewportWorld, setSvgViewportWorld] = useState({ x: -600, y: -380, w: 1200, h: 760 });
@@ -471,7 +494,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const minimapRef = useRef<SVGSVGElement | null>(null);
   const minimapDraggingRef = useRef(false);
-  const didInitialFitRef = useRef<Record<string, boolean>>({});
+  const didInitialFitRef = useRef<boolean>(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
@@ -492,24 +515,60 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     startSvgY: 0,
     startClientX: 0,
     startClientY: 0,
-    origCamera: { tx: 0, ty: 0, scale: 0.9 },
+    origCamera: { tx: 0, ty: 0, scale: 0.72 },
     startDist: 1,
     startMidSvgX: 0,
     startMidSvgY: 0,
     moved: false,
   });
 
-  const ownedSet = useMemo(() => new Set(state.unlockedNodes), [state.unlockedNodes]);
-  const discoveredDomains = useMemo(() => getDiscoveredDomains(state), [state]);
-
-  // Reset domain filter if domain somehow disappears (e.g. new game)
-  useEffect(() => {
-    if (domainFilter !== 'all' && !discoveredDomains.includes(domainFilter)) {
-      setDomainFilter('all');
+  const cancelCameraAnimation = useCallback(() => {
+    if (animRafRef.current !== null) {
+      window.cancelAnimationFrame(animRafRef.current);
+      animRafRef.current = null;
     }
-  }, [domainFilter, discoveredDomains]);
+  }, []);
 
-  // Precompute axial coordinates for every node in this tab
+  const animateCameraTo = useCallback(
+    (target: CameraState, durationMs = 700, onDone?: () => void) => {
+      cancelCameraAnimation();
+      const mult = ANIM_SPEED_CAMERA_MULT[animSpeed] ?? 1.0;
+      const effectiveMs = prefersReducedMotion() ? 0 : Math.round(durationMs * mult);
+      if (effectiveMs <= 0) {
+        setCamera(target);
+        onDone?.();
+        return;
+      }
+
+      const start = cameraRef.current;
+      const startTime = performance.now();
+
+      const step = (now: number) => {
+        const elapsed = now - startTime;
+        const t = clamp(elapsed / effectiveMs, 0, 1);
+        const eased = easeInOutCubic(t);
+        setCamera({
+          tx: start.tx + (target.tx - start.tx) * eased,
+          ty: start.ty + (target.ty - start.ty) * eased,
+          scale: start.scale + (target.scale - start.scale) * eased,
+        });
+        if (t < 1) {
+          animRafRef.current = window.requestAnimationFrame(step);
+        } else {
+          animRafRef.current = null;
+          onDone?.();
+        }
+      };
+      animRafRef.current = window.requestAnimationFrame(step);
+    },
+    [animSpeed, cancelCameraAnimation]
+  );
+
+  useEffect(() => () => cancelCameraAnimation(), [cancelCameraAnimation]);
+
+  const ownedSet = useMemo(() => new Set(state.unlockedNodes), [state.unlockedNodes]);
+
+  // Precompute axial coordinates for every node across the single canvas
   const nodePosMap = useMemo(() => {
     const map: Record<string, { x: number; y: number }> = {};
     for (const n of nodes) {
@@ -553,9 +612,9 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
       if (p.y > maxY) maxY = p.y;
     }
     if (!Number.isFinite(minX)) {
-      return { minX: -480, maxX: 480, minY: -320, maxY: 320, w: 960, h: 640, cx: 0, cy: 0 };
+      return { minX: -520, maxX: 520, minY: -360, maxY: 360, w: 1040, h: 720, cx: 0, cy: 0 };
     }
-    const pad = HEX_SIZE * 2.4;
+    const pad = HEX_SIZE * 2.6;
     minX -= pad;
     maxX += pad;
     minY -= pad;
@@ -565,45 +624,43 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
       maxX,
       minY,
       maxY,
-      w: Math.max(260, maxX - minX),
-      h: Math.max(220, maxY - minY),
+      w: Math.max(320, maxX - minX),
+      h: Math.max(240, maxY - minY),
       cx: (minX + maxX) / 2,
       cy: (minY + maxY) / 2,
     };
   }, [visibleNodes, nodePosMap]);
 
-  // Legal Shield cluster clue on specials tab
-  const legalShieldCluster = useMemo(() => {
-    if (tab !== 'specials') return null;
-    const shieldNodes = LEGAL_SHIELD_IDS.map((id) => ({
-      id,
-      node: nodes.find((n) => n.id === id),
-      pos: nodePosMap[id],
-    })).filter((entry) => entry.node && entry.pos && (ownedSet.has(entry.id) || visibleIdSet.has(entry.id)));
-
-    if (shieldNodes.length < 2) return null;
-
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (const s of shieldNodes) {
-      if (!s.pos) continue;
-      if (s.pos.x < minX) minX = s.pos.x;
-      if (s.pos.x > maxX) maxX = s.pos.x;
-      if (s.pos.y < minY) minY = s.pos.y;
-      if (s.pos.y > maxY) maxY = s.pos.y;
+  // Soft nameless radial halos behind each visible multi-node path cluster (ZERO text!)
+  const pathHalos = useMemo(() => {
+    const list: Array<{ id: string; color: string; cx: number; cy: number; r: number }> = [];
+    for (const path of UPGRADE_PATHS) {
+      const pts: Array<{ x: number; y: number }> = [];
+      for (const n of path.nodes) {
+        if (!visibleIdSet.has(n.id)) continue;
+        const p = nodePosMap[n.id];
+        if (p) pts.push(p);
+      }
+      if (pts.length < 2) continue;
+      let sumX = 0;
+      let sumY = 0;
+      for (const p of pts) {
+        sumX += p.x;
+        sumY += p.y;
+      }
+      const cx = sumX / pts.length;
+      const cy = sumY / pts.length;
+      let maxD = HEX_SIZE * 2.0;
+      for (const p of pts) {
+        const d = Math.hypot(p.x - cx, p.y - cy) + HEX_SIZE * 1.45;
+        if (d > maxD) maxD = d;
+      }
+      list.push({ id: path.id, color: path.color, cx, cy, r: maxD });
     }
-    const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2;
-    const radius = Math.max(
-      HEX_SIZE * 2.1,
-      ...shieldNodes.map((s) => Math.hypot((s.pos?.x ?? cx) - cx, (s.pos?.y ?? cy) - cy) + HEX_SIZE * 1.45)
-    );
-    return { cx, cy, r: radius, count: shieldNodes.length };
-  }, [tab, nodes, nodePosMap, ownedSet, visibleIdSet]);
+    return list;
+  }, [visibleIdSet, nodePosMap]);
 
-  // SVG viewBox centered at (0,0) matching actual container aspect ratio so camera math is always crisp
+  // SVG viewBox centered at (0,0) matching actual container aspect ratio
   const viewBox = useMemo(() => {
     const w = Math.max(320, containerSize.w);
     const h = Math.max(240, containerSize.h);
@@ -622,19 +679,28 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     return { x: out.x, y: out.y };
   }, []);
 
-  const fitVisibleIslands = useCallback(() => {
-    const w = Math.max(320, containerSize.w);
-    const h = Math.max(240, containerSize.h);
-    const padFactor = w < 640 ? 0.86 : 0.82;
-    const scaleX = (w * padFactor) / visibleBounds.w;
-    const scaleY = (h * padFactor) / visibleBounds.h;
-    const nextScale = clamp(Math.min(scaleX, scaleY), 0.45, 1.35);
-    setCamera({
-      scale: nextScale,
-      tx: -visibleBounds.cx * nextScale,
-      ty: -visibleBounds.cy * nextScale,
-    });
-  }, [containerSize.w, containerSize.h, visibleBounds]);
+  const fitVisibleIslands = useCallback(
+    (animate = false) => {
+      const w = Math.max(320, containerSize.w);
+      const h = Math.max(240, containerSize.h);
+      const padFactor = w < 640 ? 0.86 : 0.8;
+      const scaleX = (w * padFactor) / visibleBounds.w;
+      const scaleY = (h * padFactor) / visibleBounds.h;
+      const nextScale = clamp(Math.min(scaleX, scaleY), 0.35, 1.18);
+      const target: CameraState = {
+        scale: nextScale,
+        tx: -visibleBounds.cx * nextScale,
+        ty: -visibleBounds.cy * nextScale,
+      };
+      if (animate) {
+        animateCameraTo(target, 520);
+      } else {
+        cancelCameraAnimation();
+        setCamera(target);
+      }
+    },
+    [containerSize.w, containerSize.h, visibleBounds, animateCameraTo, cancelCameraAnimation]
+  );
 
   // Measure canvas container via ResizeObserver
   useEffect(() => {
@@ -667,39 +733,140 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     updateViewportRect();
   }, [camera, updateViewportRect]);
 
-  // Auto-fit once per tab when container size settles (or when switching tabs)
+  // Initial auto-fit once when container settles (never fights PathRevealSpotlight!)
   useEffect(() => {
     if (containerSize.w <= 0 || containerSize.h <= 0) return;
+
     if (focusNodeId && nodes.some((n) => n.id === focusNodeId)) {
       const pos = nodePosMap[focusNodeId];
       if (visibleIdSet.has(focusNodeId)) {
         setSelectedId(focusNodeId);
       }
       if (pos) {
-        const nextScale = clamp(Math.max(cameraRef.current.scale, 1.15), MIN_ZOOM, MAX_ZOOM);
-        setCamera({
-          scale: nextScale,
-          tx: -pos.x * nextScale,
-          ty: -pos.y * nextScale,
-        });
+        const nextScale = clamp(Math.max(cameraRef.current.scale, 1.05), MIN_ZOOM, MAX_ZOOM);
+        animateCameraTo(
+          {
+            scale: nextScale,
+            tx: -pos.x * nextScale,
+            ty: -pos.y * nextScale,
+          },
+          520
+        );
       }
-      didInitialFitRef.current[tab] = true;
+      didInitialFitRef.current = true;
       onFocusConsumed?.();
       return;
     }
 
-    if (!didInitialFitRef.current[tab]) {
-      fitVisibleIslands();
-      didInitialFitRef.current[tab] = true;
+    if (!didInitialFitRef.current) {
+      if (!activeReveal) {
+        fitVisibleIslands(false);
+      }
+      didInitialFitRef.current = true;
     }
-  }, [tab, focusNodeId, nodes, nodePosMap, visibleIdSet, containerSize.w, containerSize.h, fitVisibleIslands, onFocusConsumed]);
+  }, [
+    focusNodeId,
+    nodes,
+    nodePosMap,
+    visibleIdSet,
+    containerSize.w,
+    containerSize.h,
+    fitVisibleIslands,
+    animateCameraTo,
+    onFocusConsumed,
+    activeReveal,
+  ]);
 
-  // Clear selection if switching tabs and selected node does not belong to current tab
+  // Frame newly unlocked path centered in the FREE UPPER AREA above the PathRevealSpotlight card
   useEffect(() => {
-    if (selectedId && !nodes.some((n) => n.id === selectedId)) {
-      setSelectedId(null);
+    if (activeReveal) {
+      if (!wasRevealingRef.current) {
+        wasRevealingRef.current = true;
+        preRevealCameraRef.current = cameraRef.current;
+        preRevealSelectedRef.current = selectedId;
+        setSearchOpen(false);
+      }
+
+      const ids =
+        activeReveal.nodeIds && activeReveal.nodeIds.length > 0
+          ? activeReveal.nodeIds
+          : [activeReveal.anchorNodeId];
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const id of ids) {
+        const p = nodePosMap[id];
+        if (!p) continue;
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+      if (!Number.isFinite(minX)) {
+        const anchor = nodePosMap[activeReveal.anchorNodeId];
+        if (!anchor) return;
+        minX = anchor.x;
+        maxX = anchor.x;
+        minY = anchor.y;
+        maxY = anchor.y;
+      }
+
+      const pad = HEX_SIZE * 2.1;
+      const boxW = Math.max(220, maxX - minX + pad * 2);
+      const boxH = Math.max(180, maxY - minY + pad * 2);
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+
+      const w = Math.max(320, containerSize.w);
+      const h = Math.max(240, containerSize.h);
+      const reserved = revealReservedBottomPx > 0 ? revealReservedBottomPx : Math.min(260, h * 0.4);
+      const freeTop = 18;
+      const freeH = Math.max(160, h - reserved - freeTop - 16);
+      const freeW = Math.max(240, Math.min(w * 0.82, 740));
+
+      const scaleX = freeW / boxW;
+      const scaleY = freeH / boxH;
+      const targetScale = clamp(Math.min(scaleX, scaleY), 0.72, 1.38);
+
+      // Center of free upper viewport in SVG coordinates (viewBox origin is -w/2, -h/2)
+      const freeCenterYFromTop = freeTop + freeH / 2;
+      const offsetY = freeCenterYFromTop - h / 2;
+
+      animateCameraTo(
+        {
+          scale: targetScale,
+          tx: -cx * targetScale,
+          ty: offsetY - cy * targetScale,
+        },
+        700
+      );
+    } else if (wasRevealingRef.current) {
+      wasRevealingRef.current = false;
+      // On OK we deliberately stay at the EXACT current camera position (no snap/refit!).
     }
-  }, [tab, nodes, selectedId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeReveal?.id, revealReservedBottomPx, containerSize.w, containerSize.h, nodePosMap, animateCameraTo]);
+
+  // Smooth return animation ONLY when user clicks "Zurück" (App increments revealReturnToken)
+  useEffect(() => {
+    if (revealReturnToken === lastReturnTokenRef.current) return;
+    lastReturnTokenRef.current = revealReturnToken;
+    const savedCam = preRevealCameraRef.current;
+    const savedSel = preRevealSelectedRef.current;
+    preRevealCameraRef.current = null;
+    preRevealSelectedRef.current = null;
+    if (savedSel !== undefined) {
+      setSelectedId(savedSel);
+    }
+    if (savedCam) {
+      animateCameraTo(savedCam, 620, () => {
+        onRevealReturnDone?.();
+      });
+    } else {
+      onRevealReturnDone?.();
+    }
+  }, [revealReturnToken, animateCameraTo, onRevealReturnDone]);
 
   // Focus search input when opening popover
   useEffect(() => {
@@ -713,8 +880,10 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     const el = svgWrapRef.current;
     if (!el) return;
     const onNativeWheel = (e: WheelEvent) => {
+      if (activeReveal) return;
       e.preventDefault();
       e.stopPropagation();
+      cancelCameraAnimation();
 
       let dy = e.deltaY;
       if (e.deltaMode === 1) dy *= 16;
@@ -739,14 +908,15 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
 
     el.addEventListener('wheel', onNativeWheel, { passive: false });
     return () => el.removeEventListener('wheel', onNativeWheel);
-  }, [clientToSvg]);
+  }, [clientToSvg, activeReveal, cancelCameraAnimation]);
 
-  // Edges ONLY between visible nodes (solid prereqs + dashed amber unlockAnyOf convergence links)
+  // Edges ONLY between visible nodes (solid intra-path prereqs)
   const edges = useMemo(() => {
     const list: Array<{
       id: string;
       from: { x: number; y: number };
       to: { x: number; y: number };
+      color: string;
       kind: 'prereq' | 'anyOf';
       state: 'owned' | 'available' | 'locked';
     }> = [];
@@ -755,6 +925,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
       const toPos = nodePosMap[target.id];
       if (!toPos) continue;
       const targetOwned = ownedSet.has(target.id);
+      const pal = getNodePalette(target.id);
 
       for (const pid of target.prereq ?? []) {
         if (!visibleIdSet.has(pid)) continue;
@@ -765,6 +936,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           id: `p:${pid}->${target.id}`,
           from: fromPos,
           to: toPos,
+          color: pal.color,
           kind: 'prereq',
           state: targetOwned && pOwned ? 'owned' : pOwned ? 'available' : 'locked',
         });
@@ -779,6 +951,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           id: `a:${aid}->${target.id}`,
           from: fromPos,
           to: toPos,
+          color: pal.color,
           kind: 'anyOf',
           state: targetOwned && aOwned ? 'owned' : aOwned ? 'available' : 'locked',
         });
@@ -788,19 +961,21 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   }, [visibleNodes, visibleIdSet, nodePosMap, ownedSet]);
 
   const query = searchQuery.trim().toLowerCase();
-  const hasActiveFilter = domainFilter !== 'all' || query.length > 0;
+  const hasActiveFilter = statusFilter !== 'all' || query.length > 0;
 
   const matchesFilter = useCallback(
     (node: V3SkillNode) => {
-      if (domainFilter !== 'all' && node.domain !== domainFilter) return false;
+      if (statusFilter === 'owned' && !ownedSet.has(node.id)) return false;
+      if (statusFilter === 'buyable' && (ownedSet.has(node.id) || !nodeCheckMap[node.id]?.canBuy)) {
+        return false;
+      }
       if (!query) return true;
       return (
         node.name.toLowerCase().includes(query) ||
-        node.desc.toLowerCase().includes(query) ||
-        DOMAIN_META[node.domain].label.toLowerCase().includes(query)
+        node.desc.toLowerCase().includes(query)
       );
     },
-    [domainFilter, query]
+    [statusFilter, ownedSet, nodeCheckMap, query]
   );
 
   const selectedNode = useMemo(
@@ -833,12 +1008,17 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
 
   const activeInteractionNodeId = hoveredId ?? selectedId;
 
+  // All visible/owned Symbiose & Absurde Reibung partners (single canvas — both sameTab & crossTab!)
   const interactionPartnerMap = useMemo(() => {
     const map = new Map<string, 'synergy' | 'friction'>();
     if (!activeInteractionNodeId) return map;
     const summary = getConnectedInteractionNodeIds(activeInteractionNodeId, state.unlockedNodes);
     const entries = getSynergiesForNode(activeInteractionNodeId, state.unlockedNodes);
-    for (const pid of summary.sameTabPartnerIds) {
+    const allPartnerIds = new Set<string>([
+      ...summary.sameTabPartnerIds,
+      ...summary.crossTabPartners.map((cp) => cp.nodeId),
+    ]);
+    for (const pid of allPartnerIds) {
       if (!visibleIdSet.has(pid) && !ownedSet.has(pid)) continue;
       const isFriction = entries.some(
         (e) => e.synergy.kind === 'friction' && e.synergy.requiredNodes.includes(pid)
@@ -851,78 +1031,89 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     return map;
   }, [activeInteractionNodeId, state.unlockedNodes, visibleIdSet, ownedSet]);
 
-  const selectedCrossTabPartners = useMemo(() => {
+  // Curved quadratic Bézier Symbiose-Fäden drawn on hover/selection
+  const interactionThreads = useMemo(() => {
+    if (!activeInteractionNodeId || interactionPartnerMap.size === 0) return [];
+    const from = nodePosMap[activeInteractionNodeId];
+    if (!from) return [];
+    const out: Array<{ id: string; d: string; kind: 'synergy' | 'friction' }> = [];
+    for (const [pid, kind] of interactionPartnerMap.entries()) {
+      const to = nodePosMap[pid];
+      if (!to) continue;
+      const mx = (from.x + to.x) / 2;
+      const my = (from.y + to.y) / 2;
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      const curveOffset = clamp(len * 0.14, 18, 90);
+      const cx = mx - (dy / len) * curveOffset;
+      const cy = my + (dx / len) * curveOffset;
+      out.push({
+        id: `thread:${activeInteractionNodeId}->${pid}`,
+        d: `M ${from.x.toFixed(1)} ${from.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${to.x.toFixed(1)} ${to.y.toFixed(1)}`,
+        kind,
+      });
+    }
+    return out;
+  }, [activeInteractionNodeId, interactionPartnerMap, nodePosMap]);
+
+  const selectedPartners = useMemo(() => {
     if (!selectedNode) return [];
     const summary = getConnectedInteractionNodeIds(selectedNode.id, state.unlockedNodes);
-    const seen = new Set<string>();
-    return summary.crossTabPartners.filter((cp) => {
-      if (seen.has(cp.nodeId)) return false;
-      const target = NODE_MAP[cp.nodeId];
-      if (!target) return false;
-      // Strict anti-spoiler: only show already owned or visible partner nodes
-      if (!ownedSet.has(cp.nodeId) && !isNodeVisibleInFog(state, target)) return false;
-      seen.add(cp.nodeId);
-      return true;
-    });
-  }, [selectedNode, state, ownedSet]);
+    const entries = getSynergiesForNode(selectedNode.id, state.unlockedNodes);
+    const allPartnerIds = Array.from(
+      new Set<string>([
+        ...summary.sameTabPartnerIds,
+        ...summary.crossTabPartners.map((cp) => cp.nodeId),
+      ])
+    );
+    return allPartnerIds
+      .filter((pid) => visibleIdSet.has(pid) || ownedSet.has(pid))
+      .map((pid) => {
+        const target = NODE_MAP[pid];
+        if (!target) return null;
+        const isFriction =
+          entries.some((e) => e.synergy.kind === 'friction' && e.synergy.requiredNodes.includes(pid)) &&
+          !entries.some((e) => e.synergy.kind !== 'friction' && e.synergy.requiredNodes.includes(pid));
+        const isActive = entries.some(
+          (e) => e.active && e.synergy.requiredNodes.includes(pid)
+        );
+        return { node: target, isFriction, isActive };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+  }, [selectedNode, state.unlockedNodes, visibleIdSet, ownedSet]);
 
-  const sectorLabels = useMemo(() => {
-    const groups = new Map<DomainId, { sumX: number; minY: number; count: number }>();
-    for (const node of visibleNodes) {
-      if (!discoveredDomains.includes(node.domain)) continue;
-      const pos = nodePosMap[node.id];
-      if (!pos) continue;
-      const prev = groups.get(node.domain) ?? { sumX: 0, minY: Infinity, count: 0 };
-      prev.sumX += pos.x;
-      if (pos.y < prev.minY) prev.minY = pos.y;
-      prev.count += 1;
-      groups.set(node.domain, prev);
-    }
-    const labels: Array<{ domain: DomainId; cx: number; cy: number; count: number }> = [];
-    for (const [domain, g] of groups.entries()) {
-      if (g.count < 2) continue;
-      labels.push({
-        domain,
-        cx: g.sumX / g.count,
-        cy: g.minY - HEX_SIZE - 18,
-        count: g.count,
-      });
-    }
-    return labels;
-  }, [visibleNodes, discoveredDomains, nodePosMap]);
-
-  const jumpToCluster = useCallback(
-    (domain: DomainId) => {
-      const clusterNodes = visibleNodes.filter((n) => n.domain === domain);
-      if (clusterNodes.length === 0) return;
-      let sumX = 0;
-      let sumY = 0;
-      for (const n of clusterNodes) {
-        const p = nodePosMap[n.id];
-        if (!p) continue;
-        sumX += p.x;
-        sumY += p.y;
+  const jumpToPartnerNode = useCallback(
+    (targetId: string) => {
+      const p = nodePosMap[targetId];
+      if (!p) return;
+      if (selectedId && selectedId !== targetId) {
+        setPreviousSelectedId(selectedId);
       }
-      const cx = sumX / clusterNodes.length;
-      const cy = sumY / clusterNodes.length;
-      const nextScale = clamp(Math.max(cameraRef.current.scale, 0.9), MIN_ZOOM, MAX_ZOOM);
-      setCamera({
-        scale: nextScale,
-        tx: -cx * nextScale,
-        ty: -cy * nextScale,
-      });
+      setSelectedId(targetId);
+      const nextScale = clamp(Math.max(cameraRef.current.scale, 0.95), MIN_ZOOM, MAX_ZOOM);
+      animateCameraTo(
+        {
+          scale: nextScale,
+          tx: -p.x * nextScale,
+          ty: -p.y * nextScale,
+        },
+        460
+      );
     },
-    [visibleNodes, nodePosMap]
+    [nodePosMap, selectedId, animateCameraTo]
   );
 
   // Keyboard shortcut: Enter buys selected node if affordable; Escape closes detail/popover
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (activeReveal) return;
       if (e.key === 'Escape') {
         if (searchOpen) {
           setSearchOpen(false);
         } else if (selectedId) {
           setSelectedId(null);
+          setPreviousSelectedId(null);
         }
         return;
       }
@@ -937,11 +1128,13 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedNode, selectedCheck, searchOpen, selectedId, onBuyNode]);
+  }, [activeReveal, selectedNode, selectedCheck, searchOpen, selectedId, onBuyNode]);
 
   // Pointer drag + 2-finger pinch zoom handlers
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (activeReveal) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    cancelCameraAnimation();
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     const pts = Array.from(pointersRef.current.values());
@@ -1044,6 +1237,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   };
 
   const zoomAtCenter = (factor: number) => {
+    cancelCameraAnimation();
     setCamera((prev) => {
       const nextScale = clamp(prev.scale * factor, MIN_ZOOM, MAX_ZOOM);
       const worldX = -prev.tx / prev.scale;
@@ -1060,6 +1254,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     (clientX: number, clientY: number) => {
       const mm = minimapRef.current;
       if (!mm) return;
+      cancelCameraAnimation();
       const rect = mm.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const nx = clamp((clientX - rect.left) / rect.width, 0, 1);
@@ -1072,62 +1267,61 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
         ty: -worldY * prev.scale,
       }));
     },
-    [visibleBounds]
+    [visibleBounds, cancelCameraAnimation]
   );
 
   const showLabels = camera.scale >= LABEL_ZOOM_THRESHOLD;
-  const ownedInTab = visibleNodes.filter((n) => ownedSet.has(n.id)).length;
-  const buyableInTab = visibleNodes.filter((n) => nodeCheckMap[n.id]?.canBuy).length;
+  const ownedCount = visibleNodes.filter((n) => ownedSet.has(n.id)).length;
+  const buyableCount = visibleNodes.filter((n) => !ownedSet.has(n.id) && nodeCheckMap[n.id]?.canBuy).length;
 
-  // Render clean detail content (reused by desktop sidebar and mobile bottom-sheet)
+  // Render clean nameless detail content (reused by desktop sidebar and mobile bottom-sheet)
   const renderDetailBody = () => {
     if (!selectedNode || !selectedCheck) return null;
-    const meta = DOMAIN_META[selectedNode.domain];
+    const pal = getNodePalette(selectedNode.id);
     const NodeIcon = getNodeIcon(selectedNode);
 
     const missingPrereqs = selectedCheck.missingPrereqs ?? [];
     const missingAnyOf = selectedCheck.missingUnlockAnyOf ?? [];
-    const missingCrossTab = selectedCheck.missingCrossTabPrereqs ?? [];
-    const missingGate = selectedCheck.missingEventGate;
     const dirtyCashAvailable = state.domainSystems?.mafia?.dirtyEur ?? 0;
 
     return (
       <>
         <div className="flex-1 space-y-3.5 overflow-y-auto px-4 py-3.5">
-          {/* Header: Icon + Domain accent + Title */}
+          {/* Header: Icon + accent dot + Title (ZERO path/domain names!) */}
           <div className="flex items-start gap-3">
             <div
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border shadow-inner"
               style={{
-                backgroundColor: meta.bg,
-                borderColor: meta.border,
-                color: meta.text,
+                backgroundColor: pal.bg,
+                borderColor: pal.border,
+                color: pal.text,
               }}
             >
               <NodeIcon className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span
-                  className="text-[10px] font-bold uppercase tracking-wider"
-                  style={{ color: meta.text }}
-                >
-                  {meta.label}
-                </span>
-                {selectedNode.tileKind && selectedNode.tileKind !== 'standard' && (
-                  <span
-                    className="inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[10px] font-bold"
-                    style={{
-                      color: TILE_KIND_LABELS[selectedNode.tileKind].color,
-                      backgroundColor: TILE_KIND_LABELS[selectedNode.tileKind].bg,
-                      borderColor: TILE_KIND_LABELS[selectedNode.tileKind].border,
-                    }}
-                  >
-                    {selectedNode.tileKind === 'bridge' && <GitMerge className="h-2.5 w-2.5" />}
-                    {selectedNode.tileKind === 'keystone' && <Star className="h-2.5 w-2.5" />}
-                    {TILE_KIND_LABELS[selectedNode.tileKind].label}
-                  </span>
-                )}
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: pal.color }}
+                  aria-hidden="true"
+                />
+                {selectedNode.tileKind &&
+                  selectedNode.tileKind !== 'standard' &&
+                  selectedNode.tileKind !== 'secret' && (
+                    <span
+                      className="inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[10px] font-bold"
+                      style={{
+                        color: TILE_KIND_LABELS[selectedNode.tileKind].color,
+                        backgroundColor: TILE_KIND_LABELS[selectedNode.tileKind].bg,
+                        borderColor: TILE_KIND_LABELS[selectedNode.tileKind].border,
+                      }}
+                    >
+                      {selectedNode.tileKind === 'bridge' && <GitMerge className="h-2.5 w-2.5" />}
+                      {selectedNode.tileKind === 'keystone' && <Star className="h-2.5 w-2.5" />}
+                      {TILE_KIND_LABELS[selectedNode.tileKind].label}
+                    </span>
+                  )}
                 {selectedOwned && (
                   <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
                     <Check className="h-2.5 w-2.5" />
@@ -1141,13 +1335,32 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => setSelectedId(null)}
+              onClick={() => {
+                setSelectedId(null);
+                setPreviousSelectedId(null);
+              }}
               className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
               aria-label="Schließen"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
+
+          {previousSelectedId && NODE_MAP[previousSelectedId] && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                const backId = previousSelectedId;
+                setPreviousSelectedId(null);
+                jumpToPartnerNode(backId);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-amber-400/60 hover:text-amber-200"
+            >
+              <ArrowRight className="h-3 w-3 rotate-180" />
+              Zurück zu {NODE_MAP[previousSelectedId].name}
+            </button>
+          )}
 
           {/* Natural German Description + optional humor flavorText */}
           <div className="space-y-1.5">
@@ -1210,19 +1423,24 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </div>
           )}
 
-          {/* Active Synergy Bonus (never spoils undiscovered ones) */}
+          {/* Active Symbiosen */}
           {selectedPositiveSynergies.length > 0 && (
             <div className="space-y-1">
               {selectedPositiveSynergies.map((entry) => (
                 <div
                   key={entry.synergy.id}
-                  className="flex items-center gap-2 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-200"
+                  className="flex items-start gap-2 rounded-lg border border-teal-400/35 bg-teal-950/25 px-2.5 py-1.5 text-xs text-teal-100"
                 >
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                  <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-300" />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold">{entry.synergy.name}</div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate font-semibold">{entry.synergy.name}</span>
+                      <span className="shrink-0 rounded bg-teal-500/20 px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-teal-300">
+                        Symbiose
+                      </span>
+                    </div>
                     {entry.synergy.comboName && (
-                      <div className="truncate text-[10px] text-amber-300/75">
+                      <div className="truncate text-[10px] text-amber-300/80">
                         Kombo: {entry.synergy.comboName}
                       </div>
                     )}
@@ -1232,7 +1450,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </div>
           )}
 
-          {/* Active Soft Friction Reactions (never locks tiles!) */}
+          {/* Active Absurde Reibungen */}
           {selectedFrictions.length > 0 && (
             <div className="space-y-1">
               {selectedFrictions.map((entry) => (
@@ -1245,7 +1463,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                     <div className="flex items-center gap-1.5">
                       <span className="truncate font-semibold">{entry.synergy.name}</span>
                       <span className="shrink-0 rounded bg-rose-500/20 px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-rose-300">
-                        Weiche Reibung
+                        Absurde Reibung
                       </span>
                     </div>
                     <div className="mt-0.5 text-[10.5px] leading-snug text-rose-200/80">
@@ -1257,50 +1475,39 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </div>
           )}
 
-          {/* Visible Cross-Tab Synergy/Friction Partners (anti-spoiler safe) */}
-          {selectedCrossTabPartners.length > 0 && (
+          {/* Clickable Symbiose / Reibung Partner Jump Buttons (same 1-tab canvas) */}
+          {selectedPartners.length > 0 && (
             <div className="space-y-1.5 rounded-lg border border-cyan-500/25 bg-cyan-950/20 px-3 py-2 text-xs">
               <div className="flex items-center gap-1.5 font-semibold text-cyan-200">
                 <GitMerge className="h-3.5 w-3.5 text-cyan-400" />
-                Wechselwirkungen in anderen Bereichen
+                Symbiosen &amp; Reibungen
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {selectedCrossTabPartners.map((cp) => {
-                  const target = NODE_MAP[cp.nodeId];
-                  if (!target) return null;
-                  return (
-                    <button
-                      key={cp.nodeId}
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playClick();
-                        onJumpToNode(target.tab, target.id);
-                      }}
-                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
-                        cp.isFriction
-                          ? 'border-rose-400/40 bg-rose-950/40 text-rose-200 hover:border-rose-300'
-                          : 'border-cyan-400/35 bg-slate-900/90 text-cyan-100 hover:border-cyan-300'
-                      }`}
-                    >
-                      <span className="truncate max-w-[140px]">{target.name}</span>
-                      <span className="text-[10px] opacity-70">({TAB_LABELS[target.tab]})</span>
-                      <ArrowRight className="h-3 w-3 shrink-0" />
-                    </button>
-                  );
-                })}
+                {selectedPartners.map(({ node: target, isFriction, isActive }) => (
+                  <button
+                    key={target.id}
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playClick();
+                      jumpToPartnerNode(target.id);
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                      isFriction
+                        ? 'border-rose-400/40 bg-rose-950/40 text-rose-200 hover:border-rose-300'
+                        : isActive
+                        ? 'border-teal-400/50 bg-teal-950/40 text-teal-100 hover:border-teal-300'
+                        : 'border-cyan-400/35 bg-slate-900/90 text-cyan-100 hover:border-cyan-300'
+                    }`}
+                  >
+                    <span className="max-w-[165px] truncate">{target.name}</span>
+                    <ArrowRight className="h-3 w-3 shrink-0" />
+                  </button>
+                ))}
               </div>
             </div>
           )}
 
-          {/* Event Gate Hint (plain German) */}
-          {!selectedOwned && missingGate && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-950/25 px-3 py-2 text-xs text-amber-200">
-              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
-              <span>{EVENT_GATE_HINTS[missingGate] ?? 'Wird durch ein Ereignis freigeschaltet.'}</span>
-            </div>
-          )}
-
-          {/* Missing Convergence Path (unlockAnyOf) — plain German, no raw IDs */}
+          {/* Missing Convergence Path (unlockAnyOf) */}
           {!selectedOwned && missingAnyOf.length > 0 && (
             <div className="space-y-1.5 rounded-lg border border-amber-500/30 bg-amber-950/15 px-3 py-2 text-xs text-slate-300">
               <div className="font-semibold text-amber-200">
@@ -1318,19 +1525,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                         type="button"
                         onClick={() => {
                           soundEngine.playClick();
-                          if (target.tab === tab) {
-                            setSelectedId(id);
-                            const p = nodePosMap[id];
-                            if (p) {
-                              setCamera((prev) => ({
-                                scale: prev.scale,
-                                tx: -p.x * prev.scale,
-                                ty: -p.y * prev.scale,
-                              }));
-                            }
-                          } else {
-                            onJumpToNode(target.tab, target.id);
-                          }
+                          jumpToPartnerNode(id);
                         }}
                         className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900/90 px-2 py-1 text-[11px] font-medium text-slate-200 transition hover:border-amber-400/70 hover:text-amber-200"
                       >
@@ -1338,16 +1533,11 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       </button>
                     );
                   })}
-                {missingAnyOf.some((id) => !visibleIdSet.has(id) && !ownedSet.has(id)) && (
-                  <span className="self-center text-[11px] italic text-slate-400">
-                    oder einen noch unentdeckten Zweig
-                  </span>
-                )}
               </div>
             </div>
           )}
 
-          {/* Missing Standard Prerequisites (same tab) */}
+          {/* Missing Intra-Path Prerequisites */}
           {!selectedOwned && missingPrereqs.length > 0 && (
             <div className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs">
               <div className="font-semibold text-slate-400">Benötigt vorher:</div>
@@ -1361,15 +1551,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       type="button"
                       onClick={() => {
                         soundEngine.playClick();
-                        setSelectedId(pid);
-                        const p = nodePosMap[pid];
-                        if (p) {
-                          setCamera((prev) => ({
-                            scale: prev.scale,
-                            tx: -p.x * prev.scale,
-                            ty: -p.y * prev.scale,
-                          }));
-                        }
+                        jumpToPartnerNode(pid);
                       }}
                       className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-medium text-slate-200 transition hover:border-amber-400/60 hover:text-amber-200"
                     >
@@ -1388,47 +1570,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </div>
           )}
 
-          {/* Missing Cross-Tab Requirements (clickable jump pill if visible/owned) */}
-          {!selectedOwned && missingCrossTab.length > 0 && (
-            <div className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs">
-              <div className="font-semibold text-slate-400">Aus anderem Bereich benötigt:</div>
-              {missingCrossTab.map((cid) => {
-                const target = NODE_MAP[cid];
-                const isRevealedCross =
-                  target && (ownedSet.has(cid) || isNodeVisibleInFog(state, target));
-                return isRevealedCross && target ? (
-                  <button
-                    key={cid}
-                    type="button"
-                    onClick={() => {
-                      soundEngine.playClick();
-                      onJumpToNode(target.tab, target.id);
-                    }}
-                    className="flex w-full items-center justify-between gap-2 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-left text-[11px] font-medium text-slate-200 transition hover:border-amber-400/60 hover:text-amber-200"
-                  >
-                    <span className="truncate">
-                      {target.name}
-                      <span className="ml-1 text-slate-400">({TAB_LABELS[target.tab]})</span>
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                  </button>
-                ) : (
-                  <div
-                    key={cid}
-                    className="rounded-md bg-slate-900/70 px-2.5 py-1.5 text-[11px] text-slate-400"
-                  >
-                    Fortschritt in{' '}
-                    <span className="text-slate-300">
-                      {target ? TAB_LABELS[target.tab] : 'einem anderen Bereich'}
-                    </span>{' '}
-                    nötig
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Soft Physics Warnings (natural German) */}
+          {/* Soft Physics Warnings */}
           {!selectedOwned && selectedCheck.physicsWarnings.length > 0 && (
             <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 px-3 py-2 text-[11px] leading-snug text-amber-200/90">
               {selectedCheck.physicsWarnings[0]}
@@ -1510,12 +1652,12 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   : 'cursor-not-allowed bg-slate-800/90 text-slate-500'
               }`}
             >
-              {selectedCheck.canBuy ? 'Erforschen' : (
+              {selectedCheck.canBuy ? (
+                'Erforschen'
+              ) : (
                 <>
                   <Lock className="h-3.5 w-3.5" />
-                  {missingGate
-                    ? 'Ereignis fehlt'
-                    : missingCrossTab.length > 0 || missingPrereqs.length > 0 || missingAnyOf.length > 0
+                  {missingPrereqs.length > 0 || missingAnyOf.length > 0
                     ? 'Noch gesperrt'
                     : 'Zu wenig Mittel'}
                 </>
@@ -1534,20 +1676,30 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           from { opacity: 0; }
           to { opacity: 1; }
         }
+        @keyframes hexRevealPulse {
+          0%, 100% { transform: scale(1.12); opacity: 0.72; }
+          50% { transform: scale(1.24); opacity: 1; }
+        }
         .hex-fog-node {
           animation: hexFogReveal 380ms ease-out both;
         }
+        .hex-reveal-halo {
+          transform-origin: center;
+          animation: hexRevealPulse 1.6s ease-in-out infinite;
+        }
       `}</style>
 
-      {/* Main Full-Height Spacious Hex Canvas over shimmering live WorldMap */}
+      {/* Main Full-Height Spacious Single-Tab Hex Canvas */}
       <div
         ref={svgWrapRef}
         data-tour="skill-tree-canvas"
-        className="canvas-zoom-surface relative min-h-0 flex-1 cursor-grab select-none overflow-hidden active:cursor-grabbing"
+        className={`canvas-zoom-surface relative min-h-0 flex-1 select-none overflow-hidden ${
+          activeReveal ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
+        }`}
         style={{
-          backgroundColor: 'rgba(8, 13, 24, 0.22)',
+          backgroundColor: 'rgba(8, 13, 24, 0.24)',
           backgroundImage:
-            'radial-gradient(ellipse at 50% 48%, rgba(30,41,59,0.22) 0%, rgba(2,6,23,0.48) 80%), linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px)',
+            'radial-gradient(ellipse at 50% 48%, rgba(30,41,59,0.22) 0%, rgba(2,6,23,0.52) 80%), linear-gradient(rgba(148,163,184,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.055) 1px, transparent 1px)',
           backgroundSize: '100% 100%, 48px 48px, 48px 48px',
         }}
       >
@@ -1560,18 +1712,27 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
           onClick={() => {
-            if (!gestureRef.current.moved) {
+            if (!activeReveal && !gestureRef.current.moved) {
               setSelectedId(null);
+              setPreviousSelectedId(null);
               setSearchOpen(false);
             }
           }}
         >
           <defs>
-            <radialGradient id="hex-shield-halo" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.16" />
-              <stop offset="72%" stopColor="#f59e0b" stopOpacity="0.06" />
-              <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
-            </radialGradient>
+            {pathHalos.map((halo) => (
+              <radialGradient
+                key={`grad_${halo.id}`}
+                id={`path-halo-${halo.id}`}
+                cx="50%"
+                cy="50%"
+                r="50%"
+              >
+                <stop offset="0%" stopColor={halo.color} stopOpacity="0.14" />
+                <stop offset="68%" stopColor={halo.color} stopOpacity="0.05" />
+                <stop offset="100%" stopColor={halo.color} stopOpacity="0" />
+              </radialGradient>
+            ))}
             <filter id="hex-node-glow" x="-35%" y="-35%" width="170%" height="170%">
               <feGaussianBlur stdDeviation="3.5" result="blur" />
               <feMerge>
@@ -1582,62 +1743,48 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           </defs>
 
           <g transform={`translate(${camera.tx}, ${camera.ty}) scale(${camera.scale})`}>
-            {/* Single calm halo around the central Gastro/Industrie core (no spoiler island rings!) */}
-            <g fill="none" stroke="rgba(148,163,184,0.08)" strokeWidth={1.2} pointerEvents="none">
-              <circle cx={0} cy={0} r={215} strokeDasharray="4 6" />
-              <circle cx={0} cy={0} r={345} strokeOpacity={0.5} />
+            {/* Nameless soft radial halos grouping related path clusters without any labels */}
+            <g pointerEvents="none">
+              {pathHalos.map((halo) => (
+                <circle
+                  key={`halo_${halo.id}`}
+                  cx={halo.cx}
+                  cy={halo.cy}
+                  r={halo.r}
+                  fill={`url(#path-halo-${halo.id})`}
+                />
+              ))}
             </g>
 
-            {/* Special Visual Clue on specials tab: Legal Shield Cluster */}
-            {legalShieldCluster && (
-              <g pointerEvents="none" className="hex-fog-node">
-                <circle
-                  cx={legalShieldCluster.cx}
-                  cy={legalShieldCluster.cy}
-                  r={legalShieldCluster.r}
-                  fill="url(#hex-shield-halo)"
-                  stroke="#fbbf24"
-                  strokeWidth={2}
-                  strokeOpacity={0.42}
-                  strokeDasharray="8 6"
-                />
-                <text
-                  x={legalShieldCluster.cx}
-                  y={legalShieldCluster.cy + legalShieldCluster.r + 22}
-                  textAnchor="middle"
-                  fill="#fde68a"
-                  fillOpacity={0.82}
-                  fontSize={13}
-                  fontWeight={700}
-                  letterSpacing="0.06em"
-                >
-                  Rechtlicher Schutzraum
-                </text>
+            {/* On-demand Symbiose-Fäden (dashed quadratic Bézier curves on hover/select) */}
+            {interactionThreads.length > 0 && (
+              <g pointerEvents="none">
+                {interactionThreads.map((t) => (
+                  <path
+                    key={t.id}
+                    d={t.d}
+                    fill="none"
+                    stroke={t.kind === 'friction' ? '#fb7185' : '#22d3ee'}
+                    strokeWidth={2.4}
+                    strokeDasharray={t.kind === 'friction' ? '6 5' : '8 5'}
+                    strokeOpacity={0.85}
+                    strokeLinecap="round"
+                  />
+                ))}
               </g>
             )}
 
-            {/* Edges (only between visible nodes) */}
+            {/* Intra-path edges (only between visible nodes) */}
             <g pointerEvents="none">
               {edges.map((edge) => {
                 const isAnyOf = edge.kind === 'anyOf';
-                const stroke = isAnyOf
-                  ? edge.state === 'owned'
-                    ? '#fbbf24'
-                    : '#f59e0b'
-                  : edge.state === 'owned'
-                  ? '#f59e0b'
-                  : edge.state === 'available'
-                  ? '#94a3b8'
-                  : '#334155';
-                const width = isAnyOf
-                  ? edge.state === 'owned'
-                    ? 2.8
-                    : 2.0
-                  : edge.state === 'owned'
-                  ? 2.8
-                  : edge.state === 'available'
-                  ? 2.0
-                  : 1.4;
+                const stroke =
+                  edge.state === 'owned'
+                    ? edge.color
+                    : edge.state === 'available'
+                    ? '#94a3b8'
+                    : '#334155';
+                const width = edge.state === 'owned' ? 2.8 : edge.state === 'available' ? 2.0 : 1.4;
                 return (
                   <line
                     key={edge.id}
@@ -1649,33 +1796,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                     strokeWidth={width}
                     strokeLinecap="round"
                     strokeDasharray={isAnyOf ? '6 5' : edge.state === 'available' ? '4 4' : undefined}
-                    strokeOpacity={isAnyOf ? 0.72 : edge.state === 'owned' ? 0.92 : edge.state === 'available' ? 0.78 : 0.45}
+                    strokeOpacity={edge.state === 'owned' ? 0.92 : edge.state === 'available' ? 0.78 : 0.45}
                   />
-                );
-              })}
-            </g>
-
-            {/* Calm Sector Labels ONLY for discovered domains */}
-            <g pointerEvents="none">
-              {sectorLabels.map((lbl) => {
-                const meta = DOMAIN_META[lbl.domain];
-                return (
-                  <g key={`lbl_${lbl.domain}`} transform={`translate(${lbl.cx}, ${lbl.cy})`}>
-                    <text
-                      textAnchor="middle"
-                      fill={meta.text}
-                      fillOpacity={0.78}
-                      fontSize={12.5}
-                      fontWeight={800}
-                      letterSpacing="0.08em"
-                      stroke="#0b111c"
-                      strokeWidth={4}
-                      paintOrder="stroke"
-                      strokeLinejoin="round"
-                    >
-                      {meta.short.toUpperCase()}
-                    </text>
-                  </g>
                 );
               })}
             </g>
@@ -1687,25 +1809,39 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 if (!pos) return null;
                 const check = nodeCheckMap[node.id];
                 const owned = ownedSet.has(node.id);
-                const meta = DOMAIN_META[node.domain];
+                const pal = getNodePalette(node.id);
                 const isSelected = node.id === selectedId;
+                const isRevealTarget = revealHighlightIds.has(node.id);
                 const interactionKind = interactionPartnerMap.get(node.id) ?? null;
                 const isAffordable = Boolean(!owned && check?.canBuy);
-                const dimmed = hasActiveFilter && !matchesFilter(node);
+                const dimmed =
+                  activeReveal
+                    ? !isRevealTarget
+                    : hasActiveFilter && !matchesFilter(node);
                 const Icon = getNodeIcon(node);
                 const kind: TileKind = node.tileKind ?? 'standard';
                 const tileScale = kind === 'keystone' ? 1.1 : 1.0;
 
                 const fill = owned
-                  ? meta.color
+                  ? pal.color
+                  : isRevealTarget
+                  ? pal.color
                   : isAffordable
                   ? '#1e293b'
                   : kind === 'bridge'
                   ? '#13202e'
                   : '#141c2b';
-                const fillOpacity = owned ? 0.28 : isAffordable ? 0.96 : 0.92;
+                const fillOpacity = owned
+                  ? 0.28
+                  : isRevealTarget
+                  ? 0.22
+                  : isAffordable
+                  ? 0.96
+                  : 0.92;
                 const stroke = owned
-                  ? meta.border
+                  ? pal.border
+                  : isRevealTarget
+                  ? pal.color
                   : isAffordable
                   ? '#fef08a'
                   : kind === 'bridge'
@@ -1713,9 +1849,11 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   : kind === 'keystone'
                   ? '#facc15'
                   : kind === 'core'
-                  ? meta.border
+                  ? pal.border
                   : '#475569';
-                const strokeWidth = owned
+                const strokeWidth = isRevealTarget
+                  ? 3.4
+                  : owned
                   ? kind === 'keystone'
                     ? 3.2
                     : 2.8
@@ -1727,26 +1865,44 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   ? 2.0
                   : 1.7;
 
-                const labelLines = showLabels ? shortenLabel(node.name) : [];
+                const labelLines = showLabels || isRevealTarget ? shortenLabel(node.name) : [];
 
                 return (
                   <g
                     key={node.id}
                     transform={`translate(${pos.x}, ${pos.y})`}
-                    opacity={dimmed ? 0.16 : 1}
-                    className="hex-fog-node cursor-pointer transition-opacity duration-200"
-                    onMouseEnter={() => setHoveredId(node.id)}
-                    onMouseLeave={() => setHoveredId((prev) => (prev === node.id ? null : prev))}
+                    opacity={dimmed ? (activeReveal ? 0.28 : 0.16) : 1}
+                    className="hex-fog-node cursor-pointer transition-opacity duration-300"
+                    onMouseEnter={() => {
+                      if (!activeReveal) setHoveredId(node.id);
+                    }}
+                    onMouseLeave={() => {
+                      if (!activeReveal) setHoveredId((prev) => (prev === node.id ? null : prev));
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (gestureRef.current.moved) return;
+                      if (activeReveal || gestureRef.current.moved) return;
                       soundEngine.playClick();
+                      setPreviousSelectedId(null);
                       setSelectedId(node.id);
                       setSearchOpen(false);
                     }}
                   >
+                    {/* Spotlight Reveal Pulsing Halo */}
+                    {isRevealTarget && (
+                      <polygon
+                        points={HEX_POINTS}
+                        fill="none"
+                        stroke={activeReveal?.accentColor ?? pal.color}
+                        strokeWidth={4.2}
+                        className="hex-reveal-halo"
+                        filter="url(#hex-node-glow)"
+                        pointerEvents="none"
+                      />
+                    )}
+
                     {/* Crisp selection halo */}
-                    {isSelected && (
+                    {isSelected && !isRevealTarget && (
                       <polygon
                         points={HEX_POINTS}
                         fill="none"
@@ -1758,8 +1914,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       />
                     )}
 
-                    {/* Synergy / Soft-Friction Interaction Highlight Ring */}
-                    {interactionKind && !isSelected && (
+                    {/* Symbiose / Absurde Reibung Interaction Highlight Ring */}
+                    {interactionKind && !isSelected && !activeReveal && (
                       <polygon
                         points={HEX_POINTS}
                         fill="none"
@@ -1782,44 +1938,58 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       strokeWidth={strokeWidth}
                       strokeDasharray={kind === 'bridge' && !owned ? '6 3' : undefined}
                       transform={tileScale !== 1 ? `scale(${tileScale})` : undefined}
-                      className={isAffordable ? 'hex-buyable-pulse' : undefined}
-                      filter={owned ? 'url(#hex-node-glow)' : undefined}
+                      className={isAffordable && !activeReveal ? 'hex-buyable-pulse' : undefined}
+                      filter={owned || isRevealTarget ? 'url(#hex-node-glow)' : undefined}
                     />
 
-                    {/* Subtle inner rim for crisp Rebel Inc. depth */}
+                    {/* Subtle inner rim */}
                     <polygon
                       points={HEX_POINTS_INNER}
-                      fill={owned ? meta.color : 'none'}
-                      fillOpacity={owned ? 0.16 : 0}
+                      fill={owned || isRevealTarget ? pal.color : 'none'}
+                      fillOpacity={owned || isRevealTarget ? 0.16 : 0}
                       stroke={
-                        owned
+                        owned || isRevealTarget
                           ? '#ffffff'
                           : isAffordable
                           ? '#f59e0b'
                           : kind === 'keystone'
                           ? '#facc15'
                           : kind === 'core'
-                          ? meta.border
+                          ? pal.border
                           : '#334155'
                       }
-                      strokeOpacity={owned ? 0.25 : isAffordable ? 0.45 : kind === 'keystone' || kind === 'core' ? 0.55 : 0.35}
+                      strokeOpacity={
+                        owned || isRevealTarget
+                          ? 0.28
+                          : isAffordable
+                          ? 0.45
+                          : kind === 'keystone' || kind === 'core'
+                          ? 0.55
+                          : 0.35
+                      }
                       strokeWidth={kind === 'keystone' || kind === 'core' ? 1.4 : 0.9}
                       transform={tileScale !== 1 ? `scale(${tileScale})` : undefined}
                       pointerEvents="none"
                     />
 
-                    {/* Centered Crisp Lucide Icon */}
+                    {/* Centered Lucide Icon */}
                     <g transform="translate(-12, -12)" pointerEvents="none">
                       <Icon
                         className="h-6 w-6"
                         width={24}
                         height={24}
-                        color={owned ? '#f8fafc' : isAffordable ? '#fde68a' : '#94a3b8'}
-                        strokeWidth={owned || isAffordable ? 2.1 : 1.8}
+                        color={
+                          owned || isRevealTarget
+                            ? '#f8fafc'
+                            : isAffordable
+                            ? '#fde68a'
+                            : '#94a3b8'
+                        }
+                        strokeWidth={owned || isAffordable || isRevealTarget ? 2.1 : 1.8}
                       />
                     </g>
 
-                    {/* Tiny Bridge badge dot (bottom-center) */}
+                    {/* Tiny Bridge badge dot */}
                     {kind === 'bridge' && (
                       <g transform="translate(0, 26)" pointerEvents="none">
                         <circle r={6.5} fill="#0e7490" stroke="#0b111c" strokeWidth={1.6} />
@@ -1827,7 +1997,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       </g>
                     )}
 
-                    {/* Tiny Keystone badge dot (bottom-center) */}
+                    {/* Tiny Keystone badge dot */}
                     {kind === 'keystone' && (
                       <g transform="translate(0, 28)" pointerEvents="none">
                         <circle r={7} fill="#a16207" stroke="#0b111c" strokeWidth={1.6} />
@@ -1838,7 +2008,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                     {/* Tiny top-right check dot when owned */}
                     {owned && (
                       <g transform="translate(22, -22)" pointerEvents="none">
-                        <circle r={7} fill={meta.color} stroke="#0b111c" strokeWidth={2} />
+                        <circle r={7} fill={pal.color} stroke="#0b111c" strokeWidth={2} />
                         <path
                           d="M -3 0.2 L -0.8 2.4 L 3.2 -2.2"
                           fill="none"
@@ -1863,7 +2033,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       />
                     )}
 
-                    {/* Subtle top-left badge for nodes unlocking Facility Modules or Specializations */}
+                    {/* Facility Module/Role badge */}
                     {NODE_FACILITY_UNLOCK_MAP[node.id] && (() => {
                       const unlockInfo = NODE_FACILITY_UNLOCK_MAP[node.id];
                       const hasSpec = unlockInfo.specs.length > 0;
@@ -1906,17 +2076,25 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       );
                     })()}
 
-                    {/* Text Label ONLY when zoomed in (scale >= 1.6) */}
-                    {showLabels && (
+                    {/* Text Label when zoomed in OR highlighted by PathRevealSpotlight */}
+                    {(showLabels || isRevealTarget) && (
                       <g pointerEvents="none">
                         {labelLines.map((line, idx) => (
                           <text
                             key={idx}
                             y={HEX_SIZE + 13 + idx * 11.5}
                             textAnchor="middle"
-                            fill={owned ? '#f8fafc' : isAffordable ? '#fef3c7' : '#cbd5e1'}
+                            fill={
+                              isRevealTarget
+                                ? '#ffffff'
+                                : owned
+                                ? '#f8fafc'
+                                : isAffordable
+                                ? '#fef3c7'
+                                : '#cbd5e1'
+                            }
                             fontSize={10.5}
-                            fontWeight={600}
+                            fontWeight={isRevealTarget ? 700 : 600}
                             stroke="#0b111c"
                             strokeWidth={3.5}
                             paintOrder="stroke"
@@ -1934,256 +2112,206 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           </g>
         </svg>
 
-        {/* Anti-Spoiler Pfad-Schnellsprung-Leiste (only discovered domains!) */}
-        {discoveredDomains.length > 1 && (
+        {/* Minimal Floating Search Button & Status-Filter Popover (Top-Left, hidden during reveal) */}
+        {!activeReveal && (
           <div
-            className="absolute left-16 right-3 top-3 z-20 flex max-w-[calc(100vw-88px)] items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none md:max-w-[calc(100%-390px)]"
+            className="absolute left-3 top-3 z-20"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >
-            {discoveredDomains.map((dom) => {
-              const hasVisible = visibleNodes.some((n) => n.domain === dom);
-              if (!hasVisible) return null;
-              const meta = DOMAIN_META[dom];
-              const DomIcon = DOMAIN_ICONS[dom];
-              const isActive = domainFilter === dom;
-              return (
-                <button
-                  key={`jump_${dom}`}
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playClick();
-                    jumpToCluster(dom);
-                  }}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-bold shadow-md backdrop-blur-md transition hover:brightness-110"
-                  style={{
-                    borderColor: isActive ? meta.border : 'rgba(51,65,85,0.8)',
-                    backgroundColor: isActive ? meta.bg : 'rgba(15,23,42,0.85)',
-                    color: meta.text,
-                  }}
-                  title={`Zu ${meta.label} springen`}
-                >
-                  <DomIcon className="h-3 w-3" />
-                  <span>{meta.short}</span>
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setSearchOpen((v) => !v);
+              }}
+              className={`flex h-10 w-10 items-center justify-center rounded-xl border shadow-lg backdrop-blur-md transition ${
+                searchOpen || hasActiveFilter
+                  ? 'border-amber-400/70 bg-slate-900/95 text-amber-300'
+                  : 'border-slate-700/70 bg-slate-900/80 text-slate-200 hover:border-slate-500 hover:text-white'
+              }`}
+              aria-label="Suchen und filtern"
+              title="Suchen & Filtern"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+
+            {searchOpen && (
+              <div className="mt-2 w-[264px] max-w-[calc(100vw-24px)] rounded-2xl border border-slate-700/80 bg-slate-900/95 p-3 shadow-2xl backdrop-blur-md">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Entwicklung suchen…"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-7 text-xs text-slate-100 outline-none placeholder:text-slate-500 focus:border-amber-400"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200"
+                      aria-label="Suche leeren"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Nameless Status Filter Chips */}
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: 'all', label: 'Alle' },
+                      { id: 'buyable', label: 'Kaufbar' },
+                      { id: 'owned', label: 'Aktiv' },
+                    ] as const
+                  ).map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        setStatusFilter(chip.id);
+                      }}
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                        statusFilter === chip.id
+                          ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
+                          : 'border-slate-700 bg-slate-800/70 text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-2.5 flex items-center justify-between border-t border-slate-800 pt-2 text-[11px] text-slate-400">
+                  <span>
+                    Aktiv: <strong className="text-emerald-300">{ownedCount}</strong>
+                  </span>
+                  <span>
+                    Bereit: <strong className="text-amber-300">{buyableCount}</strong>
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-        {/* Minimal Floating Search Button & Popover (Top-Left) */}
-        <div
-          className="absolute left-3 top-3 z-20"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playClick();
-              setSearchOpen((v) => !v);
-            }}
-            className={`flex h-10 w-10 items-center justify-center rounded-xl border shadow-lg backdrop-blur-md transition ${
-              searchOpen || hasActiveFilter
-                ? 'border-amber-400/70 bg-slate-900/95 text-amber-300'
-                : 'border-slate-700/70 bg-slate-900/80 text-slate-200 hover:border-slate-500 hover:text-white'
-            }`}
-            aria-label="Suchen und filtern"
-            title="Suchen & Filtern"
+        {/* Tiny Floating Zoom Controls (Bottom-Left, hidden during reveal) */}
+        {!activeReveal && (
+          <div
+            className="absolute bottom-3 left-3 z-20 flex items-center gap-0.5 rounded-xl border border-slate-700/75 bg-slate-900/85 p-1 shadow-lg backdrop-blur-md"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
           >
-            <Search className="h-4 w-4" />
-          </button>
+            <button
+              type="button"
+              onClick={() => zoomAtCenter(1.25)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-200 transition hover:bg-slate-800 hover:text-amber-300"
+              title="Hineinzoomen"
+              aria-label="Hineinzoomen"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => zoomAtCenter(0.8)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-200 transition hover:bg-slate-800 hover:text-amber-300"
+              title="Herauszoomen"
+              aria-label="Herauszoomen"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                fitVisibleIslands(true);
+              }}
+              className="ml-0.5 inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 hover:text-amber-200"
+              title="Zentrieren"
+            >
+              <Compass className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Zentrieren</span>
+            </button>
+          </div>
+        )}
 
-          {searchOpen && (
-            <div className="mt-2 w-[264px] max-w-[calc(100vw-24px)] rounded-2xl border border-slate-700/80 bg-slate-900/95 p-3 shadow-2xl backdrop-blur-md">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={`${TAB_LABELS[tab]} durchsuchen…`}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-7 text-xs text-slate-100 outline-none placeholder:text-slate-500 focus:border-amber-400"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200"
-                    aria-label="Suche leeren"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {/* Domain chips ONLY for discovered domains */}
-              {discoveredDomains.length > 1 && (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundEngine.playClick();
-                      setDomainFilter('all');
-                    }}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
-                      domainFilter === 'all'
-                        ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
-                        : 'border-slate-700 bg-slate-800/70 text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    Alle
-                  </button>
-                  {discoveredDomains.map((dom) => {
-                    const meta = DOMAIN_META[dom];
-                    const active = domainFilter === dom;
-                    return (
-                      <button
-                        key={dom}
-                        type="button"
-                        onClick={() => {
-                          soundEngine.playClick();
-                          setDomainFilter(dom);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition"
-                        style={{
-                          borderColor: active ? meta.border : 'rgba(51,65,85,0.85)',
-                          backgroundColor: active ? meta.bg : 'rgba(15,23,42,0.7)',
-                          color: active ? meta.text : '#cbd5e1',
-                        }}
-                      >
-                        <span
-                          className="h-2 w-2 rounded-full"
-                          style={{ backgroundColor: meta.color }}
-                        />
-                        {meta.short}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="mt-2.5 flex items-center justify-between border-t border-slate-800 pt-2 text-[11px] text-slate-400">
-                <span>
-                  Aktiv: <strong className="text-emerald-300">{ownedInTab}</strong>
-                </span>
-                <span>
-                  Bereit: <strong className="text-amber-300">{buyableInTab}</strong>
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Tiny Floating Zoom Controls (Bottom-Left) */}
-        <div
-          className="absolute bottom-3 left-3 z-20 flex items-center gap-0.5 rounded-xl border border-slate-700/75 bg-slate-900/85 p-1 shadow-lg backdrop-blur-md"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            onClick={() => zoomAtCenter(1.25)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-200 transition hover:bg-slate-800 hover:text-amber-300"
-            title="Hineinzoomen"
-            aria-label="Hineinzoomen"
+        {/* Compact Minimap (Bottom-Right, hidden during reveal or on small portrait screens) */}
+        {!activeReveal && (
+          <div
+            className="absolute bottom-3 right-3 z-20 hidden overflow-hidden rounded-xl border border-slate-700/75 bg-slate-950/88 p-1 shadow-xl backdrop-blur-md md:block"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+            title="Übersicht — klicken oder ziehen"
           >
-            <Plus className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => zoomAtCenter(0.8)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-200 transition hover:bg-slate-800 hover:text-amber-300"
-            title="Herauszoomen"
-            aria-label="Herauszoomen"
-          >
-            <Minus className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playClick();
-              fitVisibleIslands();
-            }}
-            className="ml-0.5 inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 hover:text-amber-200"
-            title="Zentrieren"
-          >
-            <Compass className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Zentrieren</span>
-          </button>
-        </div>
-
-        {/* Compact Minimap (Bottom-Right, hidden on small portrait screens) */}
-        <div
-          className="absolute bottom-3 right-3 z-20 hidden overflow-hidden rounded-xl border border-slate-700/75 bg-slate-950/88 p-1 shadow-xl backdrop-blur-md md:block"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-          title="Übersicht — klicken oder ziehen"
-        >
-          <svg
-            ref={minimapRef}
-            width={142}
-            height={88}
-            viewBox={`${visibleBounds.minX} ${visibleBounds.minY} ${visibleBounds.w} ${visibleBounds.h}`}
-            className="block cursor-crosshair rounded-lg bg-slate-900/75 touch-none"
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              minimapDraggingRef.current = true;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              jumpToMinimapClient(e.clientX, e.clientY);
-            }}
-            onPointerMove={(e) => {
-              if (!minimapDraggingRef.current) return;
-              e.stopPropagation();
-              jumpToMinimapClient(e.clientX, e.clientY);
-            }}
-            onPointerUp={(e) => {
-              minimapDraggingRef.current = false;
-              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                e.currentTarget.releasePointerCapture(e.pointerId);
-              }
-            }}
-            onPointerCancel={() => {
-              minimapDraggingRef.current = false;
-            }}
-          >
-            {visibleNodes.map((n) => {
-              const p = nodePosMap[n.id];
-              if (!p) return null;
-              const owned = ownedSet.has(n.id);
-              const canBuy = Boolean(!owned && nodeCheckMap[n.id]?.canBuy);
-              const meta = DOMAIN_META[n.domain];
-              const isSel = n.id === selectedId;
-              return (
-                <circle
-                  key={n.id}
-                  cx={p.x}
-                  cy={p.y}
-                  r={isSel ? 24 : owned ? 18 : 14}
-                  fill={owned ? meta.color : canBuy ? '#fbbf24' : '#475569'}
-                  opacity={owned ? 1 : canBuy ? 0.95 : 0.7}
-                  stroke={isSel ? '#ffffff' : 'none'}
-                  strokeWidth={8}
-                />
-              );
-            })}
-            <rect
-              x={svgViewportWorld.x}
-              y={svgViewportWorld.y}
-              width={Math.max(10, svgViewportWorld.w)}
-              height={Math.max(10, svgViewportWorld.h)}
-              fill="rgba(245, 158, 11, 0.08)"
-              stroke="#fbbf24"
-              strokeWidth={Math.max(4, visibleBounds.w * 0.012)}
-              rx={10}
-              pointerEvents="none"
-            />
-          </svg>
-        </div>
+            <svg
+              ref={minimapRef}
+              width={142}
+              height={88}
+              viewBox={`${visibleBounds.minX} ${visibleBounds.minY} ${visibleBounds.w} ${visibleBounds.h}`}
+              className="block cursor-crosshair rounded-lg bg-slate-900/75 touch-none"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                minimapDraggingRef.current = true;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                jumpToMinimapClient(e.clientX, e.clientY);
+              }}
+              onPointerMove={(e) => {
+                if (!minimapDraggingRef.current) return;
+                e.stopPropagation();
+                jumpToMinimapClient(e.clientX, e.clientY);
+              }}
+              onPointerUp={(e) => {
+                minimapDraggingRef.current = false;
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId);
+                }
+              }}
+              onPointerCancel={() => {
+                minimapDraggingRef.current = false;
+              }}
+            >
+              {visibleNodes.map((n) => {
+                const p = nodePosMap[n.id];
+                if (!p) return null;
+                const owned = ownedSet.has(n.id);
+                const canBuy = Boolean(!owned && nodeCheckMap[n.id]?.canBuy);
+                const pal = getNodePalette(n.id);
+                const isSel = n.id === selectedId;
+                return (
+                  <circle
+                    key={n.id}
+                    cx={p.x}
+                    cy={p.y}
+                    r={isSel ? 28 : owned ? 22 : 17}
+                    fill={owned ? pal.color : canBuy ? '#fbbf24' : '#475569'}
+                    opacity={owned ? 1 : canBuy ? 0.95 : 0.72}
+                    stroke={isSel ? '#ffffff' : 'none'}
+                    strokeWidth={8}
+                  />
+                );
+              })}
+              <rect
+                x={svgViewportWorld.x}
+                y={svgViewportWorld.y}
+                width={Math.max(10, svgViewportWorld.w)}
+                height={Math.max(10, svgViewportWorld.h)}
+                fill="rgba(245, 158, 11, 0.08)"
+                stroke="#fbbf24"
+                strokeWidth={Math.max(4, visibleBounds.w * 0.012)}
+                rx={10}
+                pointerEvents="none"
+              />
+            </svg>
+          </div>
+        )}
 
         {/* Portrait Bottom-Sheet Detail Card (< 768px) */}
-        {selectedNode && (
+        {selectedNode && !activeReveal && (
           <div
             className="absolute inset-x-0 bottom-0 z-30 flex max-h-[62%] flex-col rounded-t-2xl border-t border-slate-700/90 bg-slate-900/97 shadow-2xl backdrop-blur-lg md:hidden"
             onPointerDown={(e) => e.stopPropagation()}
@@ -2198,7 +2326,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
       </div>
 
       {/* Landscape Fixed 300px Right Dark-Glass Inspector Panel */}
-      {selectedNode && (
+      {selectedNode && !activeReveal && (
         <aside className="hidden w-[300px] shrink-0 flex-col border-l border-slate-700/80 bg-slate-950/86 shadow-2xl backdrop-blur-md md:flex">
           {renderDetailBody()}
         </aside>

@@ -10,6 +10,7 @@ export interface PauseStateInput {
   hasActiveModal: boolean;
   tourActive?: boolean;
   legalOpen?: boolean;
+  hasPendingPathReveal?: boolean;
 }
 
 /**
@@ -27,6 +28,7 @@ export function computeEffectivePaused(input: PauseStateInput): boolean {
     input.hasActiveStoryPopup ||
     input.hasActiveModal ||
     Boolean(input.tourActive) ||
-    Boolean(input.legalOpen);
+    Boolean(input.legalOpen) ||
+    Boolean(input.hasPendingPathReveal);
   return input.userPaused || isInUpgradesView || hasBlockingOverlay;
 }

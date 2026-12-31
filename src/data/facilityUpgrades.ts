@@ -384,7 +384,7 @@ export function isSpecializationUnlocked(
     }
     return {
       unlocked: false,
-      reason: `Entdecke zuerst den Geheimzweig „${spec.unlockDomain}“.`,
+      reason: 'Entdecke zuerst die passende Entwicklung.',
     };
   }
   if (spec.unlockTags && spec.unlockTags.some((t) => (activeTags[t] ?? 0) > 0)) {

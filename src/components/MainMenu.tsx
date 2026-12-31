@@ -120,7 +120,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-300 sm:text-base">
               Offene Suppen-Wirtschafts-Sandbox ohne Game Over. Echte globale Lieferketten,{' '}
               <strong className="text-amber-200">459 Hex-Knoten</strong>,{' '}
-              <strong className="text-amber-200">129 Synergien</strong>, geheime Branchen,
+              <strong className="text-amber-200">138 Symbiosen</strong>, versteckte Pfade,
               wiederkehrende Charaktere und spielbare Chaos-Episoden.
             </p>
           </div>
@@ -128,13 +128,13 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           <div className="mt-8 grid grid-cols-3 gap-3">
             <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Entdeckte Synergien
+                Entdeckte Symbiosen
               </div>
               <div className="mt-1 flex items-center gap-1.5 font-mono text-2xl font-bold text-emerald-300">
                 <Sparkles className="h-4 w-4 shrink-0" />
                 <span>
                   {meta.discoveredSynergies.length}
-                  <span className="text-sm text-slate-500">/129</span>
+                  <span className="text-sm text-slate-500">/138</span>
                 </span>
               </div>
             </div>
@@ -346,7 +346,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-xs font-bold text-slate-100 transition hover:border-emerald-500/60 hover:bg-slate-800"
                 >
                   <BookOpen className="h-4 w-4 text-emerald-400" />
-                  <span>Synergie-Codex</span>
+                  <span>Symbiosen-Codex</span>
                 </button>
 
                 <button

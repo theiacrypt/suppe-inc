@@ -1,4 +1,4 @@
-import { NODE_MAP, REGION_MAP, REGIONS } from '../data';
+import { NODE_MAP, REGION_MAP, REGIONS, STARTER_PATH_IDS, UPGRADE_PATHS } from '../data';
 import {
   canExecuteRegionalCoup,
   createInitialDomainSubsystems,
@@ -6,7 +6,6 @@ import {
 } from './domainSystems';
 import { computeRegionAndGlobalEconomy, recomputeRegionConnections } from './economy';
 import {
-  checkAndRevealHiddenIslands,
   composeMilestoneStoryItem,
   composeSynergyStoryItem,
   enqueueStoryItems as enqueueStoryItemsArray,
@@ -31,7 +30,7 @@ import {
   toggleAutoExpansionPaused,
   upgradeFacilityTier,
 } from './facilityManagement';
-import { aggregateModifiers, checkNodePurchase, getDominantDomain } from './gearEngine';
+import { aggregateModifiers, checkAndUnlockPaths, checkNodePurchase, getDominantDomain } from './gearEngine';
 import { HEX_MAX_LOD, hexToLonLat, lonLatToHex } from './hexGrid';
 import { gridToLonLat, lonLatToGrid } from './mapProjection';
 import { computeSoupPhysics } from './physics';
@@ -209,6 +208,15 @@ export function dismissStoryModal(state: GameState): GameState {
   };
 }
 
+export function dismissPathReveal(state: GameState): GameState {
+  const list = state.pendingPathReveals ?? [];
+  if (list.length === 0) return state;
+  return {
+    ...state,
+    pendingPathReveals: list.slice(1),
+  };
+}
+
 export function toggleMilestonePopups(state: GameState): GameState {
   return {
     ...state,
@@ -269,6 +277,14 @@ export function createNewGameState(
     ? ['biologie']
     : [];
 
+  const unlockedPaths: string[] = isChaosKessel
+    ? UPGRADE_PATHS.map((p) => p.id)
+    : startScenario === 'groenland'
+    ? Array.from(new Set([...STARTER_PATH_IDS, 'path_pyro']))
+    : startScenario === 'kellerkueche'
+    ? Array.from(new Set([...STARTER_PATH_IDS, 'path_rats', 'path_swarm']))
+    : [...STARTER_PATH_IDS];
+
   const characters = createInitialCharacters();
   if (startScenario === 'kellerkueche') {
     characters.remington = {
@@ -310,6 +326,14 @@ export function createNewGameState(
     activeSynergies: synergies.map((s) => s.id),
     unlockedAchievements: [],
 
+    unlockedPaths,
+    seenPathPopups: [...unlockedPaths],
+    pendingPathReveals: [],
+    storyFlags: [],
+    storyMemory: [],
+    eventEscalation: {},
+    consecutiveLossDays: 0,
+
     regions: createInitialRegions(),
     placedFacilities: [],
     nextFacilitySeq: 1,
@@ -324,7 +348,7 @@ export function createNewGameState(
     activeEvent: null,
     pendingEvents: [],
     storyQueue: [],
-    revealedHiddenIslands: isChaosKessel ? ['tiefsee', 'tech', 'medien', 'pyro', 'explosiv'] : [],
+    revealedHiddenIslands: [],
     branchDecisionCounts: {},
     milestonePopupsEnabled: true,
     recentSynergyBanner: null,
@@ -623,14 +647,7 @@ export function purchaseNode(
   tempState = { ...tempState, telemetry: nextTelemetry };
 
   for (const syn of newSynergies) {
-    nextTelemetry = recordTelemetryAction(tempState, 'SYNERGY', `Synergie: ${syn.name}`);
-    tempState = { ...tempState, telemetry: nextTelemetry };
-    nextTelemetry = recordTelemetryPopup(tempState, {
-      category: 'synergy',
-      popupId: syn.id,
-      title: syn.name,
-      outcomeSummary: syn.desc,
-    });
+    nextTelemetry = recordTelemetryAction(tempState, 'SYNERGY', `Symbiose: ${syn.name}`);
     tempState = { ...tempState, telemetry: nextTelemetry };
   }
 
@@ -641,11 +658,15 @@ export function purchaseNode(
   const synergyStoryItems = newSynergies.map((syn) =>
     composeSynergyStoryItem(recomputed, syn)
   );
-  const hiddenRes = checkAndRevealHiddenIslands(recomputed);
-  const queuedItems = [...synergyStoryItems, ...hiddenRes.storyItems];
-  const nextStoryQueue = enqueueStoryItemsArray(recomputed.storyQueue ?? [], queuedItems);
+  const pathRes = checkAndUnlockPaths(recomputed);
+  const existingReveals = recomputed.pendingPathReveals ?? [];
+  const nextPendingReveals = [
+    ...existingReveals,
+    ...pathRes.newReveals.filter((r) => !existingReveals.some((e) => e.id === r.id)),
+  ];
+  const nextStoryQueue = enqueueStoryItemsArray(recomputed.storyQueue ?? [], synergyStoryItems);
   const nextActiveEvent = nextStoryQueue[0]?.event ?? recomputed.activeEvent;
-  const nextSpeed = nextStoryQueue.length > 0 ? 0 : recomputed.speed;
+  const nextSpeed = nextStoryQueue.length > 0 || nextPendingReveals.length > 0 ? 0 : recomputed.speed;
 
   return {
     ok: true,
@@ -655,14 +676,15 @@ export function purchaseNode(
       speed: nextSpeed,
       activeEvent: nextActiveEvent,
       storyQueue: nextStoryQueue,
-      revealedHiddenIslands: Array.from(
-        new Set([...(recomputed.revealedHiddenIslands ?? []), ...hiddenRes.revealedIds])
-      ),
+      unlockedPaths: pathRes.unlockedPaths,
+      seenPathPopups: pathRes.seenPathPopups,
+      discoveredSecrets: pathRes.syncedSecrets,
+      pendingPathReveals: nextPendingReveals,
       telemetry: nextTelemetry,
       unlockedAchievements: Array.from(
         new Set([...recomputed.unlockedAchievements, ...achResult.newlyUnlocked.map((a) => a.id)])
       ),
-      news: mergeNews(recomputed.news, [...incomingNews, ...hiddenRes.news, ...achResult.news]),
+      news: mergeNews(recomputed.news, [...incomingNews, ...pathRes.news, ...achResult.news]),
     },
   };
 }
@@ -671,7 +693,8 @@ export function advanceDay(state: GameState): GameState {
   if (
     state.phase !== 'playing' ||
     state.activeEvent !== null ||
-    (state.storyQueue?.length ?? 0) > 0
+    (state.storyQueue?.length ?? 0) > 0 ||
+    (state.pendingPathReveals?.length ?? 0) > 0
   ) {
     return state;
   }
@@ -757,6 +780,9 @@ export function advanceDay(state: GameState): GameState {
       ? current.day
       : current.stats.daysToHalfWorld;
 
+  const nextConsecutiveLossDays =
+    econ.finance.netProfitEur < 0 ? (current.consecutiveLossDays ?? 0) + 1 : 0;
+
   current = {
     ...current,
     regions: econ.regions,
@@ -766,6 +792,7 @@ export function advanceDay(state: GameState): GameState {
     eur: nextEur,
     rnd: nextRnd,
     inf: nextInf,
+    consecutiveLossDays: nextConsecutiveLossDays,
     stats: {
       ...current.stats,
       peakDailyProfit: Math.max(current.stats.peakDailyProfit, econ.finance.netProfitEur),
@@ -824,12 +851,16 @@ export function advanceDay(state: GameState): GameState {
   const newStoryItems: StoryModalItem[] = [];
   const nextResolvedOneTime = [...current.resolvedOneTimeEvents];
 
-  // Check newly revealed hidden island anchors after expansion & revenue update
-  const hiddenRes = checkAndRevealHiddenIslands(current);
-  const nextRevealedHiddenIslands = Array.from(
-    new Set([...(current.revealedHiddenIslands ?? []), ...hiddenRes.revealedIds])
-  );
-  newStoryItems.push(...hiddenRes.storyItems);
+  // Check newly unlockable modular paths after expansion & revenue update
+  const pathRes = checkAndUnlockPaths(current);
+  const existingReveals = current.pendingPathReveals ?? [];
+  const nextPendingReveals = [
+    ...existingReveals,
+    ...pathRes.newReveals.filter((r) => !existingReveals.some((e) => e.id === r.id)),
+  ];
+  if (nextPendingReveals.length > 0) {
+    nextSpeed = 0;
+  }
 
   // Check major share & portion milestone popups
   if (current.milestonePopupsEnabled ?? true) {
@@ -885,9 +916,7 @@ export function advanceDay(state: GameState): GameState {
     newStoryItems.push(eventToStoryItem(current, ev));
   }
 
-  const existingStoryIds = new Set((current.storyQueue ?? []).map((item) => item.id));
   const nextStoryQueue = enqueueStoryItemsArray(current.storyQueue ?? [], newStoryItems);
-  const newlyQueuedStoryItems = nextStoryQueue.filter((item) => !existingStoryIds.has(item.id));
   if (nextStoryQueue.length > 0) {
     nextActiveEvent = nextStoryQueue[0].event ?? null;
   } else if (!nextActiveEvent && nextPendingEvents.length > 0) {
@@ -895,28 +924,8 @@ export function advanceDay(state: GameState): GameState {
     nextPendingEvents = nextPendingEvents.slice(1);
   }
 
-  let popupTelemetry = current.telemetry;
-  for (const item of newlyQueuedStoryItems) {
-    const category =
-      item.kind === 'event'
-        ? 'event'
-        : item.kind === 'synergy'
-        ? 'synergy'
-        : item.kind === 'milestone'
-        ? item.id.startsWith('sig')
-          ? 'pressure'
-          : 'milestone'
-        : 'story';
-    popupTelemetry = recordTelemetryPopup(
-      { ...current, telemetry: popupTelemetry },
-      {
-        category,
-        popupId: item.id,
-        title: item.title,
-        optionsOffered: item.event?.options.map((opt) => opt.id),
-      }
-    );
-  }
+  // Popups are logged ONCE in App.tsx on resolve/dismiss with chosenOptionId and dwellMs (no duplicate open rows!)
+  const popupTelemetry = current.telemetry;
 
   current = {
     ...current,
@@ -928,7 +937,10 @@ export function advanceDay(state: GameState): GameState {
     activeEvent: nextActiveEvent,
     pendingEvents: nextPendingEvents,
     storyQueue: nextStoryQueue,
-    revealedHiddenIslands: nextRevealedHiddenIslands,
+    unlockedPaths: pathRes.unlockedPaths,
+    seenPathPopups: pathRes.seenPathPopups,
+    discoveredSecrets: pathRes.syncedSecrets,
+    pendingPathReveals: nextPendingReveals,
     resolvedOneTimeEvents: nextResolvedOneTime,
     telemetry: popupTelemetry,
     speed: nextSpeed,
@@ -957,7 +969,7 @@ export function advanceDay(state: GameState): GameState {
   }
 
   const incomingNews = [
-    ...hiddenRes.news,
+    ...pathRes.news,
     ...domRes.bonusNews,
     ...evResult.newNews,
     ...achResult.news,
@@ -1045,6 +1057,7 @@ export function resolveActiveEvent(state: GameState, optionId: string): GameStat
   }
 
   const eventToResolve = state.activeEvent;
+  const chosenOpt = eventToResolve.options.find((o) => o.id === optionId);
   const afterOption = applyEventOption(state, eventToResolve, optionId);
 
   const nextStoryQueue = (afterOption.storyQueue ?? []).filter(
@@ -1079,11 +1092,30 @@ export function resolveActiveEvent(state: GameState, optionId: string): GameStat
   };
 
   const recomputed = recomputeDerivedState(baseState, false);
-  const achResult = evaluateAchievements(recomputed);
+  const pathRes = checkAndUnlockPaths(
+    recomputed,
+    chosenOpt?.effects.unlockPathId
+      ? { pathId: chosenOpt.effects.unlockPathId }
+      : undefined
+  );
+  const existingReveals = recomputed.pendingPathReveals ?? [];
+  const nextPendingReveals = [
+    ...existingReveals,
+    ...pathRes.newReveals.filter((r) => !existingReveals.some((e) => e.id === r.id)),
+  ];
+  const afterPaths: GameState = {
+    ...recomputed,
+    unlockedPaths: pathRes.unlockedPaths,
+    seenPathPopups: pathRes.seenPathPopups,
+    discoveredSecrets: pathRes.syncedSecrets,
+    pendingPathReveals: nextPendingReveals,
+  };
 
-  let finalState: GameState = recomputed;
-  const extraNews = [...achResult.news];
-  let finalSpeed = recomputed.speed;
+  const achResult = evaluateAchievements(afterPaths);
+
+  let finalState: GameState = afterPaths;
+  const extraNews = [...pathRes.news, ...achResult.news];
+  let finalSpeed = pathRes.newReveals.length > 0 ? 0 : afterPaths.speed;
 
   if (finalState.phase === 'playing') {
     if (finalState.globalMarketShare >= 99.5 && !finalState.globalVictoryReached) {

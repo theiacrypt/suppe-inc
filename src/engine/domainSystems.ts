@@ -108,8 +108,10 @@ export const SECRET_DOMAINS: ReadonlySet<DomainId> = new Set<DomainId>([
 
 export function isSecretDomainActive(state: GameState, domain: DomainId): boolean {
   if (!SECRET_DOMAINS.has(domain)) return true;
-  if ((state.declinedSecrets ?? []).includes(domain)) return false;
-  if (!(state.discoveredSecrets ?? []).includes(domain)) return false;
+  if ((state.declinedSecrets ?? []).includes(domain)) {
+    // Even if previously declined via old event, owning a node activates the subsystem
+    return state.unlockedNodes.some((id) => NODE_MAP[id]?.domain === domain);
+  }
   return state.unlockedNodes.some((id) => NODE_MAP[id]?.domain === domain);
 }
 

@@ -1,4 +1,13 @@
-import { FACILITY_TIER_MAP, getFacilityRoleForTierKey, NODE_MAP, PRESSURES } from '../data';
+import {
+  FACILITY_TIER_MAP,
+  getFacilityRoleForTierKey,
+  NODE_MAP,
+  NODE_PATH_MAP,
+  PRESSURES,
+  REGION_MAP,
+  STARTER_PATH_IDS,
+  UPGRADE_PATHS,
+} from '../data';
 import { evaluateSynergies } from './synergyEngine';
 import {
   SPECIAL_MAP_TIERS,
@@ -7,8 +16,11 @@ import {
   type ExpansionMode,
   type FacilityTier,
   type GameState,
+  type NewsItem,
   type NodeMods,
   type NodePurchaseCheck,
+  type PathRevealItem,
+  type PathUnlockCondition,
   type PressureId,
   type SynergyDef,
 } from '../types/game';
@@ -267,7 +279,7 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
   const alreadyOwned = owned.has(nodeId);
 
   const missingPrereqs = (node.prereq ?? []).filter((id) => !owned.has(id));
-  const missingCrossTabPrereqs = (node.crossTabPrereq ?? []).filter((id) => !owned.has(id));
+  const missingCrossTabPrereqs: string[] = [];
 
   let missingUnlockAnyOf: string[] = [];
   if (node.unlockAnyOf && node.unlockAnyOf.length > 0) {
@@ -281,7 +293,10 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
   const missingEventGate =
     node.eventGate && !gateSet.has(node.eventGate) ? node.eventGate : null;
 
-  const isMafia = node.domain === 'mafia';
+  const isMafia =
+    node.domain === 'mafia' ||
+    node.pathId === 'path_underworld' ||
+    node.pathId === 'path_stimulants';
   const dirtyAvailable = isMafia ? Math.max(0, state.domainSystems?.mafia?.dirtyEur ?? 0) : 0;
   const availableEurForNode = state.eur + dirtyAvailable;
   const usesDirtyCash = isMafia && dirtyAvailable > 0;
@@ -338,90 +353,236 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
 }
 
 /**
- * Checks whether a hidden island anchor's revealCondition is met by the current game state.
- * Zero Math.random() — purely deterministic from player actions & operational metrics.
+ * Returns the complete set of currently unlocked path IDs (always includes all starter paths).
+ */
+export function getEffectiveUnlockedPaths(state: Pick<GameState, 'unlockedPaths' | 'unlockedNodes' | 'discoveredSecrets'>): Set<string> {
+  const set = new Set<string>(STARTER_PATH_IDS);
+  for (const pid of state.unlockedPaths ?? []) {
+    if (PATH_MAP_LOCAL[pid]) set.add(pid);
+  }
+  return set;
+}
+
+const PATH_MAP_LOCAL: Record<string, (typeof UPGRADE_PATHS)[number]> = Object.fromEntries(
+  UPGRADE_PATHS.map((p) => [p.id, p])
+);
+
+/**
+ * Evaluates a rich declarative PathUnlockCondition deterministically against current GameState.
+ */
+export function evaluatePathUnlockRule(state: GameState, rule: PathUnlockCondition): boolean {
+  const owned = new Set(state.unlockedNodes);
+  const flags = new Set(state.storyFlags ?? []);
+  const gates = new Set(state.unlockedEventGates ?? []);
+  const totalFacilities = state.placedFacilities?.length ?? state.finance?.totalFacilities ?? 0;
+  const activeRegions =
+    state.finance?.activeRegions ??
+    Object.values(state.regions ?? {}).filter((r) => r.marketShare > 0 || r.facilities.some((f) => f.count > 0)).length;
+
+  if (rule.allOf && rule.allOf.length > 0) {
+    if (!rule.allOf.every((sub) => evaluatePathUnlockRule(state, sub))) return false;
+  }
+  if (rule.anyOf && rule.anyOf.length > 0) {
+    if (!rule.anyOf.some((sub) => evaluatePathUnlockRule(state, sub))) return false;
+  }
+  if (rule.anyNodes && rule.anyNodes.length > 0) {
+    if (!rule.anyNodes.some((id) => owned.has(id))) return false;
+  }
+  if (rule.allNodes && rule.allNodes.length > 0) {
+    if (!rule.allNodes.every((id) => owned.has(id))) return false;
+  }
+  if (rule.anyFlags && rule.anyFlags.length > 0) {
+    if (!rule.anyFlags.some((f) => flags.has(f))) return false;
+  }
+  if (rule.allFlags && rule.allFlags.length > 0) {
+    if (!rule.allFlags.every((f) => flags.has(f))) return false;
+  }
+  if (rule.eventGate && !gates.has(rule.eventGate)) {
+    return false;
+  }
+  if (rule.minFacilities !== undefined && totalFacilities < rule.minFacilities) {
+    return false;
+  }
+  if (rule.minRegions !== undefined && activeRegions < rule.minRegions) {
+    return false;
+  }
+  if (rule.minDay !== undefined && state.day < rule.minDay) {
+    return false;
+  }
+  if (rule.minGlobalShare !== undefined && state.globalMarketShare < rule.minGlobalShare) {
+    return false;
+  }
+  if (rule.minTotalRevenue !== undefined) {
+    const rev = state.stats?.totalRevenueEur ?? 0;
+    if (rev < rule.minTotalRevenue) return false;
+  }
+  if (rule.minPhysics) {
+    const mp = rule.minPhysics;
+    if (mp.shelfLifeDays !== undefined && state.physics.shelfLifeDays < mp.shelfLifeDays) return false;
+    if (mp.stability !== undefined && state.physics.stability < mp.stability) return false;
+    if (mp.nutrition !== undefined && state.physics.nutrition < mp.nutrition) return false;
+    if (mp.naturalness !== undefined && state.physics.naturalness < mp.naturalness) return false;
+    if (mp.addiction !== undefined && state.physics.addiction < mp.addiction) return false;
+    if (mp.flammability !== undefined && state.physics.flammability < mp.flammability) return false;
+  }
+  if (rule.hasCoastalFacility) {
+    const hasCoast = (state.placedFacilities ?? []).some((fac) => {
+      const reg = REGION_MAP[fac.regionId];
+      return Boolean(reg && (reg.isIsland || reg.hasPort));
+    });
+    if (!hasCoast) return false;
+  }
+
+  return true;
+}
+
+/**
+ * Legacy helper kept for backward compatibility (always false for individual nodes now).
  */
 export function isHiddenIslandConditionMet(
-  state: GameState,
-  node: { revealCondition?: { nodes?: string[]; minFacilities?: number; minTotalRevenue?: number; eventGate?: string } }
+  _state: GameState,
+  _node: { revealCondition?: { nodes?: string[]; minFacilities?: number; minTotalRevenue?: number; eventGate?: string } }
 ): boolean {
-  const rc = node.revealCondition;
-  if (!rc) return false;
-  const owned = new Set(state.unlockedNodes);
-  if (rc.nodes && rc.nodes.some((id) => owned.has(id))) return true;
-  if (rc.eventGate && state.unlockedEventGates.includes(rc.eventGate)) return true;
-  if (
-    rc.minFacilities !== undefined &&
-    (state.placedFacilities?.length ?? state.finance.totalFacilities) >= rc.minFacilities
-  ) {
-    return true;
-  }
-  if (
-    rc.minTotalRevenue !== undefined &&
-    (state.stats.totalRevenueEur ?? state.stats.peakDailyRevenue * Math.max(1, state.day * 0.4)) >=
-      rc.minTotalRevenue
-  ) {
-    return true;
-  }
   return false;
 }
 
 /**
- * Anti-Spoiler Fog of War (Rebel Inc.-style progressive reveal):
+ * Strict Anti-Spoiler Fog of War for the 1-Tab Nameless Path Canvas:
  * - Owned nodes: always visible
- * - Open multi-origin anchors (prereq=[] && !unlockAnyOf && !revealCondition): always visible
- * - Hidden anchors (revealCondition set): visible ONLY once revealedHiddenIslands includes node.id OR condition met
- * - Direct 1-step children (prereq OR unlockAnyOf references an owned node): visible as dim buyable silhouettes
- * - Everything else: completely invisible (no ??? spoiler blobs!)
+ * - Nodes belonging to a locked path: NEVER visible
+ * - Anchor node (prereq=[]) of an unlocked/starter path: always visible
+ * - Direct 1-step children of an owned node inside an unlocked path: visible as buyable frontier
+ * - Everything deeper: completely invisible
  */
 export function isNodeVisibleInFog(
   state: GameState,
   node: {
     id: string;
     domain?: DomainId;
+    pathId?: string;
     prereq: string[];
     unlockAnyOf?: string[];
-    revealCondition?: { nodes?: string[]; minFacilities?: number; minTotalRevenue?: number; eventGate?: string };
-    hiddenIslandId?: string;
-    secret?: boolean;
   }
 ): boolean {
   const owned = new Set(state.unlockedNodes);
   if (owned.has(node.id)) return true;
 
-  // v3.0 Strict anti-spoiler rule: secret domains NEVER appear until discovered via tipping event!
-  if (node.domain && SECRET_DOMAIN_IDS.has(node.domain)) {
-    const discovered = state.discoveredSecrets ?? [];
-    if (!discovered.includes(node.domain)) {
+  const pathId = node.pathId ?? NODE_PATH_MAP[node.id]?.id;
+  if (pathId) {
+    const unlockedPaths = getEffectiveUnlockedPaths(state);
+    if (!unlockedPaths.has(pathId)) {
       return false;
     }
-    // Once secret domain is discovered, show its entire arm cleanly (or unlocked + 1-step frontier)
-    const isArmRoot = node.prereq.length === 0 || node.prereq.some((pid) => {
-      const p = NODE_MAP[pid];
-      return p && !SECRET_DOMAIN_IDS.has(p.domain);
-    });
-    if (isArmRoot) return true;
-    return node.prereq.some((id) => owned.has(id)) || (node.unlockAnyOf?.some((id) => owned.has(id)) ?? false);
   }
 
-  const isAnchor = (node.prereq?.length ?? 0) === 0 && (!node.unlockAnyOf || node.unlockAnyOf.length === 0);
-  if (isAnchor) {
-    if (!node.revealCondition) return true;
-    const revealed = state.revealedHiddenIslands ?? [];
-    if (
-      revealed.includes(node.id) ||
-      (node.hiddenIslandId && revealed.includes(node.hiddenIslandId))
-    ) {
-      return true;
-    }
-    return isHiddenIslandConditionMet(state, node);
+  if ((node.prereq?.length ?? 0) === 0) {
+    return true;
   }
 
-  // Visible when any direct parent or convergence incoming branch is owned
   if (node.prereq.some((id) => owned.has(id))) return true;
   if (node.unlockAnyOf && node.unlockAnyOf.some((id) => owned.has(id))) return true;
 
   return false;
+}
+
+/**
+ * Checks all non-starter modular paths and unlocks any whose condition is newly met.
+ * Strictly guarantees ZERO phantom popups:
+ * - Fires ONLY when a path newly transitions locked -> unlocked
+ * - Verifies its anchor node was NOT visible before and IS visible now
+ * - Fires at most ONCE per path per run (tracked in seenPathPopups)
+ */
+export function checkAndUnlockPaths(
+  state: GameState,
+  overrideReveal?: { pathId: string; title?: string; body?: string }
+): {
+  unlockedPaths: string[];
+  seenPathPopups: string[];
+  newReveals: PathRevealItem[];
+  news: NewsItem[];
+  syncedSecrets: DomainId[];
+} {
+  const unlockedSet = getEffectiveUnlockedPaths(state);
+  const seenSet = new Set<string>(state.seenPathPopups ?? []);
+  const secretSet = new Set<DomainId>(state.discoveredSecrets ?? []);
+  const newReveals: PathRevealItem[] = [];
+  const news: NewsItem[] = [];
+  let changed = false;
+
+  for (const path of UPGRADE_PATHS) {
+    if (path.starter) continue;
+    if (unlockedSet.has(path.id)) continue;
+
+    const isForced = overrideReveal?.pathId === path.id;
+    const ruleMet = path.unlockRule ? evaluatePathUnlockRule(state, path.unlockRule) : false;
+    if (!isForced && !ruleMet) continue;
+
+    const anchor = path.nodes.find((n) => (n.prereq?.length ?? 0) === 0) ?? path.nodes[0];
+    if (!anchor) continue;
+
+    // Anti-phantom check: anchor must be invisible before unlock and visible after!
+    const wasVisible = isNodeVisibleInFog(state, anchor);
+    const nextUnlockedArr = Array.from(new Set([...unlockedSet, path.id]));
+    const isNowVisible = isNodeVisibleInFog(
+      { ...state, unlockedPaths: nextUnlockedArr },
+      anchor
+    );
+    if (wasVisible || !isNowVisible) continue;
+
+    unlockedSet.add(path.id);
+    changed = true;
+    if (path.legacyDomain) {
+      secretSet.add(path.legacyDomain);
+    }
+
+    if (!seenSet.has(path.id)) {
+      seenSet.add(path.id);
+      const copyTitle =
+        (isForced && overrideReveal?.title) ||
+        path.revealCopy?.title ||
+        anchor.name;
+      const copyBody =
+        (isForced && overrideReveal?.body) ||
+        path.revealCopy?.body ||
+        anchor.desc;
+
+      // Include the anchor plus up to 3 nearby path nodes for ideal spotlight camera framing
+      const previewNodeIds = [
+        anchor.id,
+        ...path.nodes
+          .filter((n) => n.id !== anchor.id && n.prereq.includes(anchor.id))
+          .slice(0, 4)
+          .map((n) => n.id),
+      ];
+
+      newReveals.push({
+        id: `reveal_${path.id}`,
+        pathId: path.id,
+        day: state.day,
+        title: copyTitle,
+        body: copyBody,
+        accentColor: path.color,
+        icon: path.icon,
+        anchorNodeId: anchor.id,
+        nodeIds: previewNodeIds,
+      });
+
+      news.push({
+        id: `news_path_${path.id}_${state.day}`,
+        day: state.day,
+        headline: `${copyTitle} — neue Entwicklung verfügbar.`,
+        category: 'domain',
+      });
+    }
+  }
+
+  return {
+    unlockedPaths: changed ? Array.from(unlockedSet) : Array.from(unlockedSet),
+    seenPathPopups: Array.from(seenSet),
+    newReveals,
+    news,
+    syncedSecrets: Array.from(secretSet),
+  };
 }
 
 /**
@@ -436,6 +597,11 @@ export function getDiscoveredDomains(state: GameState): DomainId[] {
   }
   for (const dom of state.discoveredSecrets ?? []) {
     found.add(dom);
+  }
+  const unlockedPaths = getEffectiveUnlockedPaths(state);
+  for (const pid of unlockedPaths) {
+    const p = PATH_MAP_LOCAL[pid];
+    if (p?.legacyDomain) found.add(p.legacyDomain);
   }
   return ALL_DOMAINS.filter((d) => found.has(d));
 }

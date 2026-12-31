@@ -1,5 +1,3 @@
-import type { TabId } from '../types/game';
-
 export interface TourStep {
   id: string;
   title: string;
@@ -7,7 +5,6 @@ export interface TourStep {
   tip?: string;
   target?: string; // CSS selector, typically [data-tour="..."]
   view?: 'map' | 'upgrades';
-  subTab?: TabId;
 }
 
 export interface TourDef {
@@ -35,7 +32,7 @@ export const TOURS: TourDef[] = [
       {
         id: 'qs_resources',
         title: 'Deine Konzern-Kennzahlen',
-        text: 'Oben siehst du Kasse (€), Forschung (F&E), Einfluss (INF) sowie deinen globalen Marktanteil. F&E und INF schalten nicht nur den Skill-Tree frei, sondern auch Spezialrollen und Module für deine Filialen.',
+        text: 'Oben siehst du Kasse (€), Forschung (F&E), Einfluss (INF) sowie deinen globalen Marktanteil. F&E und INF schalten nicht nur Upgrades frei, sondern auch Spezialrollen und Module für deine Filialen.',
         tip: 'Wenn dein Tagesgewinn steigt, lohnt es sich oft zuerst in eine zweite Filiale zu investieren.',
         target: '[data-tour="hud-resources"]',
         view: 'map',
@@ -43,7 +40,7 @@ export const TOURS: TourDef[] = [
       {
         id: 'qs_authorities',
         title: 'Behörden-Aufmerksamkeit',
-        text: 'Hygiene, Konkurrenz und dunkle Geschäfte steigern den Behördendruck. Erreicht er 100 %, droht kein Game Over, sondern ein turbulenter Fail-Forward-Chaos-Arc.',
+        text: 'Hygiene, Konkurrenz und fragwürdige Geschäfte steigern den Behördendruck. Erreicht er 100 %, droht kein Game Over, sondern ein turbulenter Fail-Forward-Chaos-Arc.',
         tip: 'Mit überschüssigem Einfluss (INF) kannst du aktiv Krisen-PR & Lobbying starten.',
         target: '[data-tour="hud-authorities"]',
         view: 'map',
@@ -66,8 +63,8 @@ export const TOURS: TourDef[] = [
       },
       {
         id: 'qs_upgrades',
-        title: 'Skill-Tree & Synergien',
-        text: 'Über diesen Button öffnest du die drei Hex-Trees: Rezept, Infrastruktur und Specials. Viele Nodes kombinieren sich zu starken Synergien oder schalten Module & geheime Domänen frei.',
+        title: 'Entwicklung & Symbiosen',
+        text: 'Über diesen Button öffnest du deine große Entwicklungs-Karte. Alle Stränge liegen gemeinsam auf einer offenen Fläche – neue Richtungen tauchen durch Entscheidungen, Physik und Meilensteine direkt vor deinen Augen auf.',
         tip: 'Achte auf das regionale Kapazitäts-Limit: Nur forschen ohne neue Filialen bremst deinen Marktanteil aus.',
         target: '[data-tour="hud-upgrades-btn"]',
         view: 'map',
@@ -112,8 +109,8 @@ export const TOURS: TourDef[] = [
       {
         id: 'fr_roles',
         title: 'Spezialrollen zuweisen',
-        text: 'Gib strategischen Standorten besondere Rollen: z. B. das „Sekten-Hauptquartier“ (Guru), die „Schatten-Waschküche“ (Mafia), ein „Gourmet-Flaggschiff“, „F&E-Versuchsküche“ oder „PR-Zentrale“.',
-        tip: 'Schatten-Waschküchen lösen Schwarzgeld-Staus schon im Midgame ohne 680k-Hürde.',
+        text: 'Gib strategischen Standorten besondere Rollen: z. B. das „Gourmet-Flaggschiff“, „F&E-Versuchsküche“, „PR-Zentrale“ oder – falls sich dunklere Wege ergeben – eine „Schatten-Waschküche“.',
+        tip: 'Spezialrollen lösen Engpässe früh und geben deinen besten Standorten Charakter.',
         view: 'map',
       },
       {
@@ -122,7 +119,6 @@ export const TOURS: TourDef[] = [
         text: 'Abhängig von der Gebäudestufe hat jede Filiale 1–3 Modul-Slots (z. B. Kühl-Puffer, Allwetter-Heizung, App-Terminal, Solar-Kessel, Hinterzimmer-Safe oder Hub-Turbo-Flotte).',
         tip: 'Module kosten € + F&E/INF und verwandeln überschüssige Forschung in handfeste Marge.',
         view: 'upgrades',
-        subTab: 'infrastruktur',
       },
     ],
   },
@@ -145,7 +141,6 @@ export const TOURS: TourDef[] = [
         text: 'Zentralküchen (1.550 km) und Großküchen (2.850 km) teilen sich die Last automatisch: Läuft ein Hub über 85 %, fließen neue Filialen zum nächstfreien Hub über.',
         tip: 'Baue Hubs erst, wenn eine Region mehr als 3 Kleinstände oder große Bistros braucht.',
         view: 'upgrades',
-        subTab: 'infrastruktur',
       },
       {
         id: 'lp_auto',
@@ -164,24 +159,23 @@ export const TOURS: TourDef[] = [
       },
       {
         id: 'lp_synergy',
-        title: 'Rezept- & Infrastruktur-Synergien',
-        text: 'Im Skill-Tree sorgen passende Kombinationen für spürbare Cross-Tree-Synergien. Schaue regelmäßig in den Codex, welche Tags sich gut ergänzen.',
+        title: 'Symbiosen & Absurde Reibungen',
+        text: 'Auf der Entwicklungs-Karte verbinden feine Fäden verwandte Kacheln. Manche Kombinationen zünden absurde Symbiosen, andere sorgen für herrliche Nebenwirkungen. Im Codex findest du alle Hinweise.',
         target: '[data-tour="skill-tree-canvas"]',
         view: 'upgrades',
-        subTab: 'rezept',
       },
     ],
   },
   {
     id: 'crises_secrets',
-    title: 'Krisen, Behörden & Secrets',
-    subtitle: 'Behalte Druckspeicher im Griff und nutze geheime Domänen klug.',
+    title: 'Krisen, Spannungen & Entdeckungen',
+    subtitle: 'Behalte operative Spannungen im Griff und triff mutige Entscheidungen.',
     badge: 'Fortgeschritten',
     steps: [
       {
         id: 'cs_auth',
-        title: 'Behörden-Druck verstehen',
-        text: 'Steigende Fahndung, Hygiene oder Konkurrenz füllen die Druckbalken. Ab 58 % steigt die Behörden-Aufmerksamkeit täglich an – rechtzeitig gegensteuern lohnt sich.',
+        title: 'Operative Spannungen verstehen',
+        text: 'Hygiene-Risiken, Ermittlungsdruck und Markt-Gegenwind schlagen sich direkt im Behörden-Pegel nieder. Ab 58 % steigt die Aufmerksamkeit täglich an – rechtzeitig gegensteuern lohnt sich.',
         target: '[data-tour="hud-authorities"]',
         view: 'map',
       },
@@ -194,11 +188,10 @@ export const TOURS: TourDef[] = [
       },
       {
         id: 'cs_secrets',
-        title: 'Geheim-Domänen & Risiken',
-        text: 'Mafia (Schwarzgeld), Guru (Kult-Aussteiger), Militär, Biologie, Raumfahrt, Pyro & Explosiv bringen eigene Stärken und Gegenmittel mit – achte auf Waschküchen und Medienkontrolle.',
+        title: 'Verborgene Entwicklungen',
+        text: 'Unerwartete Wege öffnen sich nicht über Balken, sondern über deine echten Entscheidungen bei Ereignissen, extreme Suppen-Physik, Küsten-Standorte oder schiere Konzerngröße.',
         target: '[data-tour="skill-tree-canvas"]',
         view: 'upgrades',
-        subTab: 'specials',
       },
       {
         id: 'cs_failforward',

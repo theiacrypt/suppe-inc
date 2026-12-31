@@ -663,31 +663,36 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     id: 'evt_militaer_anfrage',
     title: 'Anfrage vom Beschaffungsamt',
     category: 'domain_gate',
-    pressureId: 'militaerInteresse',
-    triggerReason: 'Ungewöhnliche Haltbarkeit weckt Interesse im Beschaffungsamt.',
+    triggerReason: 'Deine Rezeptur übersteht selbst harte Belastungsproben.',
     body: 'Ein Oberst in tadelloser Uniform bestellt zwei Becher und misst ihre Kerntemperatur mit einem geeichten Thermometer. „Haltbar, nahrhaft, stoßfest. Wir suchen einen neuen Standard für Übungsplätze und Notreserven.“',
     options: [
       {
         id: 'opt_gate_mil_accept',
         label: 'Kooperation unterzeichnen',
-        desc: 'Schaltet den gesamten Militär-Zweig im Technologiebaum dauerhaft frei.',
+        desc: 'Nimm den Staatsauftrag an und erschließe völlig neue Einsatzmöglichkeiten.',
         effects: {
           eurDelta: 750,
           rndDelta: 8,
           infDelta: 5,
           unlockEventGate: 'evt_militaer_anfrage',
-          newsText: 'Beschaffungsamt startet Pilotprojekt mit Suppe Inc. – Militär-Domäne freigeschaltet!',
+          unlockPathId: 'path_military',
+          setStoryFlags: ['flag_military_contract'],
+          memorySummary: 'Vertrag mit dem Beschaffungsamt unterzeichnet.',
+          newsText: 'Beschaffungsamt startet Pilotprojekt mit Suppe Inc.!',
         },
       },
       {
         id: 'opt_gate_mil_negotiate',
         label: 'Stillschweigend mit Bonus starten',
-        desc: 'Fordere eine Entwicklungs-Anzahlung und eröffne die Militär-Sparte diskret.',
+        desc: 'Fordere eine Entwicklungs-Anzahlung und eröffne die Sparte diskret.',
         effects: {
           eurDelta: 1100,
           rndDelta: 10,
           authoritiesDelta: 3,
           unlockEventGate: 'evt_militaer_anfrage',
+          unlockPathId: 'path_military',
+          setStoryFlags: ['flag_military_contract', 'flag_military_secret'],
+          memorySummary: 'Vertraulichen Rahmenvertrag mit Anzahlung ausgehandelt.',
           newsText: 'Vertraulicher Rahmenvertrag unterzeichnet: Die Kelle rückt in Kasernen-Norm ein.',
         },
       },
@@ -696,9 +701,9 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
         label: 'Höflich auf zivilen Fokus verweisen',
         desc: 'Lehne den Vertrag ab und kassiere einen kleinen Image-Bonus bei friedlichen Stammkunden.',
         effects: {
-          infDelta: 6,
+          infDelta: 8,
           authoritiesDelta: -3,
-          pressureDeltas: { militaerInteresse: -30 },
+          memorySummary: 'Armee-Angebot freundlich abgelehnt.',
           newsText: 'Konzern verzichtet vorerst auf Armee-Verträge – Pazifisten loben den klaren Fond.',
         },
       },
@@ -709,31 +714,36 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     id: 'evt_raumfahrt_interesse',
     title: 'Einladung ins Orbital-Zentrum',
     category: 'domain_gate',
-    pressureId: 'raumfahrtInteresse',
     triggerReason: 'Deine Rezeptur übersteht selbst extreme Transporttests klaglos.',
-    body: 'Eine europäische Raumfahrtagentur gratuliert per Einschreiben: Deine Rezeptur schwappt selbst bei 4 g Querbeschleunigung nicht. Man möchte über Verpflegung, Vakuum-Beutel und „orbitales Scaling“ sprechen.',
+    body: 'Eine europäische Raumfahrtagentur gratuliert per Einschreiben: Deine Rezeptur schwappt selbst bei 4 g Querbeschleunigung nicht. Man möchte über Verpflegung, Vakuum-Beutel und „überirdisches Wachstum“ sprechen.',
     options: [
       {
         id: 'opt_gate_space_accept',
-        label: 'Raumfahrt-Partnerschaft annehmen',
-        desc: 'Schaltet den gesamten Raumfahrt-Zweig dauerhaft frei.',
+        label: 'Partnerschaft annehmen',
+        desc: 'Steige in die Entwicklung schwereloser Verpflegung ein.',
         effects: {
           rndDelta: 14,
           infDelta: 8,
           unlockEventGate: 'evt_raumfahrt_interesse',
-          newsText: 'Suppe verlässt die Atmosphäre: Raumfahrt-Domäne offiziell freigeschaltet!',
+          unlockPathId: 'path_space',
+          setStoryFlags: ['flag_space_partner'],
+          memorySummary: 'Entwicklungspartnerschaft mit der Raumfahrtagentur gestartet.',
+          newsText: 'Suppe verlässt die Atmosphäre: Erste Testbeutel gehen ins Labor!',
         },
       },
       {
         id: 'opt_gate_space_pr',
         label: 'Live-Test mit Pressekonferenz',
-        desc: 'Schalte den Raumfahrt-Zweig frei und nutze den Hype für zusätzliche Einnahmen.',
+        desc: 'Nutze den Hype direkt für zusätzliche Einnahmen und Reichweite.',
         effects: {
           eurDelta: 950,
           rndDelta: 10,
           infDelta: 10,
           unlockEventGate: 'evt_raumfahrt_interesse',
-          newsText: 'Schwerelosigkeits-Schlürftest wird weltweiter Viralhit – Raumfahrt-Zweig geöffnet.',
+          unlockPathId: 'path_space',
+          setStoryFlags: ['flag_space_partner', 'flag_space_pr'],
+          memorySummary: 'Schwerelosigkeits-Schlürftest live übertragen.',
+          newsText: 'Schwerelosigkeits-Schlürftest wird weltweiter Viralhit.',
         },
       },
       {
@@ -741,9 +751,9 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
         label: 'Vorerst auf der Erde bleiben',
         desc: 'Spare dir den Höhenflug und investiere die Aufmerksamkeit in Bodenhaftung.',
         effects: {
-          eurDelta: 300,
-          infDelta: 4,
-          pressureDeltas: { raumfahrtInteresse: -25 },
+          eurDelta: 350,
+          infDelta: 5,
+          memorySummary: 'Schwerkraft vorerst zum Kernmarkt erklärt.',
           newsText: 'Suppe Inc. erklärt die Schwerkraft vorerst zum Kernmarkt.',
         },
       },
@@ -754,30 +764,35 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     id: 'evt_unterwelt_angebot',
     title: 'Diskretes Abendessen im Hinterzimmer',
     category: 'domain_gate',
-    pressureId: 'unterweltAngebot',
-    triggerReason: 'Schattenhafte Geschäftspartner bemerken deinen regen Nachtbetrieb.',
+    triggerReason: 'Ungewöhnlich pünktliche Nachtlieferungen erregen leise Aufmerksamkeit.',
     body: 'Ein älterer Herr im maßgeschneiderten Mantel lobt deinen Fond und schiebt eine Serviette über den Tisch. Darauf stehen drei Hafen-Codes, ein Name für „Sondergewürze“ und der Hinweis, dass Zölle verhandelbare Richtwerte sind.',
     options: [
       {
         id: 'opt_gate_mafia_accept',
-        label: 'Angebot der Famiglia annehmen',
-        desc: 'Schaltet den Unterwelt- & Mafia-Zweig dauerhaft frei.',
+        label: 'Serviette einstecken',
+        desc: 'Nimm die diskrete Unterstützung für Nachtlogistik und Schattenkassen an.',
         effects: {
           eurDelta: 1200,
           infDelta: 6,
-          authoritiesDelta: 5,
+          authoritiesDelta: 4,
           unlockEventGate: 'evt_unterwelt_angebot',
-          newsText: 'Ungewöhnliche Nachtlieferungen beginnen – Unterwelt-Domäne freigeschaltet!',
+          unlockPathId: 'path_underworld',
+          setStoryFlags: ['flag_underworld_deal'],
+          memorySummary: 'Serviette mit Hafen-Codes im Hinterzimmer angenommen.',
+          newsText: 'Ungewöhnliche Nachtlieferungen beginnen – Lieferwagen fahren ohne Logo.',
         },
       },
       {
         id: 'opt_gate_mafia_cautious',
         label: 'Nur stille Logistik-Allianz eingehen',
-        desc: 'Öffne den Mafia-Zweig mit etwas weniger Aufsehen und geringerer Sofortzahlung.',
+        desc: 'Starte behutsamer mit etwas weniger Aufsehen und geringerer Sofortzahlung.',
         effects: {
           eurDelta: 650,
           authoritiesDelta: 2,
           unlockEventGate: 'evt_unterwelt_angebot',
+          unlockPathId: 'path_underworld',
+          setStoryFlags: ['flag_underworld_deal'],
+          memorySummary: 'Stille Nacht-Allianz ohne Visitenkarten geschlossen.',
           newsText: 'Konzern nutzt ab sofort diskrete Nachtkontakte ohne offizielle Visitenkarten.',
         },
       },
@@ -787,8 +802,8 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
         desc: 'Lehne ab und bleibe vorerst im langweiligen Tagesgeschäft.',
         effects: {
           authoritiesDelta: -4,
-          infDelta: 3,
-          pressureDeltas: { unterweltAngebot: -30 },
+          infDelta: 4,
+          memorySummary: 'Angebot im Hinterzimmer höflich abgelehnt.',
           newsText: 'Geschäftsführung besteht auf ordentlichen Lieferscheinen – vorerst.',
         },
       },
@@ -799,41 +814,46 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     id: 'evt_guru_resonanz',
     title: 'Der Erwachte am Suppenstand',
     category: 'domain_gate',
-    pressureId: 'guruResonanz',
     triggerReason: 'Dein natürlicher Sud hat eine treue Wellness-Anhängerschaft angezogen.',
-    body: 'Ein barfüßiger Podcast-Coach mit Leinenhemd und 1,4 Millionen Followern weint gerührt über deinem Ingwer-Sud. „Das ist kein Mittagessen. Das ist flüssige Zentrierung. Lass uns eine Bewegung gründen.“',
+    body: 'Ein barfüßiger Podcast-Coach mit Leinenhemd und 1,4 Millionen Followern weint gerührt über deinem Sud. „Das ist kein Mittagessen. Das ist flüssige Zentrierung. Lass uns eine Bewegung gründen.“',
     options: [
       {
         id: 'opt_gate_guru_accept',
         label: 'Bewegung offiziell ausrufen',
-        desc: 'Schaltet den Guru- & Kult-Zweig dauerhaft frei.',
+        desc: 'Lade Anhänger zu gemeinsamen Brühen-Ritualen ein.',
         effects: {
           infDelta: 14,
           eurDelta: 500,
           unlockEventGate: 'evt_guru_resonanz',
-          newsText: 'Tausende folgen der Lehre der warmen Schale – Guru-Domäne freigeschaltet!',
+          unlockPathId: 'path_wellness_cult',
+          setStoryFlags: ['flag_cult_born'],
+          memorySummary: 'Flüssige-Zentrierungs-Bewegung ausgerufen.',
+          newsText: 'Tausende folgen der Lehre der warmen Schale!',
         },
       },
       {
         id: 'opt_gate_guru_retreat',
         label: 'Retreat-Abos sofort mitverkaufen',
-        desc: 'Schaltet den Guru-Zweig frei und monetarisiert das Erwachen unmittelbar.',
+        desc: 'Monetarisiere das Erwachen unmittelbar über Vollmond-Boxen.',
         effects: {
           eurDelta: 1200,
           infDelta: 8,
           authoritiesDelta: 2,
           unlockEventGate: 'evt_guru_resonanz',
+          unlockPathId: 'path_wellness_cult',
+          setStoryFlags: ['flag_cult_born', 'flag_cult_monetized'],
+          memorySummary: 'Vollmond-Abo-Boxen direkt nach dem Erwachen verkauft.',
           newsText: 'Achtsame Vollmond-Abo-Boxen binnen zwanzig Minuten restlos vergriffen.',
         },
       },
       {
         id: 'opt_gate_guru_decline',
         label: 'Nur dankend verlinken lassen',
-        desc: 'Verzichte auf den Kult-Zweig und nimm die kostenlose Werbung mit.',
+        desc: 'Nimm die kostenlose Werbung mit und bleibe bodenständig.',
         effects: {
-          infDelta: 5,
-          pressureDeltas: { guruResonanz: -25 },
-          newsText: 'Influencer feiert den Sud – der Konzern bleibt nüchtern und erdgebunden.',
+          infDelta: 6,
+          memorySummary: 'Influencer-Lob mitgenommen, aber keinen Kult gegründet.',
+          newsText: 'Influencer feiert den Sud – der Konzern bleibt nüchtern.',
         },
       },
     ],
@@ -843,27 +863,30 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     id: 'evt_tipping_pyro',
     title: 'Laborbericht: Flammpunkt 38 °C',
     category: 'domain_gate',
-    triggerReason: 'Ungewöhnliche Emulsions-Hitze bei hoher Konzentration.',
-    body: 'Qualitätsprüfung: Ihre scharfe Chili-Öl-Reduktion hat einen Flammpunkt von 38 °C erreicht. Ein Laborant fragt vorsichtig, ob die Charge sofort verdünnt – oder der Brennwert gezielt untersucht werden soll.',
+    triggerReason: 'Ungewöhnliche Hitze-Konzentration bei deinen scharfen Rezepten.',
+    body: 'Qualitätsprüfung: Ihre scharfe Gewürz-Reduktion hat einen Flammpunkt von 38 °C erreicht. Ein Laborant fragt vorsichtig, ob die Charge sofort verdünnt – oder der Brennwert gezielt untersucht werden soll.',
     options: [
       {
         id: 'opt_tipping_pyro_accept',
         label: 'Brennwert gezielt optimieren',
         desc: 'Erforsche das thermochemische Potenzial der Emulsion abseits normaler Küche.',
-        branchDomain: 'pyro',
         effects: {
           rndDelta: 12,
           unlockEventGate: 'evt_tipping_pyro',
-          newsText: 'Forschungsteam protokolliert neuartige brennbare Emulsion – neuer Sektor verfügbar.',
+          unlockPathId: 'path_pyro',
+          setStoryFlags: ['flag_pyro_research'],
+          memorySummary: 'Flammpunkt-38-Grad-Sud weiter erforscht statt verdünnt.',
+          newsText: 'Forschungsteam protokolliert neuartige brennbare Emulsion.',
         },
       },
       {
         id: 'opt_tipping_pyro_decline',
         label: 'Verdünnen & stabilisieren',
-        desc: 'Korrigiere das Protokoll und bleibe dauerhaft bei normaler Gastronomie.',
+        desc: 'Korrigiere das Protokoll und bleibe bei normaler Gastronomie.',
         effects: {
           infDelta: 5,
           authoritiesDelta: -2,
+          memorySummary: 'Brennende Charge sicherheitshalber verdünnt.',
           newsText: 'Qualitätssicherung normalisiert den Flammpunkt – regulärer Küchenbetrieb läuft weiter.',
         },
       },
@@ -881,12 +904,14 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
         id: 'opt_tipping_exp_accept',
         label: 'Sprengwirkung standardisieren',
         desc: 'Untersuche die industrielle Nutzung für Gesteinsabbau und Schwerindustrie.',
-        branchDomain: 'explosiv',
         effects: {
           rndDelta: 14,
           authoritiesDelta: 3,
           unlockEventGate: 'evt_tipping_explosiv',
-          newsText: 'Testreihe in Kalksteinbruch erfolgreich – Bergbau- & Werkstoffsektor verfügbar.',
+          unlockPathId: 'path_mining_boom',
+          setStoryFlags: ['flag_explosiv_mining'],
+          memorySummary: 'Dosendetonation in Halle 4 als Forschungsprojekt übernommen.',
+          newsText: 'Testreihe im Kalksteinbruch erfolgreich – neue Möglichkeiten entdeckt.',
         },
       },
       {
@@ -896,6 +921,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
         effects: {
           infDelta: 6,
           authoritiesDelta: -3,
+          memorySummary: 'Sicherheitsventile nachgerüstet und Halle 4 saniert.',
           newsText: 'Überdruckventile nachgerüstet – Zwischenfall in Lagerhalle 4 abgeschlossen.',
         },
       },
@@ -906,28 +932,214 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     id: 'evt_tipping_biologie',
     title: 'Ungewöhnliche Feldnotiz aus der Logistik',
     category: 'domain_gate',
-    triggerReason: 'Nachtlogistik und Bio-Kreisläufe zeigen auffällige Selbstorganisation.',
-    body: 'Ein Biologe der Universität beobachtet, wie sich städtische Tiere und Schwarmkulturen auffällig präzise an unseren Wärmetauschern und Reststoffrouten orientieren. „Man könnte das wegscheuchen – oder nutzen.“',
+    triggerReason: 'Auffällige Selbstorganisation zwischen Kompost, Keller und Auslieferung.',
+    body: 'Ein Biologe der Universität beobachtet, wie sich Ameisenstraßen und Pilzkulturen verblüffend präzise an unseren Wärmetauschern und Reststoffrouten orientieren. „Man könnte das wegscheuchen – oder nutzen.“',
     options: [
       {
         id: 'opt_tipping_bio_accept',
         label: 'Feldstudie vertiefen',
         desc: 'Erforsche unkonventionelle biologische Unterstützung für Küche und Transport.',
-        branchDomain: 'biologie',
         effects: {
           rndDelta: 10,
           unlockEventGate: 'evt_tipping_biologie',
-          newsText: 'Biologisches Pilotprojekt gestartet – neuer Sektor im Entwicklungsplan sichtbar.',
+          unlockPathId: 'path_swarm',
+          setStoryFlags: ['flag_swarm_study'],
+          memorySummary: 'Biologische Feldstudie zur Schwarm-Logistik gestartet.',
+          newsText: 'Biologisches Pilotprojekt gestartet – neue Routen zeigen Wirkung.',
         },
       },
       {
         id: 'opt_tipping_bio_decline',
         label: 'Regulär abdichten & abweisen',
-        desc: 'Bleibe dauerhaft bei konventioneller Technik und Hygiene.',
+        desc: 'Bleibe bei konventioneller Technik und Hygiene.',
         effects: {
           infDelta: 4,
           authoritiesDelta: -2,
+          memorySummary: 'Hinterhof abgedichtet und auf Insekten-Logistik verzichtet.',
           newsText: 'Dichtungen verstärkt – Betrieb bleibt streng konventionell.',
+        },
+      },
+    ],
+  },
+
+  evt_kuechen_rascheln: {
+    id: 'evt_kuechen_rascheln',
+    title: 'Verdächtig präzise Lauch-Würfel',
+    category: 'domain_gate',
+    triggerReason: 'Nachtbetrieb und Hinterhof-Lager ziehen talentierte Untermieter an.',
+    body: 'Als du um sechs Uhr morgens die Küche aufschließt, liegen vier Kilo Schalotten in millimetergenauen Würfeln bereit. Niemand hatte Nachtschicht – doch hinter dem Pfefferregal lugt eine verdächtig ordentliche kleine weiße Kochmütze hervor.',
+    options: [
+      {
+        id: 'opt_rats_hire',
+        label: 'Unbürokratisch einarbeiten',
+        desc: 'Stelle das nächtliche Spezial-Team stillschweigend für die Vorbereitung ein.',
+        effects: {
+          eurDelta: 450,
+          rndDelta: 8,
+          unlockPathId: 'path_rats',
+          setStoryFlags: ['flag_hired_rats'],
+          memorySummary: 'Nächtliche Spezial-Schnippeltruppe mit Mini-Mützen eingestellt.',
+          newsText: 'Stammgäste schwärmen über die „unglaublich präzise Schnittkunst“ im Haus.',
+        },
+      },
+      {
+        id: 'opt_rats_decline',
+        label: 'Besen schwingen & Tür abdichten',
+        desc: 'Setze auf klassische Nachtwächter und vorbildliche Hygiene-Protokolle.',
+        effects: {
+          infDelta: 5,
+          authoritiesDelta: -3,
+          memorySummary: 'Küchenregal abgedichtet und auf tierische Hilfe verzichtet.',
+          newsText: 'Konzern lobt makellose Türdichtungen im morgendlichen Team-Briefing.',
+        },
+      },
+    ],
+  },
+
+  evt_espresso_unfall: {
+    id: 'evt_espresso_unfall',
+    title: 'Unfall mit der Espressokanne',
+    category: 'domain_gate',
+    triggerReason: 'Intensive Röstexperimente in der Versuchsküche.',
+    body: 'Ein übernächtigter Küchenhelfer hat zwei Liter doppelten Espresso direkt in den großen Kessel gekippt. Drei Testgäste haben daraufhin begeistert vier Nachschläge bestellt und anschließend das gesamte Lagerregal nach Farben sortiert.',
+    options: [
+      {
+        id: 'opt_espresso_keep',
+        label: 'Als Geheimrezept weiterentwickeln',
+        desc: 'Untersuche gezielt, wie sich Wachmacher und Wiederkaufsrate verbinden lassen.',
+        effects: {
+          rndDelta: 10,
+          eurDelta: 500,
+          unlockPathId: 'path_stimulants',
+          setStoryFlags: ['flag_espresso_fluke'],
+          memorySummary: 'Espresso-Unfall im Hauptkessel zur Testreihe erhoben.',
+          newsText: 'Neue „Munter-Brühe“ sorgt für verdächtig wache Mittagspausen im Viertel.',
+        },
+      },
+      {
+        id: 'opt_espresso_dump',
+        label: 'Charge wegschütten & schlafen gehen',
+        desc: 'Halte Kaffee und Suppe sauber getrennt.',
+        effects: {
+          infDelta: 4,
+          authoritiesDelta: -2,
+          memorySummary: 'Koffein-Suppe entsorgt und Nachtruhe verordnet.',
+          newsText: 'Küche verordnet wieder getrennte Kannen für Brühe und Espresso.',
+        },
+      },
+    ],
+  },
+
+  evt_virale_welle: {
+    id: 'evt_virale_welle',
+    title: 'Das Löffel-Video eskaliert',
+    category: 'domain_gate',
+    triggerReason: 'Plötzliche Aufmerksamkeit auf Social Media und unter Food-Bloggern.',
+    body: 'Ein 14-sekündiger Clip, in dem ein Stammgast ergriffen in seine Schale starrt, geht über Nacht viral. Gleichzeitig stehen zwei völlig verschiedene Anfragen in deinem Postfach: ein barfüßiger Achtsamkeits-Coach und ein schriller TV-Produzent.',
+    options: [
+      {
+        id: 'opt_viral_showbiz',
+        label: 'Dem TV-Produzenten zusagen',
+        desc: 'Verwandle deine Küche in eine Showbühne mit Glitzer, Merch und Kameras.',
+        effects: {
+          eurDelta: 900,
+          infDelta: 10,
+          unlockPathId: 'path_showbiz',
+          setStoryFlags: ['flag_showbiz_deal'],
+          memorySummary: 'TV-Angebot nach dem viralen Löffel-Video angenommen.',
+          newsText: 'Kamerateams sichern sich Rechte an der heißesten Küche der Stadt.',
+        },
+      },
+      {
+        id: 'opt_viral_cult',
+        label: 'Dem Achtsamkeits-Coach folgen',
+        desc: 'Gib der Welle eine spirituelle Note rund um Stille, Dampf und Hingabe.',
+        effects: {
+          infDelta: 14,
+          eurDelta: 400,
+          unlockPathId: 'path_wellness_cult',
+          setStoryFlags: ['flag_cult_born'],
+          memorySummary: 'Virale Welle in eine ruhige Brühen-Bewegung gelenkt.',
+          newsText: 'Kerzenabende rund um den Suppentopf sind binnen Minuten ausgebucht.',
+        },
+      },
+      {
+        id: 'opt_viral_ignore',
+        label: 'Beides ignorieren & weiterkochen',
+        desc: 'Genieße die kostenlose Reichweite ohne neue Verpflichtungen.',
+        effects: {
+          eurDelta: 300,
+          infDelta: 5,
+          memorySummary: 'Viralen Hype ungerührt vorüberziehen lassen.',
+          newsText: 'Konzern bleibt gelassen: „Wir kochen hier immer noch nur Suppe.“',
+        },
+      },
+    ],
+  },
+
+  evt_kuesten_sturm: {
+    id: 'evt_kuesten_sturm',
+    title: 'Funkspruch aus der Nebelbank',
+    category: 'domain_gate',
+    triggerReason: 'Küsten- & Hafenpräsenz macht deine Lieferkette seetüchtig.',
+    body: 'Während eines Herbststurms legt ein rostiger Fischkutter neben deinem Pier an. Der Kapitän lobt den Duft aus deiner Küche und bietet gegen warme Mahlzeiten ein erstaunlich kreatives Wissen über Hochsee-Routen und zollfreie Buchten.',
+    options: [
+      {
+        id: 'opt_deepsea_accept',
+        label: 'Mit dem Kapitän anstoßen',
+        desc: 'Öffne unkonventionelle Wege auf offener See und in dunklen Tiefen.',
+        effects: {
+          eurDelta: 800,
+          rndDelta: 8,
+          unlockPathId: 'path_deepsea',
+          setStoryFlags: ['flag_deepsea_pirates'],
+          memorySummary: 'Abkommen mit einem sturmerprobten Kutter-Kapitän geschlossen.',
+          newsText: 'Geheimnisvolle Kutter holen neuerdings thermoverpackte Kessel am Pier ab.',
+        },
+      },
+      {
+        id: 'opt_deepsea_decline',
+        label: 'Lieber auf sicherem Festland bleiben',
+        desc: 'Schenke ihm einen Becher zum Aufwärmen und winke ihm freundlich hinterher.',
+        effects: {
+          infDelta: 4,
+          authoritiesDelta: -2,
+          memorySummary: 'Hochsee-Geschäfte dankend ausgeschlagen.',
+          newsText: 'Konzern bleibt offiziell auf Straßen und Schienen.',
+        },
+      },
+    ],
+  },
+
+  evt_vc_investor: {
+    id: 'evt_vc_investor',
+    title: 'Drei Hoodies vor dem Tresen',
+    category: 'domain_gate',
+    triggerReason: 'Starke App-Nutzung und wachsende Forschungsrate fallen Investoren auf.',
+    body: 'Drei aufgedrehte Investoren bestellen jeweils eine „dekonstruierte Brühe im Becher“ und murmeln begeistert über Skalierung, Krypto-Treuepunkte und Algorithmen. Einer hält dir ein leeres Pitchdeck unter die Nase.',
+    options: [
+      {
+        id: 'opt_vc_accept',
+        label: 'Pitchdeck unterschreiben',
+        desc: 'Lass Start-up-Wahnsinn, Pulver-Iterationen und digitale Visionen in die Küche.',
+        effects: {
+          eurDelta: 1500,
+          rndDelta: 12,
+          unlockPathId: 'path_techbro',
+          setStoryFlags: ['flag_techbro_pitch'],
+          memorySummary: 'Pitchdeck mit drei Hoodie-Investoren unterschrieben.',
+          newsText: 'Branchen-Ticker spricht plötzlich von „Suppe as a Service“.',
+        },
+      },
+      {
+        id: 'opt_vc_decline',
+        label: 'Rechnung ausstellen & winken',
+        desc: 'Nimm das Trinkgeld und behalte deinen gesunden Menschenverstand.',
+        effects: {
+          eurDelta: 250,
+          infDelta: 4,
+          memorySummary: 'Venture-Capital-Besuch freundlich abgewimmelt.',
+          newsText: 'Konzern verzichtet vorerst auf ein eigenes Whitepaper zur Kartoffelsuppe.',
         },
       },
     ],
@@ -3129,217 +3341,46 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
           (state.finance.netRevenueEur > 0
             ? (state.finance.netProfitEur / state.finance.netRevenueEur) * 100
             : 0);
-        // Realistic gastro margins have cost ratios of 0.68–0.88; only true distress (>0.92) creates cost pressure
-        if (state.finance.activeRegions > 0 && costRatio > 0.92) {
-          const d = Math.min(2.6, (costRatio - 0.92) * 14);
-          rawDelta += d;
-          causes.push({
-            label: `Kritische Kostenquote (${Math.round(costRatio * 100)} %)`,
-            deltaPerDay: round2(d),
-            kind: 'increase',
-          });
-        }
-        if (state.finance.netProfitEur < 0) {
-          rawDelta += 1.2;
-          causes.push({
-            label: 'Täglicher Betriebsverlust',
-            deltaPerDay: 1.2,
-            kind: 'increase',
-          });
-        }
-        // v3.1 Cashflow fix: low cash after buying an upgrade only threatens liquidity during loss or razor-thin margin (<5%)
-        const realLiquidityDistress =
-          state.finance.netProfitEur <= 0 || marginPct < 5;
-        if (state.finance.activeRegions > 0 && cashRunwayDays < 14 && realLiquidityDistress) {
-          const d = Math.min(2.2, (14 - cashRunwayDays) * 0.16);
-          rawDelta += d;
-          causes.push({
-            label: `Knappe Liquidität bei Verlust/Engpass (${Math.round(cashRunwayDays)} Tage)`,
-            deltaPerDay: round2(d),
-            kind: 'increase',
-          });
-        }
-        if (state.finance.netProfitEur > 0 && marginPct >= 10) {
-          rawDelta -= 1.2;
-          causes.push({
-            label: `Gesunder Cashflow (${Math.round(marginPct)} % Marge)`,
-            deltaPerDay: -1.2,
-            kind: 'mitigation',
-          });
-        } else if (cashRunwayDays > 45 && state.finance.netProfitEur >= 0) {
-          rawDelta -= 1.1;
-          causes.push({
-            label: 'Starke Liquiditätsreserven',
-            deltaPerDay: -1.1,
-            kind: 'mitigation',
-          });
-        }
-        break;
-      }
+        const lossDays = state.consecutiveLossDays ?? 0;
+        const eligibleForDistress = state.day >= 25 && totalFacilities >= 2;
 
-      case 'militaerInteresse': {
-        const milGateOk =
-          !declinedSet.has('militaer') &&
-          totalFacilities >= 8 &&
-          activeRegionsCount >= 3 &&
-          state.physics.shelfLifeDays >= 45 &&
-          state.physics.nutrition >= 65;
-        if (!milGateOk) {
-          rawDelta = 0;
-          break;
-        }
-        if (state.physics.shelfLifeDays >= 45) {
-          const d = state.physics.shelfLifeDays >= 90 ? 1.55 : 0.9;
+        // Only real, sustained financial distress triggers pressure (never Day-16 single-stand spam!)
+        if (eligibleForDistress && lossDays >= 5 && cashRunwayDays < 7) {
+          const d = Math.min(2.4, (7 - cashRunwayDays) * 0.25 + 0.6);
           rawDelta += d;
           causes.push({
-            label: `Haltbarkeit >= ${state.physics.shelfLifeDays >= 90 ? 90 : 45} Tage`,
-            deltaPerDay: d,
+            label: `Anhaltender Verlust (${lossDays} Tage in Folge, ${Math.max(0, Math.round(cashRunwayDays))} T. Reserve)`,
+            deltaPerDay: round2(d),
             kind: 'increase',
           });
-        }
-        if (state.physics.nutrition >= 65) {
-          const d = state.physics.nutrition >= 75 ? 1.3 : 0.8;
-          rawDelta += d;
-          causes.push({
-            label: `Nährwert & Sättigung (${Math.round(state.physics.nutrition)})`,
-            deltaPerDay: d,
-            kind: 'increase',
-          });
-        }
-        if (state.physics.stability >= 30 && (hasNode(state, 'spc_kantine_deal') || militaerNodeCount > 0)) {
+        } else if (eligibleForDistress && state.finance.netProfitEur < 0 && costRatio > 1.05) {
           rawDelta += 0.9;
           causes.push({
-            label: 'Stabile Kantinen-/Behörden-Präsenz',
+            label: `Laufendes Betriebsdefizit (${Math.round(costRatio * 100)} % Kostenquote)`,
             deltaPerDay: 0.9,
             kind: 'increase',
           });
         }
-        break;
-      }
 
-      case 'raumfahrtInteresse': {
-        const spaceGateOk =
-          !declinedSet.has('raumfahrt') &&
-          totalFacilities >= 20 &&
-          activeRegionsCount >= 6 &&
-          (state.finance.grossRevenueEur >= 50000 || state.eur >= 500000) &&
-          state.physics.shelfLifeDays >= 90 &&
-          state.physics.stability >= 55;
-        if (!spaceGateOk) {
-          rawDelta = 0;
-          break;
-        }
-        if (state.physics.stability >= 55) {
-          const d = state.physics.stability >= 70 ? 1.55 : 0.9;
-          rawDelta += d;
-          causes.push({
-            label: `Transport-Stabilität (${Math.round(state.physics.stability)})`,
-            deltaPerDay: d,
-            kind: 'increase',
-          });
-        }
-        if (state.physics.shelfLifeDays >= 90) {
-          rawDelta += 1.15;
-          causes.push({
-            label: `Langzeit-Haltbarkeit (${Math.round(state.physics.shelfLifeDays)} Tage)`,
-            deltaPerDay: 1.15,
-            kind: 'increase',
-          });
-        }
-        if (state.finance.rndGain >= 4 || hasSpaceTechNode) {
-          const d = hasSpaceTechNode ? 0.95 : 0.6;
-          rawDelta += d;
-          causes.push({
-            label: hasSpaceTechNode ? 'Aktive Food-Tech-/Vakuum-Upgrades' : 'Hohe F&E-Rate',
-            deltaPerDay: d,
-            kind: 'increase',
-          });
+        if (state.finance.netProfitEur >= 0 || marginPct >= 6 || !eligibleForDistress) {
+          rawDelta -= 1.6;
+          if (prev.value > 0) {
+            causes.push({
+              label: eligibleForDistress ? 'Stabile Liquidität (Abbau)' : 'Anlauf-Schonfrist',
+              deltaPerDay: -1.6,
+              kind: 'mitigation',
+            });
+          }
         }
         break;
       }
 
-      case 'unterweltAngebot': {
-        const mafiaGateOk =
-          !declinedSet.has('mafia') &&
-          (totalFacilities >= 4 || activeRegionsCount >= 2) &&
-          ((state.pressures.kostenDruck?.value ?? 0) > 45 ||
-            state.physics.addiction >= 25 ||
-            hasAnyBlockedRegion);
-        if (!mafiaGateOk) {
-          rawDelta = 0;
-          break;
-        }
-        if (hasNode(state, 'spc_nacht_kontakte')) {
-          rawDelta += 1.35;
-          causes.push({
-            label: 'Großmarkt-Nachtkontakte aktiv',
-            deltaPerDay: 1.35,
-            kind: 'increase',
-          });
-        }
-        if (hasNode(state, 'inf_hinterhof_lager')) {
-          rawDelta += 0.95;
-          causes.push({
-            label: 'Hinterhof-Depots aktiv',
-            deltaPerDay: 0.95,
-            kind: 'increase',
-          });
-        }
-        if ((state.pressures.kostenDruck?.value ?? 0) > 45 || hasAnyBlockedRegion) {
-          rawDelta += 1.1;
-          causes.push({
-            label: hasAnyBlockedRegion ? 'Blockierte Region' : 'Hoher Kostendruck (> 45 %)',
-            deltaPerDay: 1.1,
-            kind: 'increase',
-          });
-        }
-        if (state.physics.addiction >= 25) {
-          rawDelta += 0.65;
-          causes.push({
-            label: `Suchtfaktor im Kernmarkt (${Math.round(state.physics.addiction)})`,
-            deltaPerDay: 0.65,
-            kind: 'increase',
-          });
-        }
-        break;
-      }
-
+      case 'militaerInteresse':
+      case 'raumfahrtInteresse':
+      case 'unterweltAngebot':
       case 'guruResonanz': {
-        const guruGateOk =
-          !declinedSet.has('guru') &&
-          totalFacilities >= 5 &&
-          activeRegionsCount >= 2 &&
-          state.physics.naturalness >= 80 &&
-          state.mods.prestige >= 25;
-        if (!guruGateOk) {
-          rawDelta = 0;
-          break;
-        }
-        if (state.physics.naturalness >= 80 && state.mods.prestige >= 25) {
-          rawDelta += 1.25;
-          causes.push({
-            label: `Hohe Natürlichkeit (${Math.round(state.physics.naturalness)}) & Prestige`,
-            deltaPerDay: 1.25,
-            kind: 'increase',
-          });
-        }
-        if (hasWellnessNode) {
-          rawDelta += 1.1;
-          causes.push({
-            label: 'Achtsamkeits-/Wellness-Upgrades aktiv',
-            deltaPerDay: 1.1,
-            kind: 'increase',
-          });
-        }
-        if (wealthyRegionsActive >= 2) {
-          const d = Math.min(1.1, wealthyRegionsActive * 0.25);
-          rawDelta += d;
-          causes.push({
-            label: `Starke Basis in wohlhabenden Regionen (${wealthyRegionsActive})`,
-            deltaPerDay: round2(d),
-            kind: 'increase',
-          });
-        }
+        // Legacy domain-gate pressure bars are retired; paths now unlock via real situational events and decisions.
+        rawDelta = 0;
         break;
       }
     }
@@ -3349,18 +3390,18 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
     if (def.type === 'crisis') {
       if (finalDelta > 0) {
         finalDelta *= diffMult;
-      } else if (rawDelta <= 0.05 && prev.value > 0 && finalDelta > -0.35) {
-        finalDelta = -0.35;
+      } else if (rawDelta <= 0.05 && prev.value > 0 && finalDelta > -0.85) {
+        finalDelta = -0.85;
         causes.push({
           label: 'Stabile Betriebslage (Abbau)',
-          deltaPerDay: -0.35,
+          deltaPerDay: -0.85,
           kind: 'mitigation',
         });
       }
     }
 
     const cooldownDays = Math.max(0, prev.cooldownDays - 1);
-    let nextValue = clamp(prev.value + finalDelta, 0, 100);
+    let nextValue = def.type === 'domain_gate' ? 0 : clamp(prev.value + finalDelta, 0, 100);
     let warnedAt65 = prev.warnedAt65;
     let triggeredCount = prev.triggeredCount;
     let nextCooldown = cooldownDays;
@@ -3389,7 +3430,9 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
       if (nextValue >= 65 && nextStage < 2) {
         nextStage = 2;
         warnedAt65 = true;
-        if (sig?.stage65Title && sig.stage65Body) {
+        // Skip premature single-stand kostenDruck warning popup
+        const suppressEarlyCost = id === 'kostenDruck' && (state.day < 25 || totalFacilities < 2);
+        if (!suppressEarlyCost && sig?.stage65Title && sig.stage65Body) {
           newStoryItems.push({
             kind: 'milestone',
             id: `sig65_${id}_${triggeredCount}_${state.day}`,
@@ -3405,10 +3448,11 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
 
       if (nextValue >= 85 && nextStage < 3) {
         nextStage = 3;
-        if (sig?.stage85News) {
+        const suppressEarlyCost = id === 'kostenDruck' && (state.day < 25 || totalFacilities < 2);
+        if (!suppressEarlyCost && sig?.stage85News) {
           newNews.push(makeNews(state.day, `urgent_${id}_${triggeredCount}`, sig.stage85News, 'warning'));
         }
-        if (sig?.stage85Title && sig.stage85Body) {
+        if (!suppressEarlyCost && sig?.stage85Title && sig.stage85Body) {
           newStoryItems.push({
             kind: 'milestone',
             id: `sig85_${id}_${triggeredCount}_${state.day}`,
@@ -3430,7 +3474,8 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
       }
 
       if (nextValue >= def.triggerThreshold && cooldownDays === 0) {
-        const tpl = EVENT_TEMPLATES[def.triggerEventId];
+        const suppressEarlyCost = id === 'kostenDruck' && (state.day < 25 || totalFacilities < 2);
+        const tpl = !suppressEarlyCost ? EVENT_TEMPLATES[def.triggerEventId] : undefined;
         if (tpl) {
           triggeredEvents.push(cloneEvent(tpl));
           newNews.push(
@@ -3441,51 +3486,18 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
               'crisis'
             )
           );
+          authoritiesDelta += Math.round((def.authoritiesImpact ?? 0.35) * 17 * diffMult);
+          nextValue = 54;
+          nextCooldown = Math.min(60, 18 + triggeredCount * 10);
+          warnedAt65 = false;
+          nextSignalStage[id] = 1;
+          triggeredCount += 1;
         }
-        authoritiesDelta += Math.round((def.authoritiesImpact ?? 0.35) * 17 * diffMult);
-        nextValue = 54;
-        nextCooldown = Math.min(60, 18 + triggeredCount * 10);
-        warnedAt65 = false;
-        nextSignalStage[id] = 1;
-        triggeredCount += 1;
       }
     } else {
-      // domain_gate
-      const gateId = def.unlocksEventGate ?? def.triggerEventId;
-      const alreadyUnlocked = state.unlockedEventGates.includes(gateId);
-      const alreadyResolved = isEventAlreadyQueuedOrSeen(state, def.triggerEventId);
-      const sig = DIEGETIC_PRESSURE_SIGNALS[id];
-
-      if (!alreadyUnlocked && !alreadyResolved) {
-        if (!warnedAt65 && nextValue >= def.warningThreshold) {
-          warnedAt65 = true;
-          newNews.push(
-            makeNews(
-              state.day,
-              `gate_warn_${id}`,
-              sig?.domainHintNews ?? 'Flurfunk: Ungewöhnliche Interessenten erkundigen sich nach deiner Rezeptur.',
-              'domain'
-            )
-          );
-        }
-
-        if (nextValue >= def.triggerThreshold && triggeredCount === 0) {
-          const tpl = EVENT_TEMPLATES[def.triggerEventId];
-          if (tpl) {
-            triggeredEvents.push(cloneEvent(tpl));
-            newNews.push(
-              makeNews(
-                state.day,
-                `gate_${id}`,
-                `Neue Domäne in Reichweite: ${tpl.title}!`,
-                'domain'
-              )
-            );
-          }
-          nextValue = 100;
-          triggeredCount = 1;
-        }
-      }
+      // domain_gate pressure bars are retired — path discovery events trigger directly via tryMilestone below
+      nextValue = 0;
+      warnedAt65 = false;
     }
 
     nextPressures[id] = {
@@ -3612,6 +3624,115 @@ export function evaluatePressuresAndEvents(state: GameState): EvaluatePressuresR
     'evt_trinkwasser_debatte',
     hasNode(state, 'inf_ind_trinkwasser'),
     'crisis'
+  );
+
+  // Situational Path-Discovery Events (direct real gameplay triggers — no dead paths, no 0-100 bars!)
+  const hasCoastalFacility = (state.placedFacilities ?? []).some((fac) => {
+    const reg = REGION_MAP[fac.regionId];
+    return Boolean(reg && (reg.isIsland || reg.hasPort));
+  });
+  const unlockedPathsSet = new Set(state.unlockedPaths ?? []);
+  const spicyRecipeOwned =
+    hasNode(state, 'rez_kuerbis') ||
+    hasNode(state, 'rez_kokos_curry') ||
+    hasNode(state, 'rez_gulasch');
+  const pressureNodeOwned =
+    hasNode(state, 'rez_ind_verdicker') ||
+    hasNode(state, 'rez_ind_konservierung') ||
+    hasNode(state, 'inf_vakuum_pack');
+
+  tryMilestone(
+    'evt_kuechen_rascheln',
+    !unlockedPathsSet.has('path_rats') &&
+      (hasNode(state, 'inf_hinterhof_lager') ||
+        hasNode(state, 'spc_nacht_kontakte') ||
+        (totalFacilities >= 2 && state.day >= 18)),
+    'domain'
+  );
+  tryMilestone(
+    'evt_tipping_biologie',
+    !unlockedPathsSet.has('path_swarm') &&
+      (hasNode(state, 'inf_bio_kompost') ||
+        (hasNode(state, 'inf_keller_lager') && totalFacilities >= 2)),
+    'domain'
+  );
+  tryMilestone(
+    'evt_unterwelt_angebot',
+    !unlockedPathsSet.has('path_underworld') &&
+      (hasNode(state, 'spc_nacht_kontakte') ||
+        hasNode(state, 'spc_steuer_berater') ||
+        (totalFacilities >= 3 && (state.pressures.kostenDruck?.value ?? 0) > 35) ||
+        hasAnyBlockedRegion),
+    'domain'
+  );
+  tryMilestone(
+    'evt_espresso_unfall',
+    !unlockedPathsSet.has('path_stimulants') &&
+      (hasNode(state, 'rez_ind_roestaroma') ||
+        (hasNode(state, 'rez_zwiebeln') && hasNode(state, 'spc_nacht_kontakte')) ||
+        state.physics.addiction >= 18),
+    'domain'
+  );
+  tryMilestone(
+    'evt_virale_welle',
+    !unlockedPathsSet.has('path_showbiz') &&
+      !unlockedPathsSet.has('path_wellness_cult') &&
+      (hasNode(state, 'spc_social_media') || hasNode(state, 'spc_foodblogger')) &&
+      totalFacilities >= 2 &&
+      state.day >= 14,
+    'domain'
+  );
+  tryMilestone(
+    'evt_guru_resonanz',
+    !unlockedPathsSet.has('path_wellness_cult') &&
+      (hasNode(state, 'spc_lifestyle_mag') || hasNode(state, 'inf_tee_bar')) &&
+      state.physics.naturalness >= 75 &&
+      totalFacilities >= 3,
+    'domain'
+  );
+  tryMilestone(
+    'evt_militaer_anfrage',
+    !unlockedPathsSet.has('path_military') &&
+      totalFacilities >= 3 &&
+      ((state.physics.shelfLifeDays >= 20 && state.physics.nutrition >= 45) ||
+        hasNode(state, 'spc_kantine_deal')),
+    'domain'
+  );
+  tryMilestone(
+    'evt_tipping_pyro',
+    !unlockedPathsSet.has('path_pyro') &&
+      spicyRecipeOwned &&
+      totalFacilities >= 3,
+    'domain'
+  );
+  tryMilestone(
+    'evt_tipping_explosiv',
+    !unlockedPathsSet.has('path_mining_boom') &&
+      pressureNodeOwned &&
+      totalFacilities >= 4,
+    'domain'
+  );
+  tryMilestone(
+    'evt_raumfahrt_interesse',
+    !unlockedPathsSet.has('path_space') &&
+      totalFacilities >= 5 &&
+      ((state.physics.stability >= 35 && state.physics.shelfLifeDays >= 35) ||
+        (hasNode(state, 'inf_vakuum_pack') && state.rnd >= 140)),
+    'domain'
+  );
+  tryMilestone(
+    'evt_kuesten_sturm',
+    !unlockedPathsSet.has('path_deepsea') &&
+      hasCoastalFacility &&
+      (activeRegionsCount >= 2 || hasNode(state, 'inf_ind_kuehlhafen') || hasNode(state, 'inf_ind_frachtschiff')),
+    'domain'
+  );
+  tryMilestone(
+    'evt_vc_investor',
+    !unlockedPathsSet.has('path_techbro') &&
+      ((hasNode(state, 'spc_kunden_app') && hasNode(state, 'spc_tech_messe')) ||
+        (hasNode(state, 'spc_kunden_app') && state.rnd >= 120)),
+    'domain'
   );
 
   return {
@@ -3898,6 +4019,25 @@ export function applyEventOption(state: GameState, event: GameEvent, optionId: s
       }
     : state.branchDecisionCounts;
 
+  const nextStoryFlags =
+    eff.setStoryFlags && eff.setStoryFlags.length > 0
+      ? Array.from(new Set([...(state.storyFlags ?? []), ...eff.setStoryFlags]))
+      : state.storyFlags ?? [];
+
+  const memoryEntry = {
+    day: state.day,
+    eventId: event.id,
+    optionId: option.id,
+    ...(eff.setStoryFlags?.[0] ? { flag: eff.setStoryFlags[0] } : {}),
+    ...(event.regionId ? { regionId: event.regionId } : {}),
+    summary: eff.memorySummary ?? `${event.title}: ${option.label}`,
+  };
+  const nextStoryMemory = [...(state.storyMemory ?? []), memoryEntry].slice(-40);
+  const nextEventEscalation = {
+    ...(state.eventEscalation ?? {}),
+    [event.id]: ((state.eventEscalation ?? {})[event.id] ?? 0) + 1,
+  };
+
   return {
     ...state,
     eur: nextEur,
@@ -3915,6 +4055,10 @@ export function applyEventOption(state: GameState, event: GameEvent, optionId: s
     eventHistory: nextHistory,
     resolvedOneTimeEvents: nextResolvedOneTime,
     branchDecisionCounts: nextBranchDecisionCounts,
+    storyFlags: nextStoryFlags,
+    storyMemory: nextStoryMemory,
+    eventEscalation: nextEventEscalation,
+    lastDynamicEventDay: state.day,
     telemetry: nextTelemetry,
     activeEvent: null,
     stats: {
