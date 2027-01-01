@@ -91,6 +91,181 @@ export function getOverlayUrl(overlayId: BuildingOverlayId): string {
   return `/buildings/overlays/${overlayId}.png`;
 }
 
+export interface GlobalBuildingVisuals {
+  key: string;
+  infraSpecialStaticUrls: string[];
+  rezeptStaticUrls: string[];
+  rezeptAnimatedUrls: string[];
+  steamTone: BuildingSpriteComposition['steamTone'];
+}
+
+export interface FastBuildingSpriteLayers {
+  compositeKey: string;
+  baseUrl: string;
+  staticOverlayUrls: string[];
+  animatedOverlayUrls: string[];
+}
+
+const ROLE_OVERLAY_URL: Partial<Record<NonNullable<PlacedFacility['specialization']>, string>> = {
+  sekten_hq: getOverlayUrl('role_sekten_hq'),
+  schatten_waschkueche: getOverlayUrl('role_schatten_waschkueche'),
+  gourmet_flaggschiff: getOverlayUrl('role_gourmet_flaggschiff'),
+  versuchskueche: getOverlayUrl('role_versuchskueche'),
+  pr_zentrale: getOverlayUrl('role_pr_zentrale'),
+  militaer_depot: getOverlayUrl('role_militaer_depot'),
+};
+
+const MODULE_OVERLAY_URL: Record<string, string> = {
+  kuehl_puffer: getOverlayUrl('mod_kuehl_puffer'),
+  allwetter_zelt: getOverlayUrl('mod_allwetter_zelt'),
+  vip_terminal: getOverlayUrl('mod_vip_terminal'),
+  solar_kessel: getOverlayUrl('mod_solar_kessel'),
+  meditationsecke: getOverlayUrl('mod_meditationsecke'),
+  hinterzimmer_safe: getOverlayUrl('mod_hinterzimmer_safe'),
+  hub_turbo_flotte: getOverlayUrl('mod_hub_turbo_flotte'),
+};
+
+const GLOBAL_VISUALS_CACHE = new WeakMap<
+  Pick<GameState, 'physics' | 'mods' | 'unlockedNodes'>,
+  GlobalBuildingVisuals
+>();
+
+/**
+ * Resolves the skill-tree-wide overlays ONCE per render state object (cached via WeakMap),
+ * avoiding O(unlockedNodes) Set allocations for every visible building on the map canvas.
+ */
+export function resolveGlobalBuildingVisuals(
+  state: Pick<GameState, 'physics' | 'mods' | 'unlockedNodes'>
+): GlobalBuildingVisuals {
+  const cached = GLOBAL_VISUALS_CACHE.get(state);
+  if (cached) return cached;
+
+  const tags = state.mods.activeTags;
+  const owned = new Set(state.unlockedNodes);
+  const physics = state.physics;
+
+  const infraSpecialIds: BuildingOverlayId[] = [];
+  if (owned.has('inf_kuehl_lkw') || (tags['kuehlkette'] ?? 0) > 0) {
+    infraSpecialIds.push('infra_cooling');
+  }
+  if (state.mods.expansionMode !== 'manual' || owned.has('inf_franchise_handbuch')) {
+    infraSpecialIds.push('infra_franchise');
+  }
+  if (
+    (tags['tech_hype'] ?? 0) > 0 ||
+    (tags['robotik'] ?? 0) > 0 ||
+    owned.has('inf_ind_grosskueche')
+  ) {
+    infraSpecialIds.push('infra_tech');
+  }
+  if ((tags['orbital_logistik'] ?? 0) > 0 || owned.has('inf_raum_sat_radar')) {
+    infraSpecialIds.push('infra_orbit');
+  }
+  if ((tags['medien_kontrolle'] ?? 0) > 0 || (tags['showbiz_glamour'] ?? 0) > 0) {
+    infraSpecialIds.push('special_media');
+  }
+  if ((tags['untergrund_netz'] ?? 0) > 0 || (tags['tarnung'] ?? 0) > 0) {
+    infraSpecialIds.push('special_mafia');
+  }
+  if ((tags['kult_hingabe'] ?? 0) > 0 || (tags['religionsschutz'] ?? 0) > 0) {
+    infraSpecialIds.push('special_guru');
+  }
+  if ((tags['militaer_freigabe'] ?? 0) > 0 || (tags['ruestung'] ?? 0) > 0) {
+    infraSpecialIds.push('special_military');
+  }
+
+  const rezeptStaticIds: BuildingOverlayId[] = [];
+  const rezeptAnimatedIds: BuildingOverlayId[] = [];
+  let steamTone: BuildingSpriteComposition['steamTone'] = 'none';
+
+  if ((tags['pyro_treibstoff'] ?? 0) > 0 || (physics.flammability ?? 0) >= 25) {
+    steamTone = 'pyro';
+    rezeptAnimatedIds.push('rezept_pyro');
+  } else if (physics.temp === 'dual') {
+    steamTone = 'dual';
+    rezeptAnimatedIds.push('rezept_dual');
+  } else if (physics.temp === 'cold') {
+    steamTone = 'cold';
+    rezeptAnimatedIds.push('rezept_cold');
+  } else {
+    steamTone = 'warm';
+    rezeptAnimatedIds.push('rezept_hot');
+  }
+
+  if ((tags['gourmet_status'] ?? 0) > 0) {
+    rezeptStaticIds.push('rezept_gourmet');
+  }
+  if ((tags['bio_alchemie'] ?? 0) > 0) {
+    if (steamTone === 'warm') steamTone = 'bio';
+    rezeptAnimatedIds.push('rezept_bio');
+  }
+  if (physics.addiction >= 45 || (tags['suchterzeugend'] ?? 0) > 0) {
+    if (steamTone === 'warm') steamTone = 'addict';
+    rezeptAnimatedIds.push('rezept_addict');
+  }
+
+  const result: GlobalBuildingVisuals = {
+    key: `${infraSpecialIds.join(',')}|${rezeptStaticIds.join(',')}`,
+    infraSpecialStaticUrls: infraSpecialIds.map(getOverlayUrl),
+    rezeptStaticUrls: rezeptStaticIds.map(getOverlayUrl),
+    rezeptAnimatedUrls: rezeptAnimatedIds.map(getOverlayUrl),
+    steamTone,
+  };
+  GLOBAL_VISUALS_CACHE.set(state, result);
+  return result;
+}
+
+/**
+ * Zero-Set, zero-badge fast resolver for hot WorldMap Canvas loops.
+ * Separates static overlays (eligible for 64×64 offscreen composite caching) from animated steam/aroma overlays.
+ */
+export function resolveBuildingSpriteUrlsFast(
+  fac: Pick<PlacedFacility, 'tierKey' | 'role' | 'specialization' | 'installedModules'>,
+  globalVis: GlobalBuildingVisuals
+): FastBuildingSpriteLayers {
+  const baseUrl = getBuildingBaseUrl(fac.tierKey);
+  if (fac.role === 'satellite') {
+    return {
+      compositeKey: baseUrl,
+      baseUrl,
+      staticOverlayUrls: [],
+      animatedOverlayUrls: [],
+    };
+  }
+
+  const specUrl =
+    fac.specialization && fac.specialization !== 'none'
+      ? ROLE_OVERLAY_URL[fac.specialization]
+      : undefined;
+  const mods = fac.installedModules;
+  const hasMods = Boolean(mods && mods.length > 0);
+
+  const staticOverlayUrls: string[] = [];
+  for (let i = 0; i < globalVis.infraSpecialStaticUrls.length; i++) {
+    staticOverlayUrls.push(globalVis.infraSpecialStaticUrls[i]);
+  }
+  if (specUrl) staticOverlayUrls.push(specUrl);
+  let modKey = '';
+  if (hasMods && mods) {
+    for (let i = 0; i < mods.length; i++) {
+      const mUrl = MODULE_OVERLAY_URL[mods[i]];
+      if (mUrl) staticOverlayUrls.push(mUrl);
+    }
+    modKey = mods.join(',');
+  }
+  for (let i = 0; i < globalVis.rezeptStaticUrls.length; i++) {
+    staticOverlayUrls.push(globalVis.rezeptStaticUrls[i]);
+  }
+
+  const compositeKey = `${fac.tierKey}|${fac.specialization ?? ''}|${modKey}|${globalVis.key}`;
+  return {
+    compositeKey,
+    baseUrl,
+    staticOverlayUrls,
+    animatedOverlayUrls: globalVis.rezeptAnimatedUrls,
+  };
+}
+
 /**
  * Pure reactive layer resolver: combines a facility's tier, specialization, installed modules,
  * AND global upgrades from all 3 Skill-Trees (Rezept, Infrastruktur, Specials) into an ordered

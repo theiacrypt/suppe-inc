@@ -151,11 +151,12 @@ export function canConnectCells(
   toGx: number,
   toGy: number,
   toRegionId: string,
-  state: Pick<GameState, 'unlockedNodes' | 'mods'>
+  state: Pick<GameState, 'unlockedNodes' | 'mods'>,
+  precomputedCap?: TransportCapability
 ): { ok: boolean; transportClass: TransportClass; distanceDeg: number; reason?: string } {
   const distDeg = round2(getCellDistanceDeg(fromGx, fromGy, toGx, toGy));
   const sameLand = areCellsOnSameLandmass(fromGx, fromGy, toGx, toGy);
-  const cap = evaluateTransportCapability(state.unlockedNodes, state.mods.activeTags);
+  const cap = precomputedCap ?? evaluateTransportCapability(state.unlockedNodes, state.mods.activeTags);
 
   if (sameLand) {
     if (distDeg <= 12) {
@@ -845,22 +846,25 @@ export function computeRegionAndGlobalEconomy(
   // Pass 1: Strict Hub-and-spoke assignment (load-aware, NO cross-ocean teleport!)
   // ---------------------------------------------------------------------------
   const hubs = state.placedFacilities.filter((f) => isHubRole(f.role));
+  const transportCap = evaluateTransportCapability(state.unlockedNodes, state.mods.activeTags);
   const hubDemandMap: Record<string, number> = {};
   const hubCapacityMap: Record<string, number> = {};
-  const hubReachBonusMap: Record<string, number> = {};
+  const hubMaxDegMap: Record<string, number> = {};
   const hubPosMap: Record<string, { lon: number; lat: number }> = {};
   for (const h of hubs) {
     const t = FACILITY_TIER_MAP[h.tierKey];
     const capBase = t?.capacity ?? 3000;
     let capMult = 1.0;
     let reachBonusDeg = 0;
-    for (const modId of h.installedModules ?? []) {
-      const mod = FACILITY_MODULE_MAP[modId];
-      if (mod?.effects.hubCapacityMult) capMult *= mod.effects.hubCapacityMult;
-      if (mod?.effects.hubReachBonusDeg) reachBonusDeg += mod.effects.hubReachBonusDeg;
+    if (h.installedModules && h.installedModules.length > 0) {
+      for (const modId of h.installedModules) {
+        const mod = FACILITY_MODULE_MAP[modId];
+        if (mod?.effects.hubCapacityMult) capMult *= mod.effects.hubCapacityMult;
+        if (mod?.effects.hubReachBonusDeg) reachBonusDeg += mod.effects.hubReachBonusDeg;
+      }
     }
     hubCapacityMap[h.id] = capBase * (h.role === 'spaceport' ? 1.25 : 1.0) * capMult;
-    hubReachBonusMap[h.id] = reachBonusDeg;
+    hubMaxDegMap[h.id] = Math.max(t?.reachRadius ?? 12, 12) + reachBonusDeg;
     hubDemandMap[h.id] = 0;
     hubPosMap[h.id] = getFacilityLonLat(h);
   }
@@ -901,7 +905,6 @@ export function computeRegionAndGlobalEconomy(
     const isSmallRetail = SELF_COOK_KEYS.has(fac.tierKey) && !isHubRole(fac.role);
     const idx = getCellIndex(fac.gx, fac.gy);
     const terrainInfo = getCellTerrainInfo(grid.terrain[idx] as TerrainType);
-    const facPos = getFacilityLonLat(fac);
 
     if (hubs.length > 0 && !isHubRole(fac.role)) {
       let bestHub: PlacedFacility | null = null;
@@ -912,18 +915,19 @@ export function computeRegionAndGlobalEconomy(
       let bestClass: TransportClass = 'local';
       let nearestAnyDist = Infinity;
       let nearestBlockReason: string | undefined;
+      let facPos: { lon: number; lat: number } | null = null;
 
-      for (const h of hubs) {
+      for (let hi = 0; hi < hubs.length; hi++) {
+        const h = hubs[hi];
         const d = gridDistance(fac.gx, fac.gy, h.gx, h.gy);
-        const conn = canConnectCells(h.gx, h.gy, fac.gx, fac.gy, fac.regionId, state);
+        const conn = canConnectCells(h.gx, h.gy, fac.gx, fac.gy, fac.regionId, state, transportCap);
         if (d < nearestAnyDist) {
           nearestAnyDist = d;
           nearestBlockReason = conn.reason;
         }
         if (!conn.ok) continue;
         // Respect hub's physical reach radius (+ hub_turbo_flotte bonus) unless sea/air/secret covers it
-        const hubTier = FACILITY_TIER_MAP[h.tierKey];
-        const hubMaxDeg = Math.max(hubTier?.reachRadius ?? 12, 12) + (hubReachBonusMap[h.id] ?? 0);
+        const hubMaxDeg = hubMaxDegMap[h.id];
         const reachOk =
           conn.distanceDeg <= hubMaxDeg ||
           conn.transportClass === 'sea' ||
@@ -939,18 +943,30 @@ export function computeRegionAndGlobalEconomy(
         const currentUtil = hubDemandMap[h.id] / Math.max(1, hubCapacityMap[h.id]);
         const score =
           Math.max(0.5, conn.distanceDeg) * (1 + Math.max(0, currentUtil - 0.85) * 4.5);
-        const hPos = hubPosMap[h.id];
-        const distKm = haversineKm(facPos.lon, facPos.lat, hPos.lon, hPos.lat);
 
-        const isBetter =
-          score < bestScore - 1e-6 ||
-          (Math.abs(score - bestScore) <= 1e-6 &&
-            (distKm < bestDistKm - 1e-4 ||
-              (Math.abs(distKm - bestDistKm) <= 1e-4 && currentUtil < bestUtil)));
+        let isBetter = false;
+        if (score < bestScore - 1e-6) {
+          isBetter = true;
+          bestDistKm = Infinity; // lazily computed only if a future hub ties this score
+        } else if (Math.abs(score - bestScore) <= 1e-6 && bestHub) {
+          if (!facPos) facPos = getFacilityLonLat(fac);
+          if (!Number.isFinite(bestDistKm)) {
+            const prevPos = hubPosMap[bestHub.id];
+            bestDistKm = haversineKm(facPos.lon, facPos.lat, prevPos.lon, prevPos.lat);
+          }
+          const hPos = hubPosMap[h.id];
+          const distKm = haversineKm(facPos.lon, facPos.lat, hPos.lon, hPos.lat);
+          if (
+            distKm < bestDistKm - 1e-4 ||
+            (Math.abs(distKm - bestDistKm) <= 1e-4 && currentUtil < bestUtil)
+          ) {
+            isBetter = true;
+            bestDistKm = distKm;
+          }
+        }
 
         if (isBetter) {
           bestScore = score;
-          bestDistKm = distKm;
           bestUtil = currentUtil;
           bestConnDeg = conn.distanceDeg;
           bestHub = h;
@@ -1119,11 +1135,12 @@ export function computeRegionAndGlobalEconomy(
     if (specDef?.effects.rndPerDay) specRndGain += specDef.effects.rndPerDay;
     if (specDef?.effects.infPerDay) specInfGain += specDef.effects.infPerDay;
 
-    const modSet = new Set(fac.installedModules ?? []);
-    const hasKuehlPuffer = modSet.has('kuehl_puffer');
-    const hasAllwetterZelt = modSet.has('allwetter_zelt');
-    const hasVipTerminal = modSet.has('vip_terminal');
-    const hasSolarKessel = modSet.has('solar_kessel');
+    const mods = fac.installedModules;
+    const hasMods = Boolean(mods && mods.length > 0);
+    const hasKuehlPuffer = hasMods && mods!.includes('kuehl_puffer');
+    const hasAllwetterZelt = hasMods && mods!.includes('allwetter_zelt');
+    const hasVipTerminal = hasMods && mods!.includes('vip_terminal');
+    const hasSolarKessel = hasMods && mods!.includes('solar_kessel');
     const isMilDepot = specId === 'militaer_depot' || Boolean(specDef?.effects.blockadeImmune);
     const rentStaffMult = hasSolarKessel
       ? (FACILITY_MODULE_MAP['solar_kessel'].effects.rentStaffMult ?? 0.78)

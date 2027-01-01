@@ -127,6 +127,7 @@ import {
 import {
   drawReactiveBuildingOnHex,
   preloadCoreBuildingSprites,
+  resolveGlobalBuildingVisuals,
   setBuildingSpriteLoadListener,
 } from './BuildingHexRenderer';
 import { FacilityInspectorDrawer } from './FacilityInspectorDrawer';
@@ -142,6 +143,21 @@ import {
   type SpatialStrokeChunk,
   type WorldPolyLoop,
 } from '../utils/mapPerf';
+
+const SQRT3_HALF = Math.sqrt(3) * 0.5;
+const BADGE_WIDTH_CACHE = new Map<string, number>();
+
+function addScreenHexToPath(path: Path2D, sx: number, sy: number, rPx: number): void {
+  const dx = SQRT3_HALF * rPx;
+  const dy = 0.5 * rPx;
+  path.moveTo(sx, sy - rPx);
+  path.lineTo(sx + dx, sy - dy);
+  path.lineTo(sx + dx, sy + dy);
+  path.lineTo(sx, sy + rPx);
+  path.lineTo(sx - dx, sy + dy);
+  path.lineTo(sx - dx, sy - dy);
+  path.closePath();
+}
 
 const REGION_DISPLAY_SHORT: Record<string, string> = {
   reg_me: 'Nahost',
@@ -1385,7 +1401,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   }>({ mapBundle: null, maskHydrated: false, paths: new Map() });
   const minimapRef = useRef<SVGSVGElement | null>(null);
   const [spriteRevision, setSpriteRevision] = useState(0);
-  const [animPhase, setAnimPhase] = useState(0);
+  const animPhaseRef = useRef(0);
+  const overlayDrawFnRef = useRef<(() => void) | null>(null);
+  const visibleSpriteCountRef = useRef(0);
+  const overlayCoastClipCacheRef = useRef<{
+    mapBundle: MapVectorBundle | null;
+    key: string;
+    path: Path2D;
+  } | null>(null);
   const [mobileSheetExpanded, setMobileSheetExpanded] = useState(false);
 
   useEffect(() => {
@@ -1592,6 +1615,72 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return map;
   }, [placedFacilities]);
 
+  // Stable visual/spatial signature so daily economy ticks that only update profit/portions
+  // NEVER force recomputing world coordinates, hex clusters, minimap markers, or Canvas overlays!
+  const facilityVisualSig = useMemo(() => {
+    if (placedFacilities.length === 0) return '';
+    const parts = new Array<string>(placedFacilities.length);
+    for (let i = 0; i < placedFacilities.length; i++) {
+      const f = placedFacilities[i];
+      const isAlert = f.supplyRatio < 0.9 || f.dailySpoilageRate > 0.25 ? 1 : 0;
+      const highOverlap = f.cannibalizationPct > 25 ? 1 : 0;
+      const sightBucket = f.sightingScore > 45 ? 2 : f.sightingScore > 0 ? 1 : 0;
+      const modsKey = f.installedModules && f.installedModules.length > 0 ? f.installedModules.join(',') : '';
+      parts[i] = `${f.id}:${f.hexCol ?? f.gx}:${f.hexRow ?? f.gy}:${f.tierKey}:${f.role}:${f.specialization ?? ''}:${modsKey}:${isAlert}${highOverlap}${sightBucket}`;
+    }
+    return parts.join('|');
+  }, [placedFacilities]);
+
+  const placedFacilitiesRef = useRef(placedFacilities);
+  placedFacilitiesRef.current = placedFacilities;
+
+  const { precomputedFacilities, precomputedFacilityById } = useMemo(() => {
+    const cur = placedFacilitiesRef.current;
+    const list: Array<{
+      fac: PlacedFacility;
+      col6: number;
+      row6: number;
+      lon: number;
+      lat: number;
+      wx: number;
+      wy: number;
+      km: number;
+      padWorld: number;
+      isAlert: boolean;
+      highOverlap: boolean;
+      sightingScore: number;
+      isHub: boolean;
+    }> = new Array(cur.length);
+    const byId = new Map<string, (typeof list)[number]>();
+    for (let i = 0; i < cur.length; i++) {
+      const fac = cur[i];
+      const h6 = getFacilityLod6Hex(fac);
+      const ll = getFacilityLonLat(fac);
+      const pt = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+      const km = getFacilityCatchmentKm(fac.tierKey, fac.role);
+      const padWorld = Math.max(8, kmToWorldPx(km) * 1.45);
+      const entry = {
+        fac,
+        col6: h6.col,
+        row6: h6.row,
+        lon: ll.lon,
+        lat: ll.lat,
+        wx: pt.wx,
+        wy: pt.wy,
+        km,
+        padWorld,
+        isAlert: fac.supplyRatio < 0.9 || fac.dailySpoilageRate > 0.25,
+        highOverlap: fac.cannibalizationPct > 25,
+        sightingScore: fac.sightingScore,
+        isHub: isHubRole(fac.role),
+      };
+      list[i] = entry;
+      byId.set(fac.id, entry);
+    }
+    return { precomputedFacilities: list, precomputedFacilityById: byId };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [facilityVisualSig]);
+
   const selectedFacility = effectiveSelectedFacilityId
     ? facilityById.get(effectiveSelectedFacilityId) ?? null
     : null;
@@ -1721,7 +1810,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const hexLodSel = useMemo(() => chooseHexLod(pxPerWorld), [pxPerWorld]);
   const hexLod = hexLodSel.lod;
 
-  // Unified facility grouping directly on the active 3-LOD upright hexLod
+  // Unified facility grouping directly on the active 3-LOD upright hexLod (stable across daily profit ticks!)
   const hexFacilityGroups = useMemo(() => {
     const map = new Map<
       string,
@@ -1732,15 +1821,36 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         wx: number;
         wy: number;
         facilities: PlacedFacility[];
+        dominantRole: FacilityRole;
+        hasAlert: boolean;
+        allWater: boolean;
       }
     >();
-    for (const fac of placedFacilities) {
-      const h6 = getFacilityLod6Hex(fac);
-      const p = hexLod === HEX_MAX_LOD ? h6 : getParentHex(h6.col, h6.row, HEX_MAX_LOD, hexLod);
+    const roleCountsByKey = new Map<string, Map<FacilityRole, number>>();
+    for (let i = 0; i < precomputedFacilities.length; i++) {
+      const pf = precomputedFacilities[i];
+      const fac = pf.fac;
+      const p =
+        hexLod === HEX_MAX_LOD
+          ? { col: pf.col6, row: pf.row6 }
+          : getParentHex(pf.col6, pf.row6, HEX_MAX_LOD, hexLod);
       const key = `${p.col},${p.row}`;
       const existing = map.get(key);
+      const isWaterFac = fac.role === 'carrier' || fac.role === 'satellite';
       if (existing) {
         existing.facilities.push(fac);
+        if (pf.isAlert) existing.hasAlert = true;
+        if (!isWaterFac) existing.allWater = false;
+        let rc = roleCountsByKey.get(key);
+        if (!rc) {
+          rc = new Map<FacilityRole, number>();
+          rc.set(existing.facilities[0].role, 1);
+          roleCountsByKey.set(key, rc);
+        }
+        const nextC = (rc.get(fac.role) ?? 0) + 1;
+        rc.set(fac.role, nextC);
+        const domC = rc.get(existing.dominantRole) ?? 0;
+        if (nextC > domC) existing.dominantRole = fac.role;
       } else {
         const pos = hexToWorldPx(p.col, p.row, hexLod);
         map.set(key, {
@@ -1750,11 +1860,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           wx: pos.wx,
           wy: pos.wy,
           facilities: [fac],
+          dominantRole: fac.role,
+          hasAlert: pf.isAlert,
+          allWater: isWaterFac,
         });
       }
     }
     return map;
-  }, [placedFacilities, hexLod]);
+  }, [precomputedFacilities, hexLod]);
 
   const copyWidthPx = Math.max(1, WORLD_W * pxPerWorld);
   const rawWorldLeftPx = viewportSize.w / 2 - camera.centerWx * pxPerWorld;
@@ -1774,14 +1887,16 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     ? Math.min(96, Math.max(48, Math.round(viewportSize.h * 0.14)))
     : Math.min(136, Math.max(80, Math.round(viewportSize.h * 0.14)));
 
-  // Lightweight steam/overlay animation timer ONLY when zoomed into finest building LOD 2 and not actively dragging
+  // Zero-React-re-render steam/overlay animation timer ONLY when zoomed into LOD 2 with <= 80 visible sprites
   useEffect(() => {
-    if (hexLod < HEX_MAX_LOD || placedFacilities.length === 0 || isDragging) return;
+    if (hexLod < HEX_MAX_LOD || precomputedFacilities.length === 0 || isDragging) return;
     const id = window.setInterval(() => {
-      setAnimPhase((p) => (p + 0.4) % 1000);
+      if (visibleSpriteCountRef.current === 0 || visibleSpriteCountRef.current > 80) return;
+      animPhaseRef.current = (animPhaseRef.current + 0.4) % 1000;
+      overlayDrawFnRef.current?.();
     }, isCompactDevice ? 750 : 450);
     return () => window.clearInterval(id);
-  }, [hexLod, placedFacilities.length, isDragging, isCompactDevice]);
+  }, [hexLod, precomputedFacilities.length, isDragging, isCompactDevice]);
 
   const visibleCopies = useMemo(
     () => computeVisibleWorldCopies(viewportSize.w, worldLeftPx, pxPerWorld, WORLD_W),
@@ -1921,33 +2036,52 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const findHitFacility = useCallback(
     (clientX: number, clientY: number, hitRadiusPx = PIN_HIT_RADIUS_PX): PlacedFacility | null => {
       const el = viewportRef.current;
-      if (!el || placedFacilities.length === 0) return null;
+      if (!el || hexFacilityGroups.size === 0) return null;
       const rect = el.getBoundingClientRect();
       const sxClick = clientX - rect.left;
       const syClick = clientY - rect.top;
-      const { pxPerWorld: p, worldLeftPx: left, worldTopPx: top, visibleCopies: copies } =
-        projRef.current;
+      const {
+        pxPerWorld: p,
+        worldLeftPx: left,
+        worldTopPx: top,
+        visibleCopies: copies,
+        hexLod: activeLod,
+      } = projRef.current;
+
+      const cursorWx = wrapWorldX((sxClick - left) / p, WORLD_W);
+      const cursorWy = (syClick - top) / p;
+      const cursorHex = worldPxToHex(cursorWx, cursorWy, activeLod);
+      const screenHexW = HEX_LOD_CONFIGS[activeLod].hexW * p;
+      const ringR = Math.min(3, Math.max(1, Math.ceil(hitRadiusPx / Math.max(10, screenHexW))));
+      const candidates = hexSpiral(cursorHex.col, cursorHex.row, ringR, activeLod);
 
       let best: PlacedFacility | null = null;
       let bestDist = hitRadiusPx;
 
-      for (const fac of placedFacilities) {
-        const ll = getFacilityLonLat(fac);
-        const pt = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
-        const sy = top + pt.wy * p;
-        if (Math.abs(sy - syClick) > bestDist) continue;
-        for (const k of copies) {
-          const sx = left + (k * WORLD_W + pt.wx) * p;
-          const dist = Math.hypot(sx - sxClick, sy - syClick);
-          if (dist < bestDist) {
-            bestDist = dist;
-            best = fac;
+      for (let i = 0; i < candidates.length; i++) {
+        const h = candidates[i];
+        const group = hexFacilityGroups.get(`${h.col},${h.row}`);
+        if (!group) continue;
+        const facs = group.facilities;
+        for (let j = 0; j < facs.length; j++) {
+          const fac = facs[j];
+          const pf = precomputedFacilityById.get(fac.id);
+          if (!pf) continue;
+          const sy = top + pf.wy * p;
+          if (Math.abs(sy - syClick) > bestDist) continue;
+          for (let c = 0; c < copies.length; c++) {
+            const sx = left + (copies[c] * WORLD_W + pf.wx) * p;
+            const dist = Math.hypot(sx - sxClick, sy - syClick);
+            if (dist < bestDist) {
+              bestDist = dist;
+              best = fac;
+            }
           }
         }
       }
       return best;
     },
-    [placedFacilities]
+    [hexFacilityGroups, precomputedFacilityById]
   );
 
   const jumpToFacility = useCallback(
@@ -3249,21 +3383,25 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     isCompactDevice,
   ]);
 
-  const supplyLinesSig = useMemo(
-    () =>
-      placedFacilities
-        .map((f) => (f.hubId ? `${f.id}:${f.hubId}:${f.supplyRatio < 0.9 ? 1 : 0}` : ''))
-        .filter(Boolean)
-        .join('|'),
-    [placedFacilities]
-  );
-  const supplyInputsRef = useRef({ placedFacilities, facilityById });
-  supplyInputsRef.current = { placedFacilities, facilityById };
+  const supplyLinesSig = useMemo(() => {
+    if (precomputedFacilities.length === 0) return '';
+    const parts: string[] = [];
+    for (let i = 0; i < precomputedFacilities.length; i++) {
+      const f = precomputedFacilities[i].fac;
+      if (f.hubId) {
+        parts.push(`${f.id}:${f.hubId}:${f.supplyRatio < 0.9 ? 1 : 0}`);
+      }
+    }
+    return parts.join('|');
+  }, [precomputedFacilities]);
+  const supplyInputsRef = useRef({ precomputedFacilities, precomputedFacilityById });
+  supplyInputsRef.current = { precomputedFacilities, precomputedFacilityById };
 
-  // Precomputed world-space Hub-to-Retail supply polylines (stable across daily ticks when topology is unchanged!)
-  const facilitySupplyLines = useMemo(() => {
-    const { placedFacilities: curFacs, facilityById: curById } = supplyInputsRef.current;
-    const lines: Array<{
+  // Precomputed world-space Hub-to-Retail supply polylines + O(1) entity lookup index (stable across daily ticks!)
+  const { facilitySupplyLines, supplyLinesByEntityId } = useMemo(() => {
+    const { precomputedFacilities: curFacs, precomputedFacilityById: curById } =
+      supplyInputsRef.current;
+    type SupplyLineEntry = {
       facId: string;
       hubId: string;
       pts: Float32Array;
@@ -3272,51 +3410,88 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       minWy: number;
       maxWy: number;
       undersupplied: boolean;
-    }> = [];
-    for (const fac of curFacs) {
+    };
+    const lines: SupplyLineEntry[] = [];
+    const byEntity = new Map<string, SupplyLineEntry[]>();
+
+    const indexLine = (entityId: string, entry: SupplyLineEntry) => {
+      const arr = byEntity.get(entityId);
+      if (arr) arr.push(entry);
+      else byEntity.set(entityId, [entry]);
+    };
+
+    for (let fIdx = 0; fIdx < curFacs.length; fIdx++) {
+      const pf = curFacs[fIdx];
+      const fac = pf.fac;
       if (!fac.hubId) continue;
-      const hub = curById.get(fac.hubId);
-      if (!hub) continue;
-      const p1 = getFacilityLonLat(hub);
-      const p2 = getFacilityLonLat(fac);
-      const segs = greatCircleSegments(p1.lon, p1.lat, p2.lon, p2.lat, 8);
-      const flat: Array<{ lon: number; lat: number }> = [];
-      for (const seg of segs) {
-        for (const pt of seg) flat.push(pt);
+      const hubPf = curById.get(fac.hubId);
+      if (!hubPf) continue;
+
+      const wrappedFacWx = computeWrappedRouteTargetX(hubPf.wx, pf.wx, WORLD_W);
+      const dx = wrappedFacWx - hubPf.wx;
+      const dy = pf.wy - hubPf.wy;
+
+      let pts: Float32Array;
+      let minWx: number;
+      let maxWx: number;
+      let minWy: number;
+      let maxWy: number;
+
+      // Fast 2-point straight segment for local hub-to-retail connections (< 40 world px)
+      if (dx * dx + dy * dy < 1600) {
+        pts = new Float32Array(4);
+        pts[0] = hubPf.wx;
+        pts[1] = hubPf.wy;
+        pts[2] = wrappedFacWx;
+        pts[3] = pf.wy;
+        minWx = hubPf.wx < wrappedFacWx ? hubPf.wx : wrappedFacWx;
+        maxWx = hubPf.wx > wrappedFacWx ? hubPf.wx : wrappedFacWx;
+        minWy = hubPf.wy < pf.wy ? hubPf.wy : pf.wy;
+        maxWy = hubPf.wy > pf.wy ? hubPf.wy : pf.wy;
+      } else {
+        const segs = greatCircleSegments(hubPf.lon, hubPf.lat, pf.lon, pf.lat, 8);
+        const flat: Array<{ lon: number; lat: number }> = [];
+        for (const seg of segs) {
+          for (const pt of seg) flat.push(pt);
+        }
+        if (flat.length < 2) continue;
+        pts = new Float32Array(flat.length * 2);
+        const first = lonLatToWorldPx(flat[0].lon, flat[0].lat, WORLD_W, WORLD_H);
+        let prevWx = first.wx;
+        minWx = first.wx;
+        maxWx = first.wx;
+        minWy = first.wy;
+        maxWy = first.wy;
+        pts[0] = first.wx;
+        pts[1] = first.wy;
+        for (let i = 1; i < flat.length; i++) {
+          const raw = lonLatToWorldPx(flat[i].lon, flat[i].lat, WORLD_W, WORLD_H);
+          const wx = computeWrappedRouteTargetX(prevWx, raw.wx, WORLD_W);
+          prevWx = wx;
+          pts[i * 2] = wx;
+          pts[i * 2 + 1] = raw.wy;
+          if (wx < minWx) minWx = wx;
+          if (wx > maxWx) maxWx = wx;
+          if (raw.wy < minWy) minWy = raw.wy;
+          if (raw.wy > maxWy) maxWy = raw.wy;
+        }
       }
-      if (flat.length < 2) continue;
-      const pts = new Float32Array(flat.length * 2);
-      const first = lonLatToWorldPx(flat[0].lon, flat[0].lat, WORLD_W, WORLD_H);
-      let prevWx = first.wx;
-      let minWx = first.wx;
-      let maxWx = first.wx;
-      let minWy = first.wy;
-      let maxWy = first.wy;
-      pts[0] = first.wx;
-      pts[1] = first.wy;
-      for (let i = 1; i < flat.length; i++) {
-        const raw = lonLatToWorldPx(flat[i].lon, flat[i].lat, WORLD_W, WORLD_H);
-        const wx = computeWrappedRouteTargetX(prevWx, raw.wx, WORLD_W);
-        prevWx = wx;
-        pts[i * 2] = wx;
-        pts[i * 2 + 1] = raw.wy;
-        if (wx < minWx) minWx = wx;
-        if (wx > maxWx) maxWx = wx;
-        if (raw.wy < minWy) minWy = raw.wy;
-        if (raw.wy > maxWy) maxWy = raw.wy;
-      }
-      lines.push({
+
+      const entry: SupplyLineEntry = {
         facId: fac.id,
-        hubId: hub.id,
+        hubId: hubPf.fac.id,
         pts,
         minWx,
         maxWx,
         minWy,
         maxWy,
         undersupplied: fac.supplyRatio < 0.9,
-      });
+      };
+      lines.push(entry);
+      indexLine(fac.id, entry);
+      indexLine(hubPf.fac.id, entry);
     }
-    return lines;
+    return { facilitySupplyLines: lines, supplyLinesByEntityId: byEntity };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supplyLinesSig]);
 
@@ -3329,391 +3504,451 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     [state.physics, state.mods, state.unlockedNodes]
   );
 
-  // LAYER 3: Dynamic Facility, Supply-Line & Cluster Overlay Canvas (strictly decoupled from mouse hover!)
+  // LAYER 3: Dynamic Facility, Supply-Line & Cluster Overlay Canvas (strictly decoupled from mouse hover & React animation ticks!)
   useLayoutEffect(() => {
-    const overlayCanvas = overlayCanvasRef.current;
-    if (!overlayCanvas) return;
-    const ctx = overlayCanvas.getContext('2d');
-    if (!ctx) return;
+    const drawOverlay = () => {
+      const overlayCanvas = overlayCanvasRef.current;
+      if (!overlayCanvas) return;
+      const ctx = overlayCanvas.getContext('2d');
+      if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, isCompactDevice ? 1.5 : 2);
-    const paddedW = viewportSize.w + panBleedX * 2;
-    const paddedH = viewportSize.h + panBleedY * 2;
-    const maxCanvasSide = isCompactDevice ? 2560 : 4096;
-    const canvasDpr = Math.min(dpr, maxCanvasSide / Math.max(1, paddedW, paddedH));
-    const targetW = Math.max(1, Math.round(paddedW * canvasDpr));
-    const targetH = Math.max(1, Math.round(paddedH * canvasDpr));
-    if (overlayCanvas.width !== targetW || overlayCanvas.height !== targetH) {
-      overlayCanvas.width = targetW;
-      overlayCanvas.height = targetH;
-    }
+      const dpr = Math.min(window.devicePixelRatio || 1, isCompactDevice ? 1.5 : 2);
+      const paddedW = viewportSize.w + panBleedX * 2;
+      const paddedH = viewportSize.h + panBleedY * 2;
+      const maxCanvasSide = isCompactDevice ? 2560 : 4096;
+      const canvasDpr = Math.min(dpr, maxCanvasSide / Math.max(1, paddedW, paddedH));
+      const targetW = Math.max(1, Math.round(paddedW * canvasDpr));
+      const targetH = Math.max(1, Math.round(paddedH * canvasDpr));
+      if (overlayCanvas.width !== targetW || overlayCanvas.height !== targetH) {
+        overlayCanvas.width = targetW;
+        overlayCanvas.height = targetH;
+      }
 
-    ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
-    ctx.clearRect(-panBleedX, -panBleedY, paddedW, paddedH);
+      ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
+      ctx.clearRect(-panBleedX, -panBleedY, paddedW, paddedH);
 
-    const hasCoastLoops = Boolean(mapBundle && mapBundle.hexCoastLoops.length > 0);
-    const shouldDrawSupplyLines = showRoutes && lod !== 'macro' && facilitySupplyLines.length > 0;
-    if (hexFacilityGroups.size === 0 && !shouldDrawSupplyLines) return;
+      const hasCoastLoops = Boolean(mapBundle && mapBundle.hexCoastLoops.length > 0);
+      const shouldDrawSupplyLines = showRoutes && lod !== 'macro' && facilitySupplyLines.length > 0;
+      if (hexFacilityGroups.size === 0 && !shouldDrawSupplyLines) {
+        visibleSpriteCountRef.current = 0;
+        return;
+      }
 
-    const cfg = HEX_LOD_CONFIGS[hexLod];
-    const screenHexW = cfg.hexW * pxPerWorld;
-    const screenHexR = cfg.hexR * pxPerWorld;
-    const clusterBoundR = getClusterBoundRadius(hexLod);
-    const cullPad = Math.max(56, clusterBoundR * pxPerWorld * 1.25);
+      const cfg = HEX_LOD_CONFIGS[hexLod];
+      const screenHexW = cfg.hexW * pxPerWorld;
+      const screenHexR = cfg.hexR * pxPerWorld;
+      const clusterBoundR = getClusterBoundRadius(hexLod);
+      const cullPad = Math.max(56, clusterBoundR * pxPerWorld * 1.25);
 
-    const drawHexPlate = (
-      sx: number,
-      sy: number,
-      scale: number,
-      fillColor: string,
-      strokeColor: string,
-      lineWidthPx: number,
-      fillAlpha = 1,
-      strokeAlpha = 1
-    ) => {
-      ctx.beginPath();
+      const minCullX = -panBleedX - cullPad;
+      const maxCullX = viewportSize.w + panBleedX + cullPad;
+      const minCullY = -panBleedY - cullPad;
+      const maxCullY = viewportSize.h + panBleedY + cullPad;
+      const spriteHexW = Math.max(28, screenHexW);
+      const plateScale = Math.max(15 / Math.max(0.001, screenHexR), 0.95);
+
+      interface PlateCmd {
+        sx: number;
+        sy: number;
+        wx: number;
+        wy: number;
+        scale: number;
+        fillColor: string;
+        strokeColor: string;
+        lineWidth: number;
+        fillAlpha: number;
+        strokeAlpha: number;
+      }
+      interface BadgeCmd {
+        sx: number;
+        sy: number;
+        count: number;
+        badgeColor: string;
+      }
+      interface SpriteCmd {
+        sx: number;
+        sy: number;
+        fac: PlacedFacility;
+        isSelectedFac: boolean;
+        isAlert: boolean;
+      }
+
+      const drawBatchedPlates = (plates: PlateCmd[]) => {
+        if (plates.length === 0) return;
+        const groups = new Map<
+          string,
+          {
+            path: Path2D;
+            fillColor: string;
+            strokeColor: string;
+            lineWidth: number;
+            fillAlpha: number;
+            strokeAlpha: number;
+          }
+        >();
+        for (let i = 0; i < plates.length; i++) {
+          const p = plates[i];
+          const key = `${p.fillColor}|${p.strokeColor}|${p.lineWidth.toFixed(2)}|${p.fillAlpha}|${p.strokeAlpha}`;
+          let bucket = groups.get(key);
+          if (!bucket) {
+            bucket = {
+              path: new Path2D(),
+              fillColor: p.fillColor,
+              strokeColor: p.strokeColor,
+              lineWidth: p.lineWidth,
+              fillAlpha: p.fillAlpha,
+              strokeAlpha: p.strokeAlpha,
+            };
+            groups.set(key, bucket);
+          }
+          addScreenHexToPath(bucket.path, p.sx, p.sy, screenHexR * p.scale);
+        }
+        for (const b of groups.values()) {
+          ctx.globalAlpha = b.fillAlpha;
+          ctx.fillStyle = b.fillColor;
+          ctx.fill(b.path);
+          ctx.globalAlpha = b.strokeAlpha;
+          ctx.strokeStyle = b.strokeColor;
+          ctx.lineWidth = b.lineWidth;
+          ctx.stroke(b.path);
+        }
+        ctx.globalAlpha = 1;
+      };
+
       ctx.save();
-      ctx.translate(sx, sy);
-      ctx.scale(pxPerWorld, pxPerWorld);
-      traceClusterPolygon(ctx, 0, 0, hexLod, scale);
-      ctx.restore();
-      ctx.globalAlpha = fillAlpha;
-      ctx.fillStyle = fillColor;
-      ctx.fill();
-      ctx.globalAlpha = strokeAlpha;
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = lineWidthPx;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    };
+      // Pass 0: Batched, viewport-culled Hub-to-Retail supply lines (hover line highlight rendered on LAYER 4)
+      if (shouldDrawSupplyLines) {
+        const visMinWy = (-panBleedY - worldTopPx) / pxPerWorld;
+        const visMaxWy = (viewportSize.h + panBleedY - worldTopPx) / pxPerWorld;
+        const focusId = effectiveSelectedFacilityId;
+        const denseNetwork = facilitySupplyLines.length > 180;
+        const normalPath = new Path2D();
+        const alertPath = new Path2D();
+        const focusPath = new Path2D();
+        let normalCount = 0;
+        let hasAlert = false;
+        let hasFocus = false;
 
-    const minCullX = -panBleedX - cullPad;
-    const maxCullX = viewportSize.w + panBleedX + cullPad;
-    const minCullY = -panBleedY - cullPad;
-    const maxCullY = viewportSize.h + panBleedY + cullPad;
-    const spriteHexW = Math.max(28, screenHexW);
-    const plateScale = Math.max(15 / Math.max(0.001, screenHexR), 0.95);
+        for (const k of paddedCopies) {
+          const kOffsetPx = k * WORLD_W * pxPerWorld;
+          const copyMinWx = (-panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+          const copyMaxWx = (viewportSize.w + panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
 
-    interface PlateCmd {
-      sx: number;
-      sy: number;
-      wx: number;
-      wy: number;
-      scale: number;
-      fillColor: string;
-      strokeColor: string;
-      lineWidth: number;
-      fillAlpha: number;
-      strokeAlpha: number;
-    }
-    interface BadgeCmd {
-      sx: number;
-      sy: number;
-      count: number;
-      badgeColor: string;
-    }
-    interface SpriteCmd {
-      sx: number;
-      sy: number;
-      fac: PlacedFacility;
-      isSelectedFac: boolean;
-      isAlert: boolean;
-    }
+          for (let i = 0; i < facilitySupplyLines.length; i++) {
+            const line = facilitySupplyLines[i];
+            if (
+              line.maxWx < copyMinWx ||
+              line.minWx > copyMaxWx ||
+              line.maxWy < visMinWy ||
+              line.minWy > visMaxWy
+            ) {
+              continue;
+            }
+            const isFocusedLine =
+              focusId !== null && (line.facId === focusId || line.hubId === focusId);
+            if (
+              denseNetwork &&
+              isCompactDevice &&
+              lod === 'cities' &&
+              !line.undersupplied &&
+              !isFocusedLine &&
+              i % 2 === 1
+            ) {
+              continue;
+            }
+            const target = isFocusedLine
+              ? focusPath
+              : line.undersupplied
+              ? alertPath
+              : normalPath;
+            if (isFocusedLine) hasFocus = true;
+            else if (line.undersupplied) hasAlert = true;
+            else normalCount += 1;
 
-    ctx.save();
-    // Pass 0: Batched, viewport-culled Hub-to-Retail supply lines (replaces 3,300+ SVG <path> DOM nodes!)
-    if (shouldDrawSupplyLines) {
-      const visMinWy = (-panBleedY - worldTopPx) / pxPerWorld;
-      const visMaxWy = (viewportSize.h + panBleedY - worldTopPx) / pxPerWorld;
-      const focusId = effectiveSelectedFacilityId ?? hoveredFacilityId;
-      const denseNetwork = facilitySupplyLines.length > 180;
-      const normalPath = new Path2D();
-      const alertPath = new Path2D();
-      const focusPath = new Path2D();
-      let hasNormal = false;
-      let hasAlert = false;
-      let hasFocus = false;
+            const pts = line.pts;
+            target.moveTo(
+              worldLeftPx + kOffsetPx + pts[0] * pxPerWorld,
+              worldTopPx + pts[1] * pxPerWorld
+            );
+            for (let p = 2; p < pts.length; p += 2) {
+              target.lineTo(
+                worldLeftPx + kOffsetPx + pts[p] * pxPerWorld,
+                worldTopPx + pts[p + 1] * pxPerWorld
+              );
+            }
+          }
+        }
+
+        ctx.save();
+        ctx.lineCap = 'butt';
+        ctx.lineJoin = 'bevel';
+        if (normalCount > 0) {
+          ctx.strokeStyle = '#f59e0b';
+          const useFastSolid = normalCount > 120;
+          ctx.globalAlpha = focusId && denseNetwork
+            ? 0.22
+            : useFastSolid
+            ? lod === 'detail'
+              ? 0.36
+              : 0.26
+            : lod === 'detail'
+            ? 0.58
+            : 0.4;
+          ctx.lineWidth = useFastSolid ? 0.9 : 1.05;
+          ctx.setLineDash(useFastSolid ? [] : [3, 3]);
+          ctx.stroke(normalPath);
+        }
+        if (hasAlert) {
+          ctx.strokeStyle = '#ef4444';
+          ctx.globalAlpha = lod === 'detail' ? 0.88 : 0.68;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([5, 3]);
+          ctx.stroke(alertPath);
+        }
+        if (hasFocus) {
+          ctx.strokeStyle = '#fde68a';
+          ctx.globalAlpha = 0.95;
+          ctx.lineWidth = 2.0;
+          ctx.setLineDash([5, 3]);
+          ctx.stroke(focusPath);
+        }
+        ctx.restore();
+      }
+
+      const overlayCoastLoops =
+        mapBundle && hasCoastLoops
+          ? hexLod === 0
+            ? mapBundle.hexCoastLoopsLod0
+            : mapBundle.hexCoastLoopsLod1
+          : null;
+
+      // Resolve global skill-tree / recipe visuals ONCE for all visible sprites
+      const globalVis = resolveGlobalBuildingVisuals(buildingRenderState);
+      let totalVisibleSprites = 0;
 
       for (const k of paddedCopies) {
         const kOffsetPx = k * WORLD_W * pxPerWorld;
-        const copyMinWx = (-panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
-        const copyMaxWx = (viewportSize.w + panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+        const clippedPlates: PlateCmd[] = [];
+        const unclippedPlates: PlateCmd[] = [];
+        const sprites: SpriteCmd[] = [];
+        const badges: BadgeCmd[] = [];
 
-        for (let i = 0; i < facilitySupplyLines.length; i++) {
-          const line = facilitySupplyLines[i];
-          if (
-            line.maxWx < copyMinWx ||
-            line.minWx > copyMaxWx ||
-            line.maxWy < visMinWy ||
-            line.minWy > visMaxWy
-          ) {
-            continue;
-          }
-          const isFocusedLine =
-            focusId !== null && (line.facId === focusId || line.hubId === focusId);
-          if (denseNetwork && isCompactDevice && lod === 'cities' && !line.undersupplied && !isFocusedLine && i % 2 === 1) {
-            continue;
-          }
-          const target = isFocusedLine
-            ? focusPath
-            : line.undersupplied
-            ? alertPath
-            : normalPath;
-          if (isFocusedLine) hasFocus = true;
-          else if (line.undersupplied) hasAlert = true;
-          else hasNormal = true;
+        // Collect all visible facilities & clusters
+        for (const group of hexFacilityGroups.values()) {
+          const sx = worldLeftPx + kOffsetPx + group.wx * pxPerWorld;
+          const sy = worldTopPx + group.wy * pxPerWorld;
+          if (sx < minCullX || sx > maxCullX || sy < minCullY || sy > maxCullY) continue;
 
-          const pts = line.pts;
-          target.moveTo(
-            worldLeftPx + kOffsetPx + pts[0] * pxPerWorld,
-            worldTopPx + pts[1] * pxPerWorld
-          );
-          for (let p = 2; p < pts.length; p += 2) {
-            target.lineTo(
-              worldLeftPx + kOffsetPx + pts[p] * pxPerWorld,
-              worldTopPx + pts[p + 1] * pxPerWorld
-            );
-          }
-        }
-      }
+          const count = group.facilities.length;
+          if (count === 1) {
+            const fac = group.facilities[0];
+            const isSelectedFac = effectiveSelectedFacilityId === fac.id;
+            const roleMeta = ROLE_META[fac.role] ?? ROLE_META.retail;
+            const specDef =
+              fac.specialization && fac.specialization !== 'none'
+                ? FACILITY_SPEC_MAP[fac.specialization]
+                : null;
 
-      ctx.save();
-      ctx.lineCap = 'butt';
-      ctx.lineJoin = 'bevel';
-      if (hasNormal) {
-        ctx.strokeStyle = '#f59e0b';
-        ctx.globalAlpha = focusId && denseNetwork ? 0.24 : lod === 'detail' ? 0.58 : 0.4;
-        ctx.lineWidth = 1.05;
-        ctx.setLineDash([3, 3]);
-        ctx.stroke(normalPath);
-      }
-      if (hasAlert) {
-        ctx.strokeStyle = '#ef4444';
-        ctx.globalAlpha = lod === 'detail' ? 0.88 : 0.68;
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([5, 3]);
-        ctx.stroke(alertPath);
-      }
-      if (hasFocus) {
-        ctx.strokeStyle = '#fde68a';
-        ctx.globalAlpha = 0.95;
-        ctx.lineWidth = 2.0;
-        ctx.setLineDash([5, 3]);
-        ctx.stroke(focusPath);
-      }
-      ctx.restore();
-    }
-
-    const overlayCoastLoops =
-      mapBundle && hasCoastLoops
-        ? hexLod === 0
-          ? mapBundle.hexCoastLoopsLod0
-          : mapBundle.hexCoastLoopsLod1
-        : null;
-
-    for (const k of paddedCopies) {
-      const kOffsetPx = k * WORLD_W * pxPerWorld;
-      const clippedPlates: PlateCmd[] = [];
-      const unclippedPlates: PlateCmd[] = [];
-      const sprites: SpriteCmd[] = [];
-      const badges: BadgeCmd[] = [];
-
-      // Collect all visible facilities & clusters
-      for (const group of hexFacilityGroups.values()) {
-        const sx = worldLeftPx + kOffsetPx + group.wx * pxPerWorld;
-        const sy = worldTopPx + group.wy * pxPerWorld;
-        if (sx < minCullX || sx > maxCullX || sy < minCullY || sy > maxCullY) continue;
-
-        const count = group.facilities.length;
-        if (count === 1) {
-          const fac = group.facilities[0];
-          const isSelectedFac = effectiveSelectedFacilityId === fac.id;
-          const isHoveredFac = hoveredFacilityId === fac.id;
-          const roleMeta = ROLE_META[fac.role] ?? ROLE_META.retail;
-          const isAlert = fac.supplyRatio < 0.9 || fac.dailySpoilageRate > 0.25;
-          const specDef =
-            fac.specialization && fac.specialization !== 'none'
-              ? FACILITY_SPEC_MAP[fac.specialization]
-              : null;
-
-          if (isSelectedFac || isHoveredFac || specDef) {
-            const useClip =
-              hexLod < HEX_MAX_LOD &&
-              hasCoastLoops &&
-              fac.role !== 'carrier' &&
-              fac.role !== 'satellite';
+            if (isSelectedFac || specDef) {
+              const useClip =
+                hexLod < HEX_MAX_LOD &&
+                hasCoastLoops &&
+                fac.role !== 'carrier' &&
+                fac.role !== 'satellite';
+              const cmd: PlateCmd = {
+                sx,
+                sy,
+                wx: group.wx,
+                wy: group.wy,
+                scale: plateScale,
+                fillColor: isSelectedFac
+                  ? 'rgba(251, 191, 36, 0.22)'
+                  : `${specDef?.color ?? roleMeta.color}24`,
+                strokeColor: isSelectedFac
+                  ? '#fbbf24'
+                  : specDef?.color ?? roleMeta.stroke,
+                lineWidth: (isSelectedFac ? 2.2 : 1.1) * (useClip ? 1.6 : 1),
+                fillAlpha: 1,
+                strokeAlpha: 1,
+              };
+              if (useClip) clippedPlates.push(cmd);
+              else unclippedPlates.push(cmd);
+            }
+            sprites.push({ sx, sy, fac, isSelectedFac, isAlert: group.hasAlert });
+          } else {
+            const domMeta = ROLE_META[group.dominantRole] ?? ROLE_META.retail;
+            const badgeColor = group.hasAlert ? '#ef4444' : domMeta.color;
+            const useClip = hexLod < HEX_MAX_LOD && !group.allWater && hasCoastLoops;
             const cmd: PlateCmd = {
               sx,
               sy,
               wx: group.wx,
               wy: group.wy,
-              scale: plateScale,
-              fillColor: isSelectedFac
-                ? 'rgba(251, 191, 36, 0.22)'
-                : isHoveredFac
-                ? 'rgba(254, 243, 199, 0.14)'
-                : `${specDef?.color ?? roleMeta.color}24`,
-              strokeColor: isSelectedFac
-                ? '#fbbf24'
-                : isHoveredFac
-                ? '#fef3c7'
-                : specDef?.color ?? roleMeta.stroke,
-              lineWidth: (isSelectedFac ? 2.2 : isHoveredFac ? 1.5 : 1.1) * (useClip ? 1.6 : 1),
-              fillAlpha: 1,
-              strokeAlpha: 1,
+              scale: 0.98,
+              fillColor: domMeta.color,
+              strokeColor: badgeColor,
+              lineWidth: useClip ? 2.6 : 1.6,
+              fillAlpha: 0.24,
+              strokeAlpha: 0.85,
             };
             if (useClip) clippedPlates.push(cmd);
             else unclippedPlates.push(cmd);
-          }
-          sprites.push({ sx, sy, fac, isSelectedFac, isAlert });
-        } else {
-          const roleCounts = new Map<FacilityRole, number>();
-          let topRole: FacilityRole = group.facilities[0].role;
-          let topCount = 0;
-          let hasAlert = false;
-          let allWater = true;
-          for (const f of group.facilities) {
-            const c = (roleCounts.get(f.role) ?? 0) + 1;
-            roleCounts.set(f.role, c);
-            if (c > topCount) {
-              topCount = c;
-              topRole = f.role;
-            }
-            if (f.supplyRatio < 0.9 || f.dailySpoilageRate > 0.25) hasAlert = true;
-            if (f.role !== 'carrier' && f.role !== 'satellite') allWater = false;
-          }
-          const domMeta = ROLE_META[topRole] ?? ROLE_META.retail;
-          const badgeColor = hasAlert ? '#ef4444' : domMeta.color;
-          const useClip = hexLod < HEX_MAX_LOD && !allWater && hasCoastLoops;
-          const cmd: PlateCmd = {
-            sx,
-            sy,
-            wx: group.wx,
-            wy: group.wy,
-            scale: 0.98,
-            fillColor: domMeta.color,
-            strokeColor: badgeColor,
-            lineWidth: useClip ? 2.6 : 1.6,
-            fillAlpha: 0.24,
-            strokeAlpha: 0.85,
-          };
-          if (useClip) clippedPlates.push(cmd);
-          else unclippedPlates.push(cmd);
-          badges.push({ sx, sy, count, badgeColor });
-        }
-      }
-
-      // Pass A: Land-clipped facility plates clipped strictly to the tight bounding box of visible plates
-      if (clippedPlates.length > 0 && overlayCoastLoops) {
-        let pMinWx = Infinity;
-        let pMaxWx = -Infinity;
-        let pMinWy = Infinity;
-        let pMaxWy = -Infinity;
-        for (let i = 0; i < clippedPlates.length; i++) {
-          const p = clippedPlates[i];
-          const r = clusterBoundR * p.scale + 2;
-          if (p.wx - r < pMinWx) pMinWx = p.wx - r;
-          if (p.wx + r > pMaxWx) pMaxWx = p.wx + r;
-          if (p.wy - r < pMinWy) pMinWy = p.wy - r;
-          if (p.wy + r > pMaxWy) pMaxWy = p.wy + r;
-        }
-        const plateCoastClip = buildClippedHexCoastPath2D(
-          overlayCoastLoops,
-          pMinWx,
-          pMaxWx,
-          Math.max(0, pMinWy),
-          Math.min(WORLD_H, pMaxWy)
-        );
-        ctx.save();
-        ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
-        ctx.scale(pxPerWorld, pxPerWorld);
-        ctx.clip(plateCoastClip, 'evenodd');
-        ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
-        for (let i = 0; i < clippedPlates.length; i++) {
-          const p = clippedPlates[i];
-          drawHexPlate(p.sx, p.sy, p.scale, p.fillColor, p.strokeColor, p.lineWidth, p.fillAlpha, p.strokeAlpha);
-        }
-        ctx.restore();
-      }
-
-      // Pass B: unclipped plates (carrier/satellite or LOD 2)
-      for (let i = 0; i < unclippedPlates.length; i++) {
-        const p = unclippedPlates[i];
-        drawHexPlate(p.sx, p.sy, p.scale, p.fillColor, p.strokeColor, p.lineWidth, p.fillAlpha, p.strokeAlpha);
-      }
-
-      // Pass C: crisp pixel-art building sprites + alert dots
-      if (sprites.length > 0) {
-        ctx.imageSmoothingEnabled = false;
-        for (let i = 0; i < sprites.length; i++) {
-          const s = sprites[i];
-          drawReactiveBuildingOnHex(
-            ctx,
-            s.sx,
-            s.sy,
-            spriteHexW,
-            s.fac,
-            buildingRenderState,
-            animPhase,
-            s.isSelectedFac
-          );
-          if (s.isAlert) {
-            ctx.beginPath();
-            ctx.arc(
-              s.sx + spriteHexW * 0.27,
-              s.sy - spriteHexW * 0.23,
-              Math.max(3.2, Math.min(4.5, spriteHexW * 0.085)),
-              0,
-              Math.PI * 2
-            );
-            ctx.fillStyle = '#ef4444';
-            ctx.fill();
-            ctx.strokeStyle = '#fef2f2';
-            ctx.lineWidth = 1.25;
-            ctx.stroke();
+            badges.push({ sx, sy, count, badgeColor });
           }
         }
-      }
 
-      // Pass D: glowing cluster pill badges ×N
-      if (badges.length > 0) {
-        ctx.font = 'bold 11px ui-sans-serif, system-ui, -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        for (let i = 0; i < badges.length; i++) {
-          const b = badges[i];
-          const label = `×${b.count}`;
-          const tw = ctx.measureText(label).width;
-          const pw = Math.max(28, tw + 12);
-          const ph = 18;
-          const px = b.sx - pw / 2;
-          const py = b.sy - ph / 2;
+        totalVisibleSprites += sprites.length;
 
-          ctx.beginPath();
-          if (typeof ctx.roundRect === 'function') {
-            ctx.roundRect(px, py, pw, ph, 9);
+        // Pass A: Land-clipped facility plates (reuses cached coast Path2D)
+        if (clippedPlates.length > 0 && overlayCoastLoops) {
+          let plateCoastClip: Path2D;
+          if (hexLod === 0 && mapBundle?.hexCoastFullPath2D) {
+            plateCoastClip = mapBundle.hexCoastFullPath2D;
           } else {
-            ctx.rect(px, py, pw, ph);
+            let pMinWx = Infinity;
+            let pMaxWx = -Infinity;
+            let pMinWy = Infinity;
+            let pMaxWy = -Infinity;
+            for (let i = 0; i < clippedPlates.length; i++) {
+              const p = clippedPlates[i];
+              const r = clusterBoundR * p.scale + 2;
+              if (p.wx - r < pMinWx) pMinWx = p.wx - r;
+              if (p.wx + r > pMaxWx) pMaxWx = p.wx + r;
+              if (p.wy - r < pMinWy) pMinWy = p.wy - r;
+              if (p.wy + r > pMaxWy) pMaxWy = p.wy + r;
+            }
+            const qMinX = Math.floor(pMinWx / 16) * 16;
+            const qMaxX = Math.ceil(pMaxWx / 16) * 16;
+            const qMinY = Math.max(0, Math.floor(pMinWy / 16) * 16);
+            const qMaxY = Math.min(WORLD_H, Math.ceil(pMaxWy / 16) * 16);
+            const clipKey = `${hexLod}|${qMinX},${qMaxX},${qMinY},${qMaxY}`;
+            const cachedClip = overlayCoastClipCacheRef.current;
+            if (cachedClip && cachedClip.mapBundle === mapBundle && cachedClip.key === clipKey) {
+              plateCoastClip = cachedClip.path;
+            } else {
+              plateCoastClip = buildClippedHexCoastPath2D(
+                overlayCoastLoops,
+                qMinX,
+                qMaxX,
+                qMinY,
+                qMaxY
+              );
+              overlayCoastClipCacheRef.current = {
+                mapBundle,
+                key: clipKey,
+                path: plateCoastClip,
+              };
+            }
           }
           ctx.save();
-          ctx.globalAlpha = 0.28;
-          ctx.strokeStyle = b.badgeColor;
-          ctx.lineWidth = 4.5;
-          ctx.stroke();
+          ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
+          ctx.scale(pxPerWorld, pxPerWorld);
+          ctx.clip(plateCoastClip, 'evenodd');
+          ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
+          drawBatchedPlates(clippedPlates);
           ctx.restore();
+        }
 
-          ctx.fillStyle = 'rgba(11, 16, 25, 0.92)';
-          ctx.fill();
-          ctx.lineWidth = 1.45;
-          ctx.strokeStyle = b.badgeColor;
-          ctx.stroke();
+        // Pass B: unclipped plates (carrier/satellite or LOD 2)
+        drawBatchedPlates(unclippedPlates);
 
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillText(label, b.sx, b.sy + 0.5);
+        // Pass C: crisp pixel-art building sprites (1 drawImage composite per building!) + batched alert dots
+        if (sprites.length > 0) {
+          ctx.imageSmoothingEnabled = false;
+          const animateSprites = hexLod === HEX_MAX_LOD && sprites.length <= 80;
+          const curPhase = animPhaseRef.current;
+          const alertDotsPath = new Path2D();
+          let hasAlertDots = false;
+          const dotOffX = spriteHexW * 0.27;
+          const dotOffY = spriteHexW * 0.23;
+          const dotR = Math.max(3.2, Math.min(4.5, spriteHexW * 0.085));
+
+          for (let i = 0; i < sprites.length; i++) {
+            const s = sprites[i];
+            drawReactiveBuildingOnHex(
+              ctx,
+              s.sx,
+              s.sy,
+              spriteHexW,
+              s.fac,
+              buildingRenderState,
+              curPhase,
+              s.isSelectedFac,
+              globalVis,
+              animateSprites
+            );
+            if (s.isAlert) {
+              const ax = s.sx + dotOffX;
+              const ay = s.sy - dotOffY;
+              alertDotsPath.moveTo(ax + dotR, ay);
+              alertDotsPath.arc(ax, ay, dotR, 0, Math.PI * 2);
+              hasAlertDots = true;
+            }
+          }
+
+          if (hasAlertDots) {
+            ctx.fillStyle = '#ef4444';
+            ctx.fill(alertDotsPath);
+            ctx.strokeStyle = '#fef2f2';
+            ctx.lineWidth = 1.25;
+            ctx.stroke(alertDotsPath);
+          }
+        }
+
+        // Pass D: glowing cluster pill badges ×N (cached text widths, zero per-badge save/restore)
+        if (badges.length > 0) {
+          ctx.font = 'bold 11px ui-sans-serif, system-ui, -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const hasRoundRect = typeof ctx.roundRect === 'function';
+          for (let i = 0; i < badges.length; i++) {
+            const b = badges[i];
+            const label = `×${b.count}`;
+            let tw = BADGE_WIDTH_CACHE.get(label);
+            if (tw === undefined) {
+              tw = ctx.measureText(label).width;
+              if (BADGE_WIDTH_CACHE.size > 512) BADGE_WIDTH_CACHE.clear();
+              BADGE_WIDTH_CACHE.set(label, tw);
+            }
+            const pw = Math.max(28, tw + 12);
+            const ph = 18;
+            const px = b.sx - pw / 2;
+            const py = b.sy - ph / 2;
+
+            ctx.beginPath();
+            if (hasRoundRect) {
+              ctx.roundRect(px, py, pw, ph, 9);
+            } else {
+              ctx.rect(px, py, pw, ph);
+            }
+            ctx.globalAlpha = 0.28;
+            ctx.strokeStyle = b.badgeColor;
+            ctx.lineWidth = 4.5;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            ctx.fillStyle = 'rgba(11, 16, 25, 0.92)';
+            ctx.fill();
+            ctx.lineWidth = 1.45;
+            ctx.strokeStyle = b.badgeColor;
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillText(label, b.sx, b.sy + 0.5);
+          }
         }
       }
-    }
-    ctx.restore();
+      visibleSpriteCountRef.current = totalVisibleSprites;
+      ctx.restore();
+    };
+
+    overlayDrawFnRef.current = drawOverlay;
+    drawOverlay();
+    return () => {
+      if (overlayDrawFnRef.current === drawOverlay) {
+        overlayDrawFnRef.current = null;
+      }
+    };
   }, [
     viewportSize.w,
     viewportSize.h,
@@ -3726,9 +3961,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     hexLod,
     hexFacilityGroups,
     spriteRevision,
-    animPhase,
     effectiveSelectedFacilityId,
-    hoveredFacilityId,
     buildingRenderState,
     showRoutes,
     lod,
@@ -3766,7 +3999,44 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           : null)
       : null;
     const hasHovered = Boolean(!isDragging && hoveredHex && hoveredHex.lod === hexLod);
-    if (!selCoord && !hasHovered) return;
+    const hoveredFacEntry =
+      !isDragging && hoveredFacilityId && hoveredFacilityId !== effectiveSelectedFacilityId
+        ? precomputedFacilityById.get(hoveredFacilityId) ?? null
+        : null;
+    if (!selCoord && !hasHovered && !hoveredFacEntry) return;
+
+    // Draw hovered facility supply lines directly on LAYER 4 (O(1) lookup, zero LAYER 3 redraw!)
+    if (hoveredFacEntry && showRoutes && lod !== 'macro') {
+      const hoveredLines = supplyLinesByEntityId.get(hoveredFacEntry.fac.id);
+      if (hoveredLines && hoveredLines.length > 0) {
+        const focusPath = new Path2D();
+        for (const k of paddedCopies) {
+          const kOffsetPx = k * WORLD_W * pxPerWorld;
+          for (let i = 0; i < hoveredLines.length; i++) {
+            const pts = hoveredLines[i].pts;
+            focusPath.moveTo(
+              worldLeftPx + kOffsetPx + pts[0] * pxPerWorld,
+              worldTopPx + pts[1] * pxPerWorld
+            );
+            for (let p = 2; p < pts.length; p += 2) {
+              focusPath.lineTo(
+                worldLeftPx + kOffsetPx + pts[p] * pxPerWorld,
+                worldTopPx + pts[p + 1] * pxPerWorld
+              );
+            }
+          }
+        }
+        ctx.save();
+        ctx.lineCap = 'butt';
+        ctx.lineJoin = 'bevel';
+        ctx.strokeStyle = '#fde68a';
+        ctx.globalAlpha = 0.95;
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([5, 3]);
+        ctx.stroke(focusPath);
+        ctx.restore();
+      }
+    }
 
     const hasCoastLoops = Boolean(mapBundle && mapBundle.hexCoastLoops.length > 0);
     const clipLoops =
@@ -3782,6 +4052,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           : mapBundle.hexCoastChunksLod1
         : null;
     const clusterBoundR = getClusterBoundRadius(hexLod);
+    const screenHexR = HEX_LOD_CONFIGS[hexLod].hexR * pxPerWorld;
     const cullPad = Math.max(56, clusterBoundR * pxPerWorld * 1.25);
     const minCullX = -panBleedX - cullPad;
     const maxCullX = viewportSize.w + panBleedX + cullPad;
@@ -3795,13 +4066,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       fillColor: string,
       strokeColor: string,
       lineWidthPx: number,
-      wantClip: boolean
+      wantClip: boolean,
+      scale = 1
     ) => {
       const sx = worldLeftPx + kOffsetPx + wx * pxPerWorld;
       const sy = worldTopPx + wy * pxPerWorld;
       if (sx < minCullX || sx > maxCullX || sy < minCullY || sy > maxCullY) return;
 
-      const padW = clusterBoundR + 1.5;
+      const padW = clusterBoundR * scale + 1.5;
       const touchesCoast =
         wantClip &&
         clipLoops !== null &&
@@ -3829,17 +4101,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         ctx.clip(hexClip, 'evenodd');
         ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
       }
-      ctx.beginPath();
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.scale(pxPerWorld, pxPerWorld);
-      traceClusterPolygon(ctx, 0, 0, hexLod, 1);
-      ctx.restore();
+      const hexPath = new Path2D();
+      addScreenHexToPath(hexPath, sx, sy, screenHexR * scale);
       ctx.fillStyle = fillColor;
-      ctx.fill();
+      ctx.fill(hexPath);
       ctx.strokeStyle = strokeColor;
       ctx.lineWidth = touchesCoast ? lineWidthPx * 1.7 : lineWidthPx;
-      ctx.stroke();
+      ctx.stroke(hexPath);
       ctx.restore();
     };
 
@@ -3886,6 +4154,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       hovShouldDraw = isLandHex || allowWaterHover;
     }
 
+    const hovFacHex = hoveredFacEntry
+      ? hexLod === HEX_MAX_LOD
+        ? { col: hoveredFacEntry.col6, row: hoveredFacEntry.row6 }
+        : getParentHex(hoveredFacEntry.col6, hoveredFacEntry.row6, HEX_MAX_LOD, hexLod)
+      : null;
+    const hovFacPos = hovFacHex ? hexToWorldPx(hovFacHex.col, hovFacHex.row, hexLod) : null;
+    const hovFacPlateScale = Math.max(15 / Math.max(0.001, screenHexR), 0.95);
+
     for (const k of paddedCopies) {
       const kOffsetPx = k * WORLD_W * pxPerWorld;
       if (selPos && selIsLand) {
@@ -3897,6 +4173,20 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           '#fbbf24',
           2.0,
           hexLod < HEX_MAX_LOD
+        );
+      }
+      if (hovFacPos && hoveredFacEntry) {
+        drawSingleHex(
+          hovFacPos.wx,
+          hovFacPos.wy,
+          kOffsetPx,
+          'rgba(254, 243, 199, 0.14)',
+          '#fef3c7',
+          1.5,
+          hexLod < HEX_MAX_LOD &&
+            hoveredFacEntry.fac.role !== 'carrier' &&
+            hoveredFacEntry.fac.role !== 'satellite',
+          hovFacPlateScale
         );
       }
       if (hovPos && hovShouldDraw) {
@@ -3922,7 +4212,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     paddedCopies,
     hexLod,
     hexFacilityGroups,
+    precomputedFacilityById,
+    supplyLinesByEntityId,
+    showRoutes,
+    lod,
     effectiveSelectedFacilityId,
+    hoveredFacilityId,
     selectedCell,
     selectedRegionId,
     hoveredHex,
@@ -4603,22 +4898,60 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   }, [placedFacilities, selectedRegionId]);
 
   const routeTopologySig = useMemo(() => {
-    const regSig = REGIONS.map((r) => {
-      const rs = state.regions[r.id];
-      return rs && rs.connectedFromId && rs.activeRouteType
-        ? `${r.id}:${rs.connectedFromId}:${rs.activeRouteType}:${rs.isBlocked ? 1 : 0}`
-        : '';
-    })
-      .filter(Boolean)
-      .join('|');
-    return `${regSig}#${placedFacilities.length}`;
-  }, [state.regions, placedFacilities.length]);
-  const routeInputsRef = useRef({ regions: state.regions, placedFacilities });
-  routeInputsRef.current = { regions: state.regions, placedFacilities };
+    const regPresence = new Map<string, number>();
+    for (let i = 0; i < precomputedFacilities.length; i++) {
+      const f = precomputedFacilities[i].fac;
+      if (f.role === 'satellite') continue;
+      const cur = regPresence.get(f.regionId) ?? 0;
+      if (cur < 4) regPresence.set(f.regionId, cur + 1);
+    }
+    const parts: string[] = [];
+    for (let i = 0; i < REGIONS.length; i++) {
+      const rId = REGIONS[i].id;
+      const rs = state.regions[rId];
+      if (rs && rs.connectedFromId && rs.activeRouteType) {
+        const fromCnt = regPresence.get(rs.connectedFromId) ?? 0;
+        const toCnt = regPresence.get(rId) ?? 0;
+        parts.push(`${rId}:${rs.connectedFromId}:${rs.activeRouteType}:${rs.isBlocked ? 1 : 0}:${fromCnt},${toCnt}`);
+      }
+    }
+    return parts.join('|');
+  }, [state.regions, precomputedFacilities]);
+  const routeInputsRef = useRef({ regions: state.regions, precomputedFacilities });
+  routeInputsRef.current = { regions: state.regions, precomputedFacilities };
 
-  // Real Great-Circle Trade Routes anchored to transport_hubs.json (ports/airports) & exact facility coordinates (stable across daily ticks!)
+  // Real Great-Circle Trade Routes anchored to transport_hubs.json (ports/airports) & exact facility coordinates (O(R) with pre-grouped regions!)
   const regionRoutes = useMemo(() => {
-    const { regions: curRegions, placedFacilities: curFacs } = routeInputsRef.current;
+    const { regions: curRegions, precomputedFacilities: curFacs } = routeInputsRef.current;
+    const facsByRegion = new Map<string, Array<{ lon: number; lat: number }>>();
+    for (let i = 0; i < curFacs.length; i++) {
+      const pf = curFacs[i];
+      if (pf.fac.role === 'satellite') continue;
+      const arr = facsByRegion.get(pf.fac.regionId);
+      const pt = { lon: pf.lon, lat: pf.lat };
+      if (arr) arr.push(pt);
+      else facsByRegion.set(pf.fac.regionId, [pt]);
+    }
+
+    const pickClosestCandidates = (
+      pts: Array<{ lon: number; lat: number }>,
+      target: { lon: number; lat: number },
+      limit = 8
+    ): Array<{ lon: number; lat: number }> => {
+      if (pts.length <= limit) return pts;
+      return pts
+        .map((p) => {
+          let dLon = p.lon - target.lon;
+          if (dLon > 180) dLon -= 360;
+          else if (dLon < -180) dLon += 360;
+          const dLat = p.lat - target.lat;
+          return { p, d2: dLon * dLon + dLat * dLat };
+        })
+        .sort((a, b) => a.d2 - b.d2)
+        .slice(0, limit)
+        .map((x) => x.p);
+    };
+
     const out: Array<{ id: string; paths: string[]; routeType: RouteType; isBlocked: boolean }> = [];
     for (const r of REGIONS) {
       const rs = curRegions[r.id];
@@ -4653,17 +4986,17 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           toLonLat = { lon: pair[1].lon, lat: pair[1].lat };
         }
       } else {
-        // land / ant / military: anchor to nearest placed facilities at exact lon/lat
-        const fromFacs = curFacs
-          .filter((f) => f.regionId === fromId && f.role !== 'satellite')
-          .map((f) => getFacilityLonLat(f));
-        const toFacs = curFacs
-          .filter((f) => f.regionId === toId && f.role !== 'satellite')
-          .map((f) => getFacilityLonLat(f));
-        const pair = findClosestPair(fromFacs, toFacs);
-        if (pair) {
-          fromLonLat = pair[0];
-          toLonLat = pair[1];
+        // land / ant / military: anchor to nearest placed facilities at exact lon/lat (narrowed to <= 8 candidates per side)
+        const rawFrom = facsByRegion.get(fromId);
+        const rawTo = facsByRegion.get(toId);
+        if (rawFrom && rawFrom.length > 0 && rawTo && rawTo.length > 0) {
+          const fromCands = pickClosestCandidates(rawFrom, toLonLat, 8);
+          const toCands = pickClosestCandidates(rawTo, fromLonLat, 8);
+          const pair = findClosestPair(fromCands, toCands);
+          if (pair) {
+            fromLonLat = pair[0];
+            toLonLat = pair[1];
+          }
         }
       }
 
@@ -4679,76 +5012,109 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeTopologySig, mapBundle]);
 
-  // Viewport-culled & capped SVG catchment footprints (prevents mounting 3,300+ multi-KB SVG <path> nodes at 1,100+ facilities!)
-  const visibleCatchmentEntries = useMemo(() => {
+  // Viewport-culled & STRICTLY capped SVG catchment footprints (decoupled from hover so mousemove never scans all N facilities!)
+  const baseCatchmentEntries = useMemo(() => {
     const visMinWy = (-panBleedY - worldTopPx) / pxPerWorld;
     const visMaxWy = (viewportSize.h + panBleedY - worldTopPx) / pxPerWorld;
-    const maxBgRetail = isCompactDevice ? 24 : 48;
+    const maxAlertPriority = isCompactDevice ? 8 : 16;
+    const maxTotalFootprints = isCompactDevice ? 14 : 28;
 
-    const satellites: Array<{ fac: PlacedFacility; wx: number; wy: number; padWorld: number }> = [];
-    const priority: Array<{ fac: PlacedFacility; wx: number; wy: number; padWorld: number; isFocused: boolean }> = [];
-    const backgroundRetail: Array<{ fac: PlacedFacility; wx: number; wy: number; padWorld: number; distSq: number }> = [];
+    type CatchmentEntry = {
+      fac: PlacedFacility;
+      col6: number;
+      row6: number;
+      lon: number;
+      lat: number;
+      wx: number;
+      wy: number;
+      km: number;
+      padWorld: number;
+      isHub: boolean;
+      highOverlap: boolean;
+      sightingScore: number;
+      isFocused: boolean;
+    };
 
-    for (let i = 0; i < placedFacilities.length; i++) {
-      const fac = placedFacilities[i];
-      const ll = getFacilityLonLat(fac);
-      const pt = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
-      const km = getFacilityCatchmentKm(fac.tierKey, fac.role);
-      const padWorld = Math.max(8, kmToWorldPx(km) * 1.45);
-      if (pt.wy + padWorld < visMinWy || pt.wy - padWorld > visMaxWy) continue;
+    const satellites: CatchmentEntry[] = [];
+    const focused: CatchmentEntry[] = [];
+    const alertPriority: Array<{ entry: CatchmentEntry; distSq: number }> = [];
+    const backgroundRetail: Array<{ entry: CatchmentEntry; distSq: number }> = [];
 
-      // Check if visible in at least one padded world copy
+    for (let i = 0; i < precomputedFacilities.length; i++) {
+      const pf = precomputedFacilities[i];
+      if (pf.wy + pf.padWorld < visMinWy || pf.wy - pf.padWorld > visMaxWy) continue;
+
       let inAnyCopy = false;
       for (let c = 0; c < paddedCopies.length; c++) {
         const kOffsetPx = paddedCopies[c] * copyWidthPx;
         const copyMinWx = (-panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
         const copyMaxWx = (viewportSize.w + panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
-        if (pt.wx + padWorld >= copyMinWx && pt.wx - padWorld <= copyMaxWx) {
+        if (pf.wx + pf.padWorld >= copyMinWx && pf.wx - pf.padWorld <= copyMaxWx) {
           inAnyCopy = true;
           break;
         }
       }
       if (!inAnyCopy) continue;
 
-      if (fac.role === 'satellite') {
-        satellites.push({ fac, wx: pt.wx, wy: pt.wy, padWorld });
+      const isSelected = effectiveSelectedFacilityId === pf.fac.id;
+      const entry: CatchmentEntry = {
+        fac: pf.fac,
+        col6: pf.col6,
+        row6: pf.row6,
+        lon: pf.lon,
+        lat: pf.lat,
+        wx: pf.wx,
+        wy: pf.wy,
+        km: pf.km,
+        padWorld: pf.padWorld,
+        isHub: pf.isHub,
+        highOverlap: pf.highOverlap,
+        sightingScore: pf.sightingScore,
+        isFocused: isSelected,
+      };
+
+      if (pf.fac.role === 'satellite') {
+        if (satellites.length < 18) satellites.push(entry);
         continue;
       }
 
-      const isHub = isHubRole(fac.role);
-      const isFocused =
-        effectiveSelectedFacilityId === fac.id || hoveredFacilityId === fac.id;
-      if (isHub && !isFocused) continue;
-      if (!isHub && lod !== 'detail' && !isFocused) continue;
+      if (pf.isHub && !isSelected) continue;
+      if (!pf.isHub && lod !== 'detail' && !isSelected) continue;
 
-      if (isFocused || fac.cannibalizationPct > 25 || fac.sightingScore > 0) {
-        priority.push({ fac, wx: pt.wx, wy: pt.wy, padWorld, isFocused });
+      if (isSelected) {
+        focused.push(entry);
       } else {
-        const dx = computeWrappedRouteTargetX(camera.centerWx, pt.wx, WORLD_W) - camera.centerWx;
-        const dy = pt.wy - effectiveCenterWy;
-        backgroundRetail.push({ fac, wx: pt.wx, wy: pt.wy, padWorld, distSq: dx * dx + dy * dy });
+        const dx = computeWrappedRouteTargetX(camera.centerWx, pf.wx, WORLD_W) - camera.centerWx;
+        const dy = pf.wy - effectiveCenterWy;
+        const distSq = dx * dx + dy * dy;
+        if (pf.highOverlap || pf.sightingScore > 0) {
+          alertPriority.push({ entry, distSq });
+        } else {
+          backgroundRetail.push({ entry, distSq });
+        }
       }
     }
 
-    if (backgroundRetail.length > maxBgRetail) {
-      backgroundRetail.sort((a, b) => a.distSq - b.distSq);
-      backgroundRetail.length = maxBgRetail;
+    if (alertPriority.length > maxAlertPriority) {
+      alertPriority.sort((a, b) => a.distSq - b.distSq);
+      alertPriority.length = maxAlertPriority;
     }
 
-    const footprints: Array<{ fac: PlacedFacility; wx: number; wy: number; padWorld: number; isFocused: boolean }> = [
-      ...priority,
-      ...backgroundRetail.map((b) => ({
-        fac: b.fac,
-        wx: b.wx,
-        wy: b.wy,
-        padWorld: b.padWorld,
-        isFocused: false,
-      })),
+    const remainingSlots = Math.max(0, maxTotalFootprints - focused.length - alertPriority.length);
+    if (backgroundRetail.length > remainingSlots) {
+      backgroundRetail.sort((a, b) => a.distSq - b.distSq);
+      backgroundRetail.length = remainingSlots;
+    }
+
+    const footprints: CatchmentEntry[] = [
+      ...focused,
+      ...alertPriority.map((a) => a.entry),
+      ...backgroundRetail.map((b) => b.entry),
     ];
 
     return { satellites, footprints };
   }, [
-    placedFacilities,
+    precomputedFacilities,
     panBleedX,
     panBleedY,
     worldLeftPx,
@@ -4759,25 +5125,74 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     paddedCopies,
     copyWidthPx,
     effectiveSelectedFacilityId,
-    hoveredFacilityId,
     lod,
     isCompactDevice,
     camera.centerWx,
     effectiveCenterWy,
   ]);
 
-  // Deduplicated desktop minimap markers (quantized to 2px grid so 1,100+ facilities render ~180 crisp dots instead of 1,100 DOM nodes)
+  // O(1) hover footprint injection without re-scanning all N facilities on mousemove!
+  const visibleCatchmentEntries = useMemo(() => {
+    if (!hoveredFacilityId) return baseCatchmentEntries;
+    const pf = precomputedFacilityById.get(hoveredFacilityId);
+    if (!pf || pf.fac.role === 'satellite') return baseCatchmentEntries;
+    let foundIdx = -1;
+    for (let i = 0; i < baseCatchmentEntries.footprints.length; i++) {
+      if (baseCatchmentEntries.footprints[i].fac.id === hoveredFacilityId) {
+        foundIdx = i;
+        break;
+      }
+    }
+    if (foundIdx >= 0) {
+      const existing = baseCatchmentEntries.footprints[foundIdx];
+      if (existing.isFocused) return baseCatchmentEntries;
+      const next = baseCatchmentEntries.footprints.slice();
+      next[foundIdx] = { ...existing, isFocused: true };
+      return { satellites: baseCatchmentEntries.satellites, footprints: next };
+    }
+    return {
+      satellites: baseCatchmentEntries.satellites,
+      footprints: [
+        {
+          fac: pf.fac,
+          col6: pf.col6,
+          row6: pf.row6,
+          lon: pf.lon,
+          lat: pf.lat,
+          wx: pf.wx,
+          wy: pf.wy,
+          km: pf.km,
+          padWorld: pf.padWorld,
+          isHub: pf.isHub,
+          highOverlap: pf.highOverlap,
+          sightingScore: pf.sightingScore,
+          isFocused: true,
+        },
+        ...baseCatchmentEntries.footprints,
+      ],
+    };
+  }, [baseCatchmentEntries, hoveredFacilityId, precomputedFacilityById]);
+
+  const alertPulseCount = useMemo(() => {
+    let count = 0;
+    for (let i = 0; i < visibleCatchmentEntries.footprints.length; i++) {
+      if (visibleCatchmentEntries.footprints[i].sightingScore > 0) count += 1;
+    }
+    return count;
+  }, [visibleCatchmentEntries.footprints]);
+
+  // Deduplicated desktop minimap markers (stable across daily profit ticks!)
   const minimapMarkers = useMemo(() => {
-    if (isMobileViewport || placedFacilities.length === 0) return [];
+    if (isMobileViewport || precomputedFacilities.length === 0) return [];
     const buckets = new Map<number, { wx: number; wy: number; color: string; priority: number }>();
-    for (let i = 0; i < placedFacilities.length; i++) {
-      const f = placedFacilities[i];
-      const ll = getFacilityLonLat(f);
-      const pt = lonLatToWorldPx(ll.lon, ll.lat, MINIMAP_W, MINIMAP_H);
+    for (let i = 0; i < precomputedFacilities.length; i++) {
+      const pf = precomputedFacilities[i];
+      const f = pf.fac;
+      const pt = lonLatToWorldPx(pf.lon, pf.lat, MINIMAP_W, MINIMAP_H);
       const qx = Math.floor(pt.wx / 2);
       const qy = Math.floor(pt.wy / 2);
       const key = qy * 128 + qx;
-      const prio = isHubRole(f.role) ? 3 : f.role !== 'retail' ? 2 : 1;
+      const prio = pf.isHub ? 3 : f.role !== 'retail' ? 2 : 1;
       const prev = buckets.get(key);
       if (!prev || prio > prev.priority) {
         const roleMeta = ROLE_META[f.role] ?? ROLE_META.retail;
@@ -4785,7 +5200,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       }
     }
     return Array.from(buckets.values());
-  }, [isMobileViewport, placedFacilities]);
+  }, [isMobileViewport, precomputedFacilities]);
 
   // Prioritize selected, HQ, and active regions once per meaningful change (never re-sort 239 regions on mouse hover!)
   const orderedRegions = useMemo(() => {
@@ -5120,17 +5535,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               </text>
 
               {/* Fixed LOD-6 Hex Satellite Coverage Zones (frustum-culled per copy) */}
-              {visibleCatchmentEntries.satellites.map(({ fac: sat, wx, padWorld }) => {
+              {visibleCatchmentEntries.satellites.map(({ fac: sat, col6, row6, lat, wx, km, padWorld }) => {
                 if (wx + padWorld < copyMinWx || wx - padWorld > copyMaxWx) return null;
-                const h6 = getFacilityLod6Hex(sat);
-                const ll = getFacilityLonLat(sat);
-                const rHex6 = kmToLod6HexRadius(
-                  getFacilityCatchmentKm(sat.tierKey, sat.role),
-                  ll.lat
-                );
+                const rHex6 = kmToLod6HexRadius(km, lat);
                 const { fillD, strokeD } = buildHexCatchmentSvgPath(
-                  h6.col,
-                  h6.row,
+                  col6,
+                  row6,
                   rHex6,
                   HEX_MAX_LOD,
                   HEX_LOD_CONFIGS[HEX_MAX_LOD].hexR,
@@ -5154,18 +5564,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               })}
 
               {/* Fixed LOD-6 Hex Catchment Footprint Zones & Hub Logistics Zones (strictly frustum-culled & capped!) */}
-              {visibleCatchmentEntries.footprints.map(({ fac, wx, padWorld, isFocused }) => {
+              {visibleCatchmentEntries.footprints.map(({ fac, col6, row6, lat, wx, km, padWorld, isHub, highOverlap, sightingScore, isFocused }) => {
                 if (wx + padWorld < copyMinWx || wx - padWorld > copyMaxWx) return null;
-                const isHub = isHubRole(fac.role);
-                const h6 = getFacilityLod6Hex(fac);
-                const ll = getFacilityLonLat(fac);
-                const km = getFacilityCatchmentKm(fac.tierKey, fac.role);
-                const rHex6 = kmToLod6HexRadius(km, ll.lat);
+                const rHex6 = kmToLod6HexRadius(km, lat);
                 const roleMeta = ROLE_META[fac.role] ?? ROLE_META.retail;
-                const highOverlap = fac.cannibalizationPct > 25;
                 const { fillD, strokeD } = buildHexCatchmentSvgPath(
-                  h6.col,
-                  h6.row,
+                  col6,
+                  row6,
                   rHex6,
                   HEX_MAX_LOD,
                   HEX_LOD_CONFIGS[HEX_MAX_LOD].hexR,
@@ -5191,11 +5596,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 }
 
                 const alertStrokeD =
-                  fac.sightingScore > 0
+                  sightingScore > 0
                     ? buildHexCatchmentSvgPath(
-                        h6.col,
-                        h6.row,
-                        Math.min(11, rHex6 + (fac.sightingScore > 45 ? 1 : 0)),
+                        col6,
+                        row6,
+                        Math.min(11, rHex6 + (sightingScore > 45 ? 1 : 0)),
                         HEX_MAX_LOD,
                         HEX_LOD_CONFIGS[HEX_MAX_LOD].hexR,
                         true
@@ -5221,11 +5626,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       <path
                         d={alertStrokeD}
                         fill="none"
-                        stroke={fac.sightingScore > 45 ? '#ef4444' : '#84cc16'}
+                        stroke={sightingScore > 45 ? '#ef4444' : '#84cc16'}
                         strokeWidth={1.4}
                         strokeOpacity={0.82}
                         vectorEffect="non-scaling-stroke"
-                        className="animate-pulse"
+                        className={alertPulseCount <= 6 ? 'animate-pulse' : undefined}
                       />
                     )}
                   </g>

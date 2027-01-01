@@ -14,10 +14,12 @@ import {
   computePriceElasticityFactor,
   computeRegionAndGlobalEconomy,
   computeSeasonalTempEffect,
+  evaluateTransportCapability,
   getRegionFacilityStats,
   hasBlockadeBypass,
   isHubRole,
   requiresHubSupply,
+  type TransportCapability,
 } from './economy';
 import { checkAndUnlockPaths } from './gearEngine';
 import { recordTelemetryAction } from './telemetryLogger';
@@ -844,7 +846,8 @@ export function checkBuildConnectivity(
   gx: number,
   gy: number,
   regionId: string,
-  role: string
+  role: string,
+  precomputedCap?: TransportCapability
 ): {
   ok: boolean;
   hubId: string | null;
@@ -857,6 +860,7 @@ export function checkBuildConnectivity(
     return { ok: true, hubId: null, distanceDeg: 0, transportClass: 'local' };
   }
 
+  const cap = precomputedCap ?? evaluateTransportCapability(state.unlockedNodes, state.mods.activeTags);
   let bestOk: {
     hubId: string | null;
     distanceDeg: number;
@@ -867,7 +871,7 @@ export function checkBuildConnectivity(
 
   for (const fac of state.placedFacilities) {
     if (fac.role === 'satellite') continue;
-    const conn = canConnectCells(fac.gx, fac.gy, gx, gy, regionId, state);
+    const conn = canConnectCells(fac.gx, fac.gy, gx, gy, regionId, state, cap);
     if (conn.distanceDeg < nearestDist) {
       nearestDist = conn.distanceDeg;
       nearestReason = conn.reason;
@@ -1302,6 +1306,7 @@ export function runAutoExpansion(state: GameState): {
   const speedFactor = 1 + Math.max(0, state.mods.expansionSpeed) / 100;
   const maxPerRegion = mode === 'full_auto' ? 7 : 4;
   const owned = new Set(state.unlockedNodes);
+  const transportCap = evaluateTransportCapability(state.unlockedNodes, state.mods.activeTags);
 
   // Smart Auto-Hub: default to zentralkueche (65k); only upgrade to grosskueche (420k)
   // when total overload deficit > 5,000 portions AND workingEur >= 750,000.
@@ -1341,21 +1346,22 @@ export function runAutoExpansion(state: GameState): {
       // Condition 2: a region has >= 3 small retail stands AND NO reachable hub anywhere has utilization < 0.85
       if (!targetHubRegionId) {
         const underloadedHubs = existingHubs.filter((h) => h.utilization < 0.85);
+        const smallStandsByRegion = new Map<string, { count: number; sample: PlacedFacility }>();
+        for (let i = 0; i < workingPlaced.length; i++) {
+          const f = workingPlaced[i];
+          if (!SMALL_RETAIL_KEYS.has(f.tierKey)) continue;
+          const prev = smallStandsByRegion.get(f.regionId);
+          if (prev) prev.count += 1;
+          else smallStandsByRegion.set(f.regionId, { count: 1, sample: f });
+        }
         for (const rId of activeRegionIds) {
-          const smallStands = workingPlaced.filter(
-            (f) => f.regionId === rId && SMALL_RETAIL_KEYS.has(f.tierKey)
-          );
-          if (smallStands.length < 3) continue;
-          const sampleStand = smallStands[0];
+          const entry = smallStandsByRegion.get(rId);
+          if (!entry || entry.count < 3) continue;
+          const sampleStand = entry.sample;
           const hasReachableUnderloadedHub = underloadedHubs.some(
             (h) =>
-              checkBuildConnectivity(
-                { ...state, placedFacilities: [h] },
-                sampleStand.gx,
-                sampleStand.gy,
-                rId,
-                'retail'
-              ).ok
+              canConnectCells(h.gx, h.gy, sampleStand.gx, sampleStand.gy, rId, state, transportCap)
+                .ok
           );
           if (!hasReachableUnderloadedHub) {
             targetHubRegionId = rId;
@@ -1376,17 +1382,23 @@ export function runAutoExpansion(state: GameState): {
             const rawLL = resolveLonLat(gx, gy);
             const snapped = snapLonLatToLod6Hex(rawLL.lon, rawLL.lat);
             return (
-              checkBuildConnectivity(workingHubState, gx, gy, targetHubRegionId!, 'hub').ok &&
-              !isHexOccupiedByFacility(snapped.hexCol, snapped.hexRow, 'hub', workingPlaced) &&
-              !findTooCloseFacility(snapped.lon, snapped.lat, 'hub', workingPlaced).tooClose
+              !autoOccupiedHexKeys.has(`${snapped.hexCol},${snapped.hexRow}`) &&
+              !findTooCloseFacility(snapped.lon, snapped.lat, 'hub', workingPlaced).tooClose &&
+              checkBuildConnectivity(
+                workingHubState,
+                gx,
+                gy,
+                targetHubRegionId!,
+                'hub',
+                transportCap
+              ).ok
             );
           }
         );
         const rawHubLL = resolveLonLat(cell.gx, cell.gy);
         const initialHubHex = lonLatToHex(rawHubLL.lon, rawHubLL.lat, HEX_MAX_LOD);
-        const hubOccupiedKeys = buildOccupiedHexKeys(workingPlaced);
-        const finalHubHex = hubOccupiedKeys.has(`${initialHubHex.col},${initialHubHex.row}`)
-          ? findNearestFreeLandHex(initialHubHex.col, initialHubHex.row, hubOccupiedKeys, false)
+        const finalHubHex = autoOccupiedHexKeys.has(`${initialHubHex.col},${initialHubHex.row}`)
+          ? findNearestFreeLandHex(initialHubHex.col, initialHubHex.row, autoOccupiedHexKeys, false)
           : initialHubHex;
         const finalHubCenter = hexToLonLat(finalHubHex.col, finalHubHex.row, HEX_MAX_LOD);
         const hubLL = { lon: round3(finalHubCenter.lon), lat: round3(finalHubCenter.lat) };
@@ -1403,18 +1415,14 @@ export function runAutoExpansion(state: GameState): {
           terrainInfo.buildCostMult
         );
         const hubSpacing = findTooCloseFacility(hubLL.lon, hubLL.lat, 'hub', workingPlaced);
-        const hubStillOccupied = isHexOccupiedByFacility(
-          finalHubHex.col,
-          finalHubHex.row,
-          'hub',
-          workingPlaced
-        );
+        const hubStillOccupied = autoOccupiedHexKeys.has(`${finalHubHex.col},${finalHubHex.row}`);
         const conn = checkBuildConnectivity(
-          { ...state, placedFacilities: workingPlaced },
+          workingHubState,
           hubGrid.gx,
           hubGrid.gy,
           targetHubRegionId,
-          'hub'
+          'hub',
+          transportCap
         );
         const hubOnLand = isHexLandMaskHydrated()
           ? isHexLand(finalHubHex.col, finalHubHex.row, HEX_MAX_LOD)
@@ -1547,7 +1555,14 @@ export function runAutoExpansion(state: GameState): {
           return (
             !autoOccupiedHexKeys.has(`${snapped.hexCol},${snapped.hexRow}`) &&
             !findTooCloseFacility(snapped.lon, snapped.lat, 'retail', workingPlaced).tooClose &&
-            checkBuildConnectivity(workingRetailState, gx, gy, region.id, 'retail').ok
+            checkBuildConnectivity(
+              workingRetailState,
+              gx,
+              gy,
+              region.id,
+              'retail',
+              transportCap
+            ).ok
           );
         }
       );
@@ -1590,11 +1605,12 @@ export function runAutoExpansion(state: GameState): {
 
       // Strict v3.1 connectivity check: identical rules to manual building!
       const conn = checkBuildConnectivity(
-        { ...state, placedFacilities: workingPlaced },
+        workingRetailState,
         retailGrid.gx,
         retailGrid.gy,
         region.id,
-        'retail'
+        'retail',
+        transportCap
       );
       if (!conn.ok) {
         nextRegions[region.id] = {

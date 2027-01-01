@@ -1,6 +1,15 @@
-import { getBuildingBaseUrl, resolveBuildingSpriteLayers } from '../data/buildingVisuals';
+import {
+  BUILDING_SPRITE_SIZE,
+  getBuildingBaseUrl,
+  resolveBuildingSpriteLayers,
+  resolveBuildingSpriteUrlsFast,
+  resolveGlobalBuildingVisuals,
+  type GlobalBuildingVisuals,
+} from '../data/buildingVisuals';
 import { FACILITY_SPEC_MAP } from '../data/facilityUpgrades';
 import type { FacilityRole, GameState, PlacedFacility } from '../types/game';
+
+export { resolveGlobalBuildingVisuals, type GlobalBuildingVisuals };
 
 type BuildingRenderState = Pick<GameState, 'physics' | 'mods' | 'unlockedNodes'>;
 type SpriteStatus = 'loading' | 'loaded' | 'error';
@@ -35,9 +44,13 @@ const ROLE_FALLBACK_COLORS: Record<FacilityRole, string> = {
 };
 
 const PREVIEW_SIZE = 128;
+const MAX_COMPOSITE_CACHE_ENTRIES = 256;
+const MAX_SEED_CACHE_ENTRIES = 4096;
 
 const spriteCache = new Map<string, HTMLImageElement>();
 const spriteStatus = new Map<string, SpriteStatus>();
+const compositeSpriteCache = new Map<string, HTMLCanvasElement>();
+const facilitySeedCache = new Map<string, number>();
 
 let loadListener: (() => void) | null = null;
 const extraLoadListeners = new Set<() => void>();
@@ -81,6 +94,7 @@ function getOrLoadSprite(url: string): HTMLImageElement | null {
   img.onload = () => {
     if (img.naturalWidth > 0) {
       spriteStatus.set(url, 'loaded');
+      compositeSpriteCache.clear();
       scheduleNotifyLoadListeners();
     } else {
       spriteStatus.set(url, 'error');
@@ -93,17 +107,82 @@ function getOrLoadSprite(url: string): HTMLImageElement | null {
 
   if (img.complete && img.naturalWidth > 0) {
     spriteStatus.set(url, 'loaded');
+    compositeSpriteCache.clear();
     return img;
   }
   return null;
 }
 
 function hashFacilitySeed(id: string): number {
+  const cached = facilitySeedCache.get(id);
+  if (cached !== undefined) return cached;
   let hash = 0;
   for (let i = 0; i < id.length; i += 1) {
     hash = (hash * 31 + id.charCodeAt(i)) | 0;
   }
-  return (Math.abs(hash) % 100) * 0.13;
+  const value = (Math.abs(hash) % 100) * 0.13;
+  if (facilitySeedCache.size >= MAX_SEED_CACHE_ENTRIES) {
+    facilitySeedCache.clear();
+  }
+  facilitySeedCache.set(id, value);
+  return value;
+}
+
+/**
+ * Composites base building sprite + static overlays once onto a 64x64 offscreen canvas
+ * so each facility renders in a single GPU drawImage call instead of 10-15 layered drawImages.
+ */
+function getOrCreateCompositeSprite(
+  cacheKey: string,
+  baseImg: HTMLImageElement,
+  overlayUrls: readonly string[],
+  extraUrls?: readonly string[]
+): HTMLCanvasElement | null {
+  const existing = compositeSpriteCache.get(cacheKey);
+  if (existing) return existing;
+
+  if (typeof document === 'undefined') return null;
+
+  // Ensure every referenced overlay is either loaded or errored before caching
+  const loadedOverlays: HTMLImageElement[] = [];
+  for (let i = 0; i < overlayUrls.length; i += 1) {
+    const url = overlayUrls[i];
+    const img = getOrLoadSprite(url);
+    if (img) {
+      loadedOverlays.push(img);
+    } else if (spriteStatus.get(url) !== 'error') {
+      return null;
+    }
+  }
+  if (extraUrls) {
+    for (let i = 0; i < extraUrls.length; i += 1) {
+      const url = extraUrls[i];
+      const img = getOrLoadSprite(url);
+      if (img) {
+        loadedOverlays.push(img);
+      } else if (spriteStatus.get(url) !== 'error') {
+        return null;
+      }
+    }
+  }
+
+  const offscreen = document.createElement('canvas');
+  offscreen.width = BUILDING_SPRITE_SIZE;
+  offscreen.height = BUILDING_SPRITE_SIZE;
+  const octx = offscreen.getContext('2d');
+  if (!octx) return null;
+  octx.imageSmoothingEnabled = false;
+  octx.drawImage(baseImg, 0, 0, BUILDING_SPRITE_SIZE, BUILDING_SPRITE_SIZE);
+  for (let i = 0; i < loadedOverlays.length; i += 1) {
+    octx.drawImage(loadedOverlays[i], 0, 0, BUILDING_SPRITE_SIZE, BUILDING_SPRITE_SIZE);
+  }
+
+  if (compositeSpriteCache.size >= MAX_COMPOSITE_CACHE_ENTRIES) {
+    const oldestKey = compositeSpriteCache.keys().next().value;
+    if (oldestKey !== undefined) compositeSpriteCache.delete(oldestKey);
+  }
+  compositeSpriteCache.set(cacheKey, offscreen);
+  return offscreen;
 }
 
 function drawFallbackBuildingPixel(
@@ -218,9 +297,12 @@ export function drawReactiveBuildingOnHex(
   fac: PlacedFacility,
   state: BuildingRenderState,
   animPhase: number,
-  isSelected = false
+  isSelected = false,
+  precomputedGlobal?: GlobalBuildingVisuals,
+  animate = true
 ): void {
-  const comp = resolveBuildingSpriteLayers(fac, state);
+  const globalVis = precomputedGlobal ?? resolveGlobalBuildingVisuals(state);
+  const comp = resolveBuildingSpriteUrlsFast(fac, globalVis);
   const size = Math.round(Math.max(26, Math.min(156, hexW * 1.24)));
   const drawX = Math.round(cx - size / 2);
   const drawY = Math.round(cy - size * 0.62);
@@ -231,8 +313,6 @@ export function drawReactiveBuildingOnHex(
     fac.specialization && fac.specialization !== 'none'
       ? FACILITY_SPEC_MAP[fac.specialization]?.color
       : undefined;
-
-  ctx.save();
 
   // Ground contact shadow
   ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
@@ -277,29 +357,76 @@ export function drawReactiveBuildingOnHex(
   ctx.imageSmoothingEnabled = false;
 
   const baseImg = getOrLoadSprite(comp.baseUrl);
+  const animUrls = comp.animatedOverlayUrls;
+
   if (baseImg) {
-    ctx.drawImage(baseImg, drawX, drawY, size, size);
-  } else {
-    drawFallbackBuildingPixel(ctx, drawX, drawY, size, fac);
-  }
+    // When animation is disabled (LOD 0/1 or dense views), bake animated overlays into the cached composite too (1 drawImage total!)
+    if (!animate || animUrls.length === 0) {
+      const fullKey = animUrls.length > 0 ? `${comp.compositeKey}|all` : comp.compositeKey;
+      const composite = getOrCreateCompositeSprite(
+        fullKey,
+        baseImg,
+        comp.staticOverlayUrls,
+        animUrls.length > 0 ? animUrls : undefined
+      );
+      if (composite) {
+        ctx.drawImage(composite, drawX, drawY, size, size);
+        return;
+      }
+      // Fallback while an overlay image is still loading
+      ctx.drawImage(baseImg, drawX, drawY, size, size);
+      for (let i = 0; i < comp.staticOverlayUrls.length; i += 1) {
+        const img = getOrLoadSprite(comp.staticOverlayUrls[i]);
+        if (img) ctx.drawImage(img, drawX, drawY, size, size);
+      }
+      for (let i = 0; i < animUrls.length; i += 1) {
+        const img = getOrLoadSprite(animUrls[i]);
+        if (img) ctx.drawImage(img, drawX, drawY, size, size);
+      }
+      return;
+    }
 
-  const animatedSet = new Set(comp.animatedOverlayUrls);
-  const seed = hashFacilitySeed(fac.id);
-  const floatAmp = Math.max(1, size / 40);
+    // Animated path: 1 drawImage for cached static composite + 1..2 animated steam/aroma overlays
+    const staticComposite = getOrCreateCompositeSprite(
+      comp.compositeKey,
+      baseImg,
+      comp.staticOverlayUrls
+    );
+    if (staticComposite) {
+      ctx.drawImage(staticComposite, drawX, drawY, size, size);
+    } else {
+      ctx.drawImage(baseImg, drawX, drawY, size, size);
+      for (let i = 0; i < comp.staticOverlayUrls.length; i += 1) {
+        const img = getOrLoadSprite(comp.staticOverlayUrls[i]);
+        if (img) ctx.drawImage(img, drawX, drawY, size, size);
+      }
+    }
 
-  for (let i = 0; i < comp.overlayUrls.length; i += 1) {
-    const url = comp.overlayUrls[i];
-    const overlayImg = getOrLoadSprite(url);
-    if (!overlayImg) continue;
-    if (animatedSet.has(url)) {
+    const seed = hashFacilitySeed(fac.id);
+    const floatAmp = Math.max(1, size / 40);
+    for (let i = 0; i < animUrls.length; i += 1) {
+      const overlayImg = getOrLoadSprite(animUrls[i]);
+      if (!overlayImg) continue;
       const dy = Math.round(Math.sin(animPhase * 2.2 + seed + i * 0.7) * floatAmp);
       ctx.drawImage(overlayImg, drawX, drawY + dy, size, size);
-    } else {
-      ctx.drawImage(overlayImg, drawX, drawY, size, size);
+    }
+  } else {
+    drawFallbackBuildingPixel(ctx, drawX, drawY, size, fac);
+    for (let i = 0; i < comp.staticOverlayUrls.length; i += 1) {
+      const img = getOrLoadSprite(comp.staticOverlayUrls[i]);
+      if (img) ctx.drawImage(img, drawX, drawY, size, size);
+    }
+    if (animUrls.length > 0) {
+      const seed = animate ? hashFacilitySeed(fac.id) : 0;
+      const floatAmp = Math.max(1, size / 40);
+      for (let i = 0; i < animUrls.length; i += 1) {
+        const img = getOrLoadSprite(animUrls[i]);
+        if (!img) continue;
+        const dy = animate ? Math.round(Math.sin(animPhase * 2.2 + seed + i * 0.7) * floatAmp) : 0;
+        ctx.drawImage(img, drawX, drawY + dy, size, size);
+      }
     }
   }
-
-  ctx.restore();
 }
 
 /**
