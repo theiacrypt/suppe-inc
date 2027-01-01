@@ -673,11 +673,24 @@ export function isHexLand(col: number, row: number, lod: HexLodLevel = HEX_MAX_L
 }
 
 export function isHexCoast(col: number, row: number, lod: HexLodLevel = HEX_MAX_LOD): boolean {
-  if (!isHexLand(col, row, lod)) return false;
-  const neighbors = hexNeighbors(col, row, lod);
-  if (neighbors.length < 6) return true;
-  for (let i = 0; i < neighbors.length; i++) {
-    if (!isHexLand(neighbors[i].col, neighbors[i].row, lod)) {
+  if (!landMaskPyramid) return false;
+  const cfg = HEX_LOD_CONFIGS[lod];
+  const rows = cfg.rows;
+  if (row < 0 || row >= rows) return false;
+  const cols = cfg.cols;
+  const wCol = ((col % cols) + cols) % cols;
+  const mask = landMaskPyramid[lod];
+  if (!getBit(mask, row * cols + wCol)) return false;
+
+  const dirs = (row & 1) !== 0 ? ODD_R_DIRS_ODD : ODD_R_DIRS_EVEN;
+  const maxR = rows - 1;
+  for (let i = 0; i < 6; i++) {
+    const nr = row + dirs[i][1];
+    if (nr < 0 || nr > maxR) return true;
+    let nc = wCol + dirs[i][0];
+    if (nc < 0) nc += cols;
+    else if (nc >= cols) nc -= cols;
+    if (!getBit(mask, nr * cols + nc)) {
       return true;
     }
   }
@@ -1074,9 +1087,20 @@ export function sampleHexCell(
   };
 }
 
+// Precomputed row -> latitude lookup tables per LOD (eliminates Math.exp/atan in hot tile loops)
+const LOD_ROW_LAT_LUT: readonly Float32Array[] = HEX_LOD_CONFIGS.map((cfg) => {
+  const arr = new Float32Array(cfg.rows);
+  for (let r = 0; r < cfg.rows; r++) {
+    const wy = HEX_ANCHOR_Y + r * cfg.rowStepY;
+    const { lat } = worldPxToLonLat(0, wy, WORLD_W, WORLD_H);
+    arr[r] = Math.round(lat * 1000) / 1000;
+  }
+  return arr;
+});
+
 /**
  * Zero-allocation variant of `sampleHexCell` for hot terrain/tile render loops.
- * Writes directly into `out` and skips `REGION_MAP` object lookup.
+ * Writes directly into `out` and skips `REGION_MAP` object lookup and trig calls.
  */
 export function sampleHexCellInto(
   out: HexCellSample,
@@ -1086,18 +1110,25 @@ export function sampleHexCellInto(
   assets: HexSampleAssets,
   monthIndex = 0
 ): HexCellSample {
-  const wCol = wrapHexCol(col, lod);
-  const cRow = clampHexRow(row, lod);
-  const { lon, lat } = hexToLonLat(wCol, cRow, lod);
+  const cfg = HEX_LOD_CONFIGS[lod];
+  const cols = cfg.cols;
+  const maxR = cfg.rows - 1;
+  const wCol = ((col % cols) + cols) % cols;
+  const cRow = row < 0 ? 0 : row > maxR ? maxR : row;
 
-  const u = (lon + 180) / 360;
-  const v = (90 - lat) / 180;
-  const tx = Math.max(0, Math.min(TEX_W - 1, Math.floor(u * TEX_W)));
-  const ty = Math.max(0, Math.min(TEX_H - 1, Math.floor(v * TEX_H)));
+  const rawWx = (wCol + ((cRow & 1) !== 0 ? 0.5 : 0)) * cfg.colStepX;
+  const wx = rawWx >= WORLD_W ? rawWx - WORLD_W : rawWx < 0 ? rawWx + WORLD_W : rawWx;
+  const lon = (wx / WORLD_W) * 360 - 180;
+  const lat = LOD_ROW_LAT_LUT[lod][cRow];
+
+  const txRaw = Math.floor(((lon + 180) / 360) * TEX_W);
+  const tyRaw = Math.floor(((90 - lat) / 180) * TEX_H);
+  const tx = txRaw < 0 ? 0 : txRaw >= TEX_W ? TEX_W - 1 : txRaw;
+  const ty = tyRaw < 0 ? 0 : tyRaw >= TEX_H ? TEX_H - 1 : tyRaw;
   const tIdx = ty * TEX_W + tx;
 
   const rawTerrain = assets.terrain720[tIdx] as TerrainType;
-  const isLand = landMaskPyramid ? isHexLand(wCol, cRow, lod) : rawTerrain !== 0;
+  const isLand = landMaskPyramid ? getBit(landMaskPyramid[lod], cRow * cols + wCol) : rawTerrain !== 0;
   const coast = isLand && (landMaskPyramid ? isHexCoast(wCol, cRow, lod) : rawTerrain === 1);
 
   const pop = Math.round((assets.population720[tIdx] / 255) * 100);

@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  geoCentroid,
   geoMercator,
   geoGraticule,
   geoPath,
   type GeoPermissibleObjects,
   type GeoProjection,
 } from 'd3-geo';
-import type { Feature, FeatureCollection, Geometry, MultiLineString } from 'geojson';
+import type { FeatureCollection, Geometry, MultiLineString } from 'geojson';
 import { feature, mesh } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import {
@@ -51,7 +50,7 @@ import {
   getFacilityRoleForTierKey,
 } from '../data';
 import { FACILITY_SPEC_MAP } from '../data/facilityUpgrades';
-import { REGION_LON_LAT, getRegionIdForIso, padIsoCode } from '../data/regionIsoMap';
+import { REGION_LON_LAT } from '../data/regionIsoMap';
 import {
   getFacilityCatchmentKm,
   getFacilityLonLat,
@@ -131,6 +130,18 @@ import {
   setBuildingSpriteLoadListener,
 } from './BuildingHexRenderer';
 import { FacilityInspectorDrawer } from './FacilityInspectorDrawer';
+import {
+  buildSpatialStrokeChunks,
+  clipClosedLoopToRect,
+  computeTileZoomBucket,
+  hasIntersectingStrokeChunk,
+  simplifyClosedLoop,
+  simplifyLoops,
+  sortPendingTilesCenterOut,
+  type PendingTileRequest,
+  type SpatialStrokeChunk,
+  type WorldPolyLoop,
+} from '../utils/mapPerf';
 
 const REGION_DISPLAY_SHORT: Record<string, string> = {
   reg_me: 'Nahost',
@@ -224,13 +235,7 @@ interface CityLodEntry extends CityPoint {
   wy: number;
 }
 
-interface HexCoastLoop {
-  minX: number;
-  minY: number;
-  maxX: number;
-  maxY: number;
-  coords: Float32Array; // interleaved [x0, y0, x1, y1, ...]
-}
+type HexCoastLoop = WorldPolyLoop;
 
 /** Decodes baked LOD-6 hex loops/polylines (`hex_coast_lod6.bin` / `hex_borders_lod6.bin`) with bounding boxes for fast culling. */
 function decodeHexCoastLod6Loops(bytes: Uint8Array, minPts = 3): HexCoastLoop[] {
@@ -272,8 +277,11 @@ function decodeHexCoastLod6Loops(bytes: Uint8Array, minPts = 3): HexCoastLoop[] 
   return loops;
 }
 
-/** Builds a Path2D containing only LOD-6 hex coastline loops intersecting the visible world rect (wrap-aware). */
-function buildVisibleHexCoastPath2D(
+/**
+ * Builds a Path2D of closed coastline loops clipped strictly to `[minWx, maxWx, minWy, maxWy]`
+ * via Sutherland-Hodgman (preserves exact even-odd fill parity while shrinking 50k-vertex continents to ~40 vertices per tile!).
+ */
+function buildClippedHexCoastPath2D(
   loops: ReadonlyArray<HexCoastLoop>,
   minWx: number,
   maxWx: number,
@@ -281,8 +289,65 @@ function buildVisibleHexCoastPath2D(
   maxWy: number
 ): Path2D {
   const path = new Path2D();
+  const isUnbounded = !Number.isFinite(minWx) || !Number.isFinite(maxWx);
   const offsets =
-    minWx < 0 && maxWx > WORLD_W
+    isUnbounded
+      ? [0]
+      : minWx < 0 && maxWx > WORLD_W
+      ? [-WORLD_W, 0, WORLD_W]
+      : minWx < 0
+      ? [-WORLD_W, 0]
+      : maxWx > WORLD_W
+      ? [0, WORLD_W]
+      : [0];
+  for (let oi = 0; oi < offsets.length; oi++) {
+    const ox = offsets[oi];
+    const qMin = isUnbounded ? -Infinity : minWx - ox;
+    const qMax = isUnbounded ? Infinity : maxWx - ox;
+    for (let i = 0; i < loops.length; i++) {
+      const lp = loops[i];
+      if (lp.maxX < qMin || lp.minX > qMax || lp.maxY < minWy || lp.minY > maxWy) {
+        continue;
+      }
+      if (
+        isUnbounded ||
+        (lp.minX >= qMin && lp.maxX <= qMax && lp.minY >= minWy && lp.maxY <= maxWy)
+      ) {
+        const c = lp.coords;
+        path.moveTo(c[0] + ox, c[1]);
+        for (let j = 2; j < c.length; j += 2) {
+          path.lineTo(c[j] + ox, c[j + 1]);
+        }
+        path.closePath();
+      } else {
+        const clipped = clipClosedLoopToRect(lp.coords, qMin, qMax, minWy, maxWy);
+        if (!clipped) continue;
+        path.moveTo(clipped[0] + ox, clipped[1]);
+        for (let j = 2; j < clipped.length; j += 2) {
+          path.lineTo(clipped[j] + ox, clipped[j + 1]);
+        }
+        path.closePath();
+      }
+    }
+  }
+  return path;
+}
+
+/** Builds a Path2D containing only spatial stroke chunks intersecting the visible rect (O(chunks) instead of 50k vertices per tile!). */
+function buildVisibleStrokeChunksPath2D(
+  chunks: ReadonlyArray<SpatialStrokeChunk>,
+  minWx: number,
+  maxWx: number,
+  minWy: number,
+  maxWy: number,
+  wrapHoriz = true
+): Path2D | null {
+  const path = new Path2D();
+  let added = false;
+  const offsets =
+    !wrapHoriz
+      ? [0]
+      : minWx < 0 && maxWx > WORLD_W
       ? [-WORLD_W, 0, WORLD_W]
       : minWx < 0
       ? [-WORLD_W, 0]
@@ -293,43 +358,20 @@ function buildVisibleHexCoastPath2D(
     const ox = offsets[oi];
     const qMin = minWx - ox;
     const qMax = maxWx - ox;
-    for (let i = 0; i < loops.length; i++) {
-      const lp = loops[i];
-      if (lp.maxX < qMin || lp.minX > qMax || lp.maxY < minWy || lp.minY > maxWy) {
+    for (let i = 0; i < chunks.length; i++) {
+      const ch = chunks[i];
+      if (ch.maxX < qMin || ch.minX > qMax || ch.maxY < minWy || ch.minY > maxWy) {
         continue;
       }
-      const c = lp.coords;
+      const c = ch.coords;
       path.moveTo(c[0] + ox, c[1]);
       for (let j = 2; j < c.length; j += 2) {
         path.lineTo(c[j] + ox, c[j + 1]);
       }
-      path.closePath();
+      added = true;
     }
   }
-  return path;
-}
-
-/** Builds a Path2D containing open LOD-6 hex border polylines intersecting the visible world rect (no closePath). */
-function buildVisibleHexPolylinePath2D(
-  chains: ReadonlyArray<HexCoastLoop>,
-  minWx: number,
-  maxWx: number,
-  minWy: number,
-  maxWy: number
-): Path2D {
-  const path = new Path2D();
-  for (let i = 0; i < chains.length; i++) {
-    const ch = chains[i];
-    if (ch.maxX < minWx || ch.minX > maxWx || ch.maxY < minWy || ch.minY > maxWy) {
-      continue;
-    }
-    const c = ch.coords;
-    path.moveTo(c[0], c[1]);
-    for (let j = 2; j < c.length; j += 2) {
-      path.lineTo(c[j], c[j + 1]);
-    }
-  }
-  return path;
+  return added ? path : null;
 }
 
 interface HexRegionPathEntry {
@@ -338,10 +380,11 @@ interface HexRegionPathEntry {
   maxX: number;
   maxY: number;
   path: Path2D;
+  simplePath: Path2D;
 }
 
 /**
- * Decodes `hex_region_loops_lod6.bin` into per-region Path2Ds + bounding boxes.
+ * Decodes `hex_region_loops_lod6.bin` into per-region Path2Ds + simplified overview Path2Ds + bounding boxes.
  * Binary layout: Uint32 regionCount | per region: Uint16 regionIdx, Uint32 loopCount |
  * per loop: Uint32 ptCount, ptCount * (Uint16 qx, Uint16 qy).
  */
@@ -360,6 +403,7 @@ function decodeHexRegionLoopsLod6(bytes: Uint8Array): Map<number, HexRegionPathE
     off += 6;
 
     const path = new Path2D();
+    const simplePath = new Path2D();
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -375,25 +419,46 @@ function decodeHexRegionLoopsLod6(bytes: Uint8Array): Map<number, HexRegionPathE
         off += ptCount * 4;
         continue;
       }
+      const loopCoords = new Float32Array(ptCount * 2);
+      let lMinX = Infinity;
+      let lMinY = Infinity;
+      let lMaxX = -Infinity;
+      let lMaxY = -Infinity;
       for (let p = 0; p < ptCount; p++) {
         const qx = view.getUint16(off, true);
         const qy = view.getUint16(off + 2, true);
         off += 4;
         const x = (qx / 65535) * WORLD_W;
         const y = (qy / 65535) * WORLD_H;
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
+        loopCoords[p * 2] = x;
+        loopCoords[p * 2 + 1] = y;
+        if (x < lMinX) lMinX = x;
+        if (x > lMaxX) lMaxX = x;
+        if (y < lMinY) lMinY = y;
+        if (y > lMaxY) lMaxY = y;
         if (p === 0) path.moveTo(x, y);
         else path.lineTo(x, y);
       }
       path.closePath();
+      if (lMinX < minX) minX = lMinX;
+      if (lMaxX > maxX) maxX = lMaxX;
+      if (lMinY < minY) minY = lMinY;
+      if (lMaxY > maxY) maxY = lMaxY;
+      if (lMaxX - lMinX >= 0.35 || lMaxY - lMinY >= 0.35) {
+        const simp = simplifyClosedLoop(loopCoords, 0.38);
+        if (simp.length >= 6) {
+          simplePath.moveTo(simp[0], simp[1]);
+          for (let j = 2; j < simp.length; j += 2) {
+            simplePath.lineTo(simp[j], simp[j + 1]);
+          }
+          simplePath.closePath();
+        }
+      }
       hasLoop = true;
     }
 
     if (hasLoop) {
-      map.set(ri, { minX, minY, maxX, maxY, path });
+      map.set(ri, { minX, minY, maxX, maxY, path, simplePath });
     }
   }
   return map;
@@ -402,22 +467,26 @@ function decodeHexRegionLoopsLod6(bytes: Uint8Array): Map<number, HexRegionPathE
 interface MapVectorBundle {
   landPath2D: Path2D;
   hexCoastLoops: HexCoastLoop[];
+  hexCoastLoopsLod0: HexCoastLoop[];
+  hexCoastLoopsLod1: HexCoastLoop[];
+  hexCoastChunksLod0: SpatialStrokeChunk[];
+  hexCoastChunksLod1: SpatialStrokeChunk[];
+  hexCoastChunksLod2: SpatialStrokeChunk[];
   hexBorderLoops: HexCoastLoop[];
+  hexBorderChunksLod0: SpatialStrokeChunk[];
+  hexBorderChunksLod1: SpatialStrokeChunk[];
+  hexBorderChunksLod2: SpatialStrokeChunk[];
   hexCoastFullPath2D: Path2D | null;
   hexBorderFullPath2D: Path2D | null;
   regionHexPaths: Map<number, HexRegionPathEntry>;
-  antarcticaPath2D: Path2D;
   bordersPath2D: Path2D;
   graticulePath2D: Path2D;
   equatorPath2D: Path2D;
-  regionPathsMap: Map<string, Path2D>;
   minimapLandPathD: string;
   cities: CityLodEntry[];
   portsByRegion: Map<string, TransportHubPoint[]>;
   airportsByRegion: Map<string, TransportHubPoint[]>;
   assets: LoadedWorldAssets;
-  militaryTex: Float32Array; // precomputed strategic choke points at 720x360
-  orbitalBaseTex: Float32Array; // precomputed equatorial launch efficiency at 720x360
 }
 
 type CountriesTopology = Topology<{
@@ -437,9 +506,8 @@ const PIN_HIT_RADIUS_PX = 14;
 const TOUCH_PIN_HIT_RADIUS_PX = 24;
 const MINIMAP_W = 176;
 const MINIMAP_H = Math.round(MINIMAP_W * (WORLD_H / WORLD_W));
-const WORLD_CACHE_W = 2048;
+const WORLD_CACHE_W = 2560;
 const WORLD_CACHE_W_COMPACT = 1280;
-const ANTARCTICA_ISO = '010';
 const MAX_ZOOM_MULT = 140;
 const MAX_PX_PER_WORLD_FLOOR = 260;
 
@@ -506,55 +574,6 @@ function buildWorldPath2D(projection: GeoProjection, object: GeoPermissibleObjec
   return p2d;
 }
 
-/** Real-world strategic military chokepoints in (lon, lat, sigmaDeg, weight) */
-const MILITARY_HOTSPOTS_GEO: Array<[number, number, number, number]> = [
-  [32.5, 30.5, 11.5, 0.94], // Suez
-  [-79.9, 9.1, 10.5, 0.92], // Panama
-  [105.0, 71.5, 22.0, 0.78], // Nordostpassage / Sibirien
-  [103.8, 2.5, 11.5, 0.88], // Malakka / Südchinesisches Meer
-  [56.3, 26.5, 13.5, 0.86], // Straße von Hormus / Nahost
-  [-96.0, 38.0, 15.0, 0.72], // US-Kommandozonen
-  [-36.0, 68.5, 16.5, 0.76], // Arktis / Grönland-Passage
-  [66.0, 44.0, 13.5, 0.70], // Zentralasien
-  [26.0, 49.0, 12.0, 0.80], // Osteuropa
-];
-
-function precomputeMilitaryTex(): Float32Array {
-  const out = new Float32Array(TEX_SIZE);
-  for (let ty = 0; ty < TEX_H; ty++) {
-    const lat = 90 - ((ty + 0.5) / TEX_H) * 180;
-    for (let tx = 0; tx < TEX_W; tx++) {
-      const lon = ((tx + 0.5) / TEX_W) * 360 - 180;
-      let val = 8;
-      for (const [hlon, hlat, sigma, weight] of MILITARY_HOTSPOTS_GEO) {
-        let dLon = Math.abs(lon - hlon);
-        if (dLon > 180) dLon = 360 - dLon;
-        const dLat = lat - hlat;
-        const d2 = (dLon * dLon) / (sigma * sigma * 1.45) + (dLat * dLat) / (sigma * sigma);
-        if (d2 < 9) {
-          val += Math.exp(-d2) * weight * 92;
-        }
-      }
-      out[ty * TEX_W + tx] = clamp(val, 0, 100);
-    }
-  }
-  return out;
-}
-
-function precomputeOrbitalBaseTex(): Float32Array {
-  const out = new Float32Array(TEX_SIZE);
-  for (let ty = 0; ty < TEX_H; ty++) {
-    const latRad = ((90 - ((ty + 0.5) / TEX_H) * 180) * Math.PI) / 180;
-    const eqBoost = Math.pow(Math.max(0, Math.cos(latRad)), 1.35);
-    const val = clamp(12 + eqBoost * 88, 12, 100);
-    const rowOff = ty * TEX_W;
-    for (let tx = 0; tx < TEX_W; tx++) {
-      out[rowOff + tx] = val;
-    }
-  }
-  return out;
-}
-
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status} für ${url}`);
@@ -570,101 +589,11 @@ function loadMapBundle(): Promise<MapVectorBundle> {
   if (inflightMapBundlePromise) return inflightMapBundlePromise;
 
   inflightMapBundlePromise = (async () => {
-    // Load Natural Earth TopoJSON vectors and worldGrid binary layers in parallel ONCE
-    const [countriesTopo, landTopo, countries110Topo, assets] = await Promise.all([
-      fetchJson<CountriesTopology>('/map/countries-50m.json'),
-      fetchJson<LandTopology>('/map/land-50m.json'),
+    // Load lightweight minimap topology and baked binary worldGrid layers in parallel ONCE
+    const [countries110Topo, assets] = await Promise.all([
       fetchJson<CountriesTopology>('/map/countries-110m.json'),
       loadWorldMapAssets('/map'),
     ]);
-
-    // 1. Build real land-50m clip & coastline Path2D
-    const landFeature = feature(
-      landTopo,
-      landTopo.objects.land
-    ) as unknown as FeatureCollection<Geometry>;
-    const landPath2D = buildWorldPath2D(WORLD_PROJECTION, landFeature);
-
-    // 2. Build countries-50m internal borders & per-region highlight Path2Ds
-    const countriesFeature = feature(
-      countriesTopo,
-      countriesTopo.objects.countries
-    ) as unknown as FeatureCollection<Geometry, { name?: string }>;
-
-    const antarcticaFeatures: Feature<Geometry>[] = [];
-    const featuresByRegion = new Map<string, Feature<Geometry>[]>();
-
-    for (const f of countriesFeature.features) {
-      const iso = padIsoCode(f.id);
-      if (iso === ANTARCTICA_ISO || f.properties?.name === 'Antarctica') {
-        antarcticaFeatures.push(f);
-        continue;
-      }
-      const [cLon, cLat] = geoCentroid(f);
-      const regId = getRegionIdForIso(
-        f.id,
-        Number.isFinite(cLon) ? cLon : undefined,
-        Number.isFinite(cLat) ? cLat : undefined,
-        f.properties?.name
-      );
-      const list = featuresByRegion.get(regId);
-      if (list) list.push(f);
-      else featuresByRegion.set(regId, [f]);
-    }
-
-    const antarcticaPath2D = buildWorldPath2D(WORLD_PROJECTION, {
-      type: 'FeatureCollection',
-      features: antarcticaFeatures,
-    });
-
-    const regionPathsMap = new Map<string, Path2D>();
-    for (const [regId, feats] of featuresByRegion.entries()) {
-      regionPathsMap.set(
-        regId,
-        buildWorldPath2D(WORLD_PROJECTION, {
-          type: 'FeatureCollection',
-          features: feats,
-        })
-      );
-    }
-
-    const internalBorders: MultiLineString = mesh(
-      countriesTopo,
-      countriesTopo.objects.countries,
-      (a, b) => a !== b
-    );
-    const bordersPath2D = buildWorldPath2D(WORLD_PROJECTION, internalBorders);
-
-    // 3. Graticule & Equator Path2Ds
-    const graticuleGeo = geoGraticule().step([30, 15])();
-    const graticulePath2D = buildWorldPath2D(WORLD_PROJECTION, graticuleGeo);
-
-    const equatorPath2D = new Path2D();
-    equatorPath2D.moveTo(0, WORLD_H / 2);
-    equatorPath2D.lineTo(WORLD_W, WORLD_H / 2);
-
-    // 4. Minimap silhouette from countries-110m.json
-    const mmLand = feature(countries110Topo, countries110Topo.objects.land);
-    const minimapLandPathD = geoPath(MINIMAP_PROJECTION)(mmLand) ?? '';
-
-    // 5. Sort cities so Tier 1 megacities & highest population win collision culling
-    const cities: CityLodEntry[] = assets.cities
-      .map((c) => {
-        const { wx, wy } = lonLatToWorldPx(c.lon, c.lat, WORLD_W, WORLD_H);
-        const tier: 1 | 2 = c.tier <= 1 ? 1 : 2;
-        return { ...c, tier, wx, wy };
-      })
-      .sort((a, b) => (a.tier !== b.tier ? a.tier - b.tier : b.pop - a.pop));
-
-    // 6. Group real ports & airports by regionId for great-circle route anchoring
-    const portsByRegion = new Map<string, TransportHubPoint[]>();
-    const airportsByRegion = new Map<string, TransportHubPoint[]>();
-    for (const hub of assets.hubs) {
-      const target = hub.kind === 'port' ? portsByRegion : airportsByRegion;
-      const list = target.get(hub.regionId);
-      if (list) list.push(hub);
-      else target.set(hub.regionId, [hub]);
-    }
 
     const hexCoastLoops =
       assets.hexCoastLod6 && assets.hexCoastLod6.byteLength >= 4
@@ -674,14 +603,102 @@ function loadMapBundle(): Promise<MapVectorBundle> {
       assets.hexBordersLod6 && assets.hexBordersLod6.byteLength >= 4
         ? decodeHexCoastLod6Loops(assets.hexBordersLod6, 2)
         : [];
+
+    // Only fetch heavy 50m TopoJSON fallbacks (1.27 MB) if baked binary hex loops are absent
+    let landPath2D = new Path2D();
+    let bordersPath2D = new Path2D();
+    if (hexCoastLoops.length === 0 || hexBorderLoops.length === 0) {
+      const [countriesTopo, landTopo] = await Promise.all([
+        hexBorderLoops.length === 0
+          ? fetchJson<CountriesTopology>('/map/countries-50m.json')
+          : Promise.resolve(null),
+        hexCoastLoops.length === 0
+          ? fetchJson<LandTopology>('/map/land-50m.json')
+          : Promise.resolve(null),
+      ]);
+      if (landTopo) {
+        const landFeature = feature(
+          landTopo,
+          landTopo.objects.land
+        ) as unknown as FeatureCollection<Geometry>;
+        landPath2D = buildWorldPath2D(WORLD_PROJECTION, landFeature);
+      }
+      if (countriesTopo) {
+        const internalBorders: MultiLineString = mesh(
+          countriesTopo,
+          countriesTopo.objects.countries,
+          (a, b) => a !== b
+        );
+        bordersPath2D = buildWorldPath2D(WORLD_PROJECTION, internalBorders);
+      }
+    }
+
+    // Build multi-LOD simplified loops & 40-vertex spatial stroke chunks ONCE
+    // (cuts per-tile & hover geometry from ~50,000 vertices down to ~40-200 vertices!)
+    const hexCoastLoopsLod0 =
+      hexCoastLoops.length > 0 ? simplifyLoops(hexCoastLoops, 0.45, true, 0.35) : [];
+    const hexCoastLoopsLod1 =
+      hexCoastLoops.length > 0 ? simplifyLoops(hexCoastLoops, 0.14, true, 0.12) : [];
+    const hexBorderLoopsLod0 =
+      hexBorderLoops.length > 0 ? simplifyLoops(hexBorderLoops, 0.45, false, 0.35) : [];
+    const hexBorderLoopsLod1 =
+      hexBorderLoops.length > 0 ? simplifyLoops(hexBorderLoops, 0.14, false, 0.12) : [];
+
+    const hexCoastChunksLod0 = buildSpatialStrokeChunks(hexCoastLoopsLod0, true, 40);
+    const hexCoastChunksLod1 = buildSpatialStrokeChunks(hexCoastLoopsLod1, true, 40);
+    const hexCoastChunksLod2 = buildSpatialStrokeChunks(hexCoastLoops, true, 40);
+
+    const hexBorderChunksLod0 = buildSpatialStrokeChunks(hexBorderLoopsLod0, false, 40);
+    const hexBorderChunksLod1 = buildSpatialStrokeChunks(hexBorderLoopsLod1, false, 40);
+    const hexBorderChunksLod2 = buildSpatialStrokeChunks(hexBorderLoops, false, 40);
+
     const hexCoastFullPath2D =
-      hexCoastLoops.length > 0
-        ? buildVisibleHexCoastPath2D(hexCoastLoops, -Infinity, Infinity, -Infinity, Infinity)
+      hexCoastLoopsLod0.length > 0
+        ? buildClippedHexCoastPath2D(hexCoastLoopsLod0, -Infinity, Infinity, -Infinity, Infinity)
         : null;
     const hexBorderFullPath2D =
-      hexBorderLoops.length > 0
-        ? buildVisibleHexPolylinePath2D(hexBorderLoops, -Infinity, Infinity, -Infinity, Infinity)
+      hexBorderChunksLod0.length > 0
+        ? buildVisibleStrokeChunksPath2D(
+            hexBorderChunksLod0,
+            -Infinity,
+            Infinity,
+            -Infinity,
+            Infinity,
+            false
+          )
         : null;
+
+    // Graticule & Equator Path2Ds
+    const graticuleGeo = geoGraticule().step([30, 15])();
+    const graticulePath2D = buildWorldPath2D(WORLD_PROJECTION, graticuleGeo);
+
+    const equatorPath2D = new Path2D();
+    equatorPath2D.moveTo(0, WORLD_H / 2);
+    equatorPath2D.lineTo(WORLD_W, WORLD_H / 2);
+
+    // Minimap silhouette from countries-110m.json
+    const mmLand = feature(countries110Topo, countries110Topo.objects.land);
+    const minimapLandPathD = geoPath(MINIMAP_PROJECTION)(mmLand) ?? '';
+
+    // Sort cities so Tier 1 megacities & highest population win collision culling
+    const cities: CityLodEntry[] = assets.cities
+      .map((c) => {
+        const { wx, wy } = lonLatToWorldPx(c.lon, c.lat, WORLD_W, WORLD_H);
+        const tier: 1 | 2 = c.tier <= 1 ? 1 : 2;
+        return { ...c, tier, wx, wy };
+      })
+      .sort((a, b) => (a.tier !== b.tier ? a.tier - b.tier : b.pop - a.pop));
+
+    // Group real ports & airports by regionId for great-circle route anchoring
+    const portsByRegion = new Map<string, TransportHubPoint[]>();
+    const airportsByRegion = new Map<string, TransportHubPoint[]>();
+    for (const hub of assets.hubs) {
+      const target = hub.kind === 'port' ? portsByRegion : airportsByRegion;
+      const list = target.get(hub.regionId);
+      if (list) list.push(hub);
+      else target.set(hub.regionId, [hub]);
+    }
+
     const regionHexPaths =
       assets.hexRegionLoopsLod6 && assets.hexRegionLoopsLod6.byteLength >= 4
         ? decodeHexRegionLoopsLod6(assets.hexRegionLoopsLod6)
@@ -690,22 +707,26 @@ function loadMapBundle(): Promise<MapVectorBundle> {
     const bundle: MapVectorBundle = {
       landPath2D,
       hexCoastLoops,
+      hexCoastLoopsLod0,
+      hexCoastLoopsLod1,
+      hexCoastChunksLod0,
+      hexCoastChunksLod1,
+      hexCoastChunksLod2,
       hexBorderLoops,
+      hexBorderChunksLod0,
+      hexBorderChunksLod1,
+      hexBorderChunksLod2,
       hexCoastFullPath2D,
       hexBorderFullPath2D,
       regionHexPaths,
-      antarcticaPath2D,
       bordersPath2D,
       graticulePath2D,
       equatorPath2D,
-      regionPathsMap,
       minimapLandPathD,
       cities,
       portsByRegion,
       airportsByRegion,
       assets,
-      militaryTex: precomputeMilitaryTex(),
-      orbitalBaseTex: precomputeOrbitalBaseTex(),
     };
 
     cachedMapBundle = bundle;
@@ -991,17 +1012,33 @@ const OPERATIONAL_HEATMAPS = new Set<MapLayerMode>([
   'orbital',
 ]);
 
+const RAMP_LUT_CACHE = new WeakMap<Array<[number, RGB]>, string[]>();
+const RAMP_LUT_STEPS = 32;
+
+function getRampLut(ramp: Array<[number, RGB]>): string[] {
+  let lut = RAMP_LUT_CACHE.get(ramp);
+  if (lut) return lut;
+  lut = new Array<string>(RAMP_LUT_STEPS);
+  for (let s = 0; s < RAMP_LUT_STEPS; s++) {
+    const t = s / (RAMP_LUT_STEPS - 1);
+    let i = 0;
+    while (i < ramp.length - 2 && t > ramp[i + 1][0]) i++;
+    const [t0, c0] = ramp[i];
+    const [t1, c1] = ramp[i + 1];
+    const f = (t - t0) / (t1 - t0 || 1);
+    const r = Math.round(c0[0] + (c1[0] - c0[0]) * f);
+    const g = Math.round(c0[1] + (c1[1] - c0[1]) * f);
+    const b = Math.round(c0[2] + (c1[2] - c0[2]) * f);
+    lut[s] = `rgb(${r},${g},${b})`;
+  }
+  RAMP_LUT_CACHE.set(ramp, lut);
+  return lut;
+}
+
 function sampleRampCss(ramp: Array<[number, RGB]>, tRaw: number): string {
   const t = tRaw <= 0 ? 0 : tRaw >= 1 ? 1 : tRaw;
-  let i = 0;
-  while (i < ramp.length - 2 && t > ramp[i + 1][0]) i++;
-  const [t0, c0] = ramp[i];
-  const [t1, c1] = ramp[i + 1];
-  const f = (t - t0) / (t1 - t0 || 1);
-  const r = Math.round(c0[0] + (c1[0] - c0[0]) * f);
-  const g = Math.round(c0[1] + (c1[1] - c0[1]) * f);
-  const b = Math.round(c0[2] + (c1[2] - c0[2]) * f);
-  return `rgb(${r},${g},${b})`;
+  const idx = Math.round(t * (RAMP_LUT_STEPS - 1));
+  return getRampLut(ramp)[idx];
 }
 
 function getHexTerrainColor(terrain: TerrainType): string {
@@ -1320,8 +1357,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   onRemoveModule,
 }) => {
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const viewportRectRef = useRef<{ left: number; top: number; width: number; height: number }>({
+    left: 0,
+    top: 0,
+    width: 1000,
+    height: 500,
+  });
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const overlayCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const hoverCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const tooltipClientRef = useRef<{ x: number; y: number } | null>(null);
   const terrainCacheRef = useRef<TerrainCache | null>(null);
@@ -1333,19 +1377,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     tiles: Map<string, HTMLCanvasElement>;
     freeList: HTMLCanvasElement[];
   }>({ mapBundle: null, key: '', zoomBucket: -999, dpr: 1, tiles: new Map(), freeList: [] });
+  const tileRenderRafRef = useRef<number | null>(null);
   const hexCountryBorderCacheRef = useRef<{
     mapBundle: MapVectorBundle | null;
     maskHydrated: boolean;
     paths: Map<HexLodLevel, Path2D>;
   }>({ mapBundle: null, maskHydrated: false, paths: new Map() });
-  const overlayCoastClipRef = useRef<{
-    mapBundle: MapVectorBundle | null;
-    minWx: number;
-    maxWx: number;
-    minWy: number;
-    maxWy: number;
-    path: Path2D;
-  } | null>(null);
   const minimapRef = useRef<SVGSVGElement | null>(null);
   const [spriteRevision, setSpriteRevision] = useState(0);
   const [animPhase, setAnimPhase] = useState(0);
@@ -1363,6 +1400,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   useEffect(() => {
     const tilePool = terrainTileCacheRef.current;
     return () => {
+      if (tileRenderRafRef.current !== null) {
+        cancelAnimationFrame(tileRenderRafRef.current);
+        tileRenderRafRef.current = null;
+      }
       for (const c of tilePool.tiles.values()) {
         c.width = 0;
         c.height = 0;
@@ -1399,14 +1440,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const [heatmapOpen, setHeatmapOpen] = useState(false);
   const [showRoutes, setShowRoutes] = useState(true);
 
-  // Spatial cursor & selection (with ~0.01° fine lon/lat precision)
+  // Spatial cursor & selection (tooltip screen coordinates updated via DOM ref — zero React re-renders per mouse pixel!)
   const [hoverCoord, setHoverCoord] = useState<{
     gx: number;
     gy: number;
     lon: number;
     lat: number;
-    clientX: number;
-    clientY: number;
+    hexKey: string;
   } | null>(null);
   const [hoveredRegionId, setHoveredRegionId] = useState<string | null>(null);
   const [hoveredFacilityId, setHoveredFacilityId] = useState<string | null>(null);
@@ -1433,8 +1473,23 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const pendingCameraRef = useRef<CameraState | null>(null);
   const pendingTransformRef = useRef<string>('');
   const gestureRafRef = useRef<number | null>(null);
-  const pendingWheelRef = useRef<{ factor: number; wx: number; wy: number } | null>(null);
   const wheelRafRef = useRef<number | null>(null);
+  const wheelCommitTimerRef = useRef<number | null>(null);
+  const wheelGestureRef = useRef<{
+    basePx: number;
+    baseLeft: number;
+    baseTop: number;
+    targetPx: number;
+    tx: number;
+    ty: number;
+    targetCamera: CameraState;
+  } | null>(null);
+  const hoverRafRef = useRef<number | null>(null);
+  const pendingHoverEventRef = useRef<{
+    clientX: number;
+    clientY: number;
+    pointerType: string;
+  } | null>(null);
 
   const dragRef = useRef<{
     active: boolean;
@@ -1479,7 +1534,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     startMidY: 0,
   });
 
-  // Cancel any pending rAF gesture/wheel callbacks on unmount
+  // Cancel any pending rAF gesture/wheel/hover callbacks on unmount
   useEffect(() => {
     return () => {
       if (gestureRafRef.current !== null) {
@@ -1489,6 +1544,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       if (wheelRafRef.current !== null) {
         cancelAnimationFrame(wheelRafRef.current);
         wheelRafRef.current = null;
+      }
+      if (wheelCommitTimerRef.current !== null) {
+        window.clearTimeout(wheelCommitTimerRef.current);
+        wheelCommitTimerRef.current = null;
+      }
+      if (hoverRafRef.current !== null) {
+        cancelAnimationFrame(hoverRafRef.current);
+        hoverRafRef.current = null;
       }
     };
   }, []);
@@ -1611,6 +1674,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     const update = () => {
       const rect = el.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
+        viewportRectRef.current = {
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+        };
         setViewportSize((prev) =>
           Math.abs(prev.w - rect.width) < 0.5 && Math.abs(prev.h - rect.height) < 0.5
             ? prev
@@ -1700,10 +1769,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
   const panBleedX = isCompactDevice
     ? Math.min(96, Math.max(48, Math.round(viewportSize.w * 0.14)))
-    : Math.min(200, Math.max(96, Math.round(viewportSize.w * 0.2)));
+    : Math.min(144, Math.max(80, Math.round(viewportSize.w * 0.14)));
   const panBleedY = isCompactDevice
     ? Math.min(96, Math.max(48, Math.round(viewportSize.h * 0.14)))
-    : Math.min(180, Math.max(96, Math.round(viewportSize.h * 0.2)));
+    : Math.min(136, Math.max(80, Math.round(viewportSize.h * 0.14)));
 
   // Lightweight steam/overlay animation timer ONLY when zoomed into finest building LOD 2 and not actively dragging
   useEffect(() => {
@@ -1799,8 +1868,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     };
   }, []);
 
+  const clearPendingWheelGesture = useCallback(() => {
+    if (wheelCommitTimerRef.current !== null) {
+      window.clearTimeout(wheelCommitTimerRef.current);
+      wheelCommitTimerRef.current = null;
+    }
+    if (wheelRafRef.current !== null) {
+      cancelAnimationFrame(wheelRafRef.current);
+      wheelRafRef.current = null;
+    }
+    wheelGestureRef.current = null;
+  }, []);
+
   const zoomAtWorldPoint = useCallback(
     (factor: number, worldX: number, worldY: number) => {
+      clearPendingWheelGesture();
       setCamera((prev) => {
         const { minPxPerWorld: minPx, maxPxPerWorld: maxPx, effectiveCenterWy: curCy } =
           projRef.current;
@@ -1814,16 +1896,18 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         return clampCamera(nextCenterWx, nextCenterWy, nextPx);
       });
     },
-    [clampCamera]
+    [clampCamera, clearPendingWheelGesture]
   );
 
   const resetCamera = useCallback(() => {
+    clearPendingWheelGesture();
     const { minPxPerWorld: minPx } = projRef.current;
     setCamera(clampCamera(WORLD_W / 2, WORLD_H / 2, minPx));
-  }, [clampCamera]);
+  }, [clampCamera, clearPendingWheelGesture]);
 
   const centerCameraOnWorld = useCallback(
     (worldX: number, worldY: number, minZoomFactor?: number) => {
+      clearPendingWheelGesture();
       setCamera((prev) => {
         const { minPxPerWorld: minPx, maxPxPerWorld: maxPx } = projRef.current;
         const curPx = clamp(prev.pxPerWorld > 0 ? prev.pxPerWorld : minPx, minPx, maxPx);
@@ -1831,7 +1915,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         return clampCamera(worldX, worldY, nextPx);
       });
     },
-    [clampCamera]
+    [clampCamera, clearPendingWheelGesture]
   );
 
   const findHitFacility = useCallback(
@@ -1878,37 +1962,145 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     [facilityById, setSelectedFacility, centerCameraOnWorld]
   );
 
-  // Native non-passive wheel listener: strictly isolates zoom so browser tab NEVER zooms (rAF-coalesced)
+  const commitPendingWheel = useCallback(() => {
+    if (wheelCommitTimerRef.current !== null) {
+      window.clearTimeout(wheelCommitTimerRef.current);
+      wheelCommitTimerRef.current = null;
+    }
+    if (wheelRafRef.current !== null) {
+      cancelAnimationFrame(wheelRafRef.current);
+      wheelRafRef.current = null;
+    }
+    const wg = wheelGestureRef.current;
+    if (!wg) return;
+    wheelGestureRef.current = null;
+    const committed = wg.targetCamera;
+    setCamera((prev) => {
+      if (
+        prev.centerWx === committed.centerWx &&
+        prev.centerWy === committed.centerWy &&
+        prev.pxPerWorld === committed.pxPerWorld
+      ) {
+        if (gestureLayerRef.current) gestureLayerRef.current.style.transform = '';
+        return prev;
+      }
+      return committed;
+    });
+  }, []);
+
+  // Native non-passive wheel listener: GPU-composited instant zoom preview with debounced camera commit (zero React lag while scrolling!)
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      const { wx, wy } = clientToWorld(e.clientX, e.clientY);
+      const rect = el.getBoundingClientRect();
+      viewportRectRef.current = {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      };
+      const sxCursor = e.clientX - rect.left;
+      const syCursor = e.clientY - rect.top;
       const delta = clamp(e.deltaY, -120, 120);
       const factor = Math.exp(-delta * (e.ctrlKey ? 0.0085 : 0.0024));
-      if (pendingWheelRef.current) {
-        pendingWheelRef.current.factor *= factor;
-        pendingWheelRef.current.wx = wx;
-        pendingWheelRef.current.wy = wy;
-      } else {
-        pendingWheelRef.current = { factor, wx, wy };
+
+      const {
+        minPxPerWorld: minPx,
+        maxPxPerWorld: maxPx,
+        pxPerWorld: committedPx,
+        worldLeftPx: committedLeft,
+        worldTopPx: committedTop,
+        viewportSize: vs,
+        panBleedX: bx,
+        panBleedY: by,
+      } = projRef.current;
+
+      let wg = wheelGestureRef.current;
+      if (!wg) {
+        wg = {
+          basePx: committedPx,
+          baseLeft: committedLeft,
+          baseTop: committedTop,
+          targetPx: committedPx,
+          tx: 0,
+          ty: 0,
+          targetCamera: projRef.current.camera,
+        };
+        wheelGestureRef.current = wg;
       }
+
+      const nextPx = clamp(wg.targetPx * factor, minPx, maxPx);
+      if (Math.abs(nextPx - wg.targetPx) < 1e-6) return;
+
+      const prevVisScale = wg.targetPx / Math.max(0.0001, wg.basePx);
+      const nextVisScale = nextPx / Math.max(0.0001, wg.basePx);
+      const sxBase = (sxCursor - wg.tx) / prevVisScale;
+      const syBase = (syCursor - wg.ty) / prevVisScale;
+      const nextTx = sxCursor - sxBase * nextVisScale;
+      const nextTy = syCursor - syBase * nextVisScale;
+
+      const nextWorldLeft = nextTx + wg.baseLeft * nextVisScale;
+      const nextWorldTop = nextTy + wg.baseTop * nextVisScale;
+      const rawCenterWx = (vs.w / 2 - nextWorldLeft) / nextPx;
+      const rawCenterWy = (vs.h / 2 - nextWorldTop) / nextPx;
+      const clampedNext = clampCamera(rawCenterWx, rawCenterWy, nextPx);
+
+      const clampedWorldTop = clamp(
+        vs.h / 2 - clampedNext.centerWy * nextPx,
+        vs.h - WORLD_H * nextPx,
+        0
+      );
+      const clampedTy = clampedWorldTop - wg.baseTop * nextVisScale;
+
+      wg.targetPx = nextPx;
+      wg.tx = nextTx;
+      wg.ty = clampedTy;
+      wg.targetCamera = clampedNext;
+
+      const leftEdge = nextTx - bx * nextVisScale;
+      const rightEdge = nextTx + (vs.w + bx) * nextVisScale;
+      const topEdge = clampedTy - by * nextVisScale;
+      const bottomEdge = clampedTy + (vs.h + by) * nextVisScale;
+
+      const hitLodChange = chooseHexLod(nextPx).lod !== chooseHexLod(wg.basePx).lod;
+      const exceedsPreviewBounds =
+        nextVisScale < 0.62 ||
+        nextVisScale > 1.75 ||
+        leftEdge > -4 ||
+        rightEdge < vs.w + 4 ||
+        topEdge > -4 ||
+        bottomEdge < vs.h + 4;
+
+      if (exceedsPreviewBounds || (hitLodChange && (nextVisScale < 0.78 || nextVisScale > 1.32))) {
+        commitPendingWheel();
+        return;
+      }
+
       if (wheelRafRef.current === null) {
         wheelRafRef.current = requestAnimationFrame(() => {
           wheelRafRef.current = null;
-          const pending = pendingWheelRef.current;
-          pendingWheelRef.current = null;
-          if (pending) {
-            zoomAtWorldPoint(pending.factor, pending.wx, pending.wy);
+          const active = wheelGestureRef.current;
+          if (active && gestureLayerRef.current) {
+            const visScale = active.targetPx / Math.max(0.0001, active.basePx);
+            gestureLayerRef.current.style.transform = `translate3d(${active.tx}px, ${active.ty}px, 0) scale(${visScale})`;
           }
         });
       }
+
+      if (wheelCommitTimerRef.current !== null) {
+        window.clearTimeout(wheelCommitTimerRef.current);
+      }
+      wheelCommitTimerRef.current = window.setTimeout(() => {
+        wheelCommitTimerRef.current = null;
+        commitPendingWheel();
+      }, 85);
     };
     el.addEventListener('wheel', handleWheel, { passive: false });
     return () => el.removeEventListener('wheel', handleWheel);
-  }, [clientToWorld, zoomAtWorldPoint]);
+  }, [clampCamera, commitPendingWheel]);
 
   const hasRegionHexPathsReady = Boolean(mapBundle && mapBundle.regionHexPaths.size > 0);
 
@@ -2026,8 +2218,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     hexLod,
   };
 
-  // LAYER 1+2: Cached Static Hex Terrain Layer (full-world cache for LOD 0..2, 1.6× overscan cache for LOD 3..8)
+  // LAYER 1+2: Cached Static Hex Terrain Layer (world overview cache on LOD 0, progressive center-out LRU tile cache on LOD 1/2)
   useLayoutEffect(() => {
+    if (tileRenderRafRef.current !== null) {
+      cancelAnimationFrame(tileRenderRafRef.current);
+      tileRenderRafRef.current = null;
+    }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -2092,10 +2288,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       hexCountryBorderCacheRef.current = { mapBundle, maskHydrated, paths: new Map() };
     }
 
-    // Full-world bitmap cache on LOD 0 overview; compact-VRAM LRU Tile Cache on LOD 1/2!
+    // Full-world bitmap cache on LOD 0 overview (CSS width <= 2800px covers all of LOD 0 even on Retina); compact-VRAM LRU Tile Cache on LOD 1/2!
     const worldCacheW = isCompactDevice ? WORLD_CACHE_W_COMPACT : WORLD_CACHE_W;
     const worldCacheH = Math.round(worldCacheW * (WORLD_H / WORLD_W));
-    const useWorldMode = curHexLod === 0 && WORLD_W * pxPerWorld * dpr <= 2400;
+    const useWorldMode = curHexLod === 0 && WORLD_W * pxPerWorld <= 2800;
 
     // Reusable scratch sample object (zero heap allocation inside hex loop!)
     const sampleScratch: HexCellSample = {
@@ -2233,18 +2429,18 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
         }
         if (hitCount >= 2) {
-          const f = clamp((hitCount - 1) / 2, 0, 1);
+          const f = Math.round(clamp((hitCount - 1) / 2, 0, 1) * 4) / 4;
           return `rgb(${Math.round(234 + 5 * f)},${Math.round(179 - 125 * f)},${Math.round(
             8 + 60 * f
           )})`;
         }
         if (hitCount === 1 || regShare > 1.5) {
-          const f = clamp(Math.max(hitCount === 1 ? 0.5 : 0, regShare / 100), 0, 1);
+          const f = Math.round(clamp(Math.max(hitCount === 1 ? 0.5 : 0, regShare / 100), 0, 1) * 15) / 15;
           return `rgb(${Math.round(20 - 8 * f)},${Math.round(122 + 64 * f)},${Math.round(
             84 + 86 * f
           )})`;
         }
-        const p = cell.pop / 100;
+        const p = Math.round((cell.pop / 100) * 15) / 15;
         return `rgb(${Math.round(18 + p * 22)},${Math.round(52 + p * 112)},${Math.round(
           34 + p * 32
         )})`;
@@ -2442,21 +2638,56 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           offCtx.fill(orbitalOceanPath);
         }
 
-        // Exact razor-sharp LOD-6 hex coastline loops (same quality on every tile!)
-        const activeCoastPath = hasLod6Coast
-          ? worldOverview && mapBundle.hexCoastFullPath2D
-            ? mapBundle.hexCoastFullPath2D
-            : buildVisibleHexCoastPath2D(
-                mapBundle.hexCoastLoops,
-                copyMinWx - coastPad,
-                copyMaxWx + coastPad,
-                worldY0 - coastPad,
-                worldY0 + worldH + coastPad
-              )
-          : mapBundle.landPath2D;
+        const activeCoastLoops =
+          curHexLod === 0
+            ? mapBundle.hexCoastLoopsLod0
+            : curHexLod === 1
+            ? mapBundle.hexCoastLoopsLod1
+            : mapBundle.hexCoastLoops;
+        const activeCoastChunks =
+          curHexLod === 0
+            ? mapBundle.hexCoastChunksLod0
+            : curHexLod === 1
+            ? mapBundle.hexCoastChunksLod1
+            : mapBundle.hexCoastChunksLod2;
+        const activeBorderChunks =
+          curHexLod === 0
+            ? mapBundle.hexBorderChunksLod0
+            : curHexLod === 1
+            ? mapBundle.hexBorderChunksLod1
+            : mapBundle.hexBorderChunksLod2;
 
-        offCtx.save();
-        offCtx.clip(activeCoastPath, 'evenodd');
+        const tileHasCoast =
+          !hasLod6Coast ||
+          worldOverview ||
+          hasIntersectingStrokeChunk(
+            activeCoastChunks,
+            copyMinWx - coastPad,
+            copyMaxWx + coastPad,
+            worldY0 - coastPad,
+            worldY0 + worldH + coastPad,
+            WORLD_W
+          );
+
+        // On LOD 2, land hexes ARE exact LOD-6 coastline cells — clipping is 100% redundant!
+        // On pure inland/ocean tiles without coast chunks, clipping is also unnecessary.
+        const needsCoastClip = curHexLod < HEX_MAX_LOD && tileHasCoast;
+
+        if (needsCoastClip) {
+          const clipCoastPath = hasLod6Coast
+            ? worldOverview && mapBundle.hexCoastFullPath2D
+              ? mapBundle.hexCoastFullPath2D
+              : buildClippedHexCoastPath2D(
+                  activeCoastLoops,
+                  copyMinWx - coastPad,
+                  copyMaxWx + coastPad,
+                  worldY0 - coastPad,
+                  worldY0 + worldH + coastPad
+                )
+            : mapBundle.landPath2D;
+          offCtx.save();
+          offCtx.clip(clipCoastPath, 'evenodd');
+        }
 
         const landBorderPath = new Path2D();
         const hexCountryBorderPath = !hasLod6Borders && country720 ? new Path2D() : null;
@@ -2573,7 +2804,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         offCtx.lineWidth = landBorderLineW;
         offCtx.stroke(landBorderPath);
 
-        // Inherited LOD-6 hexagonal country borders (2-pass halo + crisp core)
+        // Inherited LOD-6 hexagonal country borders (2-pass halo + crisp core, spatially chunked!)
         {
           const borderInvPx = worldOverview
             ? 1 / Math.max(0.01, Math.min(scaleX, pxPerWorld * dpr))
@@ -2585,42 +2816,63 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           const activeBorderPath = hasLod6Borders
             ? worldOverview && mapBundle.hexBorderFullPath2D
               ? mapBundle.hexBorderFullPath2D
-              : buildVisibleHexPolylinePath2D(
-                  mapBundle.hexBorderLoops,
+              : buildVisibleStrokeChunksPath2D(
+                  activeBorderChunks,
                   copyMinWx - coastPad,
                   copyMaxWx + coastPad,
                   worldY0 - coastPad,
-                  worldY0 + worldH + coastPad
+                  worldY0 + worldH + coastPad,
+                  true
                 )
             : hexCountryBorderPath ?? mapBundle.bordersPath2D;
 
-          offCtx.save();
-          offCtx.lineCap = 'round';
-          offCtx.lineJoin = 'round';
-          offCtx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
-          offCtx.lineWidth = borderGlowW;
-          offCtx.stroke(activeBorderPath);
-          offCtx.strokeStyle =
-            curHeatmap === 'clean' ? 'rgba(241, 245, 249, 0.92)' : 'rgba(248, 250, 252, 0.9)';
-          offCtx.lineWidth = borderLineW;
-          offCtx.stroke(activeBorderPath);
-          offCtx.restore();
+          if (activeBorderPath) {
+            offCtx.save();
+            offCtx.lineCap = 'butt';
+            offCtx.lineJoin = 'bevel';
+            offCtx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+            offCtx.lineWidth = borderGlowW;
+            offCtx.stroke(activeBorderPath);
+            offCtx.strokeStyle =
+              curHeatmap === 'clean' ? 'rgba(241, 245, 249, 0.92)' : 'rgba(248, 250, 252, 0.9)';
+            offCtx.lineWidth = borderLineW;
+            offCtx.stroke(activeBorderPath);
+            offCtx.restore();
+          }
         }
 
-        offCtx.restore(); // End coastline clip
+        if (needsCoastClip) {
+          offCtx.restore(); // End coastline clip
+        }
 
-        // Crisp coastline contour
-        offCtx.save();
-        offCtx.lineCap = 'round';
-        offCtx.lineJoin = 'round';
-        offCtx.strokeStyle =
-          curHeatmap === 'orbital' ? 'rgba(56, 189, 248, 0.28)' : 'rgba(125, 211, 252, 0.22)';
-        offCtx.lineWidth = coastGlowW;
-        offCtx.stroke(activeCoastPath);
-        offCtx.strokeStyle = curHeatmap === 'clean' ? '#93c5fd' : '#bae6fd';
-        offCtx.lineWidth = coastLineW;
-        offCtx.stroke(activeCoastPath);
-        offCtx.restore();
+        // Crisp coastline contour (spatially chunked — zero work on pure inland/ocean tiles!)
+        if (tileHasCoast) {
+          const strokeCoastPath = hasLod6Coast
+            ? worldOverview && mapBundle.hexCoastFullPath2D
+              ? mapBundle.hexCoastFullPath2D
+              : buildVisibleStrokeChunksPath2D(
+                  activeCoastChunks,
+                  copyMinWx - coastPad,
+                  copyMaxWx + coastPad,
+                  worldY0 - coastPad,
+                  worldY0 + worldH + coastPad,
+                  true
+                )
+            : mapBundle.landPath2D;
+          if (strokeCoastPath) {
+            offCtx.save();
+            offCtx.lineCap = 'butt';
+            offCtx.lineJoin = 'bevel';
+            offCtx.strokeStyle =
+              curHeatmap === 'orbital' ? 'rgba(56, 189, 248, 0.28)' : 'rgba(125, 211, 252, 0.22)';
+            offCtx.lineWidth = coastGlowW;
+            offCtx.stroke(strokeCoastPath);
+            offCtx.strokeStyle = curHeatmap === 'clean' ? '#93c5fd' : '#bae6fd';
+            offCtx.lineWidth = coastLineW;
+            offCtx.stroke(strokeCoastPath);
+            offCtx.restore();
+          }
+        }
 
         // Subtle Graticule & Equator
         offCtx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
@@ -2637,6 +2889,47 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
         offCtx.restore();
       }
+    };
+
+    const drawRegionMarketOverlay = (clipRect?: { x: number; y: number; w: number; h: number }) => {
+      if (curHeatmap !== 'clean' || !hasRegionHexPaths) return;
+      const curRegions = curState.regions;
+      const visMinWy = Math.max(0, (-panBleedY - worldTopPx) / pxPerWorld);
+      const visMaxWy = Math.min(WORLD_H, (viewportSize.h + panBleedY - worldTopPx) / pxPerWorld);
+      ctx.save();
+      if (clipRect) {
+        ctx.beginPath();
+        ctx.rect(clipRect.x, clipRect.y, clipRect.w, clipRect.h);
+        ctx.clip();
+      }
+      for (const k of paddedCopies) {
+        const kOffsetPx = k * copyWidthPx;
+        const copyMinWx = (-panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+        const copyMaxWx = (viewportSize.w + panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+        ctx.save();
+        ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
+        ctx.scale(pxPerWorld, pxPerWorld);
+        for (let ri = 0; ri < REGIONS.length; ri++) {
+          const rs = curRegions[REGIONS[ri].id];
+          const share = rs ? rs.marketShare : 0;
+          if (share <= 1) continue;
+          const entry = mapBundle.regionHexPaths.get(ri);
+          if (!entry) continue;
+          if (
+            entry.maxX < copyMinWx ||
+            entry.minX > copyMaxWx ||
+            entry.maxY < visMinWy ||
+            entry.minY > visMaxWy
+          ) {
+            continue;
+          }
+          const alpha = clamp((share / 100) * 0.34 + 0.06, 0.06, 0.38);
+          ctx.fillStyle = `rgba(245, 158, 11, ${alpha.toFixed(3)})`;
+          ctx.fill(curHexLod < HEX_MAX_LOD ? entry.simplePath : entry.path, 'evenodd');
+        }
+        ctx.restore();
+      }
+      ctx.restore();
     };
 
     ctx.imageSmoothingEnabled = true;
@@ -2705,13 +2998,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           worldHeightPx
         );
       }
+      drawRegionMarketOverlay();
     } else {
-      // ─── Strictly Bounded VRAM LRU Tile Cache for LOD 1/2 (recycles canvases across zooms to prevent mobile OOM!) ───
+      // ─── Strictly Bounded VRAM LRU Tile Cache for LOD 1/2 with Coarse Zoom Buckets & Progressive Center-Out Rendering ───
       const TERRAIN_TILE_SIZE = 512;
-      const MAX_TERRAIN_TILES = isCompactDevice ? 16 : 32;
-      const ZOOM_BUCKET_STEP = 1.15;
-      const zoomBucket = Math.round(Math.log(Math.max(0.1, pxPerWorld)) / Math.log(ZOOM_BUCKET_STEP));
-      const tileDpr = Math.min(dpr, isCompactDevice ? 1.15 : 1.75);
+      const MAX_TERRAIN_TILES = isCompactDevice ? 16 : 36;
+      const ZOOM_BUCKET_STEP = 1.85;
+      const zoomBucket = computeTileZoomBucket(pxPerWorld, ZOOM_BUCKET_STEP);
+      const tileDpr = Math.min(dpr, isCompactDevice ? 1.0 : 1.5);
       const tileCanvasPx = Math.round(TERRAIN_TILE_SIZE * tileDpr);
       const targetTilePxPerWorld = Math.pow(ZOOM_BUCKET_STEP, zoomBucket);
       const tilesPerWorldX = Math.max(1, Math.round(WORLD_W / (TERRAIN_TILE_SIZE / targetTilePxPerWorld)));
@@ -2742,10 +3036,40 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         tilePool.dpr = tileDpr;
       }
 
+      // Draw cached world overview underneath as instant zero-flash placeholder for any not-yet-rendered tiles
+      const overviewFallback = terrainCacheRef.current;
+      if (
+        overviewFallback &&
+        overviewFallback.mode === 'world' &&
+        overviewFallback.mapBundle === mapBundle &&
+        overviewFallback.key.endsWith(`|${terrainDataKey}`)
+      ) {
+        for (const k of paddedCopies) {
+          ctx.drawImage(
+            overviewFallback.canvas,
+            worldLeftPx + k * copyWidthPx,
+            worldTopPx,
+            copyWidthPx,
+            worldHeightPx
+          );
+        }
+      }
+
       const visMinWy = Math.max(0, (-panBleedY - worldTopPx) / pxPerWorld);
       const visMaxWy = Math.min(WORLD_H, (viewportSize.h + panBleedY - worldTopPx) / pxPerWorld);
       const tyMin = Math.max(0, Math.floor(visMinWy / tileWorldSpan));
       const tyMax = Math.floor(Math.max(0, visMaxWy - 0.0001) / tileWorldSpan);
+
+      interface PendingTileJob extends PendingTileRequest {
+        tileKey: string;
+        tileY0: number;
+        tileDrawH: number;
+        srcH: number;
+        kOffsets: number[];
+      }
+      const missingJobs = new Map<string, PendingTileJob>();
+      const vpCenterX = viewportSize.w * 0.5;
+      const vpCenterY = viewportSize.h * 0.5;
 
       for (const k of paddedCopies) {
         const kOffsetPx = k * copyWidthPx;
@@ -2761,99 +3085,156 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           if (tileY0 >= WORLD_H) continue;
           const tileDrawH = Math.min(tileWorldSpan, WORLD_H - tileY0);
           const srcH = Math.round((tileDrawH / tileWorldSpan) * tileCanvasPx);
+          const dy = worldTopPx + tileY0 * pxPerWorld;
+          const dh = tileDrawH * pxPerWorld + 0.5;
 
           for (let tx = txMin; tx <= txMax; tx++) {
             const tileKey = `${tx},${ty}`;
-            let tileCanvas = tilePool.tiles.get(tileKey);
-            if (tileCanvas) {
-              // LRU touch
-              tilePool.tiles.delete(tileKey);
-              tilePool.tiles.set(tileKey, tileCanvas);
-            } else {
-              // Reuse recycled canvas from freeList or oldest LRU tile (zero unbounded GPU allocations!)
-              if (tilePool.freeList.length > 0) {
-                tileCanvas = tilePool.freeList.pop();
-              } else if (tilePool.tiles.size >= MAX_TERRAIN_TILES) {
-                const oldestKey = tilePool.tiles.keys().next().value;
-                if (oldestKey !== undefined) {
-                  tileCanvas = tilePool.tiles.get(oldestKey);
-                  tilePool.tiles.delete(oldestKey);
-                }
-              }
-              if (!tileCanvas) {
-                tileCanvas = document.createElement('canvas');
-              }
-              if (tileCanvas.width !== tileCanvasPx || tileCanvas.height !== tileCanvasPx) {
-                tileCanvas.width = tileCanvasPx;
-                tileCanvas.height = tileCanvasPx;
-              }
-              const tileCtx = tileCanvas.getContext('2d');
-              if (tileCtx) {
-                renderTerrainRect(
-                  tileCtx,
-                  tileCanvasPx,
-                  tileCanvasPx,
-                  tx * tileWorldSpan,
-                  tileY0,
-                  tileWorldSpan,
-                  tileWorldSpan,
-                  tileScale,
-                  tileScale,
-                  tileInvPx,
-                  false
-                );
-              }
-              tilePool.tiles.set(tileKey, tileCanvas);
-            }
-
             const dx = worldLeftPx + kOffsetPx + tx * tileWorldSpan * pxPerWorld;
-            const dy = worldTopPx + tileY0 * pxPerWorld;
             const dw = tileWorldSpan * pxPerWorld + 0.5;
-            const dh = tileDrawH * pxPerWorld + 0.5;
-            ctx.drawImage(tileCanvas, 0, 0, tileCanvasPx, srcH, dx, dy, dw, dh);
+            const cachedTile = tilePool.tiles.get(tileKey);
+            if (cachedTile) {
+              // LRU touch & immediate blit
+              tilePool.tiles.delete(tileKey);
+              tilePool.tiles.set(tileKey, cachedTile);
+              // Clear overview fallback slot with ocean gradient before blitting crisp tile
+              ctx.fillStyle = oceanGrad;
+              ctx.fillRect(dx, dy, dw, dh);
+              ctx.drawImage(cachedTile, 0, 0, tileCanvasPx, srcH, dx, dy, dw, dh);
+            } else {
+              const inVp =
+                dx + dw >= 0 && dx <= viewportSize.w && dy + dh >= 0 && dy <= viewportSize.h;
+              const cxPx = dx + dw * 0.5 - vpCenterX;
+              const cyPx = dy + dh * 0.5 - vpCenterY;
+              const distSq = cxPx * cxPx + cyPx * cyPx;
+              const existingJob = missingJobs.get(tileKey);
+              if (existingJob) {
+                existingJob.kOffsets.push(kOffsetPx);
+                if (inVp) existingJob.inViewport = true;
+                if (distSq < existingJob.distSq) existingJob.distSq = distSq;
+              } else {
+                missingJobs.set(tileKey, {
+                  tx,
+                  ty,
+                  tileKey,
+                  tileY0,
+                  tileDrawH,
+                  srcH,
+                  kOffsets: [kOffsetPx],
+                  inViewport: inVp,
+                  distSq,
+                });
+              }
+            }
           }
         }
+      }
+
+      const renderAndBlitJob = (job: PendingTileJob, withOverlayClip: boolean) => {
+        let tileCanvas = tilePool.tiles.get(job.tileKey);
+        if (!tileCanvas) {
+          if (tilePool.freeList.length > 0) {
+            tileCanvas = tilePool.freeList.pop();
+          } else if (tilePool.tiles.size >= MAX_TERRAIN_TILES) {
+            const oldestKey = tilePool.tiles.keys().next().value;
+            if (oldestKey !== undefined) {
+              tileCanvas = tilePool.tiles.get(oldestKey);
+              tilePool.tiles.delete(oldestKey);
+            }
+          }
+          if (!tileCanvas) {
+            tileCanvas = document.createElement('canvas');
+          }
+          if (tileCanvas.width !== tileCanvasPx || tileCanvas.height !== tileCanvasPx) {
+            tileCanvas.width = tileCanvasPx;
+            tileCanvas.height = tileCanvasPx;
+          }
+          const tileCtx = tileCanvas.getContext('2d');
+          if (tileCtx) {
+            renderTerrainRect(
+              tileCtx,
+              tileCanvasPx,
+              tileCanvasPx,
+              job.tx * tileWorldSpan,
+              job.tileY0,
+              tileWorldSpan,
+              tileWorldSpan,
+              tileScale,
+              tileScale,
+              tileInvPx,
+              false
+            );
+          }
+          tilePool.tiles.set(job.tileKey, tileCanvas);
+        }
+
+        const dy = worldTopPx + job.tileY0 * pxPerWorld;
+        const dh = job.tileDrawH * pxPerWorld + 0.5;
+        const dw = tileWorldSpan * pxPerWorld + 0.5;
+        for (let oi = 0; oi < job.kOffsets.length; oi++) {
+          const dx = worldLeftPx + job.kOffsets[oi] + job.tx * tileWorldSpan * pxPerWorld;
+          ctx.fillStyle = oceanGrad;
+          ctx.fillRect(dx, dy, dw, dh);
+          ctx.drawImage(tileCanvas, 0, 0, tileCanvasPx, job.srcH, dx, dy, dw, dh);
+          if (withOverlayClip) {
+            drawRegionMarketOverlay({ x: dx, y: dy, w: dw, h: dh });
+          }
+        }
+      };
+
+      if (missingJobs.size > 0) {
+        const orderedJobs = sortPendingTilesCenterOut(Array.from(missingJobs.values()));
+        const syncBudgetMs = 10;
+        const tStart = performance.now();
+        let nextIdx = 0;
+        while (nextIdx < orderedJobs.length) {
+          renderAndBlitJob(orderedJobs[nextIdx], false);
+          nextIdx++;
+          if (performance.now() - tStart >= syncBudgetMs) break;
+        }
+        drawRegionMarketOverlay();
+
+        if (nextIdx < orderedJobs.length) {
+          const pumpRemainingTiles = () => {
+            tileRenderRafRef.current = null;
+            if (
+              tilePool.mapBundle !== mapBundle ||
+              tilePool.key !== terrainCacheKey ||
+              tilePool.zoomBucket !== zoomBucket ||
+              tilePool.dpr !== tileDpr
+            ) {
+              return;
+            }
+            ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
+            ctx.imageSmoothingEnabled = true;
+            const frameStart = performance.now();
+            const frameBudgetMs = 8;
+            while (nextIdx < orderedJobs.length) {
+              renderAndBlitJob(orderedJobs[nextIdx], true);
+              nextIdx++;
+              if (performance.now() - frameStart >= frameBudgetMs) break;
+            }
+            if (nextIdx < orderedJobs.length) {
+              tileRenderRafRef.current = requestAnimationFrame(pumpRemainingTiles);
+            }
+          };
+          tileRenderRafRef.current = requestAnimationFrame(pumpRemainingTiles);
+        }
+      } else {
+        drawRegionMarketOverlay();
       }
     }
 
-    // Cheap dynamic LOD-6 region market-share progress overlay (reuses prebuilt Path2Ds, never rebuilds base hexes!)
-    if (curHeatmap === 'clean' && hasRegionHexPaths) {
-      const curRegions = curState.regions;
-      const visMinWy = Math.max(0, (-panBleedY - worldTopPx) / pxPerWorld);
-      const visMaxWy = Math.min(WORLD_H, (viewportSize.h + panBleedY - worldTopPx) / pxPerWorld);
-      ctx.save();
-      for (const k of paddedCopies) {
-        const kOffsetPx = k * copyWidthPx;
-        const copyMinWx = (-panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
-        const copyMaxWx = (viewportSize.w + panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
-        ctx.save();
-        ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
-        ctx.scale(pxPerWorld, pxPerWorld);
-        for (let ri = 0; ri < REGIONS.length; ri++) {
-          const rs = curRegions[REGIONS[ri].id];
-          const share = rs ? rs.marketShare : 0;
-          if (share <= 1) continue;
-          const entry = mapBundle.regionHexPaths.get(ri);
-          if (!entry) continue;
-          if (
-            entry.maxX < copyMinWx ||
-            entry.minX > copyMaxWx ||
-            entry.maxY < visMinWy ||
-            entry.minY > visMaxWy
-          ) {
-            continue;
-          }
-          const alpha = clamp((share / 100) * 0.34 + 0.06, 0.06, 0.38);
-          ctx.fillStyle = `rgba(245, 158, 11, ${alpha.toFixed(3)})`;
-          ctx.fill(entry.path, 'evenodd');
-        }
-        ctx.restore();
+    return () => {
+      if (tileRenderRafRef.current !== null) {
+        cancelAnimationFrame(tileRenderRafRef.current);
+        tileRenderRafRef.current = null;
       }
-      ctx.restore();
-    }
+    };
   }, [
     mapBundle,
     terrainCacheKey,
+    terrainDataKey,
     regionShareSig,
     viewportSize.w,
     viewportSize.h,
@@ -2868,8 +3249,20 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     isCompactDevice,
   ]);
 
-  // Precomputed world-space Hub-to-Retail supply polylines (drawn on GPU Canvas instead of 3,300+ SVG DOM nodes!)
+  const supplyLinesSig = useMemo(
+    () =>
+      placedFacilities
+        .map((f) => (f.hubId ? `${f.id}:${f.hubId}:${f.supplyRatio < 0.9 ? 1 : 0}` : ''))
+        .filter(Boolean)
+        .join('|'),
+    [placedFacilities]
+  );
+  const supplyInputsRef = useRef({ placedFacilities, facilityById });
+  supplyInputsRef.current = { placedFacilities, facilityById };
+
+  // Precomputed world-space Hub-to-Retail supply polylines (stable across daily ticks when topology is unchanged!)
   const facilitySupplyLines = useMemo(() => {
+    const { placedFacilities: curFacs, facilityById: curById } = supplyInputsRef.current;
     const lines: Array<{
       facId: string;
       hubId: string;
@@ -2880,9 +3273,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       maxWy: number;
       undersupplied: boolean;
     }> = [];
-    for (const fac of placedFacilities) {
+    for (const fac of curFacs) {
       if (!fac.hubId) continue;
-      const hub = facilityById.get(fac.hubId);
+      const hub = curById.get(fac.hubId);
       if (!hub) continue;
       const p1 = getFacilityLonLat(hub);
       const p2 = getFacilityLonLat(fac);
@@ -2924,7 +3317,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       });
     }
     return lines;
-  }, [placedFacilities, facilityById]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supplyLinesSig]);
 
   const buildingRenderState = useMemo(
     () => ({
@@ -2935,7 +3329,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     [state.physics, state.mods, state.unlockedNodes]
   );
 
-  // LAYER 3: Dynamic Facility, Supply-Line & Cluster Overlay Canvas (decoupled from static terrain & daily tick noise!)
+  // LAYER 3: Dynamic Facility, Supply-Line & Cluster Overlay Canvas (strictly decoupled from mouse hover!)
   useLayoutEffect(() => {
     const overlayCanvas = overlayCanvasRef.current;
     if (!overlayCanvas) return;
@@ -2958,20 +3352,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     ctx.clearRect(-panBleedX, -panBleedY, paddedW, paddedH);
 
     const hasCoastLoops = Boolean(mapBundle && mapBundle.hexCoastLoops.length > 0);
-    const selCoord = !effectiveSelectedFacilityId
-      ? selectedCell ??
-        (selectedRegionId && REGION_LON_LAT[selectedRegionId]
-          ? { lon: REGION_LON_LAT[selectedRegionId].lon, lat: REGION_LON_LAT[selectedRegionId].lat }
-          : null)
-      : null;
-    const hasHovered = Boolean(!isDragging && hoveredHex && hoveredHex.lod === hexLod);
     const shouldDrawSupplyLines = showRoutes && lod !== 'macro' && facilitySupplyLines.length > 0;
-    if (hexFacilityGroups.size === 0 && !selCoord && !hasHovered && !shouldDrawSupplyLines) return;
+    if (hexFacilityGroups.size === 0 && !shouldDrawSupplyLines) return;
 
     const cfg = HEX_LOD_CONFIGS[hexLod];
     const screenHexW = cfg.hexW * pxPerWorld;
     const screenHexR = cfg.hexR * pxPerWorld;
-    const cullPad = Math.max(56, getClusterBoundRadius(hexLod) * pxPerWorld * 1.25);
+    const clusterBoundR = getClusterBoundRadius(hexLod);
+    const cullPad = Math.max(56, clusterBoundR * pxPerWorld * 1.25);
 
     const drawHexPlate = (
       sx: number,
@@ -2999,87 +3387,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       ctx.globalAlpha = 1;
     };
 
-    const getSharedCoastClip = (copyMinWx: number, copyMaxWx: number, minWy: number, maxWy: number): Path2D | null => {
-      if (!hasCoastLoops || !mapBundle) return null;
-      const padX = Math.max(10, (copyMaxWx - copyMinWx) * 0.15);
-      const padY = Math.max(10, (maxWy - minWy) * 0.15);
-      const cached = overlayCoastClipRef.current;
-      if (
-        cached &&
-        cached.mapBundle === mapBundle &&
-        copyMinWx >= cached.minWx &&
-        copyMaxWx <= cached.maxWx &&
-        minWy >= cached.minWy &&
-        maxWy <= cached.maxWy
-      ) {
-        return cached.path;
-      }
-      const nextMinWx = copyMinWx - padX;
-      const nextMaxWx = copyMaxWx + padX;
-      const nextMinWy = Math.max(0, minWy - padY);
-      const nextMaxWy = Math.min(WORLD_H, maxWy + padY);
-      const path = buildVisibleHexCoastPath2D(
-        mapBundle.hexCoastLoops,
-        nextMinWx,
-        nextMaxWx,
-        nextMinWy,
-        nextMaxWy
-      );
-      overlayCoastClipRef.current = {
-        mapBundle,
-        minWx: nextMinWx,
-        maxWx: nextMaxWx,
-        minWy: nextMinWy,
-        maxWy: nextMaxWy,
-        path,
-      };
-      return path;
-    };
-
-    const selHex = selCoord ? lonLatToHex(selCoord.lon, selCoord.lat, hexLod) : null;
-    const selPos = selHex ? hexToWorldPx(selHex.col, selHex.row, hexLod) : null;
-    const selIsLand =
-      selHex && isHexLandMaskHydrated() ? isHexLand(selHex.col, selHex.row, hexLod) : true;
-
-    const hovHex = hasHovered && hoveredHex ? hoveredHex : null;
-    const hovPos = hovHex ? hexToWorldPx(hovHex.col, hovHex.row, hexLod) : null;
-    const allowWaterHover = activeRole === 'carrier' || activeRole === 'satellite';
-    let hovFill = 'rgba(251, 191, 36, 0.14)';
-    let hovStroke = '#fbbf24';
-    let hovShouldDraw = false;
-    if (hovHex) {
-      const hGroup = hexFacilityGroups.get(`${hovHex.col},${hovHex.row}`);
-      const isOccupied =
-        !isSelectMode &&
-        activeRole !== 'satellite' &&
-        Boolean(hGroup && hGroup.facilities.length > 0);
-      const isLandHex = isHexLandMaskHydrated()
-        ? isHexLand(hovHex.col, hovHex.row, hexLod)
-        : true;
-      const hoverTerrain =
-        activeRole === 'carrier' && mapBundle
-          ? (() => {
-              const ll = hexToLonLat(hovHex.col, hovHex.row, hexLod);
-              return mapBundle.assets.terrain720[getTexIndexFromLonLat(ll.lon, ll.lat).idx];
-            })()
-          : 0;
-      const hexValid =
-        activeRole === 'satellite'
-          ? true
-          : activeRole === 'carrier'
-          ? !isLandHex || hoverTerrain === 1
-          : isLandHex;
-      const canPlaceHere = hexValid && !isOccupied;
-      hovStroke = isSelectMode ? '#fbbf24' : canPlaceHere ? '#34d399' : '#f87171';
-      hovFill = isSelectMode
-        ? 'rgba(251, 191, 36, 0.14)'
-        : canPlaceHere
-        ? 'rgba(16, 185, 129, 0.22)'
-        : 'rgba(239, 68, 68, 0.22)';
-      // Never highlight pure open ocean unless carrier/satellite placement is active
-      hovShouldDraw = isLandHex || allowWaterHover;
-    }
-
     const minCullX = -panBleedX - cullPad;
     const maxCullX = viewportSize.w + panBleedX + cullPad;
     const minCullY = -panBleedY - cullPad;
@@ -3090,6 +3397,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     interface PlateCmd {
       sx: number;
       sy: number;
+      wx: number;
+      wy: number;
       scale: number;
       fillColor: string;
       strokeColor: string;
@@ -3142,7 +3451,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
           const isFocusedLine =
             focusId !== null && (line.facId === focusId || line.hubId === focusId);
-          // When zoomed to mid-level cities view in 1,000+ facility empires, declutter non-focused healthy lines slightly on mobile
           if (denseNetwork && isCompactDevice && lod === 'cities' && !line.undersupplied && !isFocusedLine && i % 2 === 1) {
             continue;
           }
@@ -3170,8 +3478,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       }
 
       ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'bevel';
       if (hasNormal) {
         ctx.strokeStyle = '#f59e0b';
         ctx.globalAlpha = focusId && denseNetwork ? 0.24 : lod === 'detail' ? 0.58 : 0.4;
@@ -3196,6 +3504,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       ctx.restore();
     }
 
+    const overlayCoastLoops =
+      mapBundle && hasCoastLoops
+        ? hexLod === 0
+          ? mapBundle.hexCoastLoopsLod0
+          : mapBundle.hexCoastLoopsLod1
+        : null;
+
     for (const k of paddedCopies) {
       const kOffsetPx = k * WORLD_W * pxPerWorld;
       const clippedPlates: PlateCmd[] = [];
@@ -3203,49 +3518,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const sprites: SpriteCmd[] = [];
       const badges: BadgeCmd[] = [];
 
-      // 1. Selected hex highlight (on LOD 2 the hex itself IS the exact land/coast cell — skip vector coast clip!)
-      if (selPos && selIsLand) {
-        const sx = worldLeftPx + kOffsetPx + selPos.wx * pxPerWorld;
-        const sy = worldTopPx + selPos.wy * pxPerWorld;
-        if (sx >= minCullX && sx <= maxCullX && sy >= minCullY && sy <= maxCullY) {
-          const useClip = hexLod < HEX_MAX_LOD && hasCoastLoops;
-          const cmd: PlateCmd = {
-            sx,
-            sy,
-            scale: 1,
-            fillColor: 'rgba(245, 158, 11, 0.24)',
-            strokeColor: '#fbbf24',
-            lineWidth: useClip ? 3.4 : 2.0,
-            fillAlpha: 1,
-            strokeAlpha: 1,
-          };
-          if (useClip) clippedPlates.push(cmd);
-          else unclippedPlates.push(cmd);
-        }
-      }
-
-      // 2. Hovered hex highlight (skip vector coast clip on LOD 2 where hexes match coastline exactly!)
-      if (hovPos && hovShouldDraw) {
-        const sx = worldLeftPx + kOffsetPx + hovPos.wx * pxPerWorld;
-        const sy = worldTopPx + hovPos.wy * pxPerWorld;
-        if (sx >= minCullX && sx <= maxCullX && sy >= minCullY && sy <= maxCullY) {
-          const useClip = hexLod < HEX_MAX_LOD && hasCoastLoops && !allowWaterHover;
-          const cmd: PlateCmd = {
-            sx,
-            sy,
-            scale: 1,
-            fillColor: hovFill,
-            strokeColor: hovStroke,
-            lineWidth: (isSelectMode ? 1.6 : 1.9) * (useClip ? 1.7 : 1),
-            fillAlpha: 1,
-            strokeAlpha: 1,
-          };
-          if (useClip) clippedPlates.push(cmd);
-          else unclippedPlates.push(cmd);
-        }
-      }
-
-      // 3. Collect all visible facilities & clusters
+      // Collect all visible facilities & clusters
       for (const group of hexFacilityGroups.values()) {
         const sx = worldLeftPx + kOffsetPx + group.wx * pxPerWorld;
         const sy = worldTopPx + group.wy * pxPerWorld;
@@ -3272,6 +3545,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             const cmd: PlateCmd = {
               sx,
               sy,
+              wx: group.wx,
+              wy: group.wy,
               scale: plateScale,
               fillColor: isSelectedFac
                 ? 'rgba(251, 191, 36, 0.22)'
@@ -3309,10 +3584,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
           const domMeta = ROLE_META[topRole] ?? ROLE_META.retail;
           const badgeColor = hasAlert ? '#ef4444' : domMeta.color;
-          const useClip = !allWater && hasCoastLoops;
+          const useClip = hexLod < HEX_MAX_LOD && !allWater && hasCoastLoops;
           const cmd: PlateCmd = {
             sx,
             sy,
+            wx: group.wx,
+            wy: group.wy,
             scale: 0.98,
             fillColor: domMeta.color,
             strokeColor: badgeColor,
@@ -3326,20 +3603,32 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         }
       }
 
-      // Pass A: ALL land-clipped plates under ONE single cached coastline clip! (500× faster than per-cluster clipping)
-      if (clippedPlates.length > 0) {
-        const copyMinWx = (-panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
-        const copyMaxWx = (viewportSize.w + panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
-        const copyMinWy = Math.max(0, (-panBleedY - worldTopPx) / pxPerWorld);
-        const copyMaxWy = Math.min(WORLD_H, (viewportSize.h + panBleedY - worldTopPx) / pxPerWorld);
-        const sharedCoastClip = getSharedCoastClip(copyMinWx, copyMaxWx, copyMinWy, copyMaxWy);
-        ctx.save();
-        if (sharedCoastClip) {
-          ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
-          ctx.scale(pxPerWorld, pxPerWorld);
-          ctx.clip(sharedCoastClip, 'evenodd');
-          ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
+      // Pass A: Land-clipped facility plates clipped strictly to the tight bounding box of visible plates
+      if (clippedPlates.length > 0 && overlayCoastLoops) {
+        let pMinWx = Infinity;
+        let pMaxWx = -Infinity;
+        let pMinWy = Infinity;
+        let pMaxWy = -Infinity;
+        for (let i = 0; i < clippedPlates.length; i++) {
+          const p = clippedPlates[i];
+          const r = clusterBoundR * p.scale + 2;
+          if (p.wx - r < pMinWx) pMinWx = p.wx - r;
+          if (p.wx + r > pMaxWx) pMaxWx = p.wx + r;
+          if (p.wy - r < pMinWy) pMinWy = p.wy - r;
+          if (p.wy + r > pMaxWy) pMaxWy = p.wy + r;
         }
+        const plateCoastClip = buildClippedHexCoastPath2D(
+          overlayCoastLoops,
+          pMinWx,
+          pMaxWx,
+          Math.max(0, pMinWy),
+          Math.min(WORLD_H, pMaxWy)
+        );
+        ctx.save();
+        ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
+        ctx.scale(pxPerWorld, pxPerWorld);
+        ctx.clip(plateCoastClip, 'evenodd');
+        ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
         for (let i = 0; i < clippedPlates.length; i++) {
           const p = clippedPlates[i];
           drawHexPlate(p.sx, p.sy, p.scale, p.fillColor, p.strokeColor, p.lineWidth, p.fillAlpha, p.strokeAlpha);
@@ -3347,7 +3636,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         ctx.restore();
       }
 
-      // Pass B: unclipped plates (carrier/satellite or fallback)
+      // Pass B: unclipped plates (carrier/satellite or LOD 2)
       for (let i = 0; i < unclippedPlates.length; i++) {
         const p = unclippedPlates[i];
         drawHexPlate(p.sx, p.sy, p.scale, p.fillColor, p.strokeColor, p.lineWidth, p.fillAlpha, p.strokeAlpha);
@@ -3440,16 +3729,206 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     animPhase,
     effectiveSelectedFacilityId,
     hoveredFacilityId,
+    buildingRenderState,
+    showRoutes,
+    lod,
+    facilitySupplyLines,
+    isCompactDevice,
+    mapBundle,
+  ]);
+
+  // LAYER 4: Ultra-Light Dedicated Hover & Selection Hex Canvas (<0.2ms per hover — never touches terrain or facilities!)
+  useLayoutEffect(() => {
+    const hoverCanvas = hoverCanvasRef.current;
+    if (!hoverCanvas) return;
+    const ctx = hoverCanvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, isCompactDevice ? 1.0 : 1.25);
+    const paddedW = viewportSize.w + panBleedX * 2;
+    const paddedH = viewportSize.h + panBleedY * 2;
+    const maxCanvasSide = isCompactDevice ? 2048 : 3072;
+    const canvasDpr = Math.min(dpr, maxCanvasSide / Math.max(1, paddedW, paddedH));
+    const targetW = Math.max(1, Math.round(paddedW * canvasDpr));
+    const targetH = Math.max(1, Math.round(paddedH * canvasDpr));
+    if (hoverCanvas.width !== targetW || hoverCanvas.height !== targetH) {
+      hoverCanvas.width = targetW;
+      hoverCanvas.height = targetH;
+    }
+
+    ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
+    ctx.clearRect(-panBleedX, -panBleedY, paddedW, paddedH);
+
+    const selCoord = !effectiveSelectedFacilityId
+      ? selectedCell ??
+        (selectedRegionId && REGION_LON_LAT[selectedRegionId]
+          ? { lon: REGION_LON_LAT[selectedRegionId].lon, lat: REGION_LON_LAT[selectedRegionId].lat }
+          : null)
+      : null;
+    const hasHovered = Boolean(!isDragging && hoveredHex && hoveredHex.lod === hexLod);
+    if (!selCoord && !hasHovered) return;
+
+    const hasCoastLoops = Boolean(mapBundle && mapBundle.hexCoastLoops.length > 0);
+    const clipLoops =
+      mapBundle && hasCoastLoops
+        ? hexLod === 0
+          ? mapBundle.hexCoastLoopsLod0
+          : mapBundle.hexCoastLoopsLod1
+        : null;
+    const clipChunks =
+      mapBundle && hasCoastLoops
+        ? hexLod === 0
+          ? mapBundle.hexCoastChunksLod0
+          : mapBundle.hexCoastChunksLod1
+        : null;
+    const clusterBoundR = getClusterBoundRadius(hexLod);
+    const cullPad = Math.max(56, clusterBoundR * pxPerWorld * 1.25);
+    const minCullX = -panBleedX - cullPad;
+    const maxCullX = viewportSize.w + panBleedX + cullPad;
+    const minCullY = -panBleedY - cullPad;
+    const maxCullY = viewportSize.h + panBleedY + cullPad;
+
+    const drawSingleHex = (
+      wx: number,
+      wy: number,
+      kOffsetPx: number,
+      fillColor: string,
+      strokeColor: string,
+      lineWidthPx: number,
+      wantClip: boolean
+    ) => {
+      const sx = worldLeftPx + kOffsetPx + wx * pxPerWorld;
+      const sy = worldTopPx + wy * pxPerWorld;
+      if (sx < minCullX || sx > maxCullX || sy < minCullY || sy > maxCullY) return;
+
+      const padW = clusterBoundR + 1.5;
+      const touchesCoast =
+        wantClip &&
+        clipLoops !== null &&
+        clipChunks !== null &&
+        hasIntersectingStrokeChunk(
+          clipChunks,
+          wx - padW,
+          wx + padW,
+          Math.max(0, wy - padW),
+          Math.min(WORLD_H, wy + padW),
+          WORLD_W
+        );
+
+      ctx.save();
+      if (touchesCoast && clipLoops) {
+        const hexClip = buildClippedHexCoastPath2D(
+          clipLoops,
+          wx - padW,
+          wx + padW,
+          Math.max(0, wy - padW),
+          Math.min(WORLD_H, wy + padW)
+        );
+        ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
+        ctx.scale(pxPerWorld, pxPerWorld);
+        ctx.clip(hexClip, 'evenodd');
+        ctx.setTransform(canvasDpr, 0, 0, canvasDpr, panBleedX * canvasDpr, panBleedY * canvasDpr);
+      }
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(pxPerWorld, pxPerWorld);
+      traceClusterPolygon(ctx, 0, 0, hexLod, 1);
+      ctx.restore();
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = touchesCoast ? lineWidthPx * 1.7 : lineWidthPx;
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const selHex = selCoord ? lonLatToHex(selCoord.lon, selCoord.lat, hexLod) : null;
+    const selPos = selHex ? hexToWorldPx(selHex.col, selHex.row, hexLod) : null;
+    const selIsLand =
+      selHex && isHexLandMaskHydrated() ? isHexLand(selHex.col, selHex.row, hexLod) : true;
+
+    const hovHex = hasHovered && hoveredHex ? hoveredHex : null;
+    const hovPos = hovHex ? hexToWorldPx(hovHex.col, hovHex.row, hexLod) : null;
+    const allowWaterHover = activeRole === 'carrier' || activeRole === 'satellite';
+    let hovFill = 'rgba(251, 191, 36, 0.14)';
+    let hovStroke = '#fbbf24';
+    let hovShouldDraw = false;
+    if (hovHex) {
+      const hGroup = hexFacilityGroups.get(`${hovHex.col},${hovHex.row}`);
+      const isOccupied =
+        !isSelectMode &&
+        activeRole !== 'satellite' &&
+        Boolean(hGroup && hGroup.facilities.length > 0);
+      const isLandHex = isHexLandMaskHydrated()
+        ? isHexLand(hovHex.col, hovHex.row, hexLod)
+        : true;
+      const hoverTerrain =
+        activeRole === 'carrier' && mapBundle
+          ? (() => {
+              const ll = hexToLonLat(hovHex.col, hovHex.row, hexLod);
+              return mapBundle.assets.terrain720[getTexIndexFromLonLat(ll.lon, ll.lat).idx];
+            })()
+          : 0;
+      const hexValid =
+        activeRole === 'satellite'
+          ? true
+          : activeRole === 'carrier'
+          ? !isLandHex || hoverTerrain === 1
+          : isLandHex;
+      const canPlaceHere = hexValid && !isOccupied;
+      hovStroke = isSelectMode ? '#fbbf24' : canPlaceHere ? '#34d399' : '#f87171';
+      hovFill = isSelectMode
+        ? 'rgba(251, 191, 36, 0.14)'
+        : canPlaceHere
+        ? 'rgba(16, 185, 129, 0.22)'
+        : 'rgba(239, 68, 68, 0.22)';
+      hovShouldDraw = isLandHex || allowWaterHover;
+    }
+
+    for (const k of paddedCopies) {
+      const kOffsetPx = k * WORLD_W * pxPerWorld;
+      if (selPos && selIsLand) {
+        drawSingleHex(
+          selPos.wx,
+          selPos.wy,
+          kOffsetPx,
+          'rgba(245, 158, 11, 0.24)',
+          '#fbbf24',
+          2.0,
+          hexLod < HEX_MAX_LOD
+        );
+      }
+      if (hovPos && hovShouldDraw) {
+        drawSingleHex(
+          hovPos.wx,
+          hovPos.wy,
+          kOffsetPx,
+          hovFill,
+          hovStroke,
+          isSelectMode ? 1.6 : 1.9,
+          hexLod < HEX_MAX_LOD && !allowWaterHover
+        );
+      }
+    }
+  }, [
+    viewportSize.w,
+    viewportSize.h,
+    panBleedX,
+    panBleedY,
+    worldLeftPx,
+    worldTopPx,
+    pxPerWorld,
+    paddedCopies,
+    hexLod,
+    hexFacilityGroups,
+    effectiveSelectedFacilityId,
     selectedCell,
     selectedRegionId,
     hoveredHex,
     isDragging,
     isSelectMode,
     activeRole,
-    buildingRenderState,
-    showRoutes,
-    lod,
-    facilitySupplyLines,
     isCompactDevice,
     mapBundle,
   ]);
@@ -3511,6 +3990,16 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   // Pointer handlers on main viewport
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (wheelGestureRef.current) {
+      commitPendingWheel();
+    }
+    const downRect = e.currentTarget.getBoundingClientRect();
+    viewportRectRef.current = {
+      left: downRect.left,
+      top: downRect.top,
+      width: downRect.width,
+      height: downRect.height,
+    };
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (pointersRef.current.size === 2) {
@@ -3635,57 +4124,84 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       return;
     }
 
-    // Skip expensive hover lookups during active dragging
+    // Skip expensive hover lookups during active dragging; update tooltip directly via DOM transform & coalesce hit-testing per frame
     if (!dragRef.current.active) {
-      const { wx, wy } = clientToWorld(e.clientX, e.clientY);
-      if (wy >= 0 && wy <= WORLD_H) {
-        const wrappedWx = wrapWorldX(wx, WORLD_W);
-        const { lon, lat } = worldPxToLonLat(wrappedWx, wy, WORLD_W, WORLD_H);
-        const fineLon = round2(lon);
-        const fineLat = round2(lat);
-        const rawCell = lonLatToGrid(fineLon, fineLat, gridW, gridH);
-        const gx = ((rawCell.gx % gridW) + gridW) % gridW;
-        const gy = rawCell.gy;
-        if (e.pointerType !== 'touch') {
-          const activeLod = projRef.current.hexLod;
-          const hovHex = worldPxToHex(wrappedWx, wy, activeLod);
-          setHoveredHex((prev) =>
-            prev && prev.col === hovHex.col && prev.row === hovHex.row && prev.lod === activeLod
-              ? prev
-              : { col: hovHex.col, row: hovHex.row, lod: activeLod }
-          );
-          setHoverCoord((prev) =>
-            prev &&
-            prev.lon === fineLon &&
-            prev.lat === fineLat &&
-            Math.abs(prev.clientX - e.clientX) < 3 &&
-            Math.abs(prev.clientY - e.clientY) < 3
-              ? prev
-              : { gx, gy, lon: fineLon, lat: fineLat, clientX: e.clientX, clientY: e.clientY }
-          );
-          if (!isHqSelection) {
-            const hovGroup = hexFacilityGroups.get(`${hovHex.col},${hovHex.row}`);
-            if (hovGroup && hovGroup.facilities.length === 1) {
-              const nextId = hovGroup.facilities[0].id;
-              setHoveredFacilityId((prev) => (prev === nextId ? prev : nextId));
-            } else if (activeLod >= HEX_MAX_LOD - 1) {
-              const hit = findHitFacility(e.clientX, e.clientY);
-              const nextId = hit?.id ?? null;
-              setHoveredFacilityId((prev) => (prev === nextId ? prev : nextId));
-            } else {
-              setHoveredFacilityId((prev) => (prev === null ? prev : null));
+      if (e.pointerType !== 'touch') {
+        tooltipClientRef.current = { x: e.clientX, y: e.clientY };
+        const tip = tooltipRef.current;
+        if (tip) {
+          const rect = viewportRectRef.current;
+          const x = e.clientX - rect.left + 14;
+          const y = e.clientY - rect.top + 14;
+          const clampedX = x + 206 > rect.width ? Math.max(8, x - 218) : x;
+          const clampedY = y + 96 > rect.height ? Math.max(8, y - 108) : y;
+          tip.style.transform = `translate3d(${clampedX}px, ${clampedY}px, 0)`;
+        }
+      }
+
+      pendingHoverEventRef.current = {
+        clientX: e.clientX,
+        clientY: e.clientY,
+        pointerType: e.pointerType,
+      };
+      if (hoverRafRef.current === null) {
+        hoverRafRef.current = requestAnimationFrame(() => {
+          hoverRafRef.current = null;
+          const ev = pendingHoverEventRef.current;
+          pendingHoverEventRef.current = null;
+          if (!ev || dragRef.current.active || pinchRef.current.active) return;
+
+          const rect = viewportRectRef.current;
+          const { pxPerWorld: p, worldLeftPx: left, worldTopPx: top, hexLod: activeLod } =
+            projRef.current;
+          const wx = (ev.clientX - rect.left - left) / p;
+          const wy = (ev.clientY - rect.top - top) / p;
+
+          if (wy >= 0 && wy <= WORLD_H) {
+            const wrappedWx = wrapWorldX(wx, WORLD_W);
+            if (ev.pointerType !== 'touch') {
+              const hovHex = worldPxToHex(wrappedWx, wy, activeLod);
+              const hexKey = `${activeLod}:${hovHex.col},${hovHex.row}`;
+              setHoveredHex((prev) =>
+                prev && prev.col === hovHex.col && prev.row === hovHex.row && prev.lod === activeLod
+                  ? prev
+                  : { col: hovHex.col, row: hovHex.row, lod: activeLod }
+              );
+              setHoverCoord((prev) => {
+                if (prev && prev.hexKey === hexKey) return prev;
+                const { lon, lat } = worldPxToLonLat(wrappedWx, wy, WORLD_W, WORLD_H);
+                const fineLon = round2(lon);
+                const fineLat = round2(lat);
+                const rawCell = lonLatToGrid(fineLon, fineLat, gridW, gridH);
+                const gx = ((rawCell.gx % gridW) + gridW) % gridW;
+                const gy = rawCell.gy;
+                return { gx, gy, lon: fineLon, lat: fineLat, hexKey };
+              });
+              if (!isHqSelection) {
+                const hovGroup = hexFacilityGroups.get(`${hovHex.col},${hovHex.row}`);
+                if (hovGroup && hovGroup.facilities.length === 1) {
+                  const nextId = hovGroup.facilities[0].id;
+                  setHoveredFacilityId((prev) => (prev === nextId ? prev : nextId));
+                } else if (activeLod >= HEX_MAX_LOD - 1) {
+                  const hit = findHitFacility(ev.clientX, ev.clientY);
+                  const nextId = hit?.id ?? null;
+                  setHoveredFacilityId((prev) => (prev === nextId ? prev : nextId));
+                } else {
+                  setHoveredFacilityId((prev) => (prev === null ? prev : null));
+                }
+              } else {
+                setHoveredFacilityId((prev) => (prev === null ? prev : null));
+              }
             }
+            const hovReg = resolveRegionAtWorld(wrappedWx, wy, false);
+            setHoveredRegionId((prev) => (prev === hovReg ? prev : hovReg));
           } else {
+            setHoverCoord(null);
+            setHoveredHex(null);
+            setHoveredRegionId((prev) => (prev === null ? prev : null));
             setHoveredFacilityId((prev) => (prev === null ? prev : null));
           }
-        }
-        const hovReg = resolveRegionAtWorld(wrappedWx, wy, false);
-        setHoveredRegionId((prev) => (prev === hovReg ? prev : hovReg));
-      } else {
-        setHoverCoord(null);
-        setHoveredHex(null);
-        setHoveredRegionId((prev) => (prev === null ? prev : null));
-        setHoveredFacilityId((prev) => (prev === null ? prev : null));
+        });
       }
       return;
     }
@@ -4086,11 +4602,26 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return placedFacilities.filter((f) => f.regionId === selectedRegionId);
   }, [placedFacilities, selectedRegionId]);
 
-  // Real Great-Circle Trade Routes anchored to transport_hubs.json (ports/airports) & exact facility coordinates
+  const routeTopologySig = useMemo(() => {
+    const regSig = REGIONS.map((r) => {
+      const rs = state.regions[r.id];
+      return rs && rs.connectedFromId && rs.activeRouteType
+        ? `${r.id}:${rs.connectedFromId}:${rs.activeRouteType}:${rs.isBlocked ? 1 : 0}`
+        : '';
+    })
+      .filter(Boolean)
+      .join('|');
+    return `${regSig}#${placedFacilities.length}`;
+  }, [state.regions, placedFacilities.length]);
+  const routeInputsRef = useRef({ regions: state.regions, placedFacilities });
+  routeInputsRef.current = { regions: state.regions, placedFacilities };
+
+  // Real Great-Circle Trade Routes anchored to transport_hubs.json (ports/airports) & exact facility coordinates (stable across daily ticks!)
   const regionRoutes = useMemo(() => {
+    const { regions: curRegions, placedFacilities: curFacs } = routeInputsRef.current;
     const out: Array<{ id: string; paths: string[]; routeType: RouteType; isBlocked: boolean }> = [];
     for (const r of REGIONS) {
-      const rs = state.regions[r.id];
+      const rs = curRegions[r.id];
       if (!rs || !rs.connectedFromId || !rs.activeRouteType) continue;
       const fromId = rs.connectedFromId;
       const toId = r.id;
@@ -4123,10 +4654,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         }
       } else {
         // land / ant / military: anchor to nearest placed facilities at exact lon/lat
-        const fromFacs = placedFacilities
+        const fromFacs = curFacs
           .filter((f) => f.regionId === fromId && f.role !== 'satellite')
           .map((f) => getFacilityLonLat(f));
-        const toFacs = placedFacilities
+        const toFacs = curFacs
           .filter((f) => f.regionId === toId && f.role !== 'satellite')
           .map((f) => getFacilityLonLat(f));
         const pair = findClosestPair(fromFacs, toFacs);
@@ -4145,7 +4676,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       });
     }
     return out;
-  }, [state.regions, mapBundle, placedFacilities]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeTopologySig, mapBundle]);
 
   // Viewport-culled & capped SVG catchment footprints (prevents mounting 3,300+ multi-KB SVG <path> nodes at 1,100+ facilities!)
   const visibleCatchmentEntries = useMemo(() => {
@@ -4255,18 +4787,99 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return Array.from(buckets.values());
   }, [isMobileViewport, placedFacilities]);
 
-  // Prioritize selected, HQ, hovered, and active regions once per meaningful change (not per frame!)
+  // Prioritize selected, HQ, and active regions once per meaningful change (never re-sort 239 regions on mouse hover!)
   const orderedRegions = useMemo(() => {
     return REGIONS.slice().sort((a, b) => {
       const score = (rId: string) =>
         (rId === selectedRegionId ? 100 : 0) +
         (rId === state.hqRegionId ? 80 : 0) +
-        (rId === hoveredRegionId ? 60 : 0) +
         ((state.regions[rId]?.marketShare ?? 0) > 0 ? 40 : 0);
       return score(b.id) - score(a.id);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedRegionId, state.hqRegionId, hoveredRegionId, regionShareSig]);
+  }, [selectedRegionId, state.hqRegionId, regionShareSig]);
+
+  // Memoized collision-culled macro region labels (never recomputed on mouse hover!)
+  const visibleMacroLabels = useMemo(() => {
+    if (!mapBundle || lod !== 'macro') return [];
+    const placedBoxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+    const out: Array<{
+      key: string;
+      regionId: string;
+      sx: number;
+      topY: number;
+      shortName: string;
+      isHq: boolean;
+      isBlocked: boolean;
+      isSel: boolean;
+      share: number;
+    }> = [];
+    for (const k of visibleCopies) {
+      const kOffsetPx = k * WORLD_W * pxPerWorld;
+      for (const region of orderedRegions) {
+        const rs = state.regions[region.id];
+        const share = rs?.marketShare ?? 0;
+        const isHq = state.hqRegionId === region.id;
+        const isBlocked = Boolean(rs?.isBlocked);
+        const isSel = selectedRegionId === region.id;
+        const anchor = getRegionWorldAnchor(region.id);
+        const sx = worldLeftPx + kOffsetPx + anchor.wx * pxPerWorld;
+        const sy = worldTopPx + anchor.wy * pxPerWorld;
+        if (sx < -60 || sx > viewportSize.w + 60 || sy < -30 || sy > viewportSize.h + 30) {
+          continue;
+        }
+        const showShare = share > 0;
+        const shortName = getRegionShortLabel(region.id, region.name);
+        const labelW = Math.max(36, shortName.length * 5.8 + 8);
+        const labelH = showShare ? 22 : 12;
+        const topY = sy - (showShare ? 11 : 2);
+        const x1 = sx - labelW / 2 - 2;
+        const x2 = sx + labelW / 2 + 2;
+        const y1 = topY - labelH / 2 - 1;
+        const y2 = topY + labelH / 2 + 1;
+
+        const isPriority = isSel || isHq;
+        let collides = false;
+        if (!isPriority) {
+          for (let i = 0; i < placedBoxes.length; i++) {
+            const b = placedBoxes[i];
+            if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) {
+              collides = true;
+              break;
+            }
+          }
+        }
+        if (collides) continue;
+        placedBoxes.push({ x1, y1, x2, y2 });
+        out.push({
+          key: `mlbl-${k}-${region.id}`,
+          regionId: region.id,
+          sx,
+          topY,
+          shortName,
+          isHq,
+          isBlocked,
+          isSel,
+          share,
+        });
+      }
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    mapBundle,
+    lod,
+    visibleCopies,
+    orderedRegions,
+    pxPerWorld,
+    worldLeftPx,
+    worldTopPx,
+    viewportSize.w,
+    viewportSize.h,
+    selectedRegionId,
+    state.hqRegionId,
+    regionShareSig,
+  ]);
 
   // Zoom-dependent Cities LOD with screen-space bounding-box collision culling
   const visibleCities = useMemo(() => {
@@ -4359,12 +4972,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       onConfirmHq
   );
 
-  // Tooltip screen position clamped inside viewport
+  // Initial tooltip screen position (live pixel updates applied directly to tooltipRef.style.transform on pointermove!)
   const tooltipPos = useMemo(() => {
-    if (!hoverDetails || !viewportRef.current) return null;
-    const rect = viewportRef.current.getBoundingClientRect();
-    const x = hoverDetails.clientX - rect.left + 14;
-    const y = hoverDetails.clientY - rect.top + 14;
+    if (!hoverDetails || !tooltipClientRef.current) return null;
+    const rect = viewportRectRef.current;
+    const x = tooltipClientRef.current.x - rect.left + 14;
+    const y = tooltipClientRef.current.y - rect.top + 14;
     const clampedX = x + 206 > rect.width ? Math.max(8, x - 218) : x;
     const clampedY = y + 96 > rect.height ? Math.max(8, y - 108) : y;
     return { left: clampedX, top: clampedY };
@@ -4387,6 +5000,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             ? 'cursor-grab'
             : 'cursor-crosshair'
         }`}
+        onPointerEnter={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          viewportRectRef.current = {
+            left: rect.left,
+            top: rect.top,
+            width: rect.width,
+            height: rect.height,
+          };
+        }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUpOrCancel}
@@ -4399,6 +5021,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
         }}
         onPointerLeave={() => {
+          if (hoverRafRef.current !== null) {
+            cancelAnimationFrame(hoverRafRef.current);
+            hoverRafRef.current = null;
+          }
+          pendingHoverEventRef.current = null;
+          tooltipClientRef.current = null;
           if (!isDragging) {
             setHoverCoord(null);
             setHoveredHex(null);
@@ -4407,7 +5035,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
         }}
       >
-        {/* GPU-composited gesture layer: translates/scales smoothly during drag & pinch with zero React re-renders */}
+        {/* GPU-composited gesture layer: translates/scales smoothly during drag, wheel & pinch with zero React re-renders */}
         <div
           ref={gestureLayerRef}
           className="pointer-events-none absolute inset-0"
@@ -4425,9 +5053,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }}
         />
 
-        {/* Dynamic Facility & Cluster Overlay Canvas (decoupled from static terrain, overscanned identically) */}
+        {/* Dynamic Facility & Cluster Overlay Canvas (decoupled from static terrain & hover, overscanned identically) */}
         <canvas
           ref={overlayCanvasRef}
+          className="pointer-events-none absolute block"
+          style={{
+            left: `${-panBleedX}px`,
+            top: `${-panBleedY}px`,
+            width: `${viewportSize.w + panBleedX * 2}px`,
+            height: `${viewportSize.h + panBleedY * 2}px`,
+          }}
+        />
+
+        {/* Ultra-Light Dedicated Hover & Selection Hex Canvas (<0.2ms per hover) */}
+        <canvas
+          ref={hoverCanvasRef}
           className="pointer-events-none absolute block"
           style={{
             left: `${-panBleedX}px`,
@@ -4681,89 +5321,48 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         {/* Crisp Screen-Space HTML Label Layer (Macro Regions / Cluster Counts / Collision-Culled Cities) */}
         {mapBundle && (
           <div className="pointer-events-none absolute inset-0">
-            {/* Macro Region Labels (collision-culled, non-truncated, tiled across copies) */}
-            {lod === 'macro' && (() => {
-              const placedBoxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
-              const nodes: React.ReactNode[] = [];
-              for (const k of visibleCopies) {
-                const kOffsetPx = k * WORLD_W * pxPerWorld;
-                for (const region of orderedRegions) {
-                  const rs = state.regions[region.id];
-                  const share = rs?.marketShare ?? 0;
-                  const isHq = state.hqRegionId === region.id;
-                  const isBlocked = Boolean(rs?.isBlocked);
-                  const isSel = selectedRegionId === region.id;
-                  const isHov = hoveredRegionId === region.id;
-                  const anchor = getRegionWorldAnchor(region.id);
-                  const sx = worldLeftPx + kOffsetPx + anchor.wx * pxPerWorld;
-                  const sy = worldTopPx + anchor.wy * pxPerWorld;
-                  if (sx < -60 || sx > viewportSize.w + 60 || sy < -30 || sy > viewportSize.h + 30) {
-                    continue;
-                  }
-                  const showShare = share > 0;
-                  const shortName = getRegionShortLabel(region.id, region.name);
-                  const labelW = Math.max(36, shortName.length * 5.8 + 8);
-                  const labelH = showShare ? 22 : 12;
-                  const topY = sy - (showShare ? 11 : 2);
-                  const x1 = sx - labelW / 2 - 2;
-                  const x2 = sx + labelW / 2 + 2;
-                  const y1 = topY - labelH / 2 - 1;
-                  const y2 = topY + labelH / 2 + 1;
-
-                  const isPriority = isSel || isHq || isHov;
-                  let collides = false;
-                  if (!isPriority) {
-                    for (let i = 0; i < placedBoxes.length; i++) {
-                      const b = placedBoxes[i];
-                      if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) {
-                        collides = true;
-                        break;
-                      }
-                    }
-                  }
-                  if (collides) continue;
-                  placedBoxes.push({ x1, y1, x2, y2 });
-
-                  nodes.push(
-                    <div
-                      key={`mlbl-${k}-${region.id}`}
-                      className="absolute -translate-x-1/2 -translate-y-1/2 text-center leading-none"
-                      style={{ left: `${sx}px`, top: `${topY}px` }}
+            {/* Macro Region Labels (memoized, collision-culled, tiled across copies) */}
+            {lod === 'macro' &&
+              visibleMacroLabels.map((lbl) => {
+                const showShare = lbl.share > 0;
+                const isHov = hoveredRegionId === lbl.regionId;
+                return (
+                  <div
+                    key={lbl.key}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 text-center leading-none"
+                    style={{ left: `${lbl.sx}px`, top: `${lbl.topY}px` }}
+                  >
+                    <span
+                      className={`inline-flex items-center justify-center gap-0.5 text-[10px] font-bold whitespace-nowrap ${
+                        lbl.isSel
+                          ? 'text-amber-100'
+                          : lbl.isHq || showShare || isHov
+                          ? 'text-amber-200/95'
+                          : 'text-slate-200/72'
+                      }`}
                     >
-                      <span
-                        className={`inline-flex items-center justify-center gap-0.5 text-[10px] font-bold whitespace-nowrap ${
-                          isSel
-                            ? 'text-amber-100'
-                            : isHq || showShare || isHov
-                            ? 'text-amber-200/95'
-                            : 'text-slate-200/72'
-                        }`}
-                      >
-                        {isHq && (
-                          <Crown
-                            className="h-2.5 w-2.5 shrink-0 text-amber-400"
-                            aria-label="Hauptquartier"
-                          />
-                        )}
-                        {isBlocked && (
-                          <ShieldAlert
-                            className="h-2.5 w-2.5 shrink-0 text-sky-400"
-                            aria-label="Blockiert"
-                          />
-                        )}
-                        {shortName}
-                      </span>
-                      {showShare && (
-                        <div className="mt-0.5 text-[9px] font-extrabold text-amber-400">
-                          {Math.round(share)}%
-                        </div>
+                      {lbl.isHq && (
+                        <Crown
+                          className="h-2.5 w-2.5 shrink-0 text-amber-400"
+                          aria-label="Hauptquartier"
+                        />
                       )}
-                    </div>
-                  );
-                }
-              }
-              return nodes;
-            })()}
+                      {lbl.isBlocked && (
+                        <ShieldAlert
+                          className="h-2.5 w-2.5 shrink-0 text-sky-400"
+                          aria-label="Blockiert"
+                        />
+                      )}
+                      {lbl.shortName}
+                    </span>
+                    {showShare && (
+                      <div className="mt-0.5 text-[9px] font-extrabold text-amber-400">
+                        {Math.round(lbl.share)}%
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
 
             {/* Zoom-dependent Cities LOD (Tier 1 >= 1.8x, Tier 1+2 >= 3.0x, zero overlap) */}
             {visibleCities.map((city, idx) => (
