@@ -230,6 +230,10 @@ export interface WorldMapProps {
   onAssignSpecialization?: (facilityId: string, specId: FacilitySpecializationId) => void;
   onInstallModule?: (facilityId: string, moduleId: FacilityModuleId) => void;
   onRemoveModule?: (facilityId: string, moduleId: FacilityModuleId) => void;
+  /** False when covered by another full view (e.g. Upgrades overlay) so chrome, drawers & timers pause cleanly. */
+  isActive?: boolean;
+  /** False when another view, modal, tour, or drawer owns global Escape shortcuts. */
+  keyboardEnabled?: boolean;
 }
 
 interface CameraState {
@@ -1371,6 +1375,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   onAssignSpecialization,
   onInstallModule,
   onRemoveModule,
+  isActive = true,
+  keyboardEnabled = true,
 }) => {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const viewportRectRef = useRef<{ left: number; top: number; width: number; height: number }>({
@@ -1734,8 +1740,32 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     ? activeTier.role ?? getFacilityRoleForTierKey(activeTier.key)
     : 'retail';
 
-  // Escape returns to Select/Inspect mode (or closes inspector)
+  // Clear transient hover, popover, expanded mobile sheet & active drag state whenever the map leaves foreground
   useEffect(() => {
+    if (isActive) return;
+    if (hoverRafRef.current !== null) {
+      cancelAnimationFrame(hoverRafRef.current);
+      hoverRafRef.current = null;
+    }
+    pendingHoverEventRef.current = null;
+    tooltipClientRef.current = null;
+    dragRef.current.active = false;
+    dragRef.current.moved = false;
+    minimapDragRef.current = false;
+    pinchRef.current.active = false;
+    pointersRef.current.clear();
+    setIsDragging(false);
+    setHeatmapOpen(false);
+    setMobileSheetExpanded(false);
+    setHoverCoord(null);
+    setHoveredHex(null);
+    setHoveredRegionId(null);
+    setHoveredFacilityId(null);
+  }, [isActive]);
+
+  // Escape returns to Select/Inspect mode (or closes inspector) strictly when map owns keyboard
+  useEffect(() => {
+    if (!keyboardEnabled) return undefined;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       const target = e.target as HTMLElement | null;
@@ -1749,6 +1779,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    keyboardEnabled,
     isHqSelection,
     state.selectedFacilityTierKey,
     onSelectTier,
@@ -1887,16 +1918,18 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     ? Math.min(96, Math.max(48, Math.round(viewportSize.h * 0.14)))
     : Math.min(136, Math.max(80, Math.round(viewportSize.h * 0.14)));
 
-  // Zero-React-re-render steam/overlay animation timer ONLY when zoomed into LOD 2 with <= 80 visible sprites
+  // Zero-React-re-render steam/overlay animation timer ONLY when active, zoomed into LOD 2 with <= 80 visible sprites
   useEffect(() => {
-    if (hexLod < HEX_MAX_LOD || precomputedFacilities.length === 0 || isDragging) return;
+    if (!isActive || hexLod < HEX_MAX_LOD || precomputedFacilities.length === 0 || isDragging) {
+      return;
+    }
     const id = window.setInterval(() => {
       if (visibleSpriteCountRef.current === 0 || visibleSpriteCountRef.current > 80) return;
       animPhaseRef.current = (animPhaseRef.current + 0.4) % 1000;
       overlayDrawFnRef.current?.();
     }, isCompactDevice ? 750 : 450);
     return () => window.clearInterval(id);
-  }, [hexLod, precomputedFacilities.length, isDragging, isCompactDevice]);
+  }, [isActive, hexLod, precomputedFacilities.length, isDragging, isCompactDevice]);
 
   const visibleCopies = useMemo(
     () => computeVisibleWorldCopies(viewportSize.w, worldLeftPx, pxPerWorld, WORLD_W),
@@ -5406,8 +5439,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       <div
         ref={viewportRef}
         data-tour="world-map"
+        aria-hidden={!isActive}
         className={`canvas-zoom-surface relative h-full w-full overflow-hidden bg-[#060d1a] ${
-          isDragging
+          !isActive
+            ? 'pointer-events-none'
+            : isDragging
             ? 'cursor-grabbing'
             : hoveredFacilityId && !isHqSelection
             ? 'cursor-pointer'
@@ -5797,7 +5833,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         </div>
 
         {/* Loading Overlay (first runtime fetch only; cached globally thereafter) */}
-        {!mapBundle && !mapLoadError && (
+        {isActive && !mapBundle && !mapLoadError && (
           <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-[#060d1a]/55">
             <div className="flex items-center gap-3 rounded-2xl border border-slate-700/80 bg-[#0b1220]/95 px-5 py-3">
               <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
@@ -5809,7 +5845,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         )}
 
         {/* Error Overlay with Retry */}
-        {!mapBundle && mapLoadError && (
+        {isActive && !mapBundle && mapLoadError && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#060d1a]/80 px-4">
             <div className="w-full max-w-sm rounded-2xl border border-red-500/40 bg-[#0d121d]/95 p-5 text-center">
               <AlertTriangle className="mx-auto h-6 w-6 text-red-400" />
@@ -5830,7 +5866,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         )}
 
         {/* HQ Selection Top Banner */}
-        {isHqSelection && (
+        {isActive && isHqSelection && (
           <div className="pointer-events-none absolute top-14 left-1/2 z-30 w-[calc(100%-24px)] max-w-sm -translate-x-1/2 lg:top-3 lg:max-w-xs">
             <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-amber-400/45 bg-[#0d121d]/96 px-3.5 py-2">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-500/20 text-amber-300">
@@ -5849,6 +5885,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         )}
 
         {/* Top-Left Minimal Opt-In "Ebenen" Button, Hex-LOD Pill & Popover */}
+        {isActive && (
         <div
           className="absolute top-3 left-3 z-30"
           onPointerDown={(e) => e.stopPropagation()}
@@ -6009,9 +6046,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             </div>
           )}
         </div>
+        )}
 
         {/* Floating Hover Tooltip (Desktop — positioned via DOM transform ref, zero React re-renders per pixel) */}
-        {hoverDetails && tooltipPos && (
+        {isActive && hoverDetails && tooltipPos && (
           <div
             ref={tooltipRef}
             className="pointer-events-none absolute left-0 top-0 z-30 w-[204px] rounded-xl border border-slate-700/90 bg-[#0b1019]/97 px-3 py-2"
@@ -6047,6 +6085,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         )}
 
         {/* Top-Right Compact Zoom Controls (smoothly clears floating inspector; no zoom % readout) */}
+        {isActive && (
         <div
           className={`absolute top-3 z-20 flex items-center gap-1 rounded-xl border border-slate-700/80 bg-[#0c111b]/96 p-1 transition-[right] duration-200 ${
             panelOpen ? 'right-3 md:right-[348px]' : 'right-3'
@@ -6080,9 +6119,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             Zentrieren
           </button>
         </div>
+        )}
 
         {/* Bottom-Right Interactive Minimap (skipped completely on mobile viewports; deduplicated markers on desktop!) */}
-        {!isMobileViewport && mapBundle && (
+        {isActive && !isMobileViewport && mapBundle && (
           <div
             className={`absolute bottom-3 z-20 hidden overflow-hidden rounded-xl border border-slate-700/80 bg-[#090e17]/96 p-1 transition-[right] duration-200 md:block ${
               panelOpen ? 'right-[348px]' : 'right-3'
@@ -6153,8 +6193,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           </div>
         )}
 
-        {/* Bottom-Left Horizontal Build Bar (Hidden in HQ Selection Mode) */}
-        {!isHqSelection && unlockedTiers.length > 0 && (
+        {/* Bottom-Left Horizontal Build Bar (Hidden in HQ Selection Mode or when inactive) */}
+        {isActive && !isHqSelection && unlockedTiers.length > 0 && (
           <div
             data-tour="build-bar"
             className="absolute bottom-3 left-3 z-20 flex max-w-[calc(100%-24px)] items-stretch gap-1.5 overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0c111b]/96 p-1.5 md:max-w-[calc(100%-206px)]"
@@ -6242,8 +6282,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         )}
       </div>
 
-      {/* Facility Inspector Drawer (replaces Region Panel cleanly when a pin is selected) */}
-      {selectedFacility && (
+      {/* Facility Inspector Drawer (replaces Region Panel cleanly when a pin is selected; hidden outside map view) */}
+      {isActive && selectedFacility && (
         <FacilityInspectorDrawer
           state={state}
           facility={selectedFacility}
@@ -6261,12 +6301,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         />
       )}
 
-      {/* Floating Region Inspector Overlay (Compact/Expandable Portrait Bottom-Sheet <768px & Floating Glass Card md+) */}
-      {!selectedFacility && (activeCell || selectedRegion) && (
+      {/* Floating Region Inspector Overlay (Compact/Expandable Portrait Bottom-Sheet <768px & Floating Glass Card md+; hidden outside map view) */}
+      {isActive && !selectedFacility && (activeCell || selectedRegion) && (
         <aside
-          className={`fixed inset-x-0 bottom-0 z-40 flex ${
-            mobileSheetExpanded ? 'max-h-[74dvh]' : 'max-h-[42dvh]'
-          } overscroll-contain flex-col overflow-hidden rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/97 transition-[max-height] duration-200 md:absolute md:inset-auto md:right-3 md:top-3 md:bottom-3 md:z-30 md:h-auto md:max-h-none md:w-[320px] md:rounded-2xl md:border md:border-slate-700/85`}
+          className={`absolute inset-x-0 bottom-0 z-30 flex ${
+            mobileSheetExpanded
+              ? 'max-h-[min(74dvh,calc(100%-8px))]'
+              : 'max-h-[min(42dvh,calc(100%-8px))]'
+          } overscroll-contain flex-col overflow-hidden rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/97 transition-[max-height] duration-200 md:inset-auto md:right-3 md:top-3 md:bottom-3 md:h-auto md:max-h-none md:w-[320px] md:rounded-2xl md:border md:border-slate-700/85`}
           onPointerDown={(e) => e.stopPropagation()}
         >
           <button
@@ -6309,6 +6351,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   }}
                   className="rounded-lg border border-slate-700 bg-slate-800/80 p-1.5 text-slate-400 hover:text-white cursor-pointer"
                   title="Schließen"
+                  aria-label="Standortpanel schließen"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

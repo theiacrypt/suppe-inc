@@ -129,6 +129,7 @@ export interface HexSkillTreeProps {
   revealReturnToken?: number;
   animSpeed?: GameSettings['animSpeed'];
   onRevealReturnDone?: () => void;
+  keyboardEnabled?: boolean;
 }
 
 /** Local extension so v3/v4/v5 tree fields typecheck cleanly */
@@ -318,6 +319,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   revealReturnToken = 0,
   animSpeed = 'normal',
   onRevealReturnDone,
+  keyboardEnabled = true,
 }) => {
   const nodes = useMemo(() => ALL_NODES as V3SkillNode[], []);
 
@@ -954,14 +956,18 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     [nodePosMap, selectedId, animateCameraTo]
   );
 
-  // Keyboard shortcut: Enter buys selected node if affordable; Escape closes detail/popover
+  // Keyboard shortcut: Enter buys selected node if affordable; Escape closes detail/popover first
   useEffect(() => {
+    if (!keyboardEnabled || activeReveal) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (activeReveal) return;
       if (e.key === 'Escape') {
         if (searchOpen) {
+          e.preventDefault();
+          e.stopPropagation();
           setSearchOpen(false);
         } else if (selectedId) {
+          e.preventDefault();
+          e.stopPropagation();
           setSelectedId(null);
           setPreviousSelectedId(null);
         }
@@ -976,9 +982,9 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
         onBuyNode(selectedNode.id);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeReveal, selectedNode, selectedCheck, searchOpen, selectedId, onBuyNode]);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [keyboardEnabled, activeReveal, selectedNode, selectedCheck, searchOpen, selectedId, onBuyNode]);
 
   // Pointer drag + 2-finger pinch zoom handlers
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {

@@ -20,6 +20,7 @@ export interface TourSpotlightProps {
   onChangeView: (view: 'map' | 'upgrades') => void;
   onComplete: (tourId: string) => void;
   onSkip: (tourId: string, stepIndex: number) => void;
+  keyboardEnabled?: boolean;
 }
 
 function findVisibleTarget(selector: string): Element | null {
@@ -54,6 +55,7 @@ export const TourSpotlight: React.FC<TourSpotlightProps> = ({
   onChangeView,
   onComplete,
   onSkip,
+  keyboardEnabled = true,
 }) => {
   const maskId = useId();
   const [stepIndex, setStepIndex] = useState(0);
@@ -302,7 +304,7 @@ export const TourSpotlight: React.FC<TourSpotlightProps> = ({
 
   // Keyboard shortcuts: Escape skips, ArrowRight/Enter advances, ArrowLeft goes back
   useEffect(() => {
-    if (!tour) return undefined;
+    if (!tour || !keyboardEnabled) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -330,7 +332,7 @@ export const TourSpotlight: React.FC<TourSpotlightProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [tour, handleSkip, handleNext, handlePrev]);
+  }, [tour, keyboardEnabled, handleSkip, handleNext, handlePrev]);
 
   if (!tour || !currentStep) return null;
 

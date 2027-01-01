@@ -236,7 +236,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
     <aside
       data-tour="facility-inspector"
       onPointerDown={(e) => e.stopPropagation()}
-      className="fixed inset-x-0 bottom-0 z-40 flex max-h-[62vh] flex-col overflow-hidden rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/95 text-slate-100 shadow-2xl backdrop-blur-lg md:inset-auto md:absolute md:right-3 md:top-3 md:bottom-3 md:z-30 md:h-auto md:max-h-none md:w-[336px] md:rounded-2xl md:border md:border-slate-700/85"
+      className="absolute inset-x-0 bottom-0 z-30 flex max-h-[min(62vh,calc(100%-8px))] flex-col overflow-hidden rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/95 text-slate-100 shadow-2xl backdrop-blur-lg md:inset-auto md:right-3 md:top-3 md:bottom-3 md:h-auto md:max-h-none md:w-[336px] md:rounded-2xl md:border md:border-slate-700/85"
     >
       {/* Mobile drag handle */}
       <div className="flex justify-center pt-2 pb-0.5 md:hidden">
@@ -283,6 +283,8 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') commitName();
                     if (e.key === 'Escape') {
+                      e.preventDefault();
+                      e.stopPropagation();
                       setEditingName(false);
                       setNameDraft(customName);
                     }

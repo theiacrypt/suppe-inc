@@ -100,8 +100,12 @@ export const HudBar: React.FC<HudBarProps> = ({
   const canLobby = lobbyCooldownLeft === 0 && state.inf >= LOBBY_COST_INF;
 
   const showCapacityNudge =
-    state.finance.totalFacilities === 1 && state.day >= 45 && state.globalMarketShare < 0.6;
+    !isInUpgrades &&
+    state.finance.totalFacilities === 1 &&
+    state.day >= 45 &&
+    state.globalMarketShare < 0.6;
   const showLowMarginNudge =
+    !isInUpgrades &&
     !showCapacityNudge &&
     state.finance.totalFacilities >= 5 &&
     state.finance.profitMarginPct < 10;

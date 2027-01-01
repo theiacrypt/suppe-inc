@@ -22,6 +22,7 @@ import { TOUR_MAP } from './data/tourSteps';
 import { checkNodePurchase } from './engine/gearEngine';
 import { buildFacilityAtCell } from './engine/expansion';
 import { computeEffectivePaused, type ActiveView } from './engine/pauseState';
+import { computeUiLayerInteraction } from './engine/uiTransition';
 import {
   advanceDay,
   assignFacilitySpecialization,
@@ -678,6 +679,22 @@ export function App() {
     legalOpen,
   });
 
+  const uiLayer = computeUiLayerInteraction({
+    phase,
+    activeView,
+    hasActiveModal,
+    hasActiveStoryPopup: effectiveStoryQueue.length > 0,
+    hasActiveCharacterDialog: Boolean(activeCharacterEp),
+    hasActiveChaosArc: Boolean(
+      gameState?.activeChaosArc || gameState?.activeEnforcementNotice
+    ),
+    hasPendingPathReveal: Boolean(activePathReveal),
+    tourActive: Boolean(activeTourId),
+    tourMenuOpen,
+    legalOpen,
+    telemetryOpen,
+  });
+
   // Active playtime XP: award +15 XP every 5 minutes of unpaused play (no achievement XP)
   useEffect(() => {
     if (!ssoUser || phase !== 'playing' || isSimulationEffectivelyPaused) {
@@ -757,6 +774,7 @@ export function App() {
       );
 
       if (e.key === 'Escape') {
+        if (e.defaultPrevented) return;
         if (legalOpen) {
           if (!legalRequireAcceptance) {
             e.preventDefault();
@@ -821,9 +839,13 @@ export function App() {
         }
         if (
           activeView === 'upgrades' &&
+          !activeTourId &&
           effectiveStoryQueue.length === 0 &&
           !activeCharacterEp &&
-          !activePathReveal
+          !activePathReveal &&
+          !gameState?.activeChaosArc &&
+          !gameState?.activeEnforcementNotice &&
+          gameState?.phase === 'playing'
         ) {
           e.preventDefault();
           soundEngine.playClick();
@@ -832,18 +854,7 @@ export function App() {
         }
       }
 
-      if (
-        !isTyping &&
-        gameState?.phase === 'playing' &&
-        !hasActiveModal &&
-        !activeTourId &&
-        !legalOpen &&
-        effectiveStoryQueue.length === 0 &&
-        !activePathReveal &&
-        !activeCharacterEp &&
-        !gameState.activeChaosArc &&
-        !gameState.activeEnforcementNotice
-      ) {
+      if (!isTyping && !e.defaultPrevented && uiLayer.appViewShortcutsEnabled) {
         if (e.key === 'u' || e.key === 'U' || e.key === 'Tab') {
           e.preventDefault();
           soundEngine.playClick();
@@ -856,24 +867,9 @@ export function App() {
       if (isTyping || target?.tagName === 'BUTTON') {
         return;
       }
-      if (
-        !gameState ||
-        gameState.phase !== 'playing' ||
-        activeView !== 'map' ||
-        hasActiveModal ||
-        activeTourId ||
-        legalOpen
-      ) {
+      if (activeView !== 'map' || !uiLayer.appViewShortcutsEnabled) {
         return;
       }
-      if (
-        effectiveStoryQueue.length > 0 ||
-        activePathReveal ||
-        activeCharacterEp ||
-        gameState.activeChaosArc ||
-        gameState.activeEnforcementNotice
-      )
-        return;
       e.preventDefault();
       soundEngine.playClick();
       setUserPaused((p) => !p);
@@ -901,6 +897,7 @@ export function App() {
     effectiveStoryQueue.length,
     activePathReveal,
     activeCharacterEp,
+    uiLayer.appViewShortcutsEnabled,
   ]);
 
   // Compute total buyable upgrades across the single 1-tab canvas
@@ -949,7 +946,10 @@ export function App() {
       setFocusNodeId(null);
       setMenuOpen(false);
       setAnalyticsOpen(false);
+      setCodexOpen(false);
+      setSaveModalOpen(false);
       setCreditsOpen(false);
+      setTelemetryOpen(false);
       setMissionBoardOpen(false);
       setComboLabOpen(false);
       setAlmanacOpen(false);
@@ -957,6 +957,10 @@ export function App() {
       setTourMenuOpen(false);
       setActiveTourId(null);
       setActiveCharacterEp(null);
+      setCharacterReply(null);
+      setLegalOpen(false);
+      setLegalRequireAcceptance(false);
+      setPendingNewGameName(null);
       lastSavedDayRef.current = -1;
       lastSyncedDayRef.current = -1;
       lastSyncedChaosIdRef.current = null;
@@ -1211,6 +1215,7 @@ export function App() {
       }
     }
     if (targetRegionId) {
+      setSelectedFacilityId(null);
       setSelectedRegionId(targetRegionId);
     }
   }, []);
@@ -1497,6 +1502,7 @@ export function App() {
       };
       setGameState(hydrated);
       setActiveView('map');
+      revealOriginViewRef.current = null;
       setUserPaused(hydrated.phase === 'playing');
       setUserSpeed(1);
       setSelectedRegionId(hydrated.hqRegionId);
@@ -1504,11 +1510,18 @@ export function App() {
       setFocusNodeId(null);
       setMenuOpen(false);
       setAnalyticsOpen(false);
+      setCodexOpen(false);
+      setSaveModalOpen(false);
       setCreditsOpen(false);
       setTelemetryOpen(false);
+      setMissionBoardOpen(false);
+      setComboLabOpen(false);
+      setAlmanacOpen(false);
       setNewsArchiveOpen(false);
       setTourMenuOpen(false);
       setActiveTourId(null);
+      setActiveCharacterEp(null);
+      setCharacterReply(null);
       lastSavedDayRef.current = hydrated.day;
       lastSyncedDayRef.current = -1;
       lastSyncedChaosIdRef.current = hydrated.activeChaosArc?.id ?? null;
@@ -1557,17 +1570,25 @@ export function App() {
     }
     setGameState(null);
     setActiveView('map');
+    revealOriginViewRef.current = null;
     setUserPaused(false);
+    setSelectedRegionId(null);
     setSelectedFacilityId(null);
+    setFocusNodeId(null);
     setMenuOpen(false);
     setAnalyticsOpen(false);
     setSaveModalOpen(false);
     setCodexOpen(false);
     setCreditsOpen(false);
     setTelemetryOpen(false);
+    setMissionBoardOpen(false);
+    setComboLabOpen(false);
+    setAlmanacOpen(false);
     setNewsArchiveOpen(false);
     setTourMenuOpen(false);
     setActiveTourId(null);
+    setActiveCharacterEp(null);
+    setCharacterReply(null);
   }, [gameState, refreshSlots, syncCloudSave]);
 
   const handleSsoLogin = useCallback(() => {
@@ -1714,7 +1735,7 @@ export function App() {
         />
 
         {toast && (
-          <div className="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
+          <div className="pointer-events-none fixed bottom-6 left-1/2 z-[95] -translate-x-1/2">
             <div
               className={`rounded-full border px-4 py-1.5 text-xs font-semibold shadow-xl backdrop-blur ${
                 toast.kind === 'warn'
@@ -1751,7 +1772,7 @@ export function App() {
           </button>
         </header>
 
-        <main className="relative min-h-0 flex-1 overflow-hidden">
+        <main className="relative z-10 isolate min-h-0 flex-1 overflow-hidden">
           <WorldMap
             state={gameState}
             selectedRegionId={selectedRegionId}
@@ -1761,6 +1782,8 @@ export function App() {
             onClaimMilestone={handleClaimMilestone}
             onConfirmHq={handleConfirmHq}
             isHqSelection
+            isActive={uiLayer.worldMapActive}
+            keyboardEnabled={uiLayer.worldMapKeyboardEnabled}
           />
         </main>
       </div>
@@ -1793,8 +1816,8 @@ export function App() {
         onOpenRegionPriceHint={handleOpenRegionPriceHint}
       />
 
-      {/* Main Content Area: Live WorldMap is ALWAYS the primary stage */}
-      <main className="relative min-h-0 flex-1 overflow-hidden">
+      {/* Main Content Area: Live WorldMap is ALWAYS the primary stage; isolated so drawers never leak over header/footer/modals */}
+      <main className="relative z-10 isolate min-h-0 flex-1 overflow-hidden">
         <WorldMap
           state={gameState}
           selectedRegionId={selectedRegionId}
@@ -1812,6 +1835,8 @@ export function App() {
           onAssignSpecialization={handleAssignSpecialization}
           onInstallModule={handleInstallModule}
           onRemoveModule={handleRemoveModule}
+          isActive={uiLayer.worldMapActive}
+          keyboardEnabled={uiLayer.worldMapKeyboardEnabled}
         />
 
         {activeView === 'map' && (
@@ -1898,6 +1923,7 @@ export function App() {
                 revealReservedBottomPx={revealCardHeight}
                 revealReturnToken={revealReturnToken}
                 animSpeed={meta.settings.animSpeed}
+                keyboardEnabled={uiLayer.upgradesKeyboardEnabled}
               />
               {activePathReveal && (
                 <PathRevealSpotlight
@@ -1935,7 +1961,7 @@ export function App() {
       {/* Slide-Over Menü Drawer */}
       {menuOpen && (
         <div
-          className="fixed inset-0 z-40 flex justify-end bg-slate-950/65 backdrop-blur-xs"
+          className="fixed inset-0 z-[45] flex justify-end bg-slate-950/65 backdrop-blur-xs"
           onClick={() => setMenuOpen(false)}
           role="dialog"
           aria-modal="true"
@@ -2164,7 +2190,7 @@ export function App() {
       {/* Full-Screen / Modal Konzern-Revisions- & Bilanzakte */}
       {analyticsOpen && (
         <div
-          className="fixed inset-0 z-40 flex flex-col bg-[#141311]/95 backdrop-blur-sm dossier-modal-enter"
+          className="fixed inset-0 z-[45] flex flex-col bg-[#141311]/95 backdrop-blur-sm dossier-modal-enter"
           role="dialog"
           aria-modal="true"
           aria-label="Finanzen und Betriebsbericht"
@@ -2206,11 +2232,14 @@ export function App() {
           onResolveEvent={handleResolveEvent}
           onDismiss={handleDismissStory}
           onJumpToTab={(tab) => {
+            setMenuOpen(false);
             if (tab === 'analytics') {
               setAnalyticsOpen(true);
             } else if (tab === 'map') {
+              setAnalyticsOpen(false);
               setActiveView('map');
             } else {
+              setAnalyticsOpen(false);
               setActiveView('upgrades');
             }
             handleDismissStory();
@@ -2418,6 +2447,7 @@ export function App() {
         onChangeView={handleTourChangeView}
         onComplete={handleCompleteTour}
         onSkip={handleSkipTour}
+        keyboardEnabled={uiLayer.tourKeyboardEnabled}
       />
 
       {/* Legal Modal (Impressum, AGB, Datenschutz) */}
@@ -2459,7 +2489,7 @@ export function App() {
 
       {/* Transient Action Feedback Toast (top so it never overlaps bottom NewsTicker) */}
       {toast && (
-        <div className="pointer-events-none fixed left-1/2 top-13 z-50 -translate-x-1/2">
+        <div className="pointer-events-none fixed left-1/2 top-13 z-[95] -translate-x-1/2">
           <div
             className={`rounded-full border px-3.5 py-1 text-xs font-semibold shadow-lg backdrop-blur-md ${
               toast.kind === 'warn'

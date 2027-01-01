@@ -369,7 +369,7 @@ export const TelemetryDrawer: React.FC<TelemetryDrawerProps> = ({
 
   return (
     <aside
-      className="fixed bottom-0 right-0 top-0 z-40 flex w-full max-w-[540px] flex-col border-l border-amber-500/40 bg-slate-950/96 shadow-2xl shadow-black/70 backdrop-blur-md"
+      className="fixed bottom-0 right-0 top-0 z-[45] flex w-full max-w-[540px] flex-col border-l border-amber-500/40 bg-slate-950/96 shadow-2xl shadow-black/70 backdrop-blur-md"
       aria-label="Telemetrie & Balancing Monitor"
     >
       {/* Header */}
