@@ -26,18 +26,6 @@ interface CodexModalProps {
 type CodexTab = 'synergies' | 'achievements' | 'tags';
 type CodexFilter = 'all' | 'discovered' | 'friction' | 'undiscovered';
 
-const MOD_LABELS: Record<string, string> = {
-  demand: 'Nachfrage',
-  prestige: 'Prestige',
-  revenueMult: 'Umsatz',
-  opCostMult: 'Betriebskosten',
-  rndRate: 'F&E-Rate',
-  infRate: 'Einfluss-Rate',
-  expansionSpeed: 'Expansionstempo',
-  spoilageReduction: 'Verderbsschutz',
-  fastFoodBreak: 'Fast-Food-Bruch',
-};
-
 const ACHIEVEMENT_CATEGORIES: Record<string, string> = {
   expansion: 'Expansion',
   physics: 'Suppen-Physik',
@@ -345,25 +333,6 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                             <p className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-2.5 py-1.5 italic text-amber-200/90">
                               „{syn.newsHeadline}“
                             </p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {Object.entries(syn.effects).map(([k, v]) => {
-                                if (!v) return null;
-                                const isGood = k === 'opCostMult' ? v < 0 : v > 0;
-                                return (
-                                  <span
-                                    key={k}
-                                    className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                                      isGood
-                                        ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
-                                        : 'border-red-500/35 bg-red-500/15 text-red-300'
-                                    }`}
-                                  >
-                                    {MOD_LABELS[k] ?? k} {v > 0 ? '+' : ''}
-                                    {v}%
-                                  </span>
-                                );
-                              })}
-                            </div>
                             <div className="flex flex-wrap gap-1.5 pt-1">
                               {syn.requiredNodes.map((nid) => {
                                 const nodeName = NODE_MAP[nid]?.name ?? nid;

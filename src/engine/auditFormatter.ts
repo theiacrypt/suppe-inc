@@ -24,14 +24,14 @@ const DEPARTMENT_LABELS: Record<AuditFinding['department'], string> = {
 };
 
 const ORIGIN_LABELS: Record<AuditOrigin, string> = {
-  internal_node: 'Interne Vorlage',
+  internal_node: 'Aktives Upgrade',
   external_environment: 'Umwelt & Saison',
-  operational_network: 'Netzwerk-Betrieb',
+  operational_network: 'Standort-Netzwerk',
 };
 
 const SEVERITY_LABELS: Record<AuditFinding['severity'], string> = {
-  hinweis: 'Prüfvermerk',
-  warnung: 'Beanstandung',
+  hinweis: 'Hinweis',
+  warnung: 'Warnung',
   kritisch: 'Dringlich',
 };
 
@@ -59,7 +59,7 @@ export function formatAuditFindingForUi(finding: AuditFinding): RenderedAuditFin
     .filter(Boolean);
 
   const vars: Record<string, string> = {
-    nodeName: sourceNodeName ?? 'Aktive Vorlage',
+    nodeName: sourceNodeName ?? 'Aktives Upgrade',
     regionNames: regionNames.length > 0 ? regionNames.join(', ') : 'mehreren Ländermärkten',
   };
 

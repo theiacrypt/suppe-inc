@@ -370,7 +370,7 @@ function buildDomainContextSentences(
     }
     if (active.has('militaer')) {
       sentences.push(
-        'Mehrere Passagen der Ermittlungsakte sind bereits ab Werk geschwärzt, was den Fahnder in Lyon sichtbar noch neugieriger macht.'
+        'Mehrere Passagen der Untersuchung sind bereits ab Werk geschwärzt, was den Fahnder in Lyon sichtbar noch neugieriger macht.'
       );
     }
     if (active.has('raumfahrt')) {
@@ -482,7 +482,7 @@ function buildDomainContextSentences(
       );
     } else if (mafiaCount >= 3) {
       sentences.push(
-        'Die dritte auffällig lautlos verschwundene Akte in Folge weckt inzwischen selbst bei gutmütigen Sachbearbeitern leises Stirnrunzeln.'
+        'Der dritte auffällig lautlos verschwundene Prüfbericht in Folge weckt inzwischen selbst bei gutmütigen Sachbearbeitern leises Stirnrunzeln.'
       );
     } else if (milCount === 2) {
       sentences.push(
@@ -498,7 +498,7 @@ function buildDomainContextSentences(
       );
     } else if (raumCount >= 2) {
       sentences.push(
-        'Immer öfter landet ein ordinäres Erd-Problem mit Verweis auf den Orbit in der Wiedervorlage.'
+        'Immer öfter landet ein ordinäres Erd-Problem mit Verweis auf den Orbit auf dem großen Stapel ungelöster Anfragen.'
       );
     }
   }
@@ -524,7 +524,7 @@ const BRANCH_COUNTER_TEMPLATES: BranchCounterTemplate[] = [
     branchDomain: 'militaer',
     optionId: 'opt_branch_mil_secret',
     label: 'Zum Staatsgeheimnis erklären',
-    desc: 'Lege einen Sperrvermerk über die gesamte Akte. Schützt sofort – weckt aber parlamentarische Neugier.',
+    desc: 'Stufe den Vorgang komplett als geheim ein. Schützt sofort – weckt aber parlamentarische Neugier.',
     relevantTo: ['hygiene', 'interpol', 'followup'],
     priority: 95,
     rippleKey: 'ripple_bio_to_mil',
@@ -1007,30 +1007,7 @@ export function composeDynamicEvent(state: GameState, baseEvent: GameEvent): Gam
 export function composeSynergyStoryItem(state: GameState, synergy: SynergyDef): StoryModalItem {
   const isFriction = synergy.kind === 'friction';
 
-  const modParts: string[] = [];
-  for (const [k, v] of Object.entries(synergy.effects)) {
-    if (typeof v !== 'number' || v === 0) continue;
-    const label = MOD_KEY_LABELS[k] ?? k;
-    const sign = v > 0 ? '+' : '';
-    const isPercent =
-      k === 'revenueMult' ||
-      k === 'opCostMult' ||
-      k === 'spoilageReduction' ||
-      k === 'expansionSpeed' ||
-      k === 'demand' ||
-      k === 'fastFoodBreak';
-    modParts.push(`${label} ${sign}${isPercent ? `${Math.round(v)} %` : v}`);
-  }
-  if (synergy.pressureMod) {
-    for (const [pid, v] of Object.entries(synergy.pressureMod)) {
-      if (typeof v !== 'number' || v === 0) continue;
-      const pLabel = PRESSURE_LABELS[pid as PressureId] ?? pid;
-      const sign = v > 0 ? '+' : '';
-      modParts.push(`${pLabel} ${sign}${Math.round(v * 100)} %`);
-    }
-  }
-
-  // Use rich bespoke storyText directly — NO broken generic boilerplate!
+  // Pure narrative story without numeric stat-change readouts
   const body =
     synergy.storyText && synergy.storyText.trim().length > 0
       ? synergy.storyText.trim()
@@ -1046,7 +1023,6 @@ export function composeSynergyStoryItem(state: GameState, synergy: SynergyDef): 
     accentColor: isFriction ? '#fb7185' : '#14b8a6',
     iconKeys: [...synergy.requiredNodes],
     synergyId: synergy.id,
-    detailsText: modParts.length > 0 ? modParts.join(' · ') : synergy.newsHeadline,
     dismissLabel: isFriction ? 'Klingt nach uns' : 'Großartig',
   };
 }
@@ -1132,7 +1108,6 @@ export function eventToStoryItem(state: GameState, event: GameEvent): StoryModal
     iconKeys: gateDomain ? [gateDomain] : undefined,
     domainId: gateDomain,
     event: composed,
-    detailsText: composed.triggerReason,
   };
 }
 

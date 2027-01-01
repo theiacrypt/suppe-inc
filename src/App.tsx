@@ -1855,17 +1855,17 @@ export function App() {
           <div
             className="absolute inset-0 z-[35] flex flex-col bg-[#141311]/88 backdrop-blur-[3px]"
             role="region"
-            aria-label="Entwicklung und Vorlagen"
+            aria-label="Upgrades und Entwicklung"
           >
             {/* Minimal 1-Tab Top Bar (NO path/domain tabs!) */}
             <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[#2E2A25] bg-[#141311]/95 px-3.5 backdrop-blur-md">
               <div className="flex items-center gap-2">
                 <span className="font-display text-sm font-semibold tracking-tight text-[#EBE5D8]">
-                  Vorstands-Vorlagen &amp; Entwicklung
+                  Upgrades &amp; Entwicklung
                 </span>
                 {buyableCount > 0 && (
                   <span className="font-mono text-xs text-[#C8963E] tabular-nums">
-                    · {buyableCount} beschlussreif
+                    · {buyableCount} verfügbar
                   </span>
                 )}
               </div>
@@ -2167,13 +2167,13 @@ export function App() {
           className="fixed inset-0 z-40 flex flex-col bg-[#141311]/95 backdrop-blur-sm dossier-modal-enter"
           role="dialog"
           aria-modal="true"
-          aria-label="Revisions- und Bilanzakte"
+          aria-label="Finanzen und Betriebsbericht"
         >
           <div className="flex h-12 shrink-0 items-center justify-between border-b border-[#2E2A25] bg-[#141311] px-4 sm:px-6">
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-[#C8963E]" />
               <h2 className="font-display text-sm font-semibold text-[#EBE5D8]">
-                Revisions-, Rechts- &amp; Bilanzakte
+                Finanzen &amp; Betriebsbericht
               </h2>
             </div>
             <button

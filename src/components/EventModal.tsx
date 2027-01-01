@@ -15,19 +15,19 @@ const CATEGORY_META: Record<
   { label: string; stampClass: string }
 > = {
   crisis: {
-    label: 'EILVORLAGE · KRISENSTAB',
+    label: 'KRISENMELDUNG',
     stampClass: 'text-[#991B1B]',
   },
   domain_gate: {
-    label: 'VERTRAULICHE ANFRAGE · VORSTANDSBÜRO',
+    label: 'BESONDERE ANFRAGE',
     stampClass: 'text-[#854D0E]',
   },
   followup: {
-    label: 'FOLGEAKTE · WIEDERVORLAGE',
+    label: 'FOLGEEREIGNIS',
     stampClass: 'text-[#854D0E]',
   },
   milestone: {
-    label: 'AKTENVERMERK · MEILENSTEIN',
+    label: 'MEILENSTEIN',
     stampClass: 'text-[#14532D]',
   },
 };
@@ -86,11 +86,6 @@ export const EventModal: React.FC<EventModalProps> = ({ event, state, onResolve 
           <h2 className="mt-2 font-display text-xl font-bold leading-snug text-[#1C1917] sm:text-2xl">
             {event.title}
           </h2>
-          {event.triggerReason && (
-            <p className="mt-1 font-prose text-[13.5px] italic text-[#57534E]">
-              Anlass: {event.triggerReason}
-            </p>
-          )}
         </header>
 
         {/* Body & Pure Diegetic Options (ZERO Effect Chips!) */}
@@ -101,7 +96,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, state, onResolve 
 
           <div className="space-y-2.5 border-t border-[#C7BBA6] pt-4">
             <h3 className="font-mono text-[11px] font-semibold text-[#57534E]">
-              Verfügbare Vorstands-Weisungen ({event.options.length})
+              Entscheidungsmöglichkeiten ({event.options.length})
             </h3>
 
             {event.options.map((opt, idx) => {
@@ -138,7 +133,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, state, onResolve 
                           disabled ? 'text-[#991B1B]' : 'text-[#57534E]'
                         }`}
                       >
-                        Aufwand: {costParts.join(' · ')}
+                        Kosten: {costParts.join(' · ')}
                       </span>
                     )}
                   </div>

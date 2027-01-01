@@ -1182,18 +1182,21 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
         ? TILE_KIND_LABELS[selectedNode.tileKind].label
         : null;
 
-    const caseRef = `AZ-${selectedNode.id.toUpperCase().replace(/_/g, '-')}`;
+    const parentNodeName =
+      selectedNode.prereq.length > 0
+        ? NODE_MAP[selectedNode.prereq[0]]?.name ?? null
+        : null;
 
     return (
       <>
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-[#1C1917]">
-          {/* Unboxed Dossier Metadata Kicker (Zero-Pill Discipline) */}
+          {/* Unboxed Upgrade Metadata Kicker (Zero-Pill Discipline) */}
           <div className="flex items-start justify-between gap-2 border-b border-[#C7BBA6] pb-3">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[#57534E]">
-                <span>{caseRef}</span>
+                <span>{parentNodeName ? `Nach: ${parentNodeName}` : 'Start-Upgrade'}</span>
                 <span aria-hidden="true">·</span>
-                <span>Ring {selectedNode.ring}</span>
+                <span>Stufe {selectedNode.ring}</span>
                 {tileKindLabel && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -1203,13 +1206,13 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 {selectedOwned && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-[#14532D]">Gezeichnet</span>
+                    <span className="font-semibold text-[#14532D]">Freigeschaltet</span>
                   </>
                 )}
                 {!selectedOwned && discardedById && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-[#991B1B]">Verworfen</span>
+                    <span className="font-semibold text-[#991B1B]">Gesperrt</span>
                   </>
                 )}
               </div>
@@ -1229,7 +1232,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 setPreviousSelectedId(null);
               }}
               className="shrink-0 rounded p-1 text-[#57534E] transition hover:bg-[#DDD2BE] hover:text-[#1C1917]"
-              aria-label="Vorlage schließen"
+              aria-label="Details schließen"
             >
               <X className="h-4 w-4" />
             </button>
@@ -1251,15 +1254,15 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </button>
           )}
 
-          {/* Exclusive Fork Stamp (Discarded vs. Pending Grundsatzentscheidung) */}
+          {/* Exclusive Fork Notice */}
           {!selectedOwned && discardedById && (
             <div className="border border-[#991B1B]/60 bg-[#991B1B]/[0.06] px-3 py-2.5 text-xs leading-relaxed text-[#991B1B]">
               <div className="font-mono text-[11px] font-semibold tracking-wide">
-                AKTENVERMERK · DAUERHAFT VERWORFEN
+                DAUERHAFT GESPERRT
               </div>
               <p className="mt-1 font-prose text-[13.5px]">
-                Diese Richtungsentscheidung wurde zugunsten der Vorlage „
-                {NODE_MAP[discardedById]?.name ?? discardedById}“ geschlossen.
+                Diese Richtung wurde zugunsten von „
+                {NODE_MAP[discardedById]?.name ?? discardedById}“ dauerhaft gesperrt.
               </p>
             </div>
           )}
@@ -1267,11 +1270,11 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           {!selectedOwned && !discardedById && exclusiveSiblings.length > 0 && (
             <div className="border-y border-[#991B1B]/45 py-2.5 text-xs text-[#991B1B]">
               <div className="font-mono text-[11px] font-semibold">
-                Grundsatzentscheidung
+                Entweder-oder-Entscheidung
                 {selectedNode.exclusiveLabel ? ` · ${selectedNode.exclusiveLabel}` : ''}
               </div>
               <p className="mt-1 font-prose text-[13.5px] leading-snug text-[#1C1917]">
-                Zeichnung dieser Vorlage verwirft dauerhaft die Alternativen:
+                Wenn du dieses Upgrade wählst, werden diese Alternativen dauerhaft gesperrt:
               </p>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                 {exclusiveSiblings.map((sib, idx) => (
@@ -1364,7 +1367,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           {selectedPartners.length > 0 && (
             <div className="border-t border-[#C7BBA6] pt-3 text-xs">
               <div className="font-mono text-[11px] text-[#57534E]">
-                Verknüpfte Vorlagen im Netzplan
+                Verknüpfte Upgrades
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {selectedPartners.map(({ node: target, isFriction, isActive }) => (
@@ -1395,7 +1398,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           {!selectedOwned && !discardedById && missingAnyOf.length > 0 && (
             <div className="border-t border-[#C7BBA6] pt-3 text-xs">
               <div className="font-mono text-[11px] text-[#57534E]">
-                Erforderliche Anschlussvorlage (einer der Wege genügt)
+                Benötigtes Upgrade (einer der Wege genügt)
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {missingAnyOf
@@ -1424,7 +1427,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           {/* Missing Intra-Path Prerequisites */}
           {!selectedOwned && !discardedById && missingPrereqs.length > 0 && (
             <div className="border-t border-[#C7BBA6] pt-3 text-xs">
-              <div className="font-mono text-[11px] text-[#57534E]">Vorausgesetzte Vorlagen</div>
+              <div className="font-mono text-[11px] text-[#57534E]">Voraussetzungen</div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {missingPrereqs.map((pid) => {
                   const target = NODE_MAP[pid];
@@ -1465,7 +1468,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           {!selectedOwned && !discardedById && (
             <div className="border-t border-[#C7BBA6] pt-3">
               <div className="font-mono text-[11px] text-[#57534E]">
-                Bewilligungsaufwand
+                Kosten
                 {selectedNode.ring >= 3 ? ' (inkl. Konzernstufe)' : ''}
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-sm font-semibold tabular-nums">
@@ -1517,17 +1520,17 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           )}
         </div>
 
-        {/* Sticky Primary Dossier Signature Action */}
+        {/* Sticky Primary Upgrade Action */}
         <div className="shrink-0 border-t border-[#C7BBA6] bg-[#DDD2BE] px-5 py-3.5">
           {selectedOwned ? (
             <div className="flex w-full items-center justify-center gap-2 border border-[#14532D]/50 py-2 font-mono text-xs font-semibold tracking-wide text-[#14532D]">
               <Check className="h-4 w-4" />
-              VORLAGE GEZEICHNET
+              FREIGESCHALTET
             </div>
           ) : discardedById ? (
             <div className="flex w-full items-center justify-center gap-2 border border-[#991B1B]/55 py-2 font-mono text-xs font-semibold tracking-wide text-[#991B1B]">
               <X className="h-4 w-4" />
-              VORLAGE VERWORFEN
+              DAUERHAFT GESPERRT
             </div>
           ) : (
             <button
@@ -1544,7 +1547,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
               }`}
             >
               {selectedCheck.canBuy ? (
-                'Vorlage zeichnen'
+                'Upgrade freischalten'
               ) : (
                 <>
                   <Lock className="h-3.5 w-3.5" />

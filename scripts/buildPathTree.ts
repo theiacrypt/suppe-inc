@@ -544,8 +544,202 @@ function assignPathId(entry: RawNodeWithTab): string {
 }
 
 /**
+ * Hand-curated semantic parent overrides so upgrades inside every path follow
+ * natural, coherent culinary, operational, and strategic progressions instead of
+ * arbitrary alphabetical orphan attachment.
+ */
+const EXPLICIT_PREREQ_OVERRIDES: Record<string, string> = {
+  // ── 1. Basis-Rezepte (path_ingredients) ───────────────────────────────
+  rez_gazpacho: 'rez_tomaten',
+  rez_nudeln: 'rez_huehnerbruehe',
+  rez_ramen_tare: 'rez_huehnerbruehe',
+  rez_truffel_basis: 'rez_pilze',
+  rez_gulasch: 'rez_zwiebeln',
+  rez_knoblauch: 'rez_zwiebeln',
+  rez_kuerbis: 'rez_karotten',
+  rez_kraeuter: 'rez_karotten',
+  rez_ingwer: 'rez_karotten',
+  rez_kokos_curry: 'rez_ingwer',
+  rez_borscht: 'rez_kartoffeln',
+  rez_salz_pfeffer: 'rez_kraeuter',
+
+  // ── 2. Filial-Ausbau (path_facilities) ────────────────────────────────
+  inf_dreirad: 'inf_stand',
+  inf_foodtruck: 'inf_dreirad',
+  inf_drivethru: 'inf_foodtruck',
+  inf_kalt_theke: 'inf_foodtruck',
+  inf_bistro: 'inf_stand',
+  inf_tee_bar: 'inf_bistro',
+  inf_diner: 'inf_bistro',
+  inf_franchise_handbuch: 'inf_diner',
+  inf_flagship: 'inf_diner',
+  inf_garten_terrasse: 'inf_flagship',
+  inf_mega_kuppel: 'inf_flagship',
+
+  // ── 3. Logistik & Kühlkette (path_logistics) ──────────────────────────
+  inf_hinterhof_lager: 'inf_thermos_container',
+  inf_vakuum_pack: 'inf_thermos_container',
+  inf_bio_kompost: 'inf_thermos_container',
+  inf_keller_lager: 'inf_hinterhof_lager',
+  inf_kuehl_lkw: 'inf_keller_lager',
+  inf_ind_kuehlhafen: 'inf_kuehl_lkw',
+  inf_ind_frachtschiff: 'inf_ind_kuehlhafen',
+  inf_ind_flugzeug: 'inf_ind_frachtschiff',
+  inf_ind_trinkwasser: 'inf_ind_flugzeug',
+  inf_zentralkueche: 'inf_vakuum_pack',
+  inf_ind_grosskueche: 'inf_zentralkueche',
+  inf_ind_tankzuege: 'inf_ind_grosskueche',
+  inf_ind_pipeline: 'inf_ind_tankzuege',
+  inf_ind_tiefkuehl_depot: 'inf_ind_tankzuege',
+  inf_ind_globale_roehre: 'inf_ind_pipeline',
+
+  // ── 4. Marke & Vertrieb (path_marketing) ──────────────────────────────
+  spc_stempelkarte: 'spc_start_flyer',
+  spc_lokal_pr: 'spc_start_flyer',
+  spc_foodblogger: 'spc_start_flyer',
+  spc_hygiene_kurs: 'spc_start_flyer',
+  spc_lieferapps: 'spc_start_flyer',
+  spc_kunden_app: 'spc_stempelkarte',
+  spc_marken_logo: 'spc_stempelkarte',
+  spc_patente: 'spc_marken_logo',
+  spc_steuer_berater: 'spc_lokal_pr',
+  spc_nacht_kontakte: 'spc_lokal_pr',
+  spc_tech_messe: 'spc_lokal_pr',
+  spc_social_media: 'spc_foodblogger',
+  spc_chrisnet_vip: 'spc_social_media',
+  spc_lifestyle_mag: 'spc_social_media',
+  spc_kantine_deal: 'spc_hygiene_kurs',
+  spc_krisen_pr: 'spc_hygiene_kurs',
+  spc_uni_kooperation: 'spc_hygiene_kurs',
+  spc_fastfood_vergleich: 'spc_lieferapps',
+
+  // ── 5. Lebensmittelchemie (path_chemistry) ────────────────────────────
+  rez_ind_msg: 'rez_ind_hefeextrakt',
+  rez_ind_konservierung: 'rez_ind_hefeextrakt',
+  rez_ind_roestaroma: 'rez_ind_msg',
+  rez_ind_appetit_trigger: 'rez_ind_roestaroma',
+  rez_ind_universal_fluessig: 'rez_ind_appetit_trigger',
+  rez_ind_neon_optik: 'rez_ind_msg',
+  rez_ind_geschmacks_ki: 'rez_ind_neon_optik',
+  rez_ind_ultrahoch: 'rez_ind_konservierung',
+  rez_ind_ewig_haltbar: 'rez_ind_ultrahoch',
+  rez_ind_nanobot_kraeuter: 'rez_ind_ewig_haltbar',
+  rez_ind_verdicker: 'rez_ind_konservierung',
+  rez_ind_pulver_konz: 'rez_ind_verdicker',
+  rez_ind_selbstwaermer: 'rez_ind_pulver_konz',
+
+  // ── 6. Großkonzern & Lobby (path_corporate) ───────────────────────────
+  inf_ind_container_modul: 'spc_ind_lobby',
+  inf_ind_auto_franchise: 'inf_ind_container_modul',
+  inf_ind_ki_radar: 'inf_ind_auto_franchise',
+  inf_ind_roboter_kelle: 'inf_ind_auto_franchise',
+  inf_ind_selbstbau_fabrik: 'inf_ind_roboter_kelle',
+  spc_ind_guetesiegel: 'spc_ind_lobby',
+  spc_ind_anwalt_armee: 'spc_ind_guetesiegel',
+  spc_ind_subvention: 'spc_ind_anwalt_armee',
+  spc_ind_deklaration: 'spc_ind_lobby',
+  spc_ind_zahnarzt: 'spc_ind_deklaration',
+  spc_ind_kauen_studie: 'spc_ind_zahnarzt',
+  spc_ind_kartell_trick: 'spc_ind_kauen_studie',
+  spc_ind_konzern_staat: 'spc_ind_kartell_trick',
+  spc_ind_suopdeutsche: 'spc_ind_lobby',
+  spc_ind_medien_monopol: 'spc_ind_suopdeutsche',
+  spc_ind_grundrecht: 'spc_ind_medien_monopol',
+  spc_ind_wurstketten: 'spc_ind_suopdeutsche',
+  spc_ind_weltnorm: 'spc_ind_wurstketten',
+
+  // ── 7. Pyro-Thermik (path_pyro) ───────────────────────────────────────
+  rez_pyro_chili_oel: 'rez_pyro_flambier',
+  inf_pyro_brennkessel: 'rez_pyro_flambier',
+  spc_pyro_feuerschau: 'rez_pyro_flambier',
+  rez_br_pyro_ind: 'rez_pyro_katalysator',
+  rez_br_pyro_raum: 'rez_pyro_raketentreibstoff',
+  inf_br_pyro_raum: 'inf_pyro_kryo_tanklager',
+  spc_br_ind_pyro: 'spc_pyro_versicherung',
+
+  // ── 8. Bergbau & Schwerindustrie (path_mining_boom) ───────────────────
+  rez_exp_nitrat_reduktion: 'rez_exp_ueberdruck',
+  inf_exp_tagebau: 'rez_exp_ueberdruck',
+  spc_exp_schuerfrechte: 'rez_exp_ueberdruck',
+  rez_br_exp_ind: 'rez_exp_spreng_bouillon',
+  inf_br_exp_pyro: 'inf_exp_hochofen',
+
+  // ── 9. Militär & Staatsversorgung (path_military) ─────────────────────
+  inf_mil_feldkueche: 'spc_mil_ausschreibung',
+  rez_mil_eisen_fond: 'spc_mil_ausschreibung',
+  spc_mil_sicherheit: 'spc_mil_ausschreibung',
+  inf_br_bio_mil: 'inf_mil_drohnen_schwarm',
+  spc_br_mafia_mil: 'spc_mil_soeldner',
+
+  // ── 10. Raumfahrt & Orbit (path_space) ────────────────────────────────
+  rez_raum_hydro_tomaten: 'rez_raum_gefrier',
+  inf_raum_drohnen_port: 'rez_raum_gefrier',
+  spc_raum_agentur: 'rez_raum_gefrier',
+  rez_br_guru_raum: 'rez_raum_mond_hefe',
+  spc_br_guru_raum: 'spc_raum_orbit_werbung',
+
+  // ── 11. Tiefsee & Hochsee (path_deepsea) ──────────────────────────────
+  rez_tief_salz_kruste: 'rez_tief_plankton_sud',
+  inf_tief_fischer_kahn: 'rez_tief_plankton_sud',
+  spc_tief_kaperbrief: 'rez_tief_plankton_sud',
+
+  // ── 12. Food-Tech & Disruption (path_techbro) ─────────────────────────
+  rez_tech_elektrolyt_bruehe: 'rez_tech_soylent_basis',
+  inf_tech_cloud_kueche: 'rez_tech_soylent_basis',
+  spc_tech_pitchdeck: 'rez_tech_soylent_basis',
+
+  // ── 13. Medien & Freizeitparks (path_showbiz) ─────────────────────────
+  rez_med_popcorn_consomme: 'spc_med_casting_show',
+  inf_med_merch_stand: 'spc_med_casting_show',
+  spc_med_lizenz_imperium: 'spc_med_casting_show',
+
+  // ── 14. Wellness & Suppen-Bewegung (path_wellness_cult) ───────────────
+  rez_guru_heilfasten: 'spc_guru_start',
+  inf_guru_kraeuter_hof: 'spc_guru_start',
+  spc_guru_influencer: 'spc_guru_start',
+  spc_guru_gemeinschaft: 'spc_guru_start',
+  spc_guru_spenden: 'spc_guru_gemeinschaft',
+  spc_guru_religion: 'spc_guru_gemeinschaft',
+  spc_guru_missionare: 'spc_guru_religion',
+  rez_br_bio_guru: 'rez_guru_kraeuter_tee',
+
+  // ── 15. Schattenwirtschaft (path_underworld) ──────────────────────────
+  inf_mafia_hinterzimmer: 'spc_mafia_kontakt',
+  spc_mafia_importeur: 'spc_mafia_kontakt',
+  spc_mafia_pruefer_kauf: 'spc_mafia_kontakt',
+  spc_mafia_zoll_blind: 'spc_mafia_kontakt',
+  inf_br_exp_mafia: 'inf_mafia_keller_tunnel',
+
+  // ── 16. Ratten-Gastronomie (path_rats) ────────────────────────────────
+  rez_bio_truffel_fond: 'spc_bio_laborratten',
+  spc_bio_kochmuetzen: 'spc_bio_laborratten',
+  spc_bio_kritiker_vip: 'spc_bio_laborratten',
+  inf_bio_ratten_kanal: 'spc_bio_ratten_koeche',
+  inf_bio_ratten_metropole: 'inf_bio_ratten_kanal',
+  rez_bio_ratatouille_krone: 'rez_bio_gedaechtnis',
+  spc_bio_artenschutz: 'spc_bio_gourmet_orden',
+  spc_bio_nobel_gourmet: 'spc_bio_gourmet_orden',
+
+  // ── 17. Bio-Schwarm & Natur (path_swarm) ──────────────────────────────
+  inf_bio_dach_garten: 'inf_bio_kompost_farm',
+  inf_bio_brieftauben: 'inf_bio_kompost_farm',
+  rez_bio_ferment: 'inf_bio_kompost_farm',
+  spc_bio_insekt_pr: 'inf_bio_kompost_farm',
+  inf_bio_schwarm_drohnen: 'inf_bio_brieftauben',
+  spc_br_bio_mil: 'inf_bio_brieftauben',
+  rez_bio_myzel_bruehe: 'rez_bio_ferment',
+  spc_bio_tauben_verein: 'spc_bio_insekt_pr',
+  spc_bio_super_organismus: 'spc_bio_schwarm_ki',
+};
+
+function trackPrefix(id: string): string {
+  return id.slice(0, 4);
+}
+
+/**
  * Ensures every node inside a path forms a single clean rooted tree anchored at `anchorNodeId`,
- * preserving existing intra-path prereqs whenever valid and cleanly reattaching orphans / bridges.
+ * applying semantic overrides first, preserving valid intra-path prereqs, and reattaching any
+ * remaining orphans onto matching-track parents rather than arbitrary alphabetical order.
  */
 function buildCleanIntraPathTree(
   rawNodes: SkillNodeData[],
@@ -562,10 +756,17 @@ function buildCleanIntraPathTree(
 
   // Clean node copies (strip legacy cross-tab, revealCondition, hiddenIslandId, eventGate, unlockAnyOf)
   const nodes: SkillNodeData[] = sorted.map((n) => {
+    const overrideParent = EXPLICIT_PREREQ_OVERRIDES[n.id];
+    const initialPrereq =
+      n.id === anchorNodeId
+        ? []
+        : overrideParent && idSet.has(overrideParent) && overrideParent !== n.id
+        ? [overrideParent]
+        : n.prereq.filter((p) => idSet.has(p) && p !== n.id);
     const clean: SkillNodeData = {
       ...n,
       pathId,
-      prereq: n.id === anchorNodeId ? [] : n.prereq.filter((p) => idSet.has(p) && p !== n.id),
+      prereq: initialPrereq,
       tileKind: n.id === anchorNodeId ? 'core' : n.tileKind === 'bridge' ? 'standard' : n.tileKind ?? 'standard',
     };
     delete clean.crossTabPrereq;
@@ -602,8 +803,8 @@ function buildCleanIntraPathTree(
     }
   }
 
-  // Re-attach any unreachable/orphan nodes (including former cross-tab/bridge roots)
-  // onto a sensible node inside the SAME path with low child count and close ring!
+  // Re-attach any unreachable/orphan nodes onto a sensible node inside the SAME path
+  // preferring same track prefix (rez_/inf_/spc_), low child count, and close ring.
   const childCounts = new Map<string, number>();
   for (const n of nodes) {
     if (reachable.has(n.id)) {
@@ -613,23 +814,23 @@ function buildCleanIntraPathTree(
     }
   }
 
-  // Order remaining nodes by ring then id so parents come before children
   const unreachable = nodes.filter((n) => !reachable.has(n.id));
   for (const n of unreachable) {
-    // Prefer an already-reachable original prereq if any
     const origReachable = n.prereq.filter((p) => reachable.has(p));
     let parentId: string;
     if (origReachable.length > 0) {
       parentId = origReachable[0];
     } else {
-      // Pick best reachable parent: prefer same ring-1 / ring, lowest child count, anchor as tiebreaker
+      const nPrefix = trackPrefix(n.id);
       const candidates = Array.from(reachable)
         .map((rid) => byId.get(rid)!)
         .filter(Boolean)
         .sort((a, b) => {
+          const sameTrackA = trackPrefix(a.id) === nPrefix || a.id === anchorNodeId ? 0 : 1;
+          const sameTrackB = trackPrefix(b.id) === nPrefix || b.id === anchorNodeId ? 0 : 1;
+          if (sameTrackA !== sameTrackB) return sameTrackA - sameTrackB;
           const degA = childCounts.get(a.id) ?? 0;
           const degB = childCounts.get(b.id) ?? 0;
-          // Prefer nodes with <= 2 children (max 4 to keep hex layout crisp)
           const capA = degA >= 3 ? 1 : 0;
           const capB = degB >= 3 ? 1 : 0;
           if (capA !== capB) return capA - capB;

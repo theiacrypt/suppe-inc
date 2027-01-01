@@ -28,7 +28,7 @@
           "domain": "gastro",
           "ring": 0,
           "q": -1,
-          "r": -3,
+          "r": -2,
           "name": "Klare Gemüsebrühe",
           "cost": {
             "eur": 350,
@@ -59,7 +59,7 @@
           "id": "rez_huehnerbruehe",
           "domain": "gastro",
           "ring": 1,
-          "q": -2,
+          "q": -1,
           "r": -3,
           "name": "Hühnerkraftbrühe",
           "cost": {
@@ -93,8 +93,8 @@
           "id": "rez_karotten",
           "domain": "gastro",
           "ring": 1,
-          "q": -1,
-          "r": -4,
+          "q": 0,
+          "r": -3,
           "name": "Karotten & Sellerie",
           "cost": {
             "eur": 1200,
@@ -126,7 +126,7 @@
           "domain": "gastro",
           "ring": 1,
           "q": 0,
-          "r": -4,
+          "r": -2,
           "name": "Kartoffel-Basis",
           "cost": {
             "eur": 1200,
@@ -158,8 +158,8 @@
           "id": "rez_pilze",
           "domain": "gastro",
           "ring": 1,
-          "q": 0,
-          "r": -3,
+          "q": -1,
+          "r": -1,
           "name": "Waldpilze",
           "cost": {
             "eur": 1200,
@@ -192,8 +192,8 @@
           "id": "rez_tomaten",
           "domain": "gastro",
           "ring": 1,
-          "q": -1,
-          "r": -2,
+          "q": -2,
+          "r": -1,
           "name": "Strauchtomaten",
           "cost": {
             "eur": 1200,
@@ -257,8 +257,8 @@
           "id": "rez_borscht",
           "domain": "gastro",
           "ring": 2,
-          "q": 1,
-          "r": -5,
+          "q": 0,
+          "r": -1,
           "name": "Borscht-Rezeptur",
           "cost": {
             "eur": 6500,
@@ -289,8 +289,8 @@
           "id": "rez_gazpacho",
           "domain": "gastro",
           "ring": 2,
-          "q": -3,
-          "r": -3,
+          "q": -2,
+          "r": 0,
           "name": "Andalusische Gazpacho",
           "cost": {
             "eur": 6500,
@@ -298,7 +298,7 @@
             "inf": 0
           },
           "prereq": [
-            "rez_huehnerbruehe"
+            "rez_tomaten"
           ],
           "physics": {
             "shelfLifeDays": 2,
@@ -321,8 +321,8 @@
           "id": "rez_gulasch",
           "domain": "gastro",
           "ring": 2,
-          "q": 1,
-          "r": -3,
+          "q": -3,
+          "r": -1,
           "name": "Deftiger Gulasch-Sud",
           "cost": {
             "eur": 6500,
@@ -330,7 +330,7 @@
             "inf": 0
           },
           "prereq": [
-            "rez_pilze"
+            "rez_zwiebeln"
           ],
           "physics": {
             "shelfLifeDays": 3,
@@ -355,8 +355,8 @@
           "id": "rez_ingwer",
           "domain": "gastro",
           "ring": 2,
-          "q": -3,
-          "r": -1,
+          "q": 0,
+          "r": -4,
           "name": "Ingwer-Kurkuma-Basis",
           "cost": {
             "eur": 6500,
@@ -364,7 +364,7 @@
             "inf": 0
           },
           "prereq": [
-            "rez_zwiebeln"
+            "rez_karotten"
           ],
           "physics": {
             "shelfLifeDays": 3,
@@ -387,8 +387,8 @@
           "id": "rez_knoblauch",
           "domain": "gastro",
           "ring": 2,
-          "q": 1,
-          "r": -4,
+          "q": -3,
+          "r": -2,
           "name": "Knoblauch-Konzentrat",
           "cost": {
             "eur": 6500,
@@ -396,7 +396,7 @@
             "inf": 0
           },
           "prereq": [
-            "rez_kartoffeln"
+            "rez_zwiebeln"
           ],
           "physics": {
             "shelfLifeDays": 4,
@@ -418,8 +418,8 @@
           "id": "rez_kokos_curry",
           "domain": "gastro",
           "ring": 2,
-          "q": -1,
-          "r": -1,
+          "q": 1,
+          "r": -5,
           "name": "Kokos-Curry-Suppe",
           "cost": {
             "eur": 6500,
@@ -427,7 +427,7 @@
             "inf": 0
           },
           "prereq": [
-            "rez_tomaten"
+            "rez_ingwer"
           ],
           "physics": {
             "shelfLifeDays": 3,
@@ -452,8 +452,8 @@
           "id": "rez_kraeuter",
           "domain": "gastro",
           "ring": 2,
-          "q": -1,
-          "r": -5,
+          "q": 1,
+          "r": -4,
           "name": "Gartenkräuter-Bouquet",
           "cost": {
             "eur": 6500,
@@ -482,8 +482,8 @@
           "id": "rez_kuerbis",
           "domain": "gastro",
           "ring": 2,
-          "q": -3,
-          "r": -2,
+          "q": 1,
+          "r": -3,
           "name": "Hokkaido-Kürbiscreme",
           "cost": {
             "eur": 6500,
@@ -491,7 +491,7 @@
             "inf": 0
           },
           "prereq": [
-            "rez_zwiebeln"
+            "rez_karotten"
           ],
           "physics": {
             "shelfLifeDays": 2,
@@ -516,7 +516,7 @@
           "domain": "gastro",
           "ring": 2,
           "q": -2,
-          "r": -1,
+          "r": -3,
           "name": "Suppeneinlage Nudeln",
           "cost": {
             "eur": 6500,
@@ -524,7 +524,7 @@
             "inf": 0
           },
           "prereq": [
-            "rez_tomaten"
+            "rez_huehnerbruehe"
           ],
           "physics": {
             "shelfLifeDays": 1,
@@ -547,8 +547,8 @@
           "id": "rez_ramen_tare",
           "domain": "gastro",
           "ring": 2,
-          "q": 0,
-          "r": -5,
+          "q": -1,
+          "r": -4,
           "name": "Umami-Ramen-Tare",
           "cost": {
             "eur": 6500,
@@ -556,7 +556,7 @@
             "inf": 0
           },
           "prereq": [
-            "rez_karotten"
+            "rez_huehnerbruehe"
           ],
           "physics": {
             "shelfLifeDays": 4,
@@ -581,8 +581,8 @@
           "id": "rez_salz_pfeffer",
           "domain": "gastro",
           "ring": 2,
-          "q": 0,
-          "r": -2,
+          "q": 2,
+          "r": -5,
           "name": "Präzisions-Würzung",
           "cost": {
             "eur": 6500,
@@ -590,7 +590,7 @@
             "inf": 0
           },
           "prereq": [
-            "rez_pilze"
+            "rez_kraeuter"
           ],
           "physics": {
             "shelfLifeDays": 3,
@@ -612,8 +612,8 @@
           "id": "rez_truffel_basis",
           "domain": "gastro",
           "ring": 2,
-          "q": -4,
-          "r": -1,
+          "q": -1,
+          "r": 0,
           "name": "Feine Pilz-Reduktion",
           "cost": {
             "eur": 6500,
@@ -621,7 +621,7 @@
             "inf": 0
           },
           "prereq": [
-            "rez_zwiebeln"
+            "rez_pilze"
           ],
           "physics": {
             "naturalness": 6,
@@ -686,8 +686,8 @@
           "id": "inf_diner",
           "domain": "gastro",
           "ring": 1,
-          "q": 6,
-          "r": -5,
+          "q": 8,
+          "r": -4,
           "name": "Suppen-Diner",
           "cost": {
             "eur": 18000,
@@ -695,7 +695,7 @@
             "inf": 0
           },
           "prereq": [
-            "inf_stand"
+            "inf_bistro"
           ],
           "facilityTier": {
             "key": "diner",
@@ -753,8 +753,8 @@
           "id": "inf_drivethru",
           "domain": "gastro",
           "ring": 1,
-          "q": 8,
-          "r": -6,
+          "q": 6,
+          "r": -7,
           "name": "24/7-Suppen-Drive-Thru",
           "cost": {
             "eur": 65000,
@@ -762,7 +762,7 @@
             "inf": 0
           },
           "prereq": [
-            "inf_stand"
+            "inf_foodtruck"
           ],
           "facilityTier": {
             "key": "drivethru",
@@ -787,8 +787,8 @@
           "id": "inf_flagship",
           "domain": "gastro",
           "ring": 1,
-          "q": 7,
-          "r": -4,
+          "q": 9,
+          "r": -5,
           "name": "Flagship-Restaurant",
           "cost": {
             "eur": 42000,
@@ -796,7 +796,7 @@
             "inf": 5
           },
           "prereq": [
-            "inf_stand"
+            "inf_diner"
           ],
           "facilityTier": {
             "key": "flagship",
@@ -822,8 +822,8 @@
           "id": "inf_foodtruck",
           "domain": "gastro",
           "ring": 1,
-          "q": 6,
-          "r": -4,
+          "q": 7,
+          "r": -7,
           "name": "Suppen-Food-Truck",
           "cost": {
             "eur": 1800,
@@ -831,7 +831,7 @@
             "inf": 0
           },
           "prereq": [
-            "inf_stand"
+            "inf_dreirad"
           ],
           "facilityTier": {
             "key": "foodtruck",
@@ -856,8 +856,8 @@
           "id": "inf_bistro",
           "domain": "gastro",
           "ring": 2,
-          "q": 6,
-          "r": -6,
+          "q": 7,
+          "r": -4,
           "name": "Eck-Bistro",
           "cost": {
             "eur": 4500,
@@ -865,7 +865,7 @@
             "inf": 0
           },
           "prereq": [
-            "inf_diner"
+            "inf_stand"
           ],
           "facilityTier": {
             "key": "bistro",
@@ -890,8 +890,8 @@
           "id": "inf_franchise_handbuch",
           "domain": "gastro",
           "ring": 2,
-          "q": 8,
-          "r": -7,
+          "q": 7,
+          "r": -3,
           "name": "Franchise-Handbuch",
           "cost": {
             "eur": 24000,
@@ -899,7 +899,7 @@
             "inf": 5
           },
           "prereq": [
-            "inf_dreirad"
+            "inf_diner"
           ],
           "expansionMode": "semi_auto",
           "mods": {
@@ -918,8 +918,8 @@
           "id": "inf_garten_terrasse",
           "domain": "gastro",
           "ring": 2,
-          "q": 8,
-          "r": -4,
+          "q": 10,
+          "r": -6,
           "name": "Gourmet-Terrassen",
           "cost": {
             "eur": 6500,
@@ -945,8 +945,8 @@
           "id": "inf_kalt_theke",
           "domain": "gastro",
           "ring": 2,
-          "q": 9,
-          "r": -6,
+          "q": 8,
+          "r": -8,
           "name": "Eis-Suppen-Theken",
           "cost": {
             "eur": 6500,
@@ -954,7 +954,7 @@
             "inf": 0
           },
           "prereq": [
-            "inf_drivethru"
+            "inf_foodtruck"
           ],
           "mods": {
             "demand": 10,
@@ -973,8 +973,8 @@
           "id": "inf_mega_kuppel",
           "domain": "gastro",
           "ring": 2,
-          "q": 6,
-          "r": -3,
+          "q": 9,
+          "r": -4,
           "name": "Suppen-Großkuppel",
           "cost": {
             "eur": 240000,
@@ -1008,7 +1008,7 @@
           "id": "inf_tee_bar",
           "domain": "gastro",
           "ring": 2,
-          "q": 5,
+          "q": 6,
           "r": -4,
           "name": "Ruhe- & Brühen-Lounge",
           "cost": {
@@ -1017,7 +1017,7 @@
             "inf": 6
           },
           "prereq": [
-            "inf_foodtruck"
+            "inf_bistro"
           ],
           "mods": {
             "prestige": 10,
@@ -1047,8 +1047,8 @@
           "id": "inf_thermos_container",
           "domain": "gastro",
           "ring": 2,
-          "q": 1,
-          "r": 8,
+          "q": 0,
+          "r": 6,
           "name": "Thermos-Transportbehälter",
           "cost": {
             "eur": 6500,
@@ -1072,8 +1072,8 @@
           "id": "inf_bio_kompost",
           "domain": "gastro",
           "ring": 2,
-          "q": 2,
-          "r": 8,
+          "q": 0,
+          "r": 5,
           "name": "Kreislauf-Küchen",
           "cost": {
             "eur": 6500,
@@ -1099,7 +1099,7 @@
           "domain": "gastro",
           "ring": 2,
           "q": 1,
-          "r": 7,
+          "r": 5,
           "name": "Hinterhof-Depots",
           "cost": {
             "eur": 6500,
@@ -1107,7 +1107,7 @@
             "inf": 0
           },
           "prereq": [
-            "inf_bio_kompost"
+            "inf_thermos_container"
           ],
           "mods": {
             "opCostMult": -10
@@ -1122,8 +1122,8 @@
           "id": "inf_keller_lager",
           "domain": "gastro",
           "ring": 2,
-          "q": 1,
-          "r": 6,
+          "q": 2,
+          "r": 4,
           "name": "Kühlkeller-Netz",
           "cost": {
             "eur": 6500,
@@ -1150,8 +1150,8 @@
           "id": "inf_kuehl_lkw",
           "domain": "gastro",
           "ring": 2,
-          "q": 1,
-          "r": 5,
+          "q": 3,
+          "r": 4,
           "name": "Kühl-LKW-Flotte",
           "cost": {
             "eur": 5500,
@@ -1177,8 +1177,8 @@
           "id": "inf_vakuum_pack",
           "domain": "gastro",
           "ring": 2,
-          "q": 1,
-          "r": 9,
+          "q": 0,
+          "r": 7,
           "name": "Vakuum-Abfüllstation",
           "cost": {
             "eur": 6500,
@@ -1186,7 +1186,7 @@
             "inf": 0
           },
           "prereq": [
-            "inf_bio_kompost"
+            "inf_thermos_container"
           ],
           "mods": {
             "spoilageReduction": 20,
@@ -1204,8 +1204,8 @@
           "id": "inf_zentralkueche",
           "domain": "gastro",
           "ring": 2,
-          "q": 1,
-          "r": 10,
+          "q": -1,
+          "r": 8,
           "name": "Regionale Zentralküche",
           "cost": {
             "eur": 18000,
@@ -1232,8 +1232,8 @@
           "id": "inf_ind_grosskueche",
           "domain": "industrie",
           "ring": 3,
-          "q": 1,
-          "r": 11,
+          "q": -1,
+          "r": 9,
           "name": "Vollautomatische Großküche",
           "cost": {
             "eur": 150000,
@@ -1260,8 +1260,8 @@
           "id": "inf_ind_kuehlhafen",
           "domain": "industrie",
           "ring": 3,
-          "q": 1,
-          "r": 4,
+          "q": 4,
+          "r": 3,
           "name": "Kühl-Container-Terminals",
           "cost": {
             "eur": 120000,
@@ -1287,8 +1287,8 @@
           "id": "inf_ind_frachtschiff",
           "domain": "industrie",
           "ring": 4,
-          "q": 1,
-          "r": 3,
+          "q": 5,
+          "r": 2,
           "name": "Supertanker-Suppenflotte",
           "cost": {
             "eur": 380000,
@@ -1318,8 +1318,8 @@
           "id": "inf_ind_tankzuege",
           "domain": "industrie",
           "ring": 4,
-          "q": 1,
-          "r": 12,
+          "q": -2,
+          "r": 10,
           "name": "Suppen-Tankzüge",
           "cost": {
             "eur": 480000,
@@ -1353,8 +1353,8 @@
           "id": "inf_ind_flugzeug",
           "domain": "industrie",
           "ring": 5,
-          "q": 1,
-          "r": 2,
+          "q": 6,
+          "r": 1,
           "name": "Suppen-Frachtflugzeuge",
           "cost": {
             "eur": 1900000,
@@ -1388,8 +1388,8 @@
           "id": "inf_ind_pipeline",
           "domain": "industrie",
           "ring": 5,
-          "q": 2,
-          "r": 12,
+          "q": -1,
+          "r": 10,
           "name": "Transkontinentale Suppen-Pipelines",
           "cost": {
             "eur": 2200000,
@@ -1420,8 +1420,8 @@
           "id": "inf_ind_tiefkuehl_depot",
           "domain": "industrie",
           "ring": 5,
-          "q": 0,
-          "r": 13,
+          "q": -3,
+          "r": 10,
           "name": "Kryo-Zentrallager",
           "cost": {
             "eur": 2200000,
@@ -1447,8 +1447,8 @@
           "id": "inf_ind_globale_roehre",
           "domain": "industrie",
           "ring": 6,
-          "q": 3,
-          "r": 12,
+          "q": 0,
+          "r": 10,
           "name": "Untersee-Vakuum-Pipeline",
           "cost": {
             "eur": 6500000,
@@ -1475,7 +1475,7 @@
           "id": "inf_ind_trinkwasser",
           "domain": "industrie",
           "ring": 6,
-          "q": 1,
+          "q": 7,
           "r": 1,
           "name": "Städtische Trinkwasser-Übernahme",
           "cost": {
@@ -1516,8 +1516,8 @@
           "id": "spc_start_flyer",
           "domain": "gastro",
           "ring": 0,
-          "q": -7,
-          "r": 5,
+          "q": -8,
+          "r": 6,
           "name": "Handzettel & Kreidetafel",
           "cost": {
             "eur": 350,
@@ -1570,7 +1570,7 @@
           "domain": "gastro",
           "ring": 1,
           "q": -7,
-          "r": 4,
+          "r": 5,
           "name": "Standard-Hygieneschulung",
           "cost": {
             "eur": 1200,
@@ -1596,8 +1596,8 @@
           "id": "spc_lieferapps",
           "domain": "gastro",
           "ring": 1,
-          "q": -6,
-          "r": 4,
+          "q": -7,
+          "r": 6,
           "name": "Liefer-App-Kooperation",
           "cost": {
             "eur": 1200,
@@ -1623,8 +1623,8 @@
           "id": "spc_lokal_pr",
           "domain": "gastro",
           "ring": 1,
-          "q": -6,
-          "r": 5,
+          "q": -8,
+          "r": 7,
           "name": "Lokale Zeitungsanzeige",
           "cost": {
             "eur": 850,
@@ -1650,8 +1650,8 @@
           "id": "spc_social_media",
           "domain": "gastro",
           "ring": 1,
-          "q": -8,
-          "r": 6,
+          "q": -9,
+          "r": 5,
           "name": "Virale Löffel-Challenge",
           "cost": {
             "eur": 1100,
@@ -1659,7 +1659,7 @@
             "inf": 10
           },
           "prereq": [
-            "spc_start_flyer"
+            "spc_foodblogger"
           ],
           "mods": {
             "demand": 10,
@@ -1678,7 +1678,7 @@
           "domain": "gastro",
           "ring": 1,
           "q": -9,
-          "r": 6,
+          "r": 7,
           "name": "10er-Stempelkarte",
           "cost": {
             "eur": 1200,
@@ -1704,7 +1704,7 @@
           "id": "spc_chrisnet_vip",
           "domain": "gastro",
           "ring": 2,
-          "q": -9,
+          "q": -10,
           "r": 5,
           "name": "ChrisNet-VIP-Club",
           "cost": {
@@ -1713,7 +1713,7 @@
             "inf": 18
           },
           "prereq": [
-            "spc_foodblogger"
+            "spc_social_media"
           ],
           "mods": {
             "revenueMult": 10,
@@ -1732,8 +1732,8 @@
           "id": "spc_fastfood_vergleich",
           "domain": "gastro",
           "ring": 2,
-          "q": -5,
-          "r": 3,
+          "q": -6,
+          "r": 6,
           "name": "Anti-Fast-Food-Kampagne",
           "cost": {
             "eur": 6500,
@@ -1760,7 +1760,7 @@
           "domain": "gastro",
           "ring": 2,
           "q": -7,
-          "r": 3,
+          "r": 4,
           "name": "Behörden- & Schul-Kantinen",
           "cost": {
             "eur": 6500,
@@ -1787,7 +1787,7 @@
           "domain": "gastro",
           "ring": 2,
           "q": -6,
-          "r": 3,
+          "r": 4,
           "name": "Krisen-PR-Agentur",
           "cost": {
             "eur": 6500,
@@ -1816,8 +1816,8 @@
           "id": "spc_kunden_app",
           "domain": "gastro",
           "ring": 2,
-          "q": -9,
-          "r": 7,
+          "q": -10,
+          "r": 8,
           "name": "Bonus- & Daten-App",
           "cost": {
             "eur": 6500,
@@ -1843,7 +1843,7 @@
           "id": "spc_lifestyle_mag",
           "domain": "gastro",
           "ring": 2,
-          "q": -5,
+          "q": -9,
           "r": 4,
           "name": "Achtsamkeits-Kolumne",
           "cost": {
@@ -1852,7 +1852,7 @@
             "inf": 16
           },
           "prereq": [
-            "spc_lieferapps"
+            "spc_social_media"
           ],
           "mods": {
             "prestige": 8,
@@ -1897,8 +1897,8 @@
           "id": "spc_nacht_kontakte",
           "domain": "gastro",
           "ring": 2,
-          "q": -5,
-          "r": 5,
+          "q": -7,
+          "r": 7,
           "name": "Großmarkt-Nachtkontakte",
           "cost": {
             "eur": 6500,
@@ -1924,8 +1924,8 @@
           "id": "spc_patente",
           "domain": "gastro",
           "ring": 2,
-          "q": -10,
-          "r": 6,
+          "q": -11,
+          "r": 7,
           "name": "Geschmacksmuster-Patente",
           "cost": {
             "eur": 6500,
@@ -1933,7 +1933,7 @@
             "inf": 16
           },
           "prereq": [
-            "spc_stempelkarte"
+            "spc_marken_logo"
           ],
           "mods": {
             "revenueMult": 8,
@@ -1951,8 +1951,8 @@
           "id": "spc_steuer_berater",
           "domain": "gastro",
           "ring": 2,
-          "q": -6,
-          "r": 6,
+          "q": -8,
+          "r": 8,
           "name": "Kreative Buchhaltung",
           "cost": {
             "eur": 6500,
@@ -1979,8 +1979,8 @@
           "id": "spc_tech_messe",
           "domain": "gastro",
           "ring": 2,
-          "q": -7,
-          "r": 6,
+          "q": -9,
+          "r": 8,
           "name": "Food-Tech-Konferenz",
           "cost": {
             "eur": 6500,
@@ -2004,8 +2004,8 @@
           "id": "spc_uni_kooperation",
           "domain": "gastro",
           "ring": 2,
-          "q": -8,
-          "r": 7,
+          "q": -6,
+          "r": 5,
           "name": "Uni-Ernährungsstudie",
           "cost": {
             "eur": 6500,
@@ -2013,7 +2013,7 @@
             "inf": 14
           },
           "prereq": [
-            "spc_social_media"
+            "spc_hygiene_kurs"
           ],
           "mods": {
             "rndRate": 4,
@@ -2052,8 +2052,8 @@
           "id": "rez_ind_hefeextrakt",
           "domain": "industrie",
           "ring": 3,
-          "q": -8,
-          "r": -6,
+          "q": -7,
+          "r": -7,
           "name": "Hefeextrakt-Verstärker",
           "cost": {
             "eur": 75000,
@@ -2083,8 +2083,8 @@
           "id": "rez_ind_konservierung",
           "domain": "industrie",
           "ring": 3,
-          "q": -7,
-          "r": -7,
+          "q": -6,
+          "r": -8,
           "name": "Sorbinsäure-Schutz",
           "cost": {
             "eur": 110000,
@@ -2114,8 +2114,8 @@
           "id": "rez_ind_verdicker",
           "domain": "industrie",
           "ring": 3,
-          "q": -8,
-          "r": -7,
+          "q": -7,
+          "r": -8,
           "name": "Anti-Schwapp-Verdicker",
           "cost": {
             "eur": 110000,
@@ -2146,8 +2146,8 @@
           "id": "rez_ind_msg",
           "domain": "industrie",
           "ring": 4,
-          "q": -8,
-          "r": -5,
+          "q": -7,
+          "r": -6,
           "name": "Reines MSG-Konzentrat",
           "cost": {
             "eur": 480000,
@@ -2178,8 +2178,8 @@
           "id": "rez_ind_pulver_konz",
           "domain": "industrie",
           "ring": 4,
-          "q": -8,
-          "r": -8,
+          "q": -7,
+          "r": -9,
           "name": "Industrie-Trockenkonzentrat",
           "cost": {
             "eur": 480000,
@@ -2215,8 +2215,8 @@
           "id": "rez_ind_roestaroma",
           "domain": "industrie",
           "ring": 4,
-          "q": -6,
-          "r": -8,
+          "q": -7,
+          "r": -5,
           "name": "Synthetisches Röstaroma",
           "cost": {
             "eur": 480000,
@@ -2224,7 +2224,7 @@
             "inf": 5
           },
           "prereq": [
-            "rez_ind_konservierung"
+            "rez_ind_msg"
           ],
           "physics": {
             "naturalness": -10,
@@ -2246,8 +2246,8 @@
           "id": "rez_ind_ultrahoch",
           "domain": "industrie",
           "ring": 4,
-          "q": -9,
-          "r": -5,
+          "q": -5,
+          "r": -9,
           "name": "Ultrahocherhitzung (UHT)",
           "cost": {
             "eur": 420000,
@@ -2255,7 +2255,7 @@
             "inf": 0
           },
           "prereq": [
-            "rez_ind_hefeextrakt"
+            "rez_ind_konservierung"
           ],
           "physics": {
             "shelfLifeDays": 65,
@@ -2278,8 +2278,8 @@
           "id": "rez_ind_appetit_trigger",
           "domain": "industrie",
           "ring": 5,
-          "q": -5,
-          "r": -8,
+          "q": -6,
+          "r": -5,
           "name": "Künstlicher Appetit-Trigger",
           "cost": {
             "eur": 2200000,
@@ -2310,8 +2310,8 @@
           "id": "rez_ind_ewig_haltbar",
           "domain": "industrie",
           "ring": 5,
-          "q": -10,
-          "r": -4,
+          "q": -4,
+          "r": -9,
           "name": "Unbegrenzte Haltbarkeit",
           "cost": {
             "eur": 1800000,
@@ -2348,7 +2348,7 @@
           "domain": "industrie",
           "ring": 5,
           "q": -8,
-          "r": -4,
+          "r": -6,
           "name": "Hochglanz-Farbstabilisator",
           "cost": {
             "eur": 2200000,
@@ -2378,8 +2378,8 @@
           "id": "rez_ind_selbstwaermer",
           "domain": "industrie",
           "ring": 5,
-          "q": -9,
-          "r": -8,
+          "q": -8,
+          "r": -9,
           "name": "Exotherme Selbstwärme-Dose",
           "cost": {
             "eur": 2200000,
@@ -2409,8 +2409,8 @@
           "id": "rez_ind_geschmacks_ki",
           "domain": "industrie",
           "ring": 6,
-          "q": -7,
-          "r": -4,
+          "q": -9,
+          "r": -5,
           "name": "Algorithmische Rezept-Synthese",
           "cost": {
             "eur": 6500000,
@@ -2441,8 +2441,8 @@
           "id": "rez_ind_nanobot_kraeuter",
           "domain": "industrie",
           "ring": 6,
-          "q": -11,
-          "r": -4,
+          "q": -3,
+          "r": -10,
           "name": "Nanobot-Petersilie",
           "cost": {
             "eur": 6500000,
@@ -2476,8 +2476,8 @@
           "id": "rez_ind_universal_fluessig",
           "domain": "industrie",
           "ring": 6,
-          "q": -4,
-          "r": -9,
+          "q": -6,
+          "r": -4,
           "name": "Vollwert-Flüssignahrung",
           "cost": {
             "eur": 6500000,
@@ -2537,7 +2537,7 @@
           "domain": "pyro",
           "ring": 3,
           "q": 1,
-          "r": -14,
+          "r": -18,
           "name": "Flambier- & Brand-Brühe",
           "cost": {
             "eur": 180000,
@@ -2567,8 +2567,8 @@
           "id": "inf_br_pyro_raum",
           "domain": "pyro",
           "ring": 3,
-          "q": 2,
-          "r": -15,
+          "q": -1,
+          "r": -22,
           "name": "Startrampen-Feuergraben",
           "cost": {
             "eur": 74000,
@@ -2576,7 +2576,7 @@
             "inf": 22
           },
           "prereq": [
-            "rez_pyro_flambier"
+            "inf_pyro_kryo_tanklager"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -2599,7 +2599,7 @@
           "domain": "pyro",
           "ring": 3,
           "q": 1,
-          "r": -15,
+          "r": -19,
           "name": "Sicherheits-Brennkessel",
           "cost": {
             "eur": 240000,
@@ -2607,7 +2607,7 @@
             "inf": 10
           },
           "prereq": [
-            "inf_br_pyro_raum"
+            "rez_pyro_flambier"
           ],
           "secret": true,
           "mods": {
@@ -2625,8 +2625,8 @@
           "id": "rez_br_pyro_ind",
           "domain": "pyro",
           "ring": 3,
-          "q": 3,
-          "r": -15,
+          "q": 0,
+          "r": -16,
           "name": "Selbstzündungs-Konzentrat",
           "cost": {
             "eur": 42000,
@@ -2634,7 +2634,7 @@
             "inf": 14
           },
           "prereq": [
-            "inf_br_pyro_raum"
+            "rez_pyro_katalysator"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -2656,8 +2656,8 @@
           "id": "spc_pyro_feuerschau",
           "domain": "pyro",
           "ring": 3,
-          "q": 4,
-          "r": -16,
+          "q": 2,
+          "r": -18,
           "name": "Flambier-Showküchen",
           "cost": {
             "eur": 160000,
@@ -2665,7 +2665,7 @@
             "inf": 12
           },
           "prereq": [
-            "rez_br_pyro_ind"
+            "rez_pyro_flambier"
           ],
           "secret": true,
           "mods": {
@@ -2685,7 +2685,7 @@
           "domain": "pyro",
           "ring": 4,
           "q": 1,
-          "r": -16,
+          "r": -20,
           "name": "Thermale Eis-Schmelzkanäle",
           "cost": {
             "eur": 950000,
@@ -2714,7 +2714,7 @@
           "domain": "pyro",
           "ring": 4,
           "q": 1,
-          "r": -17,
+          "r": -21,
           "name": "Ganzjährige Polar-Häfen",
           "cost": {
             "eur": 2400000,
@@ -2741,8 +2741,8 @@
           "id": "rez_pyro_chili_oel",
           "domain": "pyro",
           "ring": 4,
-          "q": 1,
-          "r": -13,
+          "q": 0,
+          "r": -17,
           "name": "Capsaicin-Öl-Extrakt",
           "cost": {
             "eur": 450000,
@@ -2773,8 +2773,8 @@
           "id": "rez_pyro_katalysator",
           "domain": "pyro",
           "ring": 4,
-          "q": 1,
-          "r": -12,
+          "q": -1,
+          "r": -16,
           "name": "Emulsions-Katalysator",
           "cost": {
             "eur": 1200000,
@@ -2804,8 +2804,8 @@
           "id": "spc_pyro_versicherung",
           "domain": "pyro",
           "ring": 4,
-          "q": 5,
-          "r": -16,
+          "q": 3,
+          "r": -18,
           "name": "Spezial-Brandversicherung",
           "cost": {
             "eur": 480000,
@@ -2832,8 +2832,8 @@
           "id": "spc_pyro_wunder_schuessel",
           "domain": "pyro",
           "ring": 4,
-          "q": 6,
-          "r": -17,
+          "q": 4,
+          "r": -19,
           "name": "Wunder der brennenden Schüssel",
           "cost": {
             "eur": 1400000,
@@ -2861,7 +2861,7 @@
           "domain": "pyro",
           "ring": 5,
           "q": 0,
-          "r": -17,
+          "r": -21,
           "name": "Beheizte Fern-Pipelines",
           "cost": {
             "eur": 10500000,
@@ -2890,7 +2890,7 @@
           "domain": "pyro",
           "ring": 5,
           "q": 2,
-          "r": -18,
+          "r": -22,
           "name": "Brühen-Raffinerie",
           "cost": {
             "eur": 4800000,
@@ -2917,7 +2917,7 @@
           "id": "rez_br_pyro_raum",
           "domain": "pyro",
           "ring": 5,
-          "q": 0,
+          "q": -4,
           "r": -13,
           "name": "Raketentreibstoff-Gulasch",
           "cost": {
@@ -2926,7 +2926,7 @@
             "inf": 22
           },
           "prereq": [
-            "rez_pyro_chili_oel"
+            "rez_pyro_raketentreibstoff"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -2951,8 +2951,8 @@
           "id": "rez_pyro_brand_gulasch",
           "domain": "pyro",
           "ring": 5,
-          "q": 2,
-          "r": -12,
+          "q": -2,
+          "r": -16,
           "name": "Taktisches Brand-Gulasch",
           "cost": {
             "eur": 2800000,
@@ -2982,8 +2982,8 @@
           "id": "rez_pyro_brennwert",
           "domain": "pyro",
           "ring": 5,
-          "q": 3,
-          "r": -12,
+          "q": -3,
+          "r": -15,
           "name": "Maximaler Brennwert",
           "cost": {
             "eur": 6500000,
@@ -3014,8 +3014,8 @@
           "id": "spc_br_ind_pyro",
           "domain": "pyro",
           "ring": 5,
-          "q": 0,
-          "r": -11,
+          "q": 3,
+          "r": -17,
           "name": "Flamm-Versicherungskonzern",
           "cost": {
             "eur": 52000,
@@ -3023,7 +3023,7 @@
             "inf": 16
           },
           "prereq": [
-            "rez_pyro_katalysator"
+            "spc_pyro_versicherung"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -3045,8 +3045,8 @@
           "id": "spc_pyro_arktispakt",
           "domain": "pyro",
           "ring": 5,
-          "q": 7,
-          "r": -17,
+          "q": 5,
+          "r": -19,
           "name": "Arktis-Erschließungspakt",
           "cost": {
             "eur": 3600000,
@@ -3073,8 +3073,8 @@
           "id": "spc_pyro_klima_lobby",
           "domain": "pyro",
           "ring": 5,
-          "q": 8,
-          "r": -18,
+          "q": 6,
+          "r": -20,
           "name": "Abwärme-Schönrechner",
           "cost": {
             "eur": 8500000,
@@ -3104,8 +3104,8 @@
           "id": "inf_pyro_kryo_tanklager",
           "domain": "pyro",
           "ring": 6,
-          "q": -1,
-          "r": -17,
+          "q": 0,
+          "r": -22,
           "name": "Kryo-Treibstoff-Tanklager",
           "cost": {
             "eur": 21000000,
@@ -3132,8 +3132,8 @@
           "id": "rez_pyro_raketentreibstoff",
           "domain": "pyro",
           "ring": 6,
-          "q": 4,
-          "r": -12,
+          "q": -4,
+          "r": -14,
           "name": "Kryogener Suppen-Treibstoff",
           "cost": {
             "eur": 18000000,
@@ -3164,8 +3164,8 @@
           "id": "spc_pyro_ruestungs_fuel",
           "domain": "pyro",
           "ring": 6,
-          "q": 9,
-          "r": -18,
+          "q": 7,
+          "r": -20,
           "name": "Taktik-Treibstoff-Lizenz",
           "cost": {
             "eur": 19500000,
@@ -3193,8 +3193,8 @@
           "id": "inf_pyro_heiss_pipeline",
           "domain": "pyro",
           "ring": 7,
-          "q": -2,
-          "r": -17,
+          "q": 1,
+          "r": -23,
           "name": "Magma-Fernwärme-Pipeline",
           "cost": {
             "eur": 48000,
@@ -3224,8 +3224,8 @@
           "id": "rez_pyro_thermit_bruhe",
           "domain": "pyro",
           "ring": 7,
-          "q": 4,
-          "r": -11,
+          "q": -5,
+          "r": -14,
           "name": "Thermit-Pfeffer-Reduktion",
           "cost": {
             "eur": 34000,
@@ -3259,8 +3259,8 @@
           "id": "spc_pyro_brand_patent",
           "domain": "pyro",
           "ring": 7,
-          "q": 10,
-          "r": -19,
+          "q": 8,
+          "r": -21,
           "name": "Brandschutz-Ausnahmeverordnung",
           "cost": {
             "eur": 46000,
@@ -3293,8 +3293,8 @@
           "id": "inf_pyro_arktische_strandbar",
           "domain": "pyro",
           "ring": 8,
-          "q": -4,
-          "r": -18,
+          "q": 2,
+          "r": -26,
           "name": "Grönland-Palmen-Resort",
           "cost": {
             "eur": 210000,
@@ -3325,8 +3325,8 @@
           "id": "inf_pyro_heiz_kessel_mobil",
           "domain": "pyro",
           "ring": 8,
-          "q": -3,
-          "r": -17,
+          "q": 2,
+          "r": -24,
           "name": "Mobile Arktis-Schmelzkessel",
           "cost": {
             "eur": 82000,
@@ -3356,8 +3356,8 @@
           "id": "inf_pyro_thermo_turm",
           "domain": "pyro",
           "ring": 8,
-          "q": -3,
-          "r": -18,
+          "q": 2,
+          "r": -25,
           "name": "Thermochemie-Raffinerieturm",
           "cost": {
             "eur": 132000,
@@ -3387,8 +3387,8 @@
           "id": "rez_pyro_lava_fondu",
           "domain": "pyro",
           "ring": 8,
-          "q": 5,
-          "r": -11,
+          "q": -6,
+          "r": -14,
           "name": "Vulkan-Käse-Consommé",
           "cost": {
             "eur": 58000,
@@ -3422,8 +3422,8 @@
           "id": "rez_pyro_plasma_chili",
           "domain": "pyro",
           "ring": 8,
-          "q": 5,
-          "r": -10,
+          "q": -7,
+          "r": -14,
           "name": "Ionisierter Carolina-Sud",
           "cost": {
             "eur": 92000,
@@ -3461,8 +3461,8 @@
           "id": "rez_pyro_sonnenkern",
           "domain": "pyro",
           "ring": 8,
-          "q": 6,
-          "r": -10,
+          "q": -8,
+          "r": -14,
           "name": "Sonnenkern-Eintopf",
           "cost": {
             "eur": 145000,
@@ -3498,8 +3498,8 @@
           "id": "spc_pyro_eis_tourismus",
           "domain": "pyro",
           "ring": 8,
-          "q": 11,
-          "r": -19,
+          "q": 9,
+          "r": -21,
           "name": "Arktis-Strand-Tourismusbüro",
           "cost": {
             "eur": 78000,
@@ -3528,8 +3528,8 @@
           "id": "spc_pyro_heiz_subvention",
           "domain": "pyro",
           "ring": 8,
-          "q": 12,
-          "r": -20,
+          "q": 10,
+          "r": -21,
           "name": "Heißbrühen-Energieförderung",
           "cost": {
             "eur": 126000,
@@ -3559,8 +3559,8 @@
           "id": "spc_pyro_phoenix_doktrin",
           "domain": "pyro",
           "ring": 8,
-          "q": 13,
-          "r": -20,
+          "q": 11,
+          "r": -22,
           "name": "Phönix-aus-dem-Topf-Doktrin",
           "cost": {
             "eur": 192000,
@@ -3621,7 +3621,7 @@
           "domain": "explosiv",
           "ring": 3,
           "q": 12,
-          "r": -28,
+          "r": -31,
           "name": "Überdruck-Konserve",
           "cost": {
             "eur": 220000,
@@ -3650,8 +3650,8 @@
           "id": "inf_exp_tagebau",
           "domain": "explosiv",
           "ring": 3,
-          "q": 13,
-          "r": -29,
+          "q": 12,
+          "r": -32,
           "name": "Spreng-Tagebau",
           "cost": {
             "eur": 350000,
@@ -3686,7 +3686,7 @@
           "domain": "explosiv",
           "ring": 3,
           "q": 13,
-          "r": -30,
+          "r": -31,
           "name": "Konzessions-Schürfrechte",
           "cost": {
             "eur": 280000,
@@ -3694,7 +3694,7 @@
             "inf": 16
           },
           "prereq": [
-            "inf_exp_tagebau"
+            "rez_exp_ueberdruck"
           ],
           "secret": true,
           "mods": {
@@ -3712,8 +3712,8 @@
           "id": "inf_exp_gebirgssprengung",
           "domain": "explosiv",
           "ring": 4,
-          "q": 13,
-          "r": -28,
+          "q": 12,
+          "r": -33,
           "name": "Alpen- & Anden-Durchbruch",
           "cost": {
             "eur": 1400000,
@@ -3740,8 +3740,8 @@
           "id": "inf_exp_hochofen",
           "domain": "explosiv",
           "ring": 4,
-          "q": 14,
-          "r": -28,
+          "q": 12,
+          "r": -34,
           "name": "Suppen-Hochofen",
           "cost": {
             "eur": 3200000,
@@ -3777,7 +3777,7 @@
           "domain": "explosiv",
           "ring": 4,
           "q": 12,
-          "r": -30,
+          "r": -29,
           "name": "Hochdruck-Schockbrühe",
           "cost": {
             "eur": 44000,
@@ -3785,7 +3785,7 @@
             "inf": 15
           },
           "prereq": [
-            "spc_exp_schuerfrechte"
+            "rez_exp_spreng_bouillon"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -3808,7 +3808,7 @@
           "domain": "explosiv",
           "ring": 4,
           "q": 11,
-          "r": -27,
+          "r": -30,
           "name": "Stickstoff-Reduktion",
           "cost": {
             "eur": 1500000,
@@ -3838,7 +3838,7 @@
           "domain": "explosiv",
           "ring": 4,
           "q": 12,
-          "r": -27,
+          "r": -30,
           "name": "Spreng-Bouillon",
           "cost": {
             "eur": 600000,
@@ -3869,7 +3869,7 @@
           "domain": "explosiv",
           "ring": 4,
           "q": 14,
-          "r": -31,
+          "r": -32,
           "name": "Metall- & Lithium-Handel",
           "cost": {
             "eur": 950000,
@@ -3896,8 +3896,8 @@
           "id": "spc_exp_syndikat_waffen",
           "domain": "explosiv",
           "ring": 4,
-          "q": 13,
-          "r": -31,
+          "q": 15,
+          "r": -33,
           "name": "Syndikats-Bewaffnung",
           "cost": {
             "eur": 3500000,
@@ -3924,7 +3924,7 @@
           "domain": "explosiv",
           "ring": 5,
           "q": 11,
-          "r": -29,
+          "r": -34,
           "name": "Vulkan-Tagebau-Schmelze",
           "cost": {
             "eur": 68000,
@@ -3932,7 +3932,7 @@
             "inf": 20
           },
           "prereq": [
-            "rez_br_exp_ind"
+            "inf_exp_hochofen"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -3954,8 +3954,8 @@
           "id": "inf_exp_roboter_fabrik",
           "domain": "explosiv",
           "ring": 5,
-          "q": 15,
-          "r": -28,
+          "q": 13,
+          "r": -35,
           "name": "Autonome Roboter-Fabrik",
           "cost": {
             "eur": 7500000,
@@ -3982,8 +3982,8 @@
           "id": "inf_exp_schmiede",
           "domain": "explosiv",
           "ring": 5,
-          "q": 16,
-          "r": -28,
+          "q": 13,
+          "r": -36,
           "name": "Verdeckte Rüstungsschmiede",
           "cost": {
             "eur": 14500000,
@@ -4018,7 +4018,7 @@
           "domain": "explosiv",
           "ring": 5,
           "q": 10,
-          "r": -26,
+          "r": -29,
           "name": "Gerichtete Brühen-Ladung",
           "cost": {
             "eur": 3600000,
@@ -4049,7 +4049,7 @@
           "domain": "explosiv",
           "ring": 5,
           "q": 9,
-          "r": -25,
+          "r": -28,
           "name": "Thermit-Schmelzfluss",
           "cost": {
             "eur": 8500000,
@@ -4080,7 +4080,7 @@
           "id": "spc_exp_putsch",
           "domain": "explosiv",
           "ring": 5,
-          "q": 15,
+          "q": 14,
           "r": -31,
           "name": "Operation Suppen-Putsch",
           "cost": {
@@ -4109,8 +4109,8 @@
           "id": "spc_exp_ruestungskonzern",
           "domain": "explosiv",
           "ring": 5,
-          "q": 13,
-          "r": -32,
+          "q": 16,
+          "r": -34,
           "name": "Rüstungskonzern-Status",
           "cost": {
             "eur": 8500000,
@@ -4141,8 +4141,8 @@
           "id": "inf_exp_bunker_werk",
           "domain": "explosiv",
           "ring": 6,
-          "q": 17,
-          "r": -28,
+          "q": 14,
+          "r": -37,
           "name": "Unterirdisches Walzwerk",
           "cost": {
             "eur": 24000000,
@@ -4171,7 +4171,7 @@
           "domain": "explosiv",
           "ring": 6,
           "q": 9,
-          "r": -24,
+          "r": -27,
           "name": "Granit-Mineral-Bouillon",
           "cost": {
             "eur": 36000,
@@ -4206,7 +4206,7 @@
           "domain": "explosiv",
           "ring": 6,
           "q": 8,
-          "r": -25,
+          "r": -28,
           "name": "Hochfeste Legierungskapsel",
           "cost": {
             "eur": 22000000,
@@ -4238,8 +4238,8 @@
           "id": "spc_exp_weltdiktatur",
           "domain": "explosiv",
           "ring": 6,
-          "q": 16,
-          "r": -32,
+          "q": 15,
+          "r": -31,
           "name": "Welt-Suppen-Protektorat",
           "cost": {
             "eur": 25000000,
@@ -4266,8 +4266,8 @@
           "id": "inf_exp_schacht_express",
           "domain": "explosiv",
           "ring": 7,
-          "q": 18,
-          "r": -28,
+          "q": 14,
+          "r": -38,
           "name": "Tiefen-Förderband-Netz",
           "cost": {
             "eur": 52000,
@@ -4298,7 +4298,7 @@
           "domain": "explosiv",
           "ring": 7,
           "q": 8,
-          "r": -23,
+          "r": -26,
           "name": "Druckwellen-Knoblauchextrakt",
           "cost": {
             "eur": 62000,
@@ -4332,8 +4332,8 @@
           "id": "spc_exp_spreng_norm",
           "domain": "explosiv",
           "ring": 7,
-          "q": 17,
-          "r": -32,
+          "q": 16,
+          "r": -31,
           "name": "DIN-Norm für Suppen-Sprengung",
           "cost": {
             "eur": 50000,
@@ -4366,8 +4366,8 @@
           "id": "inf_exp_bohr_filiale",
           "domain": "explosiv",
           "ring": 8,
-          "q": 19,
-          "r": -28,
+          "q": 14,
+          "r": -39,
           "name": "Tunnelbohr-Foodtruck",
           "cost": {
             "eur": 88000,
@@ -4397,8 +4397,8 @@
           "id": "inf_exp_eisen_zitadelle",
           "domain": "explosiv",
           "ring": 8,
-          "q": 21,
-          "r": -28,
+          "q": 15,
+          "r": -41,
           "name": "Industrielle Suppen-Zitadelle",
           "cost": {
             "eur": 235000,
@@ -4430,8 +4430,8 @@
           "id": "inf_exp_mech_hangar",
           "domain": "explosiv",
           "ring": 8,
-          "q": 20,
-          "r": -28,
+          "q": 15,
+          "r": -40,
           "name": "Gulasch-Mech-Hangar",
           "cost": {
             "eur": 148000,
@@ -4462,7 +4462,7 @@
           "domain": "explosiv",
           "ring": 8,
           "q": 7,
-          "r": -21,
+          "r": -24,
           "name": "Kettenreaktions-Gulasch",
           "cost": {
             "eur": 158000,
@@ -4498,7 +4498,7 @@
           "domain": "explosiv",
           "ring": 8,
           "q": 8,
-          "r": -22,
+          "r": -25,
           "name": "Titan-Brühwürfel",
           "cost": {
             "eur": 98000,
@@ -4532,8 +4532,8 @@
           "id": "spc_exp_erz_kartell",
           "domain": "explosiv",
           "ring": 8,
-          "q": 18,
-          "r": -33,
+          "q": 17,
+          "r": -31,
           "name": "Globales Suppenstahl-Kartell",
           "cost": {
             "eur": 86000,
@@ -4563,8 +4563,8 @@
           "id": "spc_exp_mech_parade",
           "domain": "explosiv",
           "ring": 8,
-          "q": 19,
-          "r": -34,
+          "q": 18,
+          "r": -31,
           "name": "Internationale Gulasch-Mech-Schau",
           "cost": {
             "eur": 142000,
@@ -4594,8 +4594,8 @@
           "id": "spc_exp_tiefen_souveraen",
           "domain": "explosiv",
           "ring": 8,
-          "q": 20,
-          "r": -35,
+          "q": 19,
+          "r": -31,
           "name": "Unterirdische Bergbau-Souveränität",
           "cost": {
             "eur": 220000,
@@ -4655,8 +4655,8 @@
           "id": "spc_mil_ausschreibung",
           "domain": "militaer",
           "ring": 3,
-          "q": 21,
-          "r": -20,
+          "q": 15,
+          "r": -15,
           "name": "Verteidigungs-Ausschreibung",
           "cost": {
             "eur": 550000,
@@ -4681,8 +4681,8 @@
           "id": "inf_mil_feldkueche",
           "domain": "militaer",
           "ring": 3,
-          "q": 22,
-          "r": -21,
+          "q": 15,
+          "r": -16,
           "name": "Mobile Gulaschkanonen",
           "cost": {
             "eur": 550000,
@@ -4717,8 +4717,8 @@
           "id": "inf_mil_funk_logistik",
           "domain": "militaer",
           "ring": 3,
-          "q": 21,
-          "r": -21,
+          "q": 15,
+          "r": -17,
           "name": "Verschlüsselte Logistik-Zentrale",
           "cost": {
             "eur": 550000,
@@ -4749,8 +4749,8 @@
           "id": "inf_mil_notlager",
           "domain": "militaer",
           "ring": 3,
-          "q": 21,
-          "r": -22,
+          "q": 14,
+          "r": -17,
           "name": "Zivilschutz-Depots",
           "cost": {
             "eur": 550000,
@@ -4778,8 +4778,8 @@
           "id": "rez_mil_eisen_fond",
           "domain": "militaer",
           "ring": 3,
-          "q": 23,
-          "r": -21,
+          "q": 16,
+          "r": -15,
           "name": "Eisen-Protein-Sud",
           "cost": {
             "eur": 550000,
@@ -4787,7 +4787,7 @@
             "inf": 5
           },
           "prereq": [
-            "inf_mil_feldkueche"
+            "spc_mil_ausschreibung"
           ],
           "physics": {
             "shelfLifeDays": 20,
@@ -4811,8 +4811,8 @@
           "id": "rez_mil_elektrolyt",
           "domain": "militaer",
           "ring": 3,
-          "q": 24,
-          "r": -21,
+          "q": 17,
+          "r": -15,
           "name": "Elektrolyt-Bouillon",
           "cost": {
             "eur": 550000,
@@ -4844,8 +4844,8 @@
           "id": "rez_mil_marschbruehe",
           "domain": "militaer",
           "ring": 3,
-          "q": 25,
-          "r": -21,
+          "q": 18,
+          "r": -16,
           "name": "Hochkalorische Marschbrühe",
           "cost": {
             "eur": 550000,
@@ -4878,8 +4878,8 @@
           "id": "spc_mil_sicherheit",
           "domain": "militaer",
           "ring": 3,
-          "q": 20,
-          "r": -19,
+          "q": 14,
+          "r": -14,
           "name": "Private Sicherheits-Kuriere",
           "cost": {
             "eur": 550000,
@@ -4907,8 +4907,8 @@
           "id": "spc_mil_zivilschutz",
           "domain": "militaer",
           "ring": 3,
-          "q": 20,
-          "r": -18,
+          "q": 14,
+          "r": -13,
           "name": "Zivilschutz-Partnerschaft",
           "cost": {
             "eur": 550000,
@@ -4935,8 +4935,8 @@
           "id": "inf_mil_eisbrecher",
           "domain": "militaer",
           "ring": 4,
-          "q": 20,
-          "r": -22,
+          "q": 13,
+          "r": -17,
           "name": "Nukleare Suppen-Eisbrecher",
           "cost": {
             "eur": 2400000,
@@ -4964,8 +4964,8 @@
           "id": "inf_mil_kaserne",
           "domain": "militaer",
           "ring": 4,
-          "q": 22,
-          "r": -23,
+          "q": 15,
+          "r": -18,
           "name": "Kasernen-Kantinen-Netz",
           "cost": {
             "eur": 2400000,
@@ -4999,8 +4999,8 @@
           "id": "inf_mil_konvoi",
           "domain": "militaer",
           "ring": 4,
-          "q": 19,
-          "r": -22,
+          "q": 13,
+          "r": -18,
           "name": "Gepanzerte Versorgungskonvois",
           "cost": {
             "eur": 2400000,
@@ -5028,8 +5028,8 @@
           "id": "inf_mil_sicherheits_hub",
           "domain": "militaer",
           "ring": 4,
-          "q": 22,
-          "r": -22,
+          "q": 16,
+          "r": -17,
           "name": "Abgeriegeltes Sperr-Depot",
           "cost": {
             "eur": 2400000,
@@ -5060,8 +5060,8 @@
           "id": "rez_mil_bunker_konserve",
           "domain": "militaer",
           "ring": 4,
-          "q": 26,
-          "r": -22,
+          "q": 19,
+          "r": -17,
           "name": "Langzeit-Bunkerkonserve",
           "cost": {
             "eur": 2400000,
@@ -5092,8 +5092,8 @@
           "id": "rez_mil_feldration",
           "domain": "militaer",
           "ring": 4,
-          "q": 25,
-          "r": -20,
+          "q": 18,
+          "r": -15,
           "name": "MRE-Suppen-Feldration",
           "cost": {
             "eur": 2400000,
@@ -5133,8 +5133,8 @@
           "id": "rez_mil_nachtwache",
           "domain": "militaer",
           "ring": 4,
-          "q": 27,
-          "r": -22,
+          "q": 20,
+          "r": -17,
           "name": "Nachtwachen-Aufputschsud",
           "cost": {
             "eur": 2400000,
@@ -5167,8 +5167,8 @@
           "id": "rez_mil_tarn_spinat",
           "domain": "militaer",
           "ring": 4,
-          "q": 28,
-          "r": -23,
+          "q": 21,
+          "r": -18,
           "name": "Tarnfarben-Spinatcreme",
           "cost": {
             "eur": 2400000,
@@ -5201,8 +5201,8 @@
           "id": "spc_mil_geheimhaltung",
           "domain": "militaer",
           "ring": 4,
-          "q": 21,
-          "r": -18,
+          "q": 15,
+          "r": -13,
           "name": "Sicherheitsstufe Vertraulich",
           "cost": {
             "eur": 2400000,
@@ -5233,8 +5233,8 @@
           "id": "spc_mil_krisen_doktrin",
           "domain": "militaer",
           "ring": 4,
-          "q": 19,
-          "r": -19,
+          "q": 13,
+          "r": -14,
           "name": "Versorgungs-Doktrin",
           "cost": {
             "eur": 2400000,
@@ -5262,8 +5262,8 @@
           "id": "spc_mil_ruestungslobby",
           "domain": "militaer",
           "ring": 4,
-          "q": 20,
-          "r": -17,
+          "q": 14,
+          "r": -12,
           "name": "Rüstungs- & Versorgungs-Lobby",
           "cost": {
             "eur": 2400000,
@@ -5290,8 +5290,8 @@
           "id": "spc_mil_wehrdienst",
           "domain": "militaer",
           "ring": 4,
-          "q": 19,
-          "r": -17,
+          "q": 13,
+          "r": -12,
           "name": "Pflicht-Küchendienst",
           "cost": {
             "eur": 2400000,
@@ -5321,8 +5321,8 @@
           "id": "inf_br_bio_mil",
           "domain": "militaer",
           "ring": 5,
-          "q": 22,
-          "r": -18,
+          "q": 18,
+          "r": -19,
           "name": "Drohnen-Schwarm-Leitstand",
           "cost": {
             "eur": 70000,
@@ -5330,7 +5330,7 @@
             "inf": 21
           },
           "prereq": [
-            "spc_mil_geheimhaltung"
+            "inf_mil_drohnen_schwarm"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -5352,8 +5352,8 @@
           "id": "inf_mil_bunker",
           "domain": "militaer",
           "ring": 5,
-          "q": 23,
-          "r": -24,
+          "q": 16,
+          "r": -19,
           "name": "Unterirdische Bunker-Großküchen",
           "cost": {
             "eur": 12000000,
@@ -5393,8 +5393,8 @@
           "id": "inf_mil_drohnen_schwarm",
           "domain": "militaer",
           "ring": 5,
-          "q": 23,
-          "r": -23,
+          "q": 17,
+          "r": -18,
           "name": "Taktische Liefer-Drohnen",
           "cost": {
             "eur": 12000000,
@@ -5425,8 +5425,8 @@
           "id": "inf_mil_luftabwurf",
           "domain": "militaer",
           "ring": 5,
-          "q": 18,
-          "r": -21,
+          "q": 12,
+          "r": -18,
           "name": "Fallschirm-Suppen-Luftabwurf",
           "cost": {
             "eur": 12000000,
@@ -5462,8 +5462,8 @@
           "id": "inf_mil_vulkan_kessel",
           "domain": "militaer",
           "ring": 5,
-          "q": 20,
-          "r": -23,
+          "q": 13,
+          "r": -19,
           "name": "Geothermale Polar-Kessel",
           "cost": {
             "eur": 12000000,
@@ -5491,8 +5491,8 @@
           "id": "rez_mil_adrenalin_bruehe",
           "domain": "militaer",
           "ring": 5,
-          "q": 27,
-          "r": -21,
+          "q": 20,
+          "r": -16,
           "name": "Gefechts-Stimulanz-Brühe",
           "cost": {
             "eur": 12000000,
@@ -5524,8 +5524,8 @@
           "id": "rez_mil_druckdose",
           "domain": "militaer",
           "ring": 5,
-          "q": 29,
-          "r": -24,
+          "q": 21,
+          "r": -19,
           "name": "Taktische Druckkammer-Dose",
           "cost": {
             "eur": 12000000,
@@ -5559,8 +5559,8 @@
           "id": "rez_mil_notfall_gel",
           "domain": "militaer",
           "ring": 5,
-          "q": 25,
-          "r": -19,
+          "q": 18,
+          "r": -14,
           "name": "Stoßfestes Abwurf-Gel",
           "cost": {
             "eur": 12000000,
@@ -5596,8 +5596,8 @@
           "id": "rez_mil_strahlen_jod",
           "domain": "militaer",
           "ring": 5,
-          "q": 29,
-          "r": -23,
+          "q": 22,
+          "r": -18,
           "name": "Jod-Dekontaminations-Sud",
           "cost": {
             "eur": 12000000,
@@ -5630,8 +5630,8 @@
           "id": "spc_br_mafia_mil",
           "domain": "militaer",
           "ring": 5,
-          "q": 19,
-          "r": -16,
+          "q": 12,
+          "r": -12,
           "name": "Schatten-Verteidigungspakt",
           "cost": {
             "eur": 72000,
@@ -5639,7 +5639,7 @@
             "inf": 22
           },
           "prereq": [
-            "spc_mil_wehrdienst"
+            "spc_mil_soeldner"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -5661,8 +5661,8 @@
           "id": "spc_mil_notreserve",
           "domain": "militaer",
           "ring": 5,
-          "q": 20,
-          "r": -16,
+          "q": 14,
+          "r": -11,
           "name": "Strategische Staatsreserve",
           "cost": {
             "eur": 12000000,
@@ -5695,8 +5695,8 @@
           "id": "spc_mil_soeldner",
           "domain": "militaer",
           "ring": 5,
-          "q": 19,
-          "r": -18,
+          "q": 13,
+          "r": -13,
           "name": "Private Verdrängungs-Einheiten",
           "cost": {
             "eur": 12000000,
@@ -5724,8 +5724,8 @@
           "id": "spc_mil_staatsgeheimnis",
           "domain": "militaer",
           "ring": 5,
-          "q": 18,
-          "r": -18,
+          "q": 12,
+          "r": -13,
           "name": "Rezeptur als Staatsgeheimnis",
           "cost": {
             "eur": 12000000,
@@ -5756,8 +5756,8 @@
           "id": "spc_mil_zensur",
           "domain": "militaer",
           "ring": 5,
-          "q": 18,
-          "r": -19,
+          "q": 12,
+          "r": -14,
           "name": "Militärische Informationssperre",
           "cost": {
             "eur": 12000000,
@@ -5788,8 +5788,8 @@
           "id": "inf_mil_festungs_netz",
           "domain": "militaer",
           "ring": 6,
-          "q": 19,
-          "r": -23,
+          "q": 12,
+          "r": -19,
           "name": "Weltweites Notversorgungs-Netz",
           "cost": {
             "eur": 48000000,
@@ -5817,8 +5817,8 @@
           "id": "inf_mil_flugzeugtraeger",
           "domain": "militaer",
           "ring": 6,
-          "q": 17,
-          "r": -21,
+          "q": 11,
+          "r": -17,
           "name": "Schwimmender Suppen-Träger",
           "cost": {
             "eur": 48000000,
@@ -5848,8 +5848,8 @@
           "id": "inf_mil_stealth_frachter",
           "domain": "militaer",
           "ring": 6,
-          "q": 21,
-          "r": -24,
+          "q": 14,
+          "r": -20,
           "name": "Stealth-Versorgungsflotte",
           "cost": {
             "eur": 48000000,
@@ -5881,8 +5881,8 @@
           "id": "rez_mil_hyper_ration",
           "domain": "militaer",
           "ring": 6,
-          "q": 25,
-          "r": -18,
+          "q": 18,
+          "r": -13,
           "name": "Strategische Einheitsration",
           "cost": {
             "eur": 48000000,
@@ -5916,8 +5916,8 @@
           "id": "rez_mil_moral_serum",
           "domain": "militaer",
           "ring": 6,
-          "q": 27,
-          "r": -20,
+          "q": 20,
+          "r": -15,
           "name": "Disziplin- & Moral-Bouillon",
           "cost": {
             "eur": 48000000,
@@ -5948,8 +5948,8 @@
           "id": "rez_mil_tarn_nebel",
           "domain": "militaer",
           "ring": 6,
-          "q": 30,
-          "r": -24,
+          "q": 23,
+          "r": -18,
           "name": "Aerosol-Tarnbrühe",
           "cost": {
             "eur": 48000000,
@@ -5983,8 +5983,8 @@
           "id": "spc_mil_belagerung",
           "domain": "militaer",
           "ring": 6,
-          "q": 17,
-          "r": -19,
+          "q": 11,
+          "r": -14,
           "name": "Festkost-Embargo",
           "cost": {
             "eur": 48000000,
@@ -6012,8 +6012,8 @@
           "id": "spc_mil_immunitaet",
           "domain": "militaer",
           "ring": 6,
-          "q": 17,
-          "r": -18,
+          "q": 11,
+          "r": -13,
           "name": "Totale Sicherheits-Immunität",
           "cost": {
             "eur": 48000000,
@@ -6043,8 +6043,8 @@
           "id": "spc_mil_notstandsgesetz",
           "domain": "militaer",
           "ring": 6,
-          "q": 20,
-          "r": -15,
+          "q": 14,
+          "r": -10,
           "name": "Globales Versorgungs-Mandat",
           "cost": {
             "eur": 48000000,
@@ -6101,8 +6101,8 @@
           "id": "rez_raum_gefrier",
           "domain": "raumfahrt",
           "ring": 3,
-          "q": 17,
-          "r": -7,
+          "q": 25,
+          "r": -11,
           "name": "Gefriergetrocknete Suppe",
           "cost": {
             "eur": 5500000,
@@ -6132,8 +6132,8 @@
           "id": "inf_raum_drohnen_port",
           "domain": "raumfahrt",
           "ring": 3,
-          "q": 18,
-          "r": -8,
+          "q": 25,
+          "r": -12,
           "name": "Stratosphären-Startrampen",
           "cost": {
             "eur": 5500000,
@@ -6160,8 +6160,8 @@
           "id": "inf_raum_solar_kueche",
           "domain": "raumfahrt",
           "ring": 3,
-          "q": 17,
-          "r": -8,
+          "q": 25,
+          "r": -13,
           "name": "Hochleistungs-Solarküchen",
           "cost": {
             "eur": 5500000,
@@ -6189,8 +6189,8 @@
           "id": "inf_raum_zulieferer",
           "domain": "raumfahrt",
           "ring": 3,
-          "q": 16,
-          "r": -8,
+          "q": 24,
+          "r": -13,
           "name": "Raumfahrt-Zulieferwerk",
           "cost": {
             "eur": 5500000,
@@ -6218,8 +6218,8 @@
           "id": "rez_br_guru_raum",
           "domain": "raumfahrt",
           "ring": 3,
-          "q": 18,
-          "r": -7,
+          "q": 29,
+          "r": -12,
           "name": "Kosmische-Kelle-Elixier",
           "cost": {
             "eur": 72000,
@@ -6227,7 +6227,7 @@
             "inf": 24
           },
           "prereq": [
-            "inf_raum_drohnen_port"
+            "rez_raum_mond_hefe"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -6249,8 +6249,8 @@
           "id": "rez_raum_hydro_tomaten",
           "domain": "raumfahrt",
           "ring": 3,
-          "q": 16,
-          "r": -6,
+          "q": 26,
+          "r": -11,
           "name": "Hydrokultur-Tomaten",
           "cost": {
             "eur": 5500000,
@@ -6282,8 +6282,8 @@
           "id": "rez_raum_tuben_paste",
           "domain": "raumfahrt",
           "ring": 3,
-          "q": 15,
-          "r": -5,
+          "q": 27,
+          "r": -12,
           "name": "Druck-Tuben-Konzentrat",
           "cost": {
             "eur": 5500000,
@@ -6314,8 +6314,8 @@
           "id": "spc_raum_agentur",
           "domain": "raumfahrt",
           "ring": 3,
-          "q": 19,
-          "r": -8,
+          "q": 24,
+          "r": -10,
           "name": "Raumfahrtagentur-Kooperation",
           "cost": {
             "eur": 5500000,
@@ -6323,7 +6323,7 @@
             "inf": 26
           },
           "prereq": [
-            "rez_br_guru_raum"
+            "rez_raum_gefrier"
           ],
           "mods": {
             "rndRate": 6,
@@ -6342,7 +6342,7 @@
           "id": "spc_raum_patent_wall",
           "domain": "raumfahrt",
           "ring": 3,
-          "q": 20,
+          "q": 23,
           "r": -9,
           "name": "Globale Food-Tech-Patente",
           "cost": {
@@ -6371,8 +6371,8 @@
           "id": "spc_raum_tech_fond",
           "domain": "raumfahrt",
           "ring": 3,
-          "q": 19,
-          "r": -7,
+          "q": 24,
+          "r": -11,
           "name": "Venture-Capital-Runde",
           "cost": {
             "eur": 5500000,
@@ -6400,8 +6400,8 @@
           "id": "inf_raum_sat_radar",
           "domain": "raumfahrt",
           "ring": 4,
-          "q": 18,
-          "r": -9,
+          "q": 26,
+          "r": -14,
           "name": "Orbitaler Hunger-Satellit",
           "cost": {
             "eur": 28000000,
@@ -6429,8 +6429,8 @@
           "id": "inf_raum_startplatz",
           "domain": "raumfahrt",
           "ring": 4,
-          "q": 15,
-          "r": -8,
+          "q": 23,
+          "r": -12,
           "name": "Privater Suppen-Weltraumbahnhof",
           "cost": {
             "eur": 45000000,
@@ -6457,8 +6457,8 @@
           "id": "inf_raum_testkueche",
           "domain": "raumfahrt",
           "ring": 4,
-          "q": 17,
-          "r": -9,
+          "q": 25,
+          "r": -14,
           "name": "Parabelflug-Testküche",
           "cost": {
             "eur": 28000000,
@@ -6486,8 +6486,8 @@
           "id": "inf_raum_wetterballon",
           "domain": "raumfahrt",
           "ring": 4,
-          "q": 14,
-          "r": -8,
+          "q": 22,
+          "r": -12,
           "name": "Suppen-Wetterballons",
           "cost": {
             "eur": 28000000,
@@ -6523,8 +6523,8 @@
           "id": "rez_raum_algen",
           "domain": "raumfahrt",
           "ring": 4,
-          "q": 16,
-          "r": -7,
+          "q": 25,
+          "r": -10,
           "name": "Strahlenresistente Algen-Suppe",
           "cost": {
             "eur": 28000000,
@@ -6558,8 +6558,8 @@
           "id": "rez_raum_gel_bruehe",
           "domain": "raumfahrt",
           "ring": 4,
-          "q": 15,
-          "r": -4,
+          "q": 28,
+          "r": -13,
           "name": "Schwerelosigkeits-Gel-Brühe",
           "cost": {
             "eur": 28000000,
@@ -6596,8 +6596,8 @@
           "id": "rez_raum_meteor_salz",
           "domain": "raumfahrt",
           "ring": 4,
-          "q": 14,
-          "r": -4,
+          "q": 27,
+          "r": -11,
           "name": "Meteoriten-Mineralsalz",
           "cost": {
             "eur": 28000000,
@@ -6630,8 +6630,8 @@
           "id": "rez_raum_thermo_kapsel",
           "domain": "raumfahrt",
           "ring": 4,
-          "q": 14,
-          "r": -5,
+          "q": 28,
+          "r": -12,
           "name": "Wiedereintritts-Hitzekapsel",
           "cost": {
             "eur": 28000000,
@@ -6663,7 +6663,7 @@
           "id": "spc_br_guru_raum",
           "domain": "raumfahrt",
           "ring": 4,
-          "q": 17,
+          "q": 21,
           "r": -6,
           "name": "Sternen-Sekten-Stiftung",
           "cost": {
@@ -6672,7 +6672,7 @@
             "inf": 28
           },
           "prereq": [
-            "rez_br_guru_raum"
+            "spc_raum_orbit_werbung"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -6694,8 +6694,8 @@
           "id": "spc_raum_astronauten_pr",
           "domain": "raumfahrt",
           "ring": 4,
-          "q": 21,
-          "r": -10,
+          "q": 23,
+          "r": -8,
           "name": "Astronauten-Werbekampagne",
           "cost": {
             "eur": 28000000,
@@ -6724,8 +6724,8 @@
           "id": "spc_raum_privatprogramm",
           "domain": "raumfahrt",
           "ring": 4,
-          "q": 19,
-          "r": -6,
+          "q": 23,
+          "r": -11,
           "name": "Privates Raumfahrtprogramm",
           "cost": {
             "eur": 28000000,
@@ -6752,7 +6752,7 @@
           "id": "spc_raum_sat_daten",
           "domain": "raumfahrt",
           "ring": 4,
-          "q": 20,
+          "q": 22,
           "r": -8,
           "name": "Satelliten-Nachfrageanalyse",
           "cost": {
@@ -6781,7 +6781,7 @@
           "id": "spc_raum_weltraumrecht",
           "domain": "raumfahrt",
           "ring": 4,
-          "q": 21,
+          "q": 22,
           "r": -9,
           "name": "Weltraumrecht-Kanzlei",
           "cost": {
@@ -6812,8 +6812,8 @@
           "id": "inf_raum_orbital_labor",
           "domain": "raumfahrt",
           "ring": 5,
-          "q": 15,
-          "r": -9,
+          "q": 23,
+          "r": -13,
           "name": "Orbitales Produktionslabor",
           "cost": {
             "eur": 220000000,
@@ -6845,8 +6845,8 @@
           "id": "inf_raum_raketen",
           "domain": "raumfahrt",
           "ring": 5,
-          "q": 17,
-          "r": -10,
+          "q": 24,
+          "r": -14,
           "name": "Suborbitale Express-Raketen",
           "cost": {
             "eur": 120000000,
@@ -6883,8 +6883,8 @@
           "id": "inf_raum_station_dock",
           "domain": "raumfahrt",
           "ring": 5,
-          "q": 18,
-          "r": -10,
+          "q": 26,
+          "r": -15,
           "name": "ISS-Versorgungsmodul",
           "cost": {
             "eur": 95000000,
@@ -6913,8 +6913,8 @@
           "id": "inf_raum_waermestrahler",
           "domain": "raumfahrt",
           "ring": 5,
-          "q": 13,
-          "r": -8,
+          "q": 21,
+          "r": -12,
           "name": "Satelliten-Wärmestrahler",
           "cost": {
             "eur": 95000000,
@@ -6942,8 +6942,8 @@
           "id": "rez_raum_kryo_aroma",
           "domain": "raumfahrt",
           "ring": 5,
-          "q": 16,
-          "r": -4,
+          "q": 28,
+          "r": -14,
           "name": "Kryo-Vakuum-Aroma",
           "cost": {
             "eur": 95000000,
@@ -6977,8 +6977,8 @@
           "id": "rez_raum_mond_hefe",
           "domain": "raumfahrt",
           "ring": 5,
-          "q": 13,
-          "r": -4,
+          "q": 28,
+          "r": -11,
           "name": "Mikrogravitations-Ferment",
           "cost": {
             "eur": 95000000,
@@ -7010,8 +7010,8 @@
           "id": "rez_raum_plasma_gewuerz",
           "domain": "raumfahrt",
           "ring": 5,
-          "q": 13,
-          "r": -5,
+          "q": 29,
+          "r": -13,
           "name": "Ionisiertes Plasma-Gewürz",
           "cost": {
             "eur": 95000000,
@@ -7043,8 +7043,8 @@
           "id": "rez_raum_strahlenschutz",
           "domain": "raumfahrt",
           "ring": 5,
-          "q": 14,
-          "r": -3,
+          "q": 29,
+          "r": -14,
           "name": "Kosmische Zellschutz-Brühe",
           "cost": {
             "eur": 95000000,
@@ -7077,8 +7077,8 @@
           "id": "spc_raum_auslagerung",
           "domain": "raumfahrt",
           "ring": 5,
-          "q": 21,
-          "r": -11,
+          "q": 24,
+          "r": -8,
           "name": "Forschung in den Orbit auslagern",
           "cost": {
             "eur": 95000000,
@@ -7109,7 +7109,7 @@
           "id": "spc_raum_geo_lizenz",
           "domain": "raumfahrt",
           "ring": 5,
-          "q": 22,
+          "q": 21,
           "r": -9,
           "name": "Globale Überflug-Hoheit",
           "cost": {
@@ -7138,7 +7138,7 @@
           "domain": "raumfahrt",
           "ring": 5,
           "q": 22,
-          "r": -10,
+          "r": -7,
           "name": "Leuchtwerbung im niedrigen Orbit",
           "cost": {
             "eur": 95000000,
@@ -7198,8 +7198,8 @@
           "id": "inf_raum_klima_ring",
           "domain": "raumfahrt",
           "ring": 6,
-          "q": 15,
-          "r": -10,
+          "q": 23,
+          "r": -14,
           "name": "Orbitaler Suppen-Wetter-Ring",
           "cost": {
             "eur": 260000000,
@@ -7229,8 +7229,8 @@
           "id": "inf_raum_mond_kantine",
           "domain": "raumfahrt",
           "ring": 6,
-          "q": 16,
-          "r": -10,
+          "q": 24,
+          "r": -15,
           "name": "Mond-Basis-Kantine",
           "cost": {
             "eur": 450000000,
@@ -7267,8 +7267,8 @@
           "id": "inf_raum_orbital_fabrik",
           "domain": "raumfahrt",
           "ring": 6,
-          "q": 18,
-          "r": -11,
+          "q": 26,
+          "r": -16,
           "name": "Schwerelosigkeits-Megafabrik",
           "cost": {
             "eur": 260000000,
@@ -7297,8 +7297,8 @@
           "id": "rez_raum_dunkle_bruehe",
           "domain": "raumfahrt",
           "ring": 6,
-          "q": 12,
-          "r": -3,
+          "q": 28,
+          "r": -10,
           "name": "Zero-G-Singularitäts-Sud",
           "cost": {
             "eur": 260000000,
@@ -7330,8 +7330,8 @@
           "id": "rez_raum_quanten_suppe",
           "domain": "raumfahrt",
           "ring": 6,
-          "q": 14,
-          "r": -2,
+          "q": 30,
+          "r": -15,
           "name": "Quanten-Suppe (Heiß & Kalt)",
           "cost": {
             "eur": 260000000,
@@ -7368,8 +7368,8 @@
           "id": "rez_raum_solar_fond",
           "domain": "raumfahrt",
           "ring": 6,
-          "q": 13,
-          "r": -2,
+          "q": 30,
+          "r": -14,
           "name": "Helios-Synthese-Fond",
           "cost": {
             "eur": 260000000,
@@ -7401,8 +7401,8 @@
           "id": "spc_raum_exterritorial",
           "domain": "raumfahrt",
           "ring": 6,
-          "q": 21,
-          "r": -12,
+          "q": 24,
+          "r": -7,
           "name": "Exterritoriale Souveränität",
           "cost": {
             "eur": 260000000,
@@ -7433,8 +7433,8 @@
           "id": "spc_raum_klima_monopol",
           "domain": "raumfahrt",
           "ring": 6,
-          "q": 22,
-          "r": -8,
+          "q": 20,
+          "r": -7,
           "name": "Orbitales Handels-Monopol",
           "cost": {
             "eur": 260000000,
@@ -7462,8 +7462,8 @@
           "id": "spc_raum_mars_vision",
           "domain": "raumfahrt",
           "ring": 6,
-          "q": 22,
-          "r": -11,
+          "q": 23,
+          "r": -7,
           "name": "Interplanetare Suppen-Charta",
           "cost": {
             "eur": 260000000,
@@ -7530,8 +7530,8 @@
           "id": "rez_tief_plankton_sud",
           "domain": "tiefsee",
           "ring": 7,
-          "q": 26,
-          "r": -6,
+          "q": 15,
+          "r": 1,
           "name": "Plankton-Basis-Sud",
           "cost": {
             "eur": 14000,
@@ -7564,8 +7564,8 @@
           "id": "inf_tief_fischer_kahn",
           "domain": "tiefsee",
           "ring": 7,
-          "q": 27,
-          "r": -7,
+          "q": 15,
+          "r": 0,
           "name": "Suppen-Kutter-Flottille",
           "cost": {
             "eur": 18000,
@@ -7594,8 +7594,8 @@
           "id": "spc_tief_kaperbrief",
           "domain": "tiefsee",
           "ring": 7,
-          "q": 26,
-          "r": -7,
+          "q": 16,
+          "r": 1,
           "name": "Kulinarischer Kaperbrief",
           "cost": {
             "eur": 17000,
@@ -7603,7 +7603,7 @@
             "inf": 10
           },
           "prereq": [
-            "inf_tief_fischer_kahn"
+            "rez_tief_plankton_sud"
           ],
           "secret": true,
           "tileKind": "secret",
@@ -7625,8 +7625,8 @@
           "id": "inf_tief_atlantis_hub",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 33,
-          "r": -6,
+          "q": 15,
+          "r": -7,
           "name": "Atlantis-Zentralhafen",
           "cost": {
             "eur": 245000,
@@ -7658,8 +7658,8 @@
           "id": "inf_tief_bermuda_hub",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 30,
-          "r": -6,
+          "q": 15,
+          "r": -4,
           "name": "Bermuda-Umschlagdreieck",
           "cost": {
             "eur": 102000,
@@ -7693,8 +7693,8 @@
           "id": "inf_tief_bohrinsel_bistro",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 28,
-          "r": -6,
+          "q": 15,
+          "r": -2,
           "name": "Offshore-Bohrinsel-Bistro",
           "cost": {
             "eur": 48000,
@@ -7724,7 +7724,7 @@
           "id": "inf_tief_geisterschiff",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 32,
+          "q": 15,
           "r": -6,
           "name": "Fliegendes-Holländer-Franchise",
           "cost": {
@@ -7755,8 +7755,8 @@
           "id": "inf_tief_glaskuppel_riff",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 31,
-          "r": -6,
+          "q": 15,
+          "r": -5,
           "name": "Korallenriff-Glaskuppel",
           "cost": {
             "eur": 138000,
@@ -7786,8 +7786,8 @@
           "id": "inf_tief_kaper_kombuese",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 27,
-          "r": -6,
+          "q": 15,
+          "r": -1,
           "name": "Kaper-Kombüsen-Brigade",
           "cost": {
             "eur": 29000,
@@ -7817,8 +7817,8 @@
           "id": "inf_tief_uboot_kessel",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 29,
-          "r": -6,
+          "q": 15,
+          "r": -3,
           "name": "U-Boot-Tiefkessel-Flotte",
           "cost": {
             "eur": 72000,
@@ -7849,8 +7849,8 @@
           "id": "rez_tief_hydrothermal",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 22,
-          "r": -2,
+          "q": 11,
+          "r": 5,
           "name": "Black-Smoker-Brühe",
           "cost": {
             "eur": 76000,
@@ -7884,8 +7884,8 @@
           "id": "rez_tief_kraken_bisque",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 21,
-          "r": -1,
+          "q": 10,
+          "r": 6,
           "name": "Riesenkalmar-Bisque",
           "cost": {
             "eur": 104000,
@@ -7920,8 +7920,8 @@
           "id": "rez_tief_leucht_meduse",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 20,
-          "r": 0,
+          "q": 9,
+          "r": 7,
           "name": "Biolumineszenter Quallen-Fond",
           "cost": {
             "eur": 138000,
@@ -7958,8 +7958,8 @@
           "id": "rez_tief_leviathan_reserve",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 19,
-          "r": 1,
+          "q": 8,
+          "r": 8,
           "name": "Leviathan-Reserve 1882",
           "cost": {
             "eur": 195000,
@@ -7995,8 +7995,8 @@
           "id": "rez_tief_rum_flambe",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 23,
-          "r": -3,
+          "q": 12,
+          "r": 4,
           "name": "Kaper-Rum-Bouillabaisse",
           "cost": {
             "eur": 54000,
@@ -8030,8 +8030,8 @@
           "id": "rez_tief_salz_kruste",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 25,
-          "r": -5,
+          "q": 14,
+          "r": 2,
           "name": "Meerschaum-Salzkruste",
           "cost": {
             "eur": 22000,
@@ -8065,8 +8065,8 @@
           "id": "rez_tief_tinte_ramen",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 24,
-          "r": -4,
+          "q": 13,
+          "r": 3,
           "name": "Schwarze Tintenfisch-Ramen",
           "cost": {
             "eur": 36000,
@@ -8100,8 +8100,8 @@
           "id": "spc_tief_krone_meere",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 26,
-          "r": -14,
+          "q": 23,
+          "r": 1,
           "name": "Souveränität der Sieben Meere",
           "cost": {
             "eur": 235000,
@@ -8133,8 +8133,8 @@
           "id": "spc_tief_neptun_ablass",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 26,
-          "r": -11,
+          "q": 20,
+          "r": 1,
           "name": "Neptun-Hygiene-Immunität",
           "cost": {
             "eur": 98000,
@@ -8167,8 +8167,8 @@
           "id": "spc_tief_piraten_bank",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 26,
-          "r": -10,
+          "q": 19,
+          "r": 1,
           "name": "Schatztruhen-Treuhandfonds",
           "cost": {
             "eur": 70000,
@@ -8197,8 +8197,8 @@
           "id": "spc_tief_schmuggel_index",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 26,
-          "r": -12,
+          "q": 21,
+          "r": 1,
           "name": "Globaler Küsten-Exklusivpakt",
           "cost": {
             "eur": 132000,
@@ -8228,8 +8228,8 @@
           "id": "spc_tief_seerecht_trick",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 26,
-          "r": -8,
+          "q": 17,
+          "r": 1,
           "name": "Zwölf-Meilen-Lücken-Gesetz",
           "cost": {
             "eur": 28000,
@@ -8262,8 +8262,8 @@
           "id": "spc_tief_shanty_pr",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 26,
-          "r": -9,
+          "q": 18,
+          "r": 1,
           "name": "Shanty-Chor-Imagekampagne",
           "cost": {
             "eur": 46000,
@@ -8293,8 +8293,8 @@
           "id": "spc_tief_tiefsee_rat",
           "domain": "tiefsee",
           "ring": 8,
-          "q": 26,
-          "r": -13,
+          "q": 22,
+          "r": 1,
           "name": "Internationaler Tiefsee-Suppenrat",
           "cost": {
             "eur": 172000,
@@ -8353,8 +8353,8 @@
           "id": "spc_ind_lobby",
           "domain": "industrie",
           "ring": 3,
-          "q": 9,
-          "r": 7,
+          "q": 14,
+          "r": 9,
           "name": "Lebensmittel-Lobbyverband",
           "cost": {
             "eur": 140000,
@@ -8382,8 +8382,8 @@
           "id": "inf_ind_container_modul",
           "domain": "industrie",
           "ring": 3,
-          "q": 10,
-          "r": 6,
+          "q": 14,
+          "r": 8,
           "name": "Fertig-Container-Filialen",
           "cost": {
             "eur": 110000,
@@ -8409,8 +8409,8 @@
           "id": "spc_ind_guetesiegel",
           "domain": "industrie",
           "ring": 3,
-          "q": 10,
-          "r": 5,
+          "q": 15,
+          "r": 8,
           "name": "Eigenes Hygiene-Gütesiegel",
           "cost": {
             "eur": 110000,
@@ -8418,7 +8418,7 @@
             "inf": 24
           },
           "prereq": [
-            "inf_ind_container_modul"
+            "spc_ind_lobby"
           ],
           "mods": {
             "prestige": 10
@@ -8436,8 +8436,8 @@
           "id": "spc_ind_zahnarzt",
           "domain": "industrie",
           "ring": 3,
-          "q": 9,
-          "r": 5,
+          "q": 15,
+          "r": 10,
           "name": "Zahnarzt-Lobby-Studie",
           "cost": {
             "eur": 110000,
@@ -8445,7 +8445,7 @@
             "inf": 24
           },
           "prereq": [
-            "spc_ind_guetesiegel"
+            "spc_ind_deklaration"
           ],
           "mods": {
             "fastFoodBreak": 16,
@@ -8463,7 +8463,7 @@
           "id": "inf_ind_auto_franchise",
           "domain": "industrie",
           "ring": 4,
-          "q": 10,
+          "q": 14,
           "r": 7,
           "name": "Autonomes Franchise-Protokoll",
           "cost": {
@@ -8491,8 +8491,8 @@
           "id": "inf_ind_ki_radar",
           "domain": "industrie",
           "ring": 4,
-          "q": 8,
-          "r": 6,
+          "q": 13,
+          "r": 7,
           "name": "KI-Standort-Radar",
           "cost": {
             "eur": 480000,
@@ -8500,7 +8500,7 @@
             "inf": 10
           },
           "prereq": [
-            "spc_ind_zahnarzt"
+            "inf_ind_auto_franchise"
           ],
           "mods": {
             "revenueMult": 14,
@@ -8518,8 +8518,8 @@
           "id": "spc_ind_anwalt_armee",
           "domain": "industrie",
           "ring": 4,
-          "q": 11,
-          "r": 5,
+          "q": 16,
+          "r": 8,
           "name": "Konzern-Anwaltskanzlei",
           "cost": {
             "eur": 480000,
@@ -8545,8 +8545,8 @@
           "id": "spc_ind_deklaration",
           "domain": "industrie",
           "ring": 4,
-          "q": 9,
-          "r": 8,
+          "q": 15,
+          "r": 9,
           "name": "Aufweichung der Deklarationspflicht",
           "cost": {
             "eur": 480000,
@@ -8576,8 +8576,8 @@
           "id": "spc_ind_kauen_studie",
           "domain": "industrie",
           "ring": 4,
-          "q": 10,
-          "r": 4,
+          "q": 16,
+          "r": 10,
           "name": "„Kauen macht Falten“-Kampagne",
           "cost": {
             "eur": 480000,
@@ -8604,8 +8604,8 @@
           "id": "spc_ind_suopdeutsche",
           "domain": "industrie",
           "ring": 4,
-          "q": 8,
-          "r": 8,
+          "q": 13,
+          "r": 10,
           "name": "Suopdeutsche Zeitung übernehmen",
           "cost": {
             "eur": 950000,
@@ -8635,8 +8635,8 @@
           "id": "inf_ind_roboter_kelle",
           "domain": "industrie",
           "ring": 5,
-          "q": 11,
-          "r": 7,
+          "q": 15,
+          "r": 6,
           "name": "Robotische Kellen-Straßen",
           "cost": {
             "eur": 2200000,
@@ -8662,8 +8662,8 @@
           "id": "spc_ind_kartell_trick",
           "domain": "industrie",
           "ring": 5,
-          "q": 10,
-          "r": 3,
+          "q": 16,
+          "r": 11,
           "name": "Gabel- & Messer-Knappheit",
           "cost": {
             "eur": 2200000,
@@ -8689,8 +8689,8 @@
           "id": "spc_ind_medien_monopol",
           "domain": "industrie",
           "ring": 5,
-          "q": 8,
-          "r": 9,
+          "q": 13,
+          "r": 11,
           "name": "Globales Medien-Konglomerat",
           "cost": {
             "eur": 4800000,
@@ -8720,8 +8720,8 @@
           "id": "spc_ind_subvention",
           "domain": "industrie",
           "ring": 5,
-          "q": 12,
-          "r": 4,
+          "q": 17,
+          "r": 7,
           "name": "Staatliche Suppen-Subvention",
           "cost": {
             "eur": 2200000,
@@ -8748,8 +8748,8 @@
           "id": "spc_ind_wurstketten",
           "domain": "industrie",
           "ring": 5,
-          "q": 7,
-          "r": 8,
+          "q": 12,
+          "r": 10,
           "name": "Wurstketten-Börsenmanöver",
           "cost": {
             "eur": 2200000,
@@ -8776,8 +8776,8 @@
           "id": "inf_ind_selbstbau_fabrik",
           "domain": "industrie",
           "ring": 6,
-          "q": 12,
-          "r": 7,
+          "q": 16,
+          "r": 5,
           "name": "Autarke Replikator-Küchen",
           "cost": {
             "eur": 6500000,
@@ -8803,8 +8803,8 @@
           "id": "spc_ind_grundrecht",
           "domain": "industrie",
           "ring": 6,
-          "q": 7,
-          "r": 10,
+          "q": 13,
+          "r": 12,
           "name": "Parlamentarisches Suppen-Grundrecht",
           "cost": {
             "eur": 6500000,
@@ -8834,8 +8834,8 @@
           "id": "spc_ind_konzern_staat",
           "domain": "industrie",
           "ring": 6,
-          "q": 10,
-          "r": 2,
+          "q": 17,
+          "r": 11,
           "name": "Konzern-Souveränität",
           "cost": {
             "eur": 6500000,
@@ -8862,8 +8862,8 @@
           "id": "spc_ind_weltnorm",
           "domain": "industrie",
           "ring": 6,
-          "q": 6,
-          "r": 8,
+          "q": 11,
+          "r": 11,
           "name": "ISO-Weltstandard Flüssigkost",
           "cost": {
             "eur": 6500000,
@@ -8921,8 +8921,8 @@
           "id": "rez_tech_soylent_basis",
           "domain": "tech",
           "ring": 7,
-          "q": 1,
-          "r": 24,
+          "q": 4,
+          "r": 16,
           "name": "Optimierte Pulver-Brühe v0.9",
           "cost": {
             "eur": 15000,
@@ -8954,8 +8954,8 @@
           "id": "inf_tech_cloud_kueche",
           "domain": "tech",
           "ring": 7,
-          "q": 2,
-          "r": 23,
+          "q": 4,
+          "r": 15,
           "name": "Cloud-Küche im Keller",
           "cost": {
             "eur": 19000,
@@ -8985,8 +8985,8 @@
           "id": "spc_tech_pitchdeck",
           "domain": "tech",
           "ring": 7,
-          "q": 1,
-          "r": 23,
+          "q": 5,
+          "r": 16,
           "name": "Serie-A-Suppen-Pitchdeck",
           "cost": {
             "eur": 18000,
@@ -8994,7 +8994,7 @@
             "inf": 10
           },
           "prereq": [
-            "inf_tech_cloud_kueche"
+            "rez_tech_soylent_basis"
           ],
           "secret": true,
           "tileKind": "secret",
@@ -9015,8 +9015,8 @@
           "id": "inf_tech_app_lockin",
           "domain": "tech",
           "ring": 8,
-          "q": 5,
-          "r": 24,
+          "q": 4,
+          "r": 11,
           "name": "Abo-Schüssel-Ökosystem",
           "cost": {
             "eur": 108000,
@@ -9046,8 +9046,8 @@
           "id": "inf_tech_auto_kiosk",
           "domain": "tech",
           "ring": 8,
-          "q": 6,
-          "r": 24,
+          "q": 4,
+          "r": 10,
           "name": "Robotik-Pop-Up-Pod",
           "cost": {
             "eur": 142000,
@@ -9078,8 +9078,8 @@
           "id": "inf_tech_campus_ring",
           "domain": "tech",
           "ring": 8,
-          "q": 8,
-          "r": 24,
+          "q": 4,
+          "r": 8,
           "name": "Unendlicher Suppen-Campus",
           "cost": {
             "eur": 260000,
@@ -9111,8 +9111,8 @@
           "id": "inf_tech_daten_keller",
           "domain": "tech",
           "ring": 8,
-          "q": 7,
-          "r": 24,
+          "q": 4,
+          "r": 9,
           "name": "Geschmacks-Telemetrie-Rechenzentrum",
           "cost": {
             "eur": 184000,
@@ -9142,8 +9142,8 @@
           "id": "inf_tech_drohnen_schacht",
           "domain": "tech",
           "ring": 8,
-          "q": 3,
-          "r": 24,
+          "q": 4,
+          "r": 13,
           "name": "Hyperloop-Suppenrohr",
           "cost": {
             "eur": 54000,
@@ -9173,8 +9173,8 @@
           "id": "inf_tech_qr_kelle",
           "domain": "tech",
           "ring": 8,
-          "q": 2,
-          "r": 24,
+          "q": 4,
+          "r": 14,
           "name": "Smart-QR-Kellen-Kiosk",
           "cost": {
             "eur": 32000,
@@ -9204,7 +9204,7 @@
           "domain": "tech",
           "ring": 8,
           "q": 4,
-          "r": 24,
+          "r": 12,
           "name": "Mining-Rig-Köchelstube",
           "cost": {
             "eur": 78000,
@@ -9234,8 +9234,8 @@
           "id": "rez_tech_3d_kloesse",
           "domain": "tech",
           "ring": 8,
-          "q": -4,
-          "r": 29,
+          "q": -1,
+          "r": 21,
           "name": "3D-Gedruckte Pixel-Klößchen",
           "cost": {
             "eur": 112000,
@@ -9269,8 +9269,8 @@
           "id": "rez_tech_blockchain_truffel",
           "domain": "tech",
           "ring": 8,
-          "q": -2,
-          "r": 27,
+          "q": 1,
+          "r": 19,
           "name": "Tokenisierte Trüffel-Essenz",
           "cost": {
             "eur": 60000,
@@ -9303,8 +9303,8 @@
           "id": "rez_tech_elektrolyt_bruehe",
           "domain": "tech",
           "ring": 8,
-          "q": 0,
-          "r": 25,
+          "q": 3,
+          "r": 17,
           "name": "Biohacker-Elektrolyt-Shot",
           "cost": {
             "eur": 24000,
@@ -9338,8 +9338,8 @@
           "id": "rez_tech_ki_rezeptur",
           "domain": "tech",
           "ring": 8,
-          "q": -1,
-          "r": 26,
+          "q": 2,
+          "r": 18,
           "name": "Halluzinierte Prompt-Suppe",
           "cost": {
             "eur": 39000,
@@ -9373,8 +9373,8 @@
           "id": "rez_tech_metaverse_fond",
           "domain": "tech",
           "ring": 8,
-          "q": -5,
-          "r": 30,
+          "q": -2,
+          "r": 22,
           "name": "Web3-Dampf-Aroma",
           "cost": {
             "eur": 148000,
@@ -9411,8 +9411,8 @@
           "id": "rez_tech_nootropika_ramen",
           "domain": "tech",
           "ring": 8,
-          "q": -3,
-          "r": 28,
+          "q": 0,
+          "r": 20,
           "name": "Nootropika-Fokus-Nudeln",
           "cost": {
             "eur": 84000,
@@ -9446,8 +9446,8 @@
           "id": "rez_tech_singularitaet_sud",
           "domain": "tech",
           "ring": 8,
-          "q": -6,
-          "r": 31,
+          "q": -3,
+          "r": 23,
           "name": "AGI-Singularitäts-Brühe",
           "cost": {
             "eur": 205000,
@@ -9484,8 +9484,8 @@
           "id": "spc_tech_agb_wand",
           "domain": "tech",
           "ring": 8,
-          "q": 1,
-          "r": 19,
+          "q": 9,
+          "r": 16,
           "name": "Unlesbare 90-Seiten-AGBs",
           "cost": {
             "eur": 106000,
@@ -9518,8 +9518,8 @@
           "id": "spc_tech_algo_preis",
           "domain": "tech",
           "ring": 8,
-          "q": 1,
-          "r": 20,
+          "q": 8,
+          "r": 16,
           "name": "Dynamisches Surge-Pricing",
           "cost": {
             "eur": 76000,
@@ -9549,7 +9549,7 @@
           "id": "spc_tech_algorithmus_monopol",
           "domain": "tech",
           "ring": 8,
-          "q": 1,
+          "q": 12,
           "r": 16,
           "name": "Algokratie des Löffels",
           "cost": {
@@ -9582,8 +9582,8 @@
           "id": "spc_tech_dao_vorstand",
           "domain": "tech",
           "ring": 8,
-          "q": 1,
-          "r": 18,
+          "q": 10,
+          "r": 16,
           "name": "Suppen-DAO-Abstimmungsplattform",
           "cost": {
             "eur": 140000,
@@ -9612,8 +9612,8 @@
           "id": "spc_tech_keynote_hype",
           "domain": "tech",
           "ring": 8,
-          "q": 1,
-          "r": 21,
+          "q": 7,
+          "r": 16,
           "name": "Schwarzer-Rollkragen-Keynote",
           "cost": {
             "eur": 52000,
@@ -9643,8 +9643,8 @@
           "id": "spc_tech_suppen_coin",
           "domain": "tech",
           "ring": 8,
-          "q": 1,
-          "r": 22,
+          "q": 6,
+          "r": 16,
           "name": "Suppen-Coin ($BROTH) ICO",
           "cost": {
             "eur": 31000,
@@ -9674,8 +9674,8 @@
           "id": "spc_tech_unicorn_status",
           "domain": "tech",
           "ring": 8,
-          "q": 1,
-          "r": 17,
+          "q": 11,
+          "r": 16,
           "name": "Decacorn-Bewertungsmärchen",
           "cost": {
             "eur": 180000,
@@ -9737,8 +9737,8 @@
           "id": "spc_med_casting_show",
           "domain": "medien",
           "ring": 7,
-          "q": -10,
-          "r": 19,
+          "q": -14,
+          "r": 27,
           "name": "Reality-TV: „Top-Löffel“",
           "cost": {
             "eur": 18000,
@@ -9765,8 +9765,8 @@
           "id": "rez_med_popcorn_consomme",
           "domain": "medien",
           "ring": 6,
-          "q": -9,
-          "r": 18,
+          "q": -14,
+          "r": 26,
           "name": "Kino-Popcorn-Consommé",
           "cost": {
             "eur": 16000,
@@ -9800,8 +9800,8 @@
           "id": "inf_med_merch_stand",
           "domain": "medien",
           "ring": 7,
-          "q": -10,
-          "r": 18,
+          "q": -13,
+          "r": 27,
           "name": "Fan-Merch-Pavillon",
           "cost": {
             "eur": 19000,
@@ -9809,7 +9809,7 @@
             "inf": 12
           },
           "prereq": [
-            "rez_med_popcorn_consomme"
+            "spc_med_casting_show"
           ],
           "secret": true,
           "tileKind": "secret",
@@ -9831,8 +9831,8 @@
           "id": "rez_med_zuckerwatte_ramen",
           "domain": "medien",
           "ring": 7,
-          "q": -9,
-          "r": 19,
+          "q": -14,
+          "r": 25,
           "name": "Freizeitpark-Schaum-Suppe",
           "cost": {
             "eur": 26000,
@@ -9867,7 +9867,7 @@
           "domain": "medien",
           "ring": 8,
           "q": -10,
-          "r": 15,
+          "r": 27,
           "name": "Looping-Kelle-Achterbahn",
           "cost": {
             "eur": 84000,
@@ -9897,8 +9897,8 @@
           "id": "inf_med_hollywood_studio",
           "domain": "medien",
           "ring": 8,
-          "q": -10,
-          "r": 12,
+          "q": -7,
+          "r": 27,
           "name": "Suppen-Wood-Blockbuster-Studio",
           "cost": {
             "eur": 196000,
@@ -9928,8 +9928,8 @@
           "id": "inf_med_kessel_kino",
           "domain": "medien",
           "ring": 8,
-          "q": -10,
-          "r": 17,
+          "q": -12,
+          "r": 27,
           "name": "4D-Suppen-Kino",
           "cost": {
             "eur": 33000,
@@ -9959,8 +9959,8 @@
           "id": "inf_med_studio_kueche",
           "domain": "medien",
           "ring": 8,
-          "q": -10,
-          "r": 16,
+          "q": -11,
+          "r": 27,
           "name": "TV-Show-Backlot-Campus",
           "cost": {
             "eur": 56000,
@@ -9990,8 +9990,8 @@
           "id": "inf_med_stunt_tournee",
           "domain": "medien",
           "ring": 8,
-          "q": -10,
-          "r": 14,
+          "q": -9,
+          "r": 27,
           "name": "Welt-Stunt-Suppen-Arena",
           "cost": {
             "eur": 118000,
@@ -10021,8 +10021,8 @@
           "id": "inf_med_suppenland_resort",
           "domain": "medien",
           "ring": 8,
-          "q": -10,
-          "r": 11,
+          "q": -6,
+          "r": 27,
           "name": "Suppen-Land Mega-Freizeitpark",
           "cost": {
             "eur": 275000,
@@ -10054,8 +10054,8 @@
           "id": "inf_med_wachs_museum",
           "domain": "medien",
           "ring": 8,
-          "q": -10,
-          "r": 13,
+          "q": -8,
+          "r": 27,
           "name": "Suppen-Ruhmeshalle & Wachsfiguren",
           "cost": {
             "eur": 152000,
@@ -10085,8 +10085,8 @@
           "id": "rez_med_franchise_eintopf",
           "domain": "medien",
           "ring": 8,
-          "q": -4,
-          "r": 19,
+          "q": -14,
+          "r": 20,
           "name": "Cinematic-Universe-Eintopf",
           "cost": {
             "eur": 155000,
@@ -10122,8 +10122,8 @@
           "id": "rez_med_glitzer_bouillon",
           "domain": "medien",
           "ring": 8,
-          "q": -8,
-          "r": 19,
+          "q": -14,
+          "r": 24,
           "name": "Red-Carpet-Glitzer-Bouillon",
           "cost": {
             "eur": 41000,
@@ -10156,7 +10156,7 @@
           "id": "rez_med_hollywood_elixir",
           "domain": "medien",
           "ring": 8,
-          "q": -3,
+          "q": -14,
           "r": 19,
           "name": "Blockbuster-Unsterblichkeits-Sud",
           "cost": {
@@ -10193,8 +10193,8 @@
           "id": "rez_med_merch_becher",
           "domain": "medien",
           "ring": 8,
-          "q": -7,
-          "r": 19,
+          "q": -14,
+          "r": 23,
           "name": "Sammler-Edition-Kraftbrühe",
           "cost": {
             "eur": 63000,
@@ -10228,8 +10228,8 @@
           "id": "rez_med_oscar_truffel",
           "domain": "medien",
           "ring": 8,
-          "q": -5,
-          "r": 19,
+          "q": -14,
+          "r": 21,
           "name": "Oscar-Night-Trüffelcreme",
           "cost": {
             "eur": 118000,
@@ -10263,8 +10263,8 @@
           "id": "rez_med_stunt_chili",
           "domain": "medien",
           "ring": 8,
-          "q": -6,
-          "r": 19,
+          "q": -14,
+          "r": 22,
           "name": "Pyro-Stunt-Feuersuppe",
           "cost": {
             "eur": 89000,
@@ -10298,8 +10298,8 @@
           "id": "spc_med_award_show",
           "domain": "medien",
           "ring": 8,
-          "q": -15,
-          "r": 24,
+          "q": -19,
+          "r": 32,
           "name": "Die Goldene Kelle (Live-Gala)",
           "cost": {
             "eur": 148000,
@@ -10328,8 +10328,8 @@
           "id": "spc_med_ewiger_blockbuster",
           "domain": "medien",
           "ring": 8,
-          "q": -17,
-          "r": 26,
+          "q": -21,
+          "r": 34,
           "name": "Hall-of-Fame-Weltherrschaft",
           "cost": {
             "eur": 268000,
@@ -10361,8 +10361,8 @@
           "id": "spc_med_fan_convention",
           "domain": "medien",
           "ring": 8,
-          "q": -13,
-          "r": 22,
+          "q": -17,
+          "r": 30,
           "name": "Welt-Suppen-Comic-Con",
           "cost": {
             "eur": 82000,
@@ -10392,8 +10392,8 @@
           "id": "spc_med_lizenz_imperium",
           "domain": "medien",
           "ring": 8,
-          "q": -11,
-          "r": 20,
+          "q": -15,
+          "r": 28,
           "name": "Spielzeug- & Merch-Lizenzen",
           "cost": {
             "eur": 32000,
@@ -10422,8 +10422,8 @@
           "id": "spc_med_product_placement",
           "domain": "medien",
           "ring": 8,
-          "q": -12,
-          "r": 21,
+          "q": -16,
+          "r": 29,
           "name": "Hollywood-Product-Placement",
           "cost": {
             "eur": 54000,
@@ -10453,8 +10453,8 @@
           "id": "spc_med_theme_world",
           "domain": "medien",
           "ring": 8,
-          "q": -16,
-          "r": 25,
+          "q": -20,
+          "r": 33,
           "name": "Multiversum-Franchise-Plan",
           "cost": {
             "eur": 192000,
@@ -10484,8 +10484,8 @@
           "id": "spc_med_themepark_pass",
           "domain": "medien",
           "ring": 8,
-          "q": -14,
-          "r": 23,
+          "q": -18,
+          "r": 31,
           "name": "Jahrespass-Imperium",
           "cost": {
             "eur": 114000,
@@ -10542,8 +10542,8 @@
           "id": "spc_guru_start",
           "domain": "guru",
           "ring": 3,
-          "q": -27,
-          "r": 28,
+          "q": -24,
+          "r": 26,
           "name": "Charismatischer Suppen-Guru",
           "cost": {
             "eur": 60000,
@@ -10568,8 +10568,8 @@
           "id": "inf_guru_kraeuter_hof",
           "domain": "guru",
           "ring": 3,
-          "q": -25,
-          "r": 28,
+          "q": -24,
+          "r": 25,
           "name": "Selbstversorger-Kräuterhöfe",
           "cost": {
             "eur": 60000,
@@ -10577,7 +10577,7 @@
             "inf": 10
           },
           "prereq": [
-            "spc_guru_spenden"
+            "spc_guru_start"
           ],
           "mods": {
             "opCostMult": -14,
@@ -10597,8 +10597,8 @@
           "id": "inf_guru_meditation",
           "domain": "guru",
           "ring": 3,
-          "q": -25,
-          "r": 27,
+          "q": -24,
+          "r": 24,
           "name": "Meditations-Kantinen",
           "cost": {
             "eur": 60000,
@@ -10627,7 +10627,7 @@
           "domain": "guru",
           "ring": 3,
           "q": -25,
-          "r": 26,
+          "r": 24,
           "name": "Yoga- & Suppen-Retreats",
           "cost": {
             "eur": 60000,
@@ -10656,8 +10656,8 @@
           "id": "rez_br_bio_guru",
           "domain": "guru",
           "ring": 3,
-          "q": -26,
-          "r": 29,
+          "q": -22,
+          "r": 25,
           "name": "Erleuchtungs-Ferment",
           "cost": {
             "eur": 48000,
@@ -10665,7 +10665,7 @@
             "inf": 18
           },
           "prereq": [
-            "inf_guru_kraeuter_hof"
+            "rez_guru_kraeuter_tee"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -10687,8 +10687,8 @@
           "id": "rez_guru_heilfasten",
           "domain": "guru",
           "ring": 3,
-          "q": -26,
-          "r": 30,
+          "q": -23,
+          "r": 26,
           "name": "Basische Heilfasten-Brühe",
           "cost": {
             "eur": 60000,
@@ -10696,7 +10696,7 @@
             "inf": 8
           },
           "prereq": [
-            "rez_br_bio_guru"
+            "spc_guru_start"
           ],
           "physics": {
             "shelfLifeDays": 4,
@@ -10721,8 +10721,8 @@
           "id": "rez_guru_kraeuter_tee",
           "domain": "guru",
           "ring": 3,
-          "q": -25,
-          "r": 30,
+          "q": -22,
+          "r": 26,
           "name": "Achtsamkeits-Kräutersud",
           "cost": {
             "eur": 60000,
@@ -10755,8 +10755,8 @@
           "id": "rez_guru_quellwasser",
           "domain": "guru",
           "ring": 3,
-          "q": -24,
-          "r": 30,
+          "q": -21,
+          "r": 26,
           "name": "„Energetisiertes“ Quellwasser",
           "cost": {
             "eur": 60000,
@@ -10790,8 +10790,8 @@
           "id": "spc_guru_influencer",
           "domain": "guru",
           "ring": 3,
-          "q": -28,
-          "r": 29,
+          "q": -24,
+          "r": 27,
           "name": "Wellness-Influencer-Welle",
           "cost": {
             "eur": 60000,
@@ -10799,7 +10799,7 @@
             "inf": 24
           },
           "prereq": [
-            "rez_br_bio_guru"
+            "spc_guru_start"
           ],
           "mods": {
             "demand": 12,
@@ -10819,8 +10819,8 @@
           "id": "spc_guru_seminar",
           "domain": "guru",
           "ring": 3,
-          "q": -28,
-          "r": 30,
+          "q": -24,
+          "r": 28,
           "name": "Hochpreis-Seminare",
           "cost": {
             "eur": 60000,
@@ -10848,7 +10848,7 @@
           "domain": "guru",
           "ring": 4,
           "q": -26,
-          "r": 26,
+          "r": 24,
           "name": "Städtische Suppen-Ashrams",
           "cost": {
             "eur": 290000,
@@ -10876,8 +10876,8 @@
           "id": "inf_guru_kessel_altar",
           "domain": "guru",
           "ring": 4,
-          "q": -24,
-          "r": 26,
+          "q": -23,
+          "r": 23,
           "name": "Ewige-Flamme-Kessel",
           "cost": {
             "eur": 290000,
@@ -10905,8 +10905,8 @@
           "id": "inf_guru_kommune",
           "domain": "guru",
           "ring": 4,
-          "q": -25,
-          "r": 25,
+          "q": -24,
+          "r": 23,
           "name": "Selbstversorger-Kommunen",
           "cost": {
             "eur": 290000,
@@ -10933,8 +10933,8 @@
           "id": "inf_guru_prepper_dorf",
           "domain": "guru",
           "ring": 4,
-          "q": -24,
-          "r": 27,
+          "q": -23,
+          "r": 24,
           "name": "Endzeit-Vorrats-Dörfer",
           "cost": {
             "eur": 290000,
@@ -10965,8 +10965,8 @@
           "id": "rez_guru_detox",
           "domain": "guru",
           "ring": 4,
-          "q": -27,
-          "r": 31,
+          "q": -23,
+          "r": 27,
           "name": "7-Tage-Detox-Kur",
           "cost": {
             "eur": 290000,
@@ -10999,8 +10999,8 @@
           "id": "rez_guru_kristall_salz",
           "domain": "guru",
           "ring": 4,
-          "q": -23,
-          "r": 29,
+          "q": -20,
+          "r": 25,
           "name": "Ritual-Kristallsalz",
           "cost": {
             "eur": 290000,
@@ -11032,8 +11032,8 @@
           "id": "rez_guru_mondkraeuter",
           "domain": "guru",
           "ring": 4,
-          "q": -23,
-          "r": 30,
+          "q": -20,
+          "r": 26,
           "name": "Mondphasen-Kräutermischung",
           "cost": {
             "eur": 290000,
@@ -11066,8 +11066,8 @@
           "id": "rez_guru_stille_bruehe",
           "domain": "guru",
           "ring": 4,
-          "q": -22,
-          "r": 28,
+          "q": -19,
+          "r": 24,
           "name": "Schweigekloster-Klarsuppe",
           "cost": {
             "eur": 290000,
@@ -11099,8 +11099,8 @@
           "id": "spc_guru_bestseller",
           "domain": "guru",
           "ring": 4,
-          "q": -29,
-          "r": 30,
+          "q": -25,
+          "r": 28,
           "name": "Welt-Bestseller „Der flüssige Weg“",
           "cost": {
             "eur": 290000,
@@ -11129,8 +11129,8 @@
           "id": "spc_guru_gemeinschaft",
           "domain": "guru",
           "ring": 4,
-          "q": -28,
-          "r": 28,
+          "q": -25,
+          "r": 27,
           "name": "Geschlossene Gemeinschaft",
           "cost": {
             "eur": 290000,
@@ -11157,8 +11157,8 @@
           "id": "spc_guru_promi_bekehrung",
           "domain": "guru",
           "ring": 4,
-          "q": -29,
-          "r": 31,
+          "q": -25,
+          "r": 29,
           "name": "Prominente Schirmherren",
           "cost": {
             "eur": 290000,
@@ -11196,7 +11196,7 @@
             "inf": 45
           },
           "prereq": [
-            "spc_guru_start"
+            "spc_guru_gemeinschaft"
           ],
           "mods": {
             "revenueMult": 20,
@@ -11220,7 +11220,7 @@
           "domain": "guru",
           "ring": 5,
           "q": -27,
-          "r": 26,
+          "r": 25,
           "name": "Orbital-Kloster-Relais",
           "cost": {
             "eur": 84000,
@@ -11250,8 +11250,8 @@
           "id": "inf_guru_heil_brunnen",
           "domain": "guru",
           "ring": 5,
-          "q": -23,
-          "r": 26,
+          "q": -22,
+          "r": 23,
           "name": "Öffentliche Brühen-Brunnen",
           "cost": {
             "eur": 1600000,
@@ -11280,7 +11280,7 @@
           "domain": "guru",
           "ring": 5,
           "q": -26,
-          "r": 25,
+          "r": 23,
           "name": "Bergkloster-Heiligtümer",
           "cost": {
             "eur": 1600000,
@@ -11310,7 +11310,7 @@
           "domain": "guru",
           "ring": 5,
           "q": -24,
-          "r": 24,
+          "r": 22,
           "name": "Globales Missionars-Netzwerk",
           "cost": {
             "eur": 1600000,
@@ -11340,8 +11340,8 @@
           "id": "inf_guru_tempel",
           "domain": "guru",
           "ring": 5,
-          "q": -23,
-          "r": 25,
+          "q": -22,
+          "r": 22,
           "name": "Steuerbefreite Tempel-Filialen",
           "cost": {
             "eur": 480000,
@@ -11381,8 +11381,8 @@
           "id": "rez_guru_aura_elixier",
           "domain": "guru",
           "ring": 5,
-          "q": -28,
-          "r": 32,
+          "q": -23,
+          "r": 28,
           "name": "Goldenes Aura-Elixier",
           "cost": {
             "eur": 1600000,
@@ -11414,8 +11414,8 @@
           "id": "rez_guru_fasten_geluebde",
           "domain": "guru",
           "ring": 5,
-          "q": -21,
-          "r": 28,
+          "q": -18,
+          "r": 24,
           "name": "Flüssig-Gelübde-Formel",
           "cost": {
             "eur": 1600000,
@@ -11447,8 +11447,8 @@
           "id": "rez_guru_klarheit",
           "domain": "guru",
           "ring": 5,
-          "q": -23,
-          "r": 31,
+          "q": -19,
+          "r": 26,
           "name": "Elixier der inneren Klarheit",
           "cost": {
             "eur": 1600000,
@@ -11485,8 +11485,8 @@
           "id": "rez_guru_pilz_elixier",
           "domain": "guru",
           "ring": 5,
-          "q": -24,
-          "r": 31,
+          "q": -21,
+          "r": 27,
           "name": "Bewusstseinserweiternde Pilzbrühe",
           "cost": {
             "eur": 1600000,
@@ -11520,8 +11520,8 @@
           "id": "spc_br_bio_guru",
           "domain": "guru",
           "ring": 5,
-          "q": -30,
-          "r": 31,
+          "q": -27,
+          "r": 29,
           "name": "Flüster-Marketing-Schwarm",
           "cost": {
             "eur": 58000,
@@ -11529,7 +11529,7 @@
             "inf": 20
           },
           "prereq": [
-            "spc_guru_bestseller"
+            "spc_guru_spenden"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -11551,8 +11551,8 @@
           "id": "spc_guru_botschaft",
           "domain": "guru",
           "ring": 5,
-          "q": -30,
-          "r": 30,
+          "q": -26,
+          "r": 29,
           "name": "Digitale Erleuchtungs-Plattform",
           "cost": {
             "eur": 1600000,
@@ -11580,8 +11580,8 @@
           "id": "spc_guru_fasten_tag",
           "domain": "guru",
           "ring": 5,
-          "q": -29,
-          "r": 32,
+          "q": -25,
+          "r": 30,
           "name": "Internationaler Suppen-Feiertag",
           "cost": {
             "eur": 1600000,
@@ -11609,7 +11609,7 @@
           "id": "spc_guru_missionare",
           "domain": "guru",
           "ring": 5,
-          "q": -28,
+          "q": -27,
           "r": 27,
           "name": "Weltweite Suppen-Missionare",
           "cost": {
@@ -11618,7 +11618,7 @@
             "inf": 78
           },
           "prereq": [
-            "spc_guru_gemeinschaft"
+            "spc_guru_religion"
           ],
           "mods": {
             "expansionSpeed": 32,
@@ -11638,7 +11638,7 @@
           "id": "spc_guru_religion",
           "domain": "guru",
           "ring": 5,
-          "q": -27,
+          "q": -26,
           "r": 27,
           "name": "Anerkannte Glaubensgemeinschaft",
           "cost": {
@@ -11647,7 +11647,7 @@
             "inf": 86
           },
           "prereq": [
-            "spc_guru_start"
+            "spc_guru_gemeinschaft"
           ],
           "secret": true,
           "mods": {
@@ -11671,8 +11671,8 @@
           "id": "inf_guru_kuppeln_frieden",
           "domain": "guru",
           "ring": 6,
-          "q": -22,
-          "r": 26,
+          "q": -21,
+          "r": 22,
           "name": "Globales Tempel-Netzwerk",
           "cost": {
             "eur": 7200000,
@@ -11704,8 +11704,8 @@
           "id": "inf_guru_pilgerzentrum",
           "domain": "guru",
           "ring": 6,
-          "q": -23,
-          "r": 23,
+          "q": -24,
+          "r": 21,
           "name": "Globale Pilger-Metropolen",
           "cost": {
             "eur": 7200000,
@@ -11735,8 +11735,8 @@
           "id": "inf_guru_welt_kloster",
           "domain": "guru",
           "ring": 6,
-          "q": -25,
-          "r": 24,
+          "q": -26,
+          "r": 22,
           "name": "Kathedrale der Kelle",
           "cost": {
             "eur": 7200000,
@@ -11765,8 +11765,8 @@
           "id": "rez_guru_ambrosia",
           "domain": "guru",
           "ring": 6,
-          "q": -22,
-          "r": 31,
+          "q": -18,
+          "r": 26,
           "name": "Ambrosia der Heiligen Kelle",
           "cost": {
             "eur": 7200000,
@@ -11801,8 +11801,8 @@
           "id": "rez_guru_ewiger_kreis",
           "domain": "guru",
           "ring": 6,
-          "q": -25,
-          "r": 32,
+          "q": -21,
+          "r": 28,
           "name": "Kosmischer Klang-Sud",
           "cost": {
             "eur": 7200000,
@@ -11834,8 +11834,8 @@
           "id": "rez_guru_lichtnahrung",
           "domain": "guru",
           "ring": 6,
-          "q": -28,
-          "r": 33,
+          "q": -23,
+          "r": 29,
           "name": "Flüssige „Lichtnahrung“",
           "cost": {
             "eur": 7200000,
@@ -11868,8 +11868,8 @@
           "id": "spc_guru_festkost_tabu",
           "domain": "guru",
           "ring": 6,
-          "q": -30,
-          "r": 33,
+          "q": -25,
+          "r": 31,
           "name": "Spirituelles Festkost-Tabu",
           "cost": {
             "eur": 7200000,
@@ -11897,8 +11897,8 @@
           "id": "spc_guru_heilige_kelle",
           "domain": "guru",
           "ring": 6,
-          "q": -29,
-          "r": 27,
+          "q": -28,
+          "r": 28,
           "name": "Die Kirche der Heiligen Kelle",
           "cost": {
             "eur": 7200000,
@@ -11932,7 +11932,7 @@
           "domain": "guru",
           "ring": 6,
           "q": -28,
-          "r": 26,
+          "r": 27,
           "name": "Das Große Flüssig-Erwachen",
           "cost": {
             "eur": 7200000,
@@ -11989,8 +11989,8 @@
           "id": "spc_mafia_kontakt",
           "domain": "mafia",
           "ring": 3,
-          "q": -19,
-          "r": 13,
+          "q": -18,
+          "r": 14,
           "name": "Mafia-Kontakte (La Famiglia)",
           "cost": {
             "eur": 140000,
@@ -12016,8 +12016,8 @@
           "id": "inf_mafia_hinterzimmer",
           "domain": "mafia",
           "ring": 3,
-          "q": -18,
-          "r": 12,
+          "q": -17,
+          "r": 13,
           "name": "Hinterzimmer-Küchen",
           "cost": {
             "eur": 140000,
@@ -12045,8 +12045,8 @@
           "id": "inf_mafia_nacht_lkw",
           "domain": "mafia",
           "ring": 3,
-          "q": -19,
-          "r": 12,
+          "q": -18,
+          "r": 13,
           "name": "Nacht-Lieferwagen ohne Logo",
           "cost": {
             "eur": 150000,
@@ -12073,8 +12073,8 @@
           "id": "spc_mafia_importeur",
           "domain": "mafia",
           "ring": 3,
-          "q": -20,
-          "r": 12,
+          "q": -17,
+          "r": 14,
           "name": "Zwielichtige Gewürz-Importeure",
           "cost": {
             "eur": 140000,
@@ -12082,7 +12082,7 @@
             "inf": 26
           },
           "prereq": [
-            "inf_mafia_nacht_lkw"
+            "spc_mafia_kontakt"
           ],
           "mods": {
             "opCostMult": -10,
@@ -12101,8 +12101,8 @@
           "id": "spc_mafia_kassen",
           "domain": "mafia",
           "ring": 3,
-          "q": -20,
-          "r": 11,
+          "q": -17,
+          "r": 15,
           "name": "Doppelte Kassenführung",
           "cost": {
             "eur": 140000,
@@ -12130,8 +12130,8 @@
           "id": "inf_mafia_keller_tunnel",
           "domain": "mafia",
           "ring": 4,
-          "q": -18,
-          "r": 13,
+          "q": -16,
+          "r": 12,
           "name": "Verbundene Kellergewölbe",
           "cost": {
             "eur": 680000,
@@ -12159,8 +12159,8 @@
           "id": "inf_mafia_schatten_zellen",
           "domain": "mafia",
           "ring": 4,
-          "q": -17,
-          "r": 13,
+          "q": -16,
+          "r": 11,
           "name": "Schwarze Franchise-Zellen",
           "cost": {
             "eur": 680000,
@@ -12189,8 +12189,8 @@
           "id": "inf_mafia_schein_importer",
           "domain": "mafia",
           "ring": 4,
-          "q": -18,
-          "r": 11,
+          "q": -19,
+          "r": 13,
           "name": "Briefkasten-Importfirmen",
           "cost": {
             "eur": 680000,
@@ -12218,8 +12218,8 @@
           "id": "inf_mafia_waschsalon",
           "domain": "mafia",
           "ring": 4,
-          "q": -16,
-          "r": 12,
+          "q": -17,
+          "r": 11,
           "name": "Tarn-Waschsalons",
           "cost": {
             "eur": 195000,
@@ -12250,8 +12250,8 @@
           "id": "inf_mafia_zoll_lager",
           "domain": "mafia",
           "ring": 4,
-          "q": -18,
-          "r": 14,
+          "q": -15,
+          "r": 12,
           "name": "Freihafen-Schmuggeldepots",
           "cost": {
             "eur": 680000,
@@ -12278,8 +12278,8 @@
           "id": "spc_mafia_geldwaesche",
           "domain": "mafia",
           "ring": 4,
-          "q": -21,
-          "r": 12,
+          "q": -16,
+          "r": 15,
           "name": "Geldwäsche-Kreislauf",
           "cost": {
             "eur": 210000,
@@ -12306,8 +12306,8 @@
           "id": "spc_mafia_pruefer_kauf",
           "domain": "mafia",
           "ring": 4,
-          "q": -20,
-          "r": 14,
+          "q": -19,
+          "r": 15,
           "name": "Gekaufte Lebensmittel-Prüfer",
           "cost": {
             "eur": 680000,
@@ -12337,8 +12337,8 @@
           "id": "spc_mafia_schutzgeld",
           "domain": "mafia",
           "ring": 4,
-          "q": -20,
-          "r": 10,
+          "q": -17,
+          "r": 16,
           "name": "Schutzgebühren-Netzwerk",
           "cost": {
             "eur": 220000,
@@ -12366,8 +12366,8 @@
           "id": "spc_mafia_zoll_blind",
           "domain": "mafia",
           "ring": 4,
-          "q": -20,
-          "r": 13,
+          "q": -19,
+          "r": 14,
           "name": "Bestochene Zoll-Inspektoren",
           "cost": {
             "eur": 680000,
@@ -12398,8 +12398,8 @@
           "id": "inf_mafia_kasino_kette",
           "domain": "mafia",
           "ring": 5,
-          "q": -16,
-          "r": 13,
+          "q": -15,
+          "r": 10,
           "name": "Hinterzimmer-Suppen-Casinos",
           "cost": {
             "eur": 3800000,
@@ -12427,8 +12427,8 @@
           "id": "inf_mafia_nacht_flug",
           "domain": "mafia",
           "ring": 5,
-          "q": -18,
-          "r": 15,
+          "q": -14,
+          "r": 11,
           "name": "Tiefflug-Schmuggelmaschinen",
           "cost": {
             "eur": 3800000,
@@ -12457,8 +12457,8 @@
           "id": "inf_mafia_speakeasy",
           "domain": "mafia",
           "ring": 5,
-          "q": -18,
-          "r": 10,
+          "q": -20,
+          "r": 13,
           "name": "Geheime Speakeasy-Suppenkeller",
           "cost": {
             "eur": 3800000,
@@ -12490,8 +12490,8 @@
           "id": "inf_mafia_uboote",
           "domain": "mafia",
           "ring": 5,
-          "q": -15,
-          "r": 11,
+          "q": -17,
+          "r": 10,
           "name": "Schmuggel-U-Boote",
           "cost": {
             "eur": 5500000,
@@ -12526,8 +12526,8 @@
           "id": "spc_br_exp_mafia",
           "domain": "mafia",
           "ring": 5,
-          "q": -21,
-          "r": 13,
+          "q": -20,
+          "r": 14,
           "name": "Beton-Stollen-Inkasso",
           "cost": {
             "eur": 64000,
@@ -12557,8 +12557,8 @@
           "id": "spc_mafia_beton_croutons",
           "domain": "mafia",
           "ring": 5,
-          "q": -20,
-          "r": 9,
+          "q": -17,
+          "r": 17,
           "name": "Beton-Croutons (Verdrängung)",
           "cost": {
             "eur": 3800000,
@@ -12585,8 +12585,8 @@
           "id": "spc_mafia_buergermeister",
           "domain": "mafia",
           "ring": 5,
-          "q": -20,
-          "r": 15,
+          "q": -19,
+          "r": 16,
           "name": "Schatten-Bürgermeister",
           "cost": {
             "eur": 3800000,
@@ -12618,8 +12618,8 @@
           "id": "spc_mafia_kartell_pakt",
           "domain": "mafia",
           "ring": 5,
-          "q": -22,
-          "r": 12,
+          "q": -15,
+          "r": 15,
           "name": "Internationaler Syndikats-Pakt",
           "cost": {
             "eur": 3800000,
@@ -12646,8 +12646,8 @@
           "id": "spc_mafia_streik",
           "domain": "mafia",
           "ring": 5,
-          "q": -21,
-          "r": 15,
+          "q": -20,
+          "r": 16,
           "name": "Gesundheitsamt-Streik anzetteln",
           "cost": {
             "eur": 3800000,
@@ -12678,7 +12678,7 @@
           "id": "inf_br_exp_mafia",
           "domain": "mafia",
           "ring": 6,
-          "q": -15,
+          "q": -16,
           "r": 13,
           "name": "Tunnel-Schmuggel-Lore",
           "cost": {
@@ -12687,7 +12687,7 @@
             "inf": 19
           },
           "prereq": [
-            "inf_mafia_kasino_kette"
+            "inf_mafia_keller_tunnel"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -12710,8 +12710,8 @@
           "id": "inf_mafia_bank_turm",
           "domain": "mafia",
           "ring": 6,
-          "q": -18,
-          "r": 9,
+          "q": -21,
+          "r": 13,
           "name": "Offshore-Suppen-Bank",
           "cost": {
             "eur": 18000000,
@@ -12743,8 +12743,8 @@
           "id": "inf_mafia_hafen_monopol",
           "domain": "mafia",
           "ring": 6,
-          "q": -14,
-          "r": 10,
+          "q": -17,
+          "r": 9,
           "name": "Syndikats-Hafenmonopol",
           "cost": {
             "eur": 18000000,
@@ -12772,8 +12772,8 @@
           "id": "inf_mafia_tunnel_imperium",
           "domain": "mafia",
           "ring": 6,
-          "q": -17,
-          "r": 11,
+          "q": -19,
+          "r": 12,
           "name": "Kontinentales Schmuggel-U-Bahn-Netz",
           "cost": {
             "eur": 18500000,
@@ -12802,7 +12802,7 @@
           "domain": "mafia",
           "ring": 6,
           "q": -19,
-          "r": 15,
+          "r": 17,
           "name": "Welt-Kartell-Steuer",
           "cost": {
             "eur": 18000000,
@@ -12829,8 +12829,8 @@
           "id": "spc_mafia_pate_brodo",
           "domain": "mafia",
           "ring": 6,
-          "q": -20,
-          "r": 8,
+          "q": -17,
+          "r": 18,
           "name": "Don del Brodo",
           "cost": {
             "eur": 18000000,
@@ -12859,8 +12859,8 @@
           "id": "spc_mafia_schattenstaat",
           "domain": "mafia",
           "ring": 6,
-          "q": -21,
-          "r": 16,
+          "q": -20,
+          "r": 17,
           "name": "Paralleler Schattenstaat",
           "cost": {
             "eur": 18000000,
@@ -12924,8 +12924,8 @@
           "id": "rez_mafia_espresso",
           "domain": "mafia",
           "ring": 3,
-          "q": -25,
-          "r": 6,
+          "q": -19,
+          "r": 5,
           "name": "Doppelter Espresso-Sud",
           "cost": {
             "eur": 140000,
@@ -12955,8 +12955,8 @@
           "id": "rez_mafia_schwarz_pfeffer",
           "domain": "mafia",
           "ring": 3,
-          "q": -24,
-          "r": 6,
+          "q": -18,
+          "r": 5,
           "name": "Unverzollter Spezialpfeffer",
           "cost": {
             "eur": 140000,
@@ -12987,8 +12987,8 @@
           "id": "rez_mafia_zucker_sirup",
           "domain": "mafia",
           "ring": 3,
-          "q": -24,
-          "r": 5,
+          "q": -18,
+          "r": 4,
           "name": "Versteckter Glukose-Sirup",
           "cost": {
             "eur": 140000,
@@ -13021,8 +13021,8 @@
           "id": "rez_mafia_hafen_pfeffer",
           "domain": "mafia",
           "ring": 4,
-          "q": -25,
-          "r": 7,
+          "q": -19,
+          "r": 6,
           "name": "Container-Schmuggel-Mischung",
           "cost": {
             "eur": 680000,
@@ -13054,8 +13054,8 @@
           "id": "rez_mafia_spezialgewuerz",
           "domain": "mafia",
           "ring": 4,
-          "q": -25,
-          "r": 5,
+          "q": -19,
+          "r": 4,
           "name": "Kolumbianisches Spezialgewürz",
           "cost": {
             "eur": 680000,
@@ -13088,8 +13088,8 @@
           "id": "rez_mafia_taurin",
           "domain": "mafia",
           "ring": 4,
-          "q": -23,
-          "r": 5,
+          "q": -17,
+          "r": 4,
           "name": "Taurin-Energie-Brühe",
           "cost": {
             "eur": 680000,
@@ -13121,8 +13121,8 @@
           "id": "rez_mafia_verschnitt",
           "domain": "mafia",
           "ring": 4,
-          "q": -26,
-          "r": 7,
+          "q": -20,
+          "r": 6,
           "name": "Streckmittel-Technik",
           "cost": {
             "eur": 680000,
@@ -13153,8 +13153,8 @@
           "id": "rez_mafia_gold_extrakt",
           "domain": "mafia",
           "ring": 5,
-          "q": -23,
-          "r": 4,
+          "q": -17,
+          "r": 3,
           "name": "Hochreines Kartell-Extrakt",
           "cost": {
             "eur": 3800000,
@@ -13190,8 +13190,8 @@
           "id": "rez_mafia_kauen_blocker",
           "domain": "mafia",
           "ring": 5,
-          "q": -26,
-          "r": 5,
+          "q": -20,
+          "r": 4,
           "name": "Festkost-Appetitblocker",
           "cost": {
             "eur": 3800000,
@@ -13223,8 +13223,8 @@
           "id": "rez_mafia_mikro_dosis",
           "domain": "mafia",
           "ring": 5,
-          "q": -25,
-          "r": 8,
+          "q": -19,
+          "r": 7,
           "name": "Mikrodosierte Kristalle",
           "cost": {
             "eur": 3800000,
@@ -13262,8 +13262,8 @@
           "id": "rez_mafia_spurlos",
           "domain": "mafia",
           "ring": 5,
-          "q": -23,
-          "r": 6,
+          "q": -17,
+          "r": 5,
           "name": "Rückstandsfreie Formel",
           "cost": {
             "eur": 3800000,
@@ -13296,8 +13296,8 @@
           "id": "rez_mafia_absolut_sucht",
           "domain": "mafia",
           "ring": 6,
-          "q": -23,
-          "r": 3,
+          "q": -17,
+          "r": 2,
           "name": "Totale Geschmacksbindung",
           "cost": {
             "eur": 18000000,
@@ -13329,8 +13329,8 @@
           "id": "rez_mafia_don_reserve",
           "domain": "mafia",
           "ring": 6,
-          "q": -26,
-          "r": 4,
+          "q": -20,
+          "r": 3,
           "name": "La-Famiglia-Privatreserve",
           "cost": {
             "eur": 18000000,
@@ -13363,8 +13363,8 @@
           "id": "rez_mafia_phantom_stoff",
           "domain": "mafia",
           "ring": 6,
-          "q": -22,
-          "r": 6,
+          "q": -16,
+          "r": 5,
           "name": "Phantom-Aroma",
           "cost": {
             "eur": 18000000,
@@ -13429,8 +13429,8 @@
           "id": "spc_bio_laborratten",
           "domain": "biologie",
           "ring": 3,
-          "q": -13,
-          "r": 3,
+          "q": -15,
+          "r": -5,
           "name": "Geschmackstests an Laborratten",
           "cost": {
             "eur": 55000,
@@ -13456,8 +13456,8 @@
           "id": "rez_bio_truffel_fond",
           "domain": "biologie",
           "ring": 3,
-          "q": -12,
-          "r": 2,
+          "q": -15,
+          "r": -6,
           "name": "Trüffelschwein-Fond",
           "cost": {
             "eur": 55000,
@@ -13490,8 +13490,8 @@
           "id": "spc_bio_kritiker_vip",
           "domain": "biologie",
           "ring": 3,
-          "q": -12,
-          "r": 1,
+          "q": -14,
+          "r": -6,
           "name": "Sterne-Kritiker-Verkostung",
           "cost": {
             "eur": 55000,
@@ -13499,7 +13499,7 @@
             "inf": 26
           },
           "prereq": [
-            "rez_bio_truffel_fond"
+            "spc_bio_laborratten"
           ],
           "mods": {
             "prestige": 14,
@@ -13518,8 +13518,8 @@
           "id": "inf_bio_ratten_kanal",
           "domain": "biologie",
           "ring": 4,
-          "q": -13,
-          "r": 1,
+          "q": -16,
+          "r": -3,
           "name": "Ratten-Kanalisations-Express",
           "cost": {
             "eur": 260000,
@@ -13527,7 +13527,7 @@
             "inf": 18
           },
           "prereq": [
-            "spc_bio_kritiker_vip"
+            "spc_bio_ratten_koeche"
           ],
           "mods": {
             "expansionSpeed": 24,
@@ -13548,8 +13548,8 @@
           "id": "rez_bio_ratten_abschmeck",
           "domain": "biologie",
           "ring": 4,
-          "q": -12,
-          "r": 3,
+          "q": -16,
+          "r": -6,
           "name": "Fein-Sensorik-Rezeptur",
           "cost": {
             "eur": 260000,
@@ -13582,8 +13582,8 @@
           "id": "spc_bio_gourmet_orden",
           "domain": "biologie",
           "ring": 4,
-          "q": -11,
-          "r": 0,
+          "q": -13,
+          "r": -6,
           "name": "Kulinarischer Spitzen-Orden",
           "cost": {
             "eur": 260000,
@@ -13611,8 +13611,8 @@
           "id": "spc_bio_kochmuetzen",
           "domain": "biologie",
           "ring": 4,
-          "q": -14,
-          "r": 4,
+          "q": -16,
+          "r": -4,
           "name": "Mini-Kochmützen-Training",
           "cost": {
             "eur": 260000,
@@ -13639,8 +13639,8 @@
           "id": "rez_bio_gedaechtnis",
           "domain": "biologie",
           "ring": 5,
-          "q": -12,
-          "r": 4,
+          "q": -16,
+          "r": -7,
           "name": "Nostalgie-Gedächtnisbrühe",
           "cost": {
             "eur": 1400000,
@@ -13673,8 +13673,8 @@
           "id": "spc_bio_artenschutz",
           "domain": "biologie",
           "ring": 5,
-          "q": -14,
-          "r": 1,
+          "q": -13,
+          "r": -7,
           "name": "Artenschutz-Immunität",
           "cost": {
             "eur": 1400000,
@@ -13682,7 +13682,7 @@
             "inf": 68
           },
           "prereq": [
-            "inf_bio_ratten_kanal"
+            "spc_bio_gourmet_orden"
           ],
           "mods": {
             "prestige": 14
@@ -13704,8 +13704,8 @@
           "id": "spc_bio_ratten_koeche",
           "domain": "biologie",
           "ring": 5,
-          "q": -15,
-          "r": 4,
+          "q": -17,
+          "r": -3,
           "name": "Ratten-Sterneköche (Projekt Ratatouille)",
           "cost": {
             "eur": 1400000,
@@ -13734,8 +13734,8 @@
           "id": "inf_bio_ratten_metropole",
           "domain": "biologie",
           "ring": 6,
-          "q": -11,
-          "r": 3,
+          "q": -16,
+          "r": -2,
           "name": "Unterirdische Ratten-Zentralküche",
           "cost": {
             "eur": 6500000,
@@ -13743,7 +13743,7 @@
             "inf": 50
           },
           "prereq": [
-            "rez_bio_gedaechtnis"
+            "inf_bio_ratten_kanal"
           ],
           "secret": true,
           "mods": {
@@ -13764,8 +13764,8 @@
           "id": "rez_bio_ratatouille_krone",
           "domain": "biologie",
           "ring": 6,
-          "q": -15,
-          "r": 1,
+          "q": -17,
+          "r": -7,
           "name": "Meisterwerk der 3-Sterne-Ratte",
           "cost": {
             "eur": 6500000,
@@ -13773,7 +13773,7 @@
             "inf": 45
           },
           "prereq": [
-            "spc_bio_artenschutz"
+            "rez_bio_gedaechtnis"
           ],
           "secret": true,
           "physics": {
@@ -13798,7 +13798,7 @@
           "domain": "biologie",
           "ring": 6,
           "q": -13,
-          "r": 5,
+          "r": -5,
           "name": "Kulinarischer Weltpreis",
           "cost": {
             "eur": 6500000,
@@ -13806,7 +13806,7 @@
             "inf": 110
           },
           "prereq": [
-            "rez_bio_gedaechtnis"
+            "spc_bio_gourmet_orden"
           ],
           "secret": true,
           "mods": {
@@ -13826,8 +13826,8 @@
           "id": "spc_bio_tier_gewerkschaft",
           "domain": "biologie",
           "ring": 6,
-          "q": -16,
-          "r": 5,
+          "q": -18,
+          "r": -3,
           "name": "Ratatouille-Akademie",
           "cost": {
             "eur": 6500000,
@@ -13887,8 +13887,8 @@
           "id": "inf_bio_kompost_farm",
           "domain": "biologie",
           "ring": 3,
-          "q": -17,
-          "r": -5,
+          "q": -26,
+          "r": 2,
           "name": "Urbane Pilz- & Ratten-Zucht",
           "cost": {
             "eur": 55000,
@@ -13914,8 +13914,8 @@
           "id": "inf_bio_brieftauben",
           "domain": "biologie",
           "ring": 3,
-          "q": -16,
-          "r": -6,
+          "q": -27,
+          "r": 2,
           "name": "Brieftauben-Kurierdienst",
           "cost": {
             "eur": 55000,
@@ -13946,8 +13946,8 @@
           "id": "inf_bio_dach_garten",
           "domain": "biologie",
           "ring": 3,
-          "q": -16,
-          "r": -7,
+          "q": -25,
+          "r": 1,
           "name": "Vertikale Dach-Gewächshäuser",
           "cost": {
             "eur": 55000,
@@ -13955,7 +13955,7 @@
             "inf": 6
           },
           "prereq": [
-            "inf_bio_brieftauben"
+            "inf_bio_kompost_farm"
           ],
           "mods": {
             "prestige": 10,
@@ -13976,8 +13976,8 @@
           "id": "rez_bio_ferment",
           "domain": "biologie",
           "ring": 3,
-          "q": -17,
-          "r": -4,
+          "q": -26,
+          "r": 3,
           "name": "Lebend-Fermentation",
           "cost": {
             "eur": 55000,
@@ -14010,8 +14010,8 @@
           "id": "rez_bio_insekten_fond",
           "domain": "biologie",
           "ring": 3,
-          "q": -17,
-          "r": -3,
+          "q": -26,
+          "r": 4,
           "name": "Insekten-Protein-Fond",
           "cost": {
             "eur": 55000,
@@ -14044,8 +14044,8 @@
           "id": "spc_bio_insekt_pr",
           "domain": "biologie",
           "ring": 3,
-          "q": -16,
-          "r": -5,
+          "q": -27,
+          "r": 3,
           "name": "Nachhaltigkeits-Kampagne",
           "cost": {
             "eur": 55000,
@@ -14053,7 +14053,7 @@
             "inf": 22
           },
           "prereq": [
-            "inf_bio_brieftauben"
+            "inf_bio_kompost_farm"
           ],
           "mods": {
             "prestige": 10,
@@ -14073,8 +14073,8 @@
           "id": "inf_bio_ameisenstrassen",
           "domain": "biologie",
           "ring": 4,
-          "q": -17,
-          "r": -7,
+          "q": -25,
+          "r": 0,
           "name": "Ameisenstraßen-Lieferketten",
           "cost": {
             "eur": 260000,
@@ -14110,8 +14110,8 @@
           "id": "inf_bio_bienen_werbung",
           "domain": "biologie",
           "ring": 4,
-          "q": -15,
-          "r": -8,
+          "q": -24,
+          "r": 0,
           "name": "Duft-Bestäuber-Korridore",
           "cost": {
             "eur": 260000,
@@ -14139,8 +14139,8 @@
           "id": "inf_bio_insekten_silo",
           "domain": "biologie",
           "ring": 4,
-          "q": -15,
-          "r": -7,
+          "q": -24,
+          "r": 1,
           "name": "Dezentrale Insekten-Silos",
           "cost": {
             "eur": 260000,
@@ -14168,8 +14168,8 @@
           "id": "rez_bio_ameisensaeure",
           "domain": "biologie",
           "ring": 4,
-          "q": -16,
-          "r": -3,
+          "q": -25,
+          "r": 3,
           "name": "Ameisensäure-Würze",
           "cost": {
             "eur": 260000,
@@ -14202,8 +14202,8 @@
           "id": "rez_bio_granulat",
           "domain": "biologie",
           "ring": 4,
-          "q": -18,
-          "r": -2,
+          "q": -25,
+          "r": 4,
           "name": "Tragbares Bio-Granulat",
           "cost": {
             "eur": 260000,
@@ -14234,8 +14234,8 @@
           "id": "rez_bio_myzel_bruehe",
           "domain": "biologie",
           "ring": 4,
-          "q": -15,
-          "r": -5,
+          "q": -27,
+          "r": 4,
           "name": "Pilzmyzel-Extrakt",
           "cost": {
             "eur": 260000,
@@ -14243,7 +14243,7 @@
             "inf": 12
           },
           "prereq": [
-            "spc_bio_insekt_pr"
+            "rez_bio_ferment"
           ],
           "physics": {
             "shelfLifeDays": 30,
@@ -14268,8 +14268,8 @@
           "id": "spc_bio_pheromon_forschung",
           "domain": "biologie",
           "ring": 4,
-          "q": -16,
-          "r": -4,
+          "q": -28,
+          "r": 4,
           "name": "Pheromon-Steuerungs-Labor",
           "cost": {
             "eur": 260000,
@@ -14297,8 +14297,8 @@
           "id": "spc_bio_tauben_verein",
           "domain": "biologie",
           "ring": 4,
-          "q": -18,
-          "r": -5,
+          "q": -28,
+          "r": 3,
           "name": "Züchter-Netzwerk",
           "cost": {
             "eur": 260000,
@@ -14306,7 +14306,7 @@
             "inf": 34
           },
           "prereq": [
-            "inf_bio_kompost_farm"
+            "spc_bio_insekt_pr"
           ],
           "mods": {
             "expansionSpeed": 16,
@@ -14325,8 +14325,8 @@
           "id": "spc_br_bio_mil",
           "domain": "biologie",
           "ring": 4,
-          "q": -18,
-          "r": -4,
+          "q": -28,
+          "r": 2,
           "name": "Brieftauben-Depeschendienst",
           "cost": {
             "eur": 56000,
@@ -14334,7 +14334,7 @@
             "inf": 18
           },
           "prereq": [
-            "rez_bio_ferment"
+            "inf_bio_brieftauben"
           ],
           "secret": true,
           "tileKind": "standard",
@@ -14356,8 +14356,8 @@
           "id": "inf_bio_blattschneider",
           "domain": "biologie",
           "ring": 5,
-          "q": -18,
-          "r": -7,
+          "q": -25,
+          "r": -1,
           "name": "Blattschneider-Zutatenlogistik",
           "cost": {
             "eur": 1400000,
@@ -14386,8 +14386,8 @@
           "id": "inf_bio_maulwurf",
           "domain": "biologie",
           "ring": 5,
-          "q": -16,
-          "r": -8,
+          "q": -24,
+          "r": -1,
           "name": "Maulwurf-Tunnelbohrer",
           "cost": {
             "eur": 1400000,
@@ -14415,8 +14415,8 @@
           "id": "inf_bio_pilz_kuehler",
           "domain": "biologie",
           "ring": 5,
-          "q": -14,
-          "r": -9,
+          "q": -23,
+          "r": 0,
           "name": "Lebende Myzel-Kühlhäuser",
           "cost": {
             "eur": 1400000,
@@ -14444,8 +14444,8 @@
           "id": "inf_bio_schwarm_drohnen",
           "domain": "biologie",
           "ring": 5,
-          "q": -19,
-          "r": -6,
+          "q": -27,
+          "r": 1,
           "name": "Zugvogel-Langstrecken-Staffel",
           "cost": {
             "eur": 1400000,
@@ -14453,7 +14453,7 @@
             "inf": 30
           },
           "prereq": [
-            "inf_bio_blattschneider"
+            "inf_bio_brieftauben"
           ],
           "minPhysics": {
             "shelfLifeDays": 30,
@@ -14476,8 +14476,8 @@
           "id": "inf_br_bio_ind",
           "domain": "biologie",
           "ring": 5,
-          "q": -14,
-          "r": -7,
+          "q": -23,
+          "r": 1,
           "name": "Kompost-Fließband-Fabrik",
           "cost": {
             "eur": 48000,
@@ -14507,8 +14507,8 @@
           "id": "rez_bio_pheromon_dampf",
           "domain": "biologie",
           "ring": 5,
-          "q": -18,
-          "r": -3,
+          "q": -27,
+          "r": 5,
           "name": "Lockstoff-Pheromon-Dampf",
           "cost": {
             "eur": 1400000,
@@ -14544,8 +14544,8 @@
           "id": "rez_bio_sporen_aroma",
           "domain": "biologie",
           "ring": 5,
-          "q": -14,
-          "r": -6,
+          "q": -28,
+          "r": 5,
           "name": "Luftgetragene Duft-Sporen",
           "cost": {
             "eur": 1400000,
@@ -14576,8 +14576,8 @@
           "id": "rez_bio_symbiose_gel",
           "domain": "biologie",
           "ring": 5,
-          "q": -18,
-          "r": -1,
+          "q": -25,
+          "r": 5,
           "name": "Symbiotisches Nähr-Gel",
           "cost": {
             "eur": 1400000,
@@ -14610,8 +14610,8 @@
           "id": "rez_br_bio_mil",
           "domain": "biologie",
           "ring": 5,
-          "q": -16,
-          "r": -2,
+          "q": -24,
+          "r": 3,
           "name": "Tarn-Schwarm-Ration",
           "cost": {
             "eur": 56000,
@@ -14641,8 +14641,8 @@
           "id": "spc_bio_duft_marketing",
           "domain": "biologie",
           "ring": 5,
-          "q": -19,
-          "r": -5,
+          "q": -29,
+          "r": 3,
           "name": "Unbewusstes Duft-Marketing",
           "cost": {
             "eur": 1400000,
@@ -14670,8 +14670,8 @@
           "id": "spc_bio_schwarm_ki",
           "domain": "biologie",
           "ring": 5,
-          "q": -15,
-          "r": -4,
+          "q": -29,
+          "r": 4,
           "name": "Schwarmintelligenz-Koordination",
           "cost": {
             "eur": 1400000,
@@ -14704,8 +14704,8 @@
           "id": "inf_bio_biosphaere",
           "domain": "biologie",
           "ring": 6,
-          "q": -13,
-          "r": -10,
+          "q": -22,
+          "r": -1,
           "name": "Autarke Suppen-Biosphären",
           "cost": {
             "eur": 6500000,
@@ -14734,8 +14734,8 @@
           "id": "inf_bio_myzel_netz",
           "domain": "biologie",
           "ring": 6,
-          "q": -18,
-          "r": -8,
+          "q": -25,
+          "r": -2,
           "name": "Globales Ameisen- & Myzel-Netz",
           "cost": {
             "eur": 6500000,
@@ -14764,8 +14764,8 @@
           "id": "rez_bio_schwarm_nektar",
           "domain": "biologie",
           "ring": 6,
-          "q": -18,
-          "r": 0,
+          "q": -25,
+          "r": 6,
           "name": "Schwarm-Königin-Nektar",
           "cost": {
             "eur": 6500000,
@@ -14799,8 +14799,8 @@
           "id": "rez_bio_welt_myzel",
           "domain": "biologie",
           "ring": 6,
-          "q": -13,
-          "r": -6,
+          "q": -29,
+          "r": 6,
           "name": "Lebendige Endlos-Kultur",
           "cost": {
             "eur": 6500000,
@@ -14833,8 +14833,8 @@
           "id": "spc_bio_super_organismus",
           "domain": "biologie",
           "ring": 6,
-          "q": -16,
-          "r": -9,
+          "q": -30,
+          "r": 5,
           "name": "Globaler Schwarm-Konsens",
           "cost": {
             "eur": 6500000,
@@ -14842,7 +14842,7 @@
             "inf": 115
           },
           "prereq": [
-            "inf_bio_maulwurf"
+            "spc_bio_schwarm_ki"
           ],
           "secret": true,
           "mods": {

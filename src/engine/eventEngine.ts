@@ -408,7 +408,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
 
   evt_interpol_ermittlung: {
     id: 'evt_interpol_ermittlung',
-    title: 'Internationale Ermittlungsakte',
+    title: 'Internationale Ermittlung',
     category: 'crisis',
     pressureId: 'fahndungsDruck',
     triggerReason: 'Verdächtige Kassenströme wecken überregionale Neugier.',
@@ -417,7 +417,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
       {
         id: 'opt_int_lawyers',
         label: 'Top-Kanzlei beauftragen',
-        desc: 'Beantrage Verfahrensprüfung, Schwärzung der Rezeptur und vorläufige Akteneinsicht.',
+        desc: 'Beantrage Verfahrensprüfung, Schwärzung der Rezeptur und vorläufige Einsicht in die Vorwürfe.',
         costEur: 1100,
         effects: {
           eurDelta: -1100,
@@ -437,7 +437,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
             eventId: 'evt_zoll_razzia',
             title: 'Koordinierte Zoll-Razzia',
             delayDays: 9,
-            sourceLabel: 'Internationale Ermittlungsakte',
+            sourceLabel: 'Internationale Ermittlung',
             preventedByTag: 'grenz_umgehung',
           },
           newsText: 'Fahndungsbehörden kündigen verschärfte Kontrollen an Häfen und Knotenpunkten an.',
@@ -453,7 +453,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
           authoritiesDelta: -11,
           infDelta: 6,
           pressureDeltas: { fahndungsDruck: -45 },
-          newsText: 'Ermittlungsakte scheitert an Zuständigkeitsfrage zwischen Seerecht und Weltraumvertrag.',
+          newsText: 'Internationale Ermittlung scheitert an Zuständigkeitsfrage zwischen Seerecht und Weltraumvertrag.',
         },
       },
       {

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ChevronDown, Lock } from 'lucide-react';
+import React from 'react';
+import { Lock } from 'lucide-react';
 import { NODE_MAP, SYNERGY_MAP, SYSTEM_TAG_MAP } from '../data';
 import { soundEngine } from '../engine/sound';
 import type { EventOption, GameState, StoryModalItem, ViewTab } from '../types/game';
@@ -47,12 +47,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
   onDismiss,
   onJumpToTab,
 }) => {
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const item = queue[0];
-
-  useEffect(() => {
-    setDetailsOpen(false);
-  }, [item?.id]);
 
   if (!item) return null;
 
@@ -72,7 +67,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
           .filter((name): name is string => Boolean(name))
       : [];
 
-  let docketLabel = 'VORSTANDS-VORLAGE';
+  let docketLabel = 'EREIGNIS';
   let stampToneClass = 'text-[#57534E]';
 
   if (item.kind === 'milestone') {
@@ -80,20 +75,20 @@ export const StoryModal: React.FC<StoryModalProps> = ({
     stampToneClass = 'text-[#1C1917]';
   } else if (item.kind === 'synergy') {
     docketLabel = isFrictionSynergy
-      ? 'BETRIEBSPRÜFUNG · REIBUNGSBEFUND'
-      : 'LABORPROTOKOLL · WECHSELWIRKUNG';
+      ? 'REIBUNG ENTSTANDEN'
+      : 'SYMBIOSE ENTDECKT';
     stampToneClass = isFrictionSynergy ? 'text-[#991B1B]' : 'text-[#14532D]';
   } else if (item.kind === 'domain') {
-    docketLabel = 'AKTENVERMERK · NEUES GESCHÄFTSFELD';
+    docketLabel = 'NEUES GESCHÄFTSFELD';
     stampToneClass = 'text-[#854D0E]';
   } else if (isCrisis) {
-    docketLabel = 'EILVORLAGE · KRISENSTAB';
+    docketLabel = 'KRISENMELDUNG';
     stampToneClass = 'text-[#991B1B]';
   } else if (eventCategory === 'domain_gate') {
-    docketLabel = 'VERTRAULICHE ANFRAGE · VORSTANDSBÜRO';
+    docketLabel = 'BESONDERE ANFRAGE';
     stampToneClass = 'text-[#854D0E]';
   } else if (eventCategory === 'followup') {
-    docketLabel = 'FOLGEAKTE · WIEDERVORLAGE';
+    docketLabel = 'FOLGEEREIGNIS';
     stampToneClass = 'text-[#854D0E]';
   }
 
@@ -105,7 +100,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
       aria-labelledby="story-modal-title"
     >
       <div className="dossier-sheet dossier-modal-enter flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden border border-[#C7BBA6] sm:max-w-xl">
-        {/* Archival Dossier Header (Zero-Pill Discipline) */}
+        {/* Header (Zero-Pill Discipline) */}
         <header className="border-b border-[#C7BBA6] bg-[#DDD2BE]/75 px-6 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#57534E]">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -117,7 +112,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
             </div>
             {queue.length > 1 && (
               <span className="tabular-nums text-[#1C1917]">
-                Akte 1 / {queue.length}
+                1 / {queue.length}
               </span>
             )}
           </div>
@@ -137,47 +132,21 @@ export const StoryModal: React.FC<StoryModalProps> = ({
 
           {item.kind === 'synergy' && synergyNodeNames.length > 0 && (
             <div className="mt-2.5 border-t border-[#C7BBA6] pt-2 font-mono text-[11px] text-[#57534E]">
-              Beteiligte Vorlagen: {synergyNodeNames.join(' · ')}
+              Beteiligte Upgrades: {synergyNodeNames.join(' · ')}
             </div>
           )}
         </header>
 
-        {/* Body Prose & Pure Diegetic Decision Options (ZERO Effect Preview Chips!) */}
+        {/* Body Prose & Pure Diegetic Decision Options (ZERO Effect/Change Previews) */}
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
           <p className="max-w-prose font-prose text-[15.5px] leading-[1.68] text-[#1C1917]">
             {item.body}
           </p>
 
-          {item.detailsText && (
-            <div className="border-y border-[#C7BBA6] py-2">
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playClick();
-                  setDetailsOpen((prev) => !prev);
-                }}
-                aria-expanded={detailsOpen}
-                className="flex w-full items-center justify-between font-mono text-xs font-semibold text-[#57534E] transition hover:text-[#1C1917]"
-              >
-                <span>{detailsOpen ? 'Aktennotiz schließen' : 'Aktennotiz einsehen'}</span>
-                <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform ${
-                    detailsOpen ? 'rotate-180 text-[#854D0E]' : ''
-                  }`}
-                />
-              </button>
-              {detailsOpen && (
-                <div className="mt-2 font-prose text-[14px] leading-relaxed text-[#57534E]">
-                  {item.detailsText}
-                </div>
-              )}
-            </div>
-          )}
-
           {isEventCard && item.event && (
             <div className="space-y-2.5 border-t border-[#C7BBA6] pt-4">
               <div className="font-mono text-[11px] font-semibold text-[#57534E]">
-                Vorstands-Weisung wählen
+                Entscheidung wählen
               </div>
 
               {item.event.options.slice(0, 5).map((opt, idx) => {
@@ -214,7 +183,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
                             disabled ? 'text-[#991B1B]' : 'text-[#57534E]'
                           }`}
                         >
-                          Aufwand: {costParts.join(' · ')}
+                          Kosten: {costParts.join(' · ')}
                         </span>
                       )}
                     </div>
@@ -250,7 +219,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
                 }}
                 className="border border-[#C7BBA6] bg-[#E3DAC9] px-4 py-2 text-xs font-semibold text-[#1C1917] transition hover:border-[#854D0E]"
               >
-                Netzplan öffnen
+                Upgrades öffnen
               </button>
             )}
             <button
@@ -261,7 +230,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
               }}
               className="bg-[#854D0E] px-5 py-2 text-sm font-semibold text-[#FDFBF7] shadow-sm transition hover:bg-[#713F12]"
             >
-              {item.dismissLabel ?? 'Zur Kenntnis genommen'}
+              {item.dismissLabel ?? 'Weiter'}
             </button>
           </footer>
         )}

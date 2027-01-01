@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   BookOpen,
-  CalendarClock,
   Cloud,
   FolderOpen,
   LogIn,
@@ -9,7 +8,6 @@ import {
   Play,
   RotateCcw,
   Settings,
-  Soup,
   Sparkles,
   Trash2,
   Trophy,
@@ -28,7 +26,6 @@ import {
 import type { SSOUser } from '../services/sso';
 import { soundEngine } from '../engine/sound';
 
-// Aligned with v5 save schema (mirror of storage.ts SUPPORTED_SAVE_VERSION)
 const SUPPORTED_SAVE_VERSION = 5;
 
 interface MainMenuProps {
@@ -56,6 +53,82 @@ const SLOT_LABELS: Record<string, string> = {
   slot_3: 'Spielstand 3',
 };
 
+interface DioramaHex {
+  id: string;
+  q: number;
+  r: number;
+  terrain: 'grass' | 'meadow' | 'coast' | 'hill';
+  sprite?: string;
+  label?: string;
+  steam?: boolean;
+}
+
+// Hand-crafted miniature hex island using the game's real 64x64 pixel-art sprites (100% spoiler-free!)
+const DIORAMA_HEXES: DioramaHex[] = [
+  // Outer coast ring
+  { id: 'c1', q: 0, r: -2, terrain: 'coast' },
+  { id: 'c2', q: 1, r: -2, terrain: 'coast' },
+  { id: 'c3', q: 2, r: -2, terrain: 'coast' },
+  { id: 'c4', q: -1, r: -1, terrain: 'coast' },
+  { id: 'c5', q: 2, r: -1, terrain: 'coast', sprite: '/buildings/dreirad.png', label: 'Suppen-Dreirad' },
+  { id: 'c6', q: -2, r: 0, terrain: 'coast' },
+  { id: 'c7', q: 2, r: 0, terrain: 'coast', sprite: '/buildings/foodtruck.png', label: 'Food-Truck', steam: true },
+  { id: 'c8', q: -2, r: 1, terrain: 'coast' },
+  { id: 'c9', q: 1, r: 1, terrain: 'coast', sprite: '/buildings/drivethru.png', label: '24/7 Drive-Thru' },
+  { id: 'c10', q: -1, r: 2, terrain: 'coast' },
+  { id: 'c11', q: 0, r: 2, terrain: 'coast' },
+
+  // Inner fertile hexes with progression showcase
+  { id: 'i1', q: 0, r: -1, terrain: 'meadow', sprite: '/buildings/bistro.png', label: 'Eck-Bistro', steam: true },
+  { id: 'i2', q: 1, r: -1, terrain: 'hill', sprite: '/buildings/zentralkueche.png', label: 'Zentralküche', steam: true },
+  { id: 'i3', q: -1, r: 0, terrain: 'grass', sprite: '/buildings/stand.png', label: 'Suppenstand', steam: true },
+  { id: 'i4', q: 0, r: 0, terrain: 'meadow', sprite: '/buildings/flagship.png', label: 'Flagship-Lokal', steam: true },
+  { id: 'i5', q: 1, r: 0, terrain: 'grass', sprite: '/buildings/diner.png', label: 'Suppen-Diner' },
+  { id: 'i6', q: -1, r: 1, terrain: 'hill', sprite: '/buildings/megakuppel.png', label: 'Großkuppel', steam: true },
+  { id: 'i7', q: 0, r: 1, terrain: 'grass' },
+];
+
+const DIORAMA_ROUTES: Array<[string, string]> = [
+  ['i3', 'i1'],
+  ['i1', 'i4'],
+  ['i4', 'i2'],
+  ['i2', 'c5'],
+  ['i4', 'i5'],
+  ['i5', 'c7'],
+  ['i4', 'i6'],
+  ['i5', 'c9'],
+];
+
+const HEX_SIZE = 44;
+const SQRT3 = Math.sqrt(3);
+
+function hexToPixel(q: number, r: number): { x: number; y: number } {
+  const x = HEX_SIZE * SQRT3 * (q + r / 2);
+  const y = HEX_SIZE * 1.32 * r; // Slight isometric tilt for diorama depth
+  return { x, y };
+}
+
+function pointyHexPoints(cx: number, cy: number, size: number, yScale = 0.86): string {
+  const pts: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    const angle = ((60 * i - 30) * Math.PI) / 180;
+    const x = cx + size * Math.cos(angle);
+    const y = cy + size * Math.sin(angle) * yScale;
+    pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+  }
+  return pts.join(' ');
+}
+
+const TERRAIN_PALETTE: Record<
+  DioramaHex['terrain'],
+  { top: string; side: string; stroke: string }
+> = {
+  grass: { top: '#3B6E47', side: '#23442C', stroke: '#558C60' },
+  meadow: { top: '#4A8252', side: '#2B5133', stroke: '#6AA471' },
+  hill: { top: '#5D7B52', side: '#384D32', stroke: '#7A9A6D' },
+  coast: { top: '#2E5B46', side: '#1A382B', stroke: '#42775E' },
+};
+
 export const MainMenu: React.FC<MainMenuProps> = ({
   saveSlots,
   meta,
@@ -76,15 +149,28 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   const [panel, setPanel] = useState<'none' | 'load' | 'settings'>('none');
   const [companyName, setCompanyName] = useState('Suppe Inc.');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [hoveredTileId, setHoveredTileId] = useState<string | null>('i3');
 
   const effectiveAcceptedAgb = acceptedAgbVersion ?? meta.acceptedAgbVersion ?? null;
   const needsAgbAcceptance = effectiveAcceptedAgb !== AGB_VERSION;
 
-  const compatibleSaves = saveSlots.filter((s) => s.exists && s.version === SUPPORTED_SAVE_VERSION);
+  const compatibleSaves = saveSlots.filter(
+    (s) => s.exists && s.version === SUPPORTED_SAVE_VERSION
+  );
   const latestSave = compatibleSaves
     .slice()
     .sort((a, b) => (b.savedAt ?? '').localeCompare(a.savedAt ?? ''))[0];
-  const hasAnySave = saveSlots.some((s) => s.exists);
+  const existingSaveCount = saveSlots.filter((s) => s.exists).length;
+
+  const hexLookup = new Map(
+    DIORAMA_HEXES.map((h) => [h.id, { ...h, ...hexToPixel(h.q, h.r) }])
+  );
+  // Painter's sort back-to-front by y so isometric sprites overlap cleanly
+  const sortedHexes = [...DIORAMA_HEXES]
+    .map((h) => ({ ...h, ...hexToPixel(h.q, h.r) }))
+    .sort((a, b) => a.y - b.y || a.x - b.x);
+
+  const activeShowcase = hoveredTileId ? hexLookup.get(hoveredTileId) : null;
 
   const handleStart = (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,594 +180,769 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   };
 
   return (
-    <div className="relative flex h-full w-full items-center justify-center overflow-y-auto bg-slate-950 p-4 text-slate-100">
-      {/* Subtle architectural background */}
+    <div className="relative flex min-h-full w-full flex-col overflow-y-auto bg-[#0E1726] text-[#F1F5F9]">
+      {/* Subtle Pixel Ocean Grid Background */}
       <div
-        className="pointer-events-none fixed inset-0 opacity-35"
+        className="pointer-events-none fixed inset-0"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 20% 18%, rgba(245, 158, 11, 0.24), transparent 44%), radial-gradient(circle at 82% 82%, rgba(234, 88, 12, 0.18), transparent 46%), linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px)',
-          backgroundSize: '100% 100%, 100% 100%, 48px 48px, 48px 48px',
+            'radial-gradient(circle at 68% 46%, rgba(56, 189, 248, 0.14), transparent 52%), radial-gradient(circle at 24% 30%, rgba(245, 158, 11, 0.11), transparent 46%), linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px)',
+          backgroundSize: '100% 100%, 100% 100%, 24px 24px, 24px 24px',
         }}
       />
 
-      <div className="relative z-10 grid w-full max-w-5xl gap-6 lg:grid-cols-[1.15fr_1fr]">
-        {/* Left Hero Branding */}
-        <section className="flex flex-col justify-between rounded-3xl border border-slate-800/90 bg-slate-900/80 p-7 shadow-2xl backdrop-blur-md sm:p-9">
+      {/* Top Game Bar */}
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 pt-4 pb-2 sm:px-6 sm:pt-5">
+        <div className="flex items-center gap-2 font-mono text-xs text-[#94A3B8]">
+          <img
+            src="/buildings/stand.png"
+            alt=""
+            aria-hidden="true"
+            className="pixel-art h-6 w-6 object-contain"
+          />
+          <span className="font-semibold tracking-wider text-[#FBBF24]">SUPPENSTUDIOS</span>
+          <span aria-hidden="true">·</span>
+          <span className="tabular-nums text-[#64748B]">v{APP_VERSION}</span>
+        </div>
+
+        {onSsoLogin && (
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
-              <Soup className="h-3.5 w-3.5" />
-              Suppenstudios v5.0
-            </div>
-
-            <h1 className="mt-5 text-5xl font-black tracking-tight text-white sm:text-6xl">
-              SUPPE <span className="text-amber-400">INC.</span>
-            </h1>
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-300 sm:text-base">
-              Offene Suppen-Wirtschafts-Sandbox ohne Game Over. Echte globale Lieferketten,{' '}
-              <strong className="text-amber-200">459 Hex-Knoten</strong>,{' '}
-              <strong className="text-amber-200">138 Symbiosen</strong>, versteckte Pfade,
-              wiederkehrende Charaktere und spielbare Chaos-Episoden.
-            </p>
-          </div>
-
-          <div className="mt-8 grid grid-cols-3 gap-3">
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Entdeckte Symbiosen
-              </div>
-              <div className="mt-1 flex items-center gap-1.5 font-mono text-2xl font-bold text-emerald-300">
-                <Sparkles className="h-4 w-4 shrink-0" />
-                <span>
-                  {meta.discoveredSynergies.length}
-                  <span className="text-sm text-slate-500">/138</span>
-                </span>
-              </div>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Projekte & Erfolge
-              </div>
-              <div className="mt-1 flex items-center gap-1.5 font-mono text-2xl font-bold text-cyan-300">
-                <Trophy className="h-4 w-4 shrink-0" />
-                <span>
-                  {meta.unlockedAchievements.length}
-                  <span className="text-sm text-slate-500">/30</span>
-                </span>
-              </div>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Längster Run
-              </div>
-              <div className="mt-1 flex items-center gap-1.5 font-mono text-2xl font-bold text-amber-300">
-                <CalendarClock className="h-4 w-4 shrink-0" />
-                <span>
-                  {meta.longestRunDays ?? 0}
-                  <span className="ml-1 text-xs font-medium text-slate-500">Tage</span>
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Right Streamlined Actions Panel */}
-        <section className="flex flex-col justify-center gap-3 rounded-3xl border border-slate-800/90 bg-slate-900/85 p-6 shadow-2xl backdrop-blur-md sm:p-7">
-          {onSsoLogin && (
-            <div className="mb-1 rounded-2xl border border-slate-700/80 bg-slate-950/75 px-3.5 py-2.5">
-              {ssoUser ? (
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-300">
-                      <User className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-bold text-slate-100">
-                        {ssoUser.username}
-                      </div>
-                      <div className="flex items-center gap-1 text-[10.5px] text-slate-400">
-                        <Cloud className="h-3 w-3 shrink-0 text-cyan-400" />
-                        <span>
-                          {cloudSyncStatus === 'syncing'
-                            ? 'Cloud synchronisiert…'
-                            : cloudSyncStatus === 'error'
-                            ? 'Cloud-Sync pausiert'
-                            : 'Cloud-Saves & Spielzeit-XP aktiv'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  {onSsoLogout && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playClick();
-                        onSsoLogout();
-                      }}
-                      title="Abmelden"
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 transition hover:border-rose-500/50 hover:text-rose-200"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      <span>Logout</span>
-                    </button>
-                  )}
+            {ssoUser ? (
+              <div className="flex items-center gap-2.5 border-2 border-[#334155] bg-[#131F33] px-3 py-1.5 shadow-[3px_3px_0_0_#070B14]">
+                <div className="flex items-center gap-2 text-xs">
+                  <User className="h-3.5 w-3.5 text-[#FBBF24]" />
+                  <span className="max-w-[130px] truncate font-semibold text-[#F8FAFC]">
+                    {ssoUser.username}
+                  </span>
+                  <span className="hidden items-center gap-1 font-mono text-[10.5px] text-[#94A3B8] sm:inline-flex">
+                    <Cloud className="h-3 w-3 text-[#38BDF8]" />
+                    {cloudSyncStatus === 'syncing'
+                      ? 'Sync…'
+                      : cloudSyncStatus === 'error'
+                      ? 'Lokal'
+                      : 'Cloud'}
+                  </span>
                 </div>
-              ) : (
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-100">Suppenstudios ID</div>
-                    <div className="text-[10.5px] text-slate-400">
-                      Cloud-Spielstände &amp; Spielzeit-XP
-                    </div>
-                  </div>
+                {onSsoLogout && (
                   <button
                     type="button"
                     onClick={() => {
                       soundEngine.playClick();
-                      onSsoLogin();
+                      onSsoLogout();
                     }}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950"
+                    title="Abmelden"
+                    className="inline-flex items-center gap-1 border-l-2 border-[#334155] pl-2.5 font-mono text-[11px] text-[#94A3B8] transition hover:text-[#FCA5A5]"
                   >
-                    <LogIn className="h-3.5 w-3.5" />
-                    <span>Anmelden</span>
+                    <LogOut className="h-3 w-3" />
+                    <span className="hidden sm:inline">Logout</span>
                   </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {panel === 'none' && (
-            <div className="space-y-3">
-              <form onSubmit={handleStart} className="space-y-3">
-                <div>
-                  <label
-                    htmlFor="company-name-input"
-                    className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400"
-                  >
-                    Firmenname
-                  </label>
-                  <input
-                    id="company-name-input"
-                    type="text"
-                    maxLength={32}
-                    value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="Suppe Inc."
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm font-semibold text-slate-100 outline-none transition focus:border-amber-500"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="group flex w-full items-center justify-between rounded-2xl border border-amber-400/70 bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-4 text-left text-slate-950 shadow-lg shadow-amber-500/20 transition hover:from-amber-400 hover:to-orange-400"
-                >
-                  <div>
-                    <div className="text-lg font-black tracking-tight">Imperium gründen</div>
-                    <div className="text-xs font-medium text-slate-900/80">
-                      Direkt zur Standortwahl auf der Weltkarte
-                    </div>
-                  </div>
-                  <Play className="h-6 w-6 shrink-0 transition group-hover:translate-x-0.5" />
-                </button>
-
-                {needsAgbAcceptance && (
-                  <p className="px-1 text-center text-[10.5px] leading-snug text-amber-200/80">
-                    Vor dem ersten Spielstart bitten wir um kurze Bestätigung der{' '}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playClick();
-                        onOpenLegal?.('agb');
-                      }}
-                      className="underline decoration-amber-400/60 underline-offset-2 transition hover:text-amber-100"
-                    >
-                      AGB (v{AGB_VERSION})
-                    </button>
-                    {onAcceptAgb && (
-                      <>
-                        {' · '}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            soundEngine.playClick();
-                            onAcceptAgb();
-                          }}
-                          className="font-semibold text-amber-300 underline decoration-amber-400/60 underline-offset-2 transition hover:text-amber-100"
-                        >
-                          Direkt zustimmen
-                        </button>
-                      </>
-                    )}
-                    .
-                  </p>
                 )}
-              </form>
-
-              {latestSave && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playBubble();
-                    onLoadSlot(latestSave.slot);
-                  }}
-                  className="flex w-full items-center justify-between rounded-2xl border border-emerald-500/45 bg-emerald-500/12 px-5 py-3 text-left transition hover:border-emerald-400 hover:bg-emerald-500/20"
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold text-emerald-200">Fortsetzen</div>
-                    <div className="truncate text-xs text-slate-300">
-                      {latestSave.companyName ?? 'Suppe Inc.'} · Tag {latestSave.day ?? 1} (
-                      {SLOT_LABELS[latestSave.slot] ?? latestSave.slot})
-                    </div>
-                  </div>
-                  <Play className="h-4 w-4 shrink-0 text-emerald-300" />
-                </button>
-              )}
-
+              </div>
+            ) : (
               <button
                 type="button"
                 onClick={() => {
                   soundEngine.playClick();
-                  setPanel('load');
+                  onSsoLogin();
                 }}
-                className="flex w-full items-center justify-between rounded-2xl border border-slate-700 bg-slate-800/80 px-5 py-3 text-left transition hover:border-amber-500/60 hover:bg-slate-800"
+                className="inline-flex items-center gap-2 border-2 border-[#334155] bg-[#131F33] px-3 py-1.5 text-xs font-semibold text-[#E2E8F0] shadow-[3px_3px_0_0_#070B14] transition hover:border-[#F59E0B] hover:text-[#FDE68A]"
               >
-                <div>
-                  <div className="text-sm font-bold text-slate-100">Spielstände verwalten</div>
-                  <div className="text-xs text-slate-400">
-                    {hasAnySave
-                      ? 'Autosave & manuelle Slots verfügbar'
-                      : 'Noch keine Spielstände gespeichert'}
-                  </div>
-                </div>
-                <FolderOpen className="h-5 w-5 text-amber-400" />
+                <LogIn className="h-3.5 w-3.5 text-[#FBBF24]" />
+                <span>Suppenstudios ID</span>
               </button>
+            )}
+          </div>
+        )}
+      </header>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playClick();
-                    onOpenCodex();
+      {/* Main Title Screen Layout: Left Play Menu + Right Live Pixel-Art Hex Island Diorama */}
+      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-4 py-4 sm:px-6 lg:py-6">
+        <div className="grid w-full items-center gap-8 lg:grid-cols-12 lg:gap-8">
+          {/* Left Column: Game Title & Play Panel */}
+          <section className="flex flex-col gap-5 lg:col-span-5">
+            {/* Game Title */}
+            <div>
+              <div className="flex items-center gap-3">
+                <h1
+                  className="font-mono text-4xl font-black tracking-tight text-[#FEF3C7] sm:text-5xl"
+                  style={{
+                    textShadow: '0 4px 0 #92400E, 0 7px 0 rgba(7, 11, 20, 0.85)',
                   }}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-xs font-bold text-slate-100 transition hover:border-emerald-500/60 hover:bg-slate-800"
                 >
-                  <BookOpen className="h-4 w-4 text-emerald-400" />
-                  <span>Symbiosen-Codex</span>
-                </button>
+                  SUPPE <span className="text-[#FBBF24]">INC.</span>
+                </h1>
+              </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playClick();
-                    setPanel('settings');
-                  }}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-xs font-bold text-slate-100 transition hover:border-amber-500/60 hover:bg-slate-800"
-                >
-                  <Settings className="h-4 w-4 text-slate-300" />
-                  <span>Einstellungen</span>
-                </button>
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-[#CBD5E1]">
+                Vom kleinen Suppenstand zum weltweiten Brühen-Imperium. Baue Pixel-Filialen
+                auf einer echten Hex-Weltkarte, verknüpfe Lieferketten und kombiniere{' '}
+                <strong className="font-semibold text-[#FDE68A]">459 Upgrades</strong> zu{' '}
+                <strong className="font-semibold text-[#5EEAD4]">138 Symbiosen</strong>.
+              </p>
+
+              {/* Inline Progress Readout (Unboxed, Monospace) */}
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs text-[#94A3B8]">
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                  <Sparkles className="h-3.5 w-3.5 text-[#2DD4BF]" />
+                  <strong className="text-[#F1F5F9]">{meta.discoveredSynergies.length}</strong>
+                  <span>/138 Symbiosen</span>
+                </span>
+                <span aria-hidden="true" className="text-[#475569]">
+                  ·
+                </span>
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                  <Trophy className="h-3.5 w-3.5 text-[#FBBF24]" />
+                  <strong className="text-[#F1F5F9]">{meta.unlockedAchievements.length}</strong>
+                  <span>/30 Erfolge</span>
+                </span>
+                <span aria-hidden="true" className="text-[#475569]">
+                  ·
+                </span>
+                <span className="tabular-nums">
+                  Rekord:{' '}
+                  <strong className="text-[#FDE68A]">{meta.longestRunDays ?? 0} T.</strong>
+                </span>
               </div>
             </div>
-          )}
 
-          {panel === 'load' && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-amber-300">
-                  <FolderOpen className="h-5 w-5" />
-                  Spielstände
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playClick();
-                    setPanel('none');
-                  }}
-                  className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-300 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {saveSlots.map((slot) => {
-                const isIncompatible = slot.exists && slot.version !== SUPPORTED_SAVE_VERSION;
-                const versionLabel = `v${slot.version ?? 1}`;
-                return (
-                  <div
-                    key={slot.slot}
-                    className={`flex items-center gap-2 rounded-xl border p-3 ${
-                      isIncompatible
-                        ? 'border-red-500/35 bg-red-950/15'
-                        : 'border-slate-700/80 bg-slate-950/70'
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                          {SLOT_LABELS[slot.slot] ?? slot.slot}
-                        </span>
-                        {slot.exists && slot.source === 'cloud' && (
-                          <span className="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200">
-                            <Cloud className="h-2.5 w-2.5" />
-                            Cloud
-                          </span>
-                        )}
-                        {isIncompatible && (
-                          <span className="rounded border border-red-500/50 bg-red-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-200">
-                            {versionLabel} (inkompatibel)
-                          </span>
-                        )}
-                      </div>
-                      {slot.exists ? (
-                        <div className="mt-1 space-y-0.5 text-xs text-slate-300">
-                          <div className="truncate font-semibold text-slate-100">
-                            {slot.companyName ?? 'Unbenannt'} · Tag {slot.day ?? 1}
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="mt-1 text-xs italic text-slate-500">Leer</div>
-                      )}
+            {/* Tactile Pixel-Framed Menu Box */}
+            <div className="border-2 border-[#334155] bg-[#131F33]/95 p-5 shadow-[6px_6px_0_0_#070B14] sm:p-6">
+              {panel === 'none' && (
+                <div className="space-y-3.5">
+                  <form onSubmit={handleStart} className="space-y-3">
+                    <div>
+                      <label
+                        htmlFor="company-name-input"
+                        className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]"
+                      >
+                        Name deiner Suppenküche
+                      </label>
+                      <input
+                        id="company-name-input"
+                        type="text"
+                        maxLength={32}
+                        value={companyName}
+                        onChange={(e) => setCompanyName(e.target.value)}
+                        placeholder="Suppe Inc."
+                        className="w-full border-2 border-[#334155] bg-[#0B1220] px-3.5 py-2.5 font-mono text-sm font-semibold text-[#F8FAFC] outline-none transition placeholder:text-[#475569] focus:border-[#F59E0B]"
+                      />
                     </div>
 
-                    {slot.exists && (
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={isIncompatible}
-                          onClick={() => {
-                            if (isIncompatible) return;
-                            soundEngine.playBubble();
-                            onLoadSlot(slot.slot);
-                          }}
-                          title={
-                            isIncompatible
-                              ? `Alter Spielstand (${versionLabel}) ist mit v4.1 nicht kompatibel`
-                              : 'Spielstand laden'
-                          }
-                          className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
-                            isIncompatible
-                              ? 'cursor-not-allowed border-slate-700 bg-slate-800/60 text-slate-500'
-                              : 'border-amber-500/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500 hover:text-slate-950'
-                          }`}
-                        >
-                          Laden
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            soundEngine.playWarning();
-                            onDeleteSlot(slot.slot);
-                          }}
-                          title="Spielstand löschen"
-                          className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-400 transition hover:border-red-500/50 hover:text-red-300"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {panel === 'settings' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-amber-300">
-                  <Settings className="h-5 w-5" />
-                  Einstellungen
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playClick();
-                    setPanel('none');
-                    setConfirmReset(false);
-                  }}
-                  className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-300 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {/* Volume */}
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-slate-200">Lautstärke</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextMuted = !meta.settings.muted;
-                      onUpdateSettings({ ...meta.settings, muted: nextMuted });
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-                      meta.settings.muted
-                        ? 'border-red-500/50 bg-red-500/20 text-red-200'
-                        : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
-                    }`}
-                  >
-                    {meta.settings.muted ? (
-                      <>
-                        <VolumeX className="h-3.5 w-3.5" /> Stumm
-                      </>
-                    ) : (
-                      <>
-                        <Volume2 className="h-3.5 w-3.5" /> Aktiv
-                      </>
-                    )}
-                  </button>
-                </div>
-                <div className="mt-3 flex items-center gap-3">
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={meta.settings.volume}
-                    onChange={(e) => {
-                      const vol = parseFloat(e.target.value);
-                      onUpdateSettings({ ...meta.settings, volume: vol });
-                    }}
-                    className="h-2 flex-1 cursor-pointer accent-amber-500"
-                  />
-                  <span className="w-10 text-right font-mono text-xs text-slate-300">
-                    {Math.round(meta.settings.volume * 100)}%
-                  </span>
-                </div>
-              </div>
-
-              {/* Animation Speed */}
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-                <div className="mb-2 text-sm font-medium text-slate-200">
-                  Simulation & Animationstempo
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {([
-                    { id: 'slow', label: 'Gemächlich' },
-                    { id: 'normal', label: 'Normal' },
-                    { id: 'fast', label: 'Schnell' },
-                  ] as const).map((opt) => (
                     <button
-                      key={opt.id}
+                      type="submit"
+                      className="group flex w-full items-center justify-between border-2 border-[#FDE68A]/50 bg-[#F59E0B] px-5 py-3.5 text-left text-[#0F172A] shadow-[0_4px_0_0_#B45309] transition hover:bg-[#FBBF24] active:translate-y-[2px] active:shadow-[0_2px_0_0_#B45309]"
+                    >
+                      <div>
+                        <div className="font-mono text-base font-black uppercase tracking-wide">
+                          Neues Spiel starten
+                        </div>
+                        <div className="text-xs font-semibold text-[#451A03]/85">
+                          Startort auf der Hex-Weltkarte wählen
+                        </div>
+                      </div>
+                      <Play className="h-5 w-5 shrink-0 fill-current transition-transform group-hover:translate-x-0.5" />
+                    </button>
+
+                    {needsAgbAcceptance && (
+                      <p className="text-xs leading-snug text-[#CBD5E1]">
+                        Vor dem ersten Start bitte kurz den{' '}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playClick();
+                            onOpenLegal?.('agb');
+                          }}
+                          className="text-[#FDE68A] underline underline-offset-2 hover:text-white"
+                        >
+                          AGB (v{AGB_VERSION})
+                        </button>{' '}
+                        zustimmen
+                        {onAcceptAgb && (
+                          <>
+                            {' · '}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                soundEngine.playClick();
+                                onAcceptAgb();
+                              }}
+                              className="font-bold text-[#FBBF24] underline underline-offset-2 hover:text-white"
+                            >
+                              Direkt bestätigen
+                            </button>
+                          </>
+                        )}
+                        .
+                      </p>
+                    )}
+                  </form>
+
+                  {latestSave && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playBubble();
+                        onLoadSlot(latestSave.slot);
+                      }}
+                      className="group flex w-full items-center justify-between border-2 border-[#10B981]/60 bg-[#064E3B]/75 px-4 py-3 text-left shadow-[0_4px_0_0_#022C22] transition hover:bg-[#065F46] active:translate-y-[2px] active:shadow-[0_2px_0_0_#022C22]"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-mono text-sm font-bold uppercase tracking-wide text-[#A7F3D0]">
+                          Weiterspielen
+                        </div>
+                        <div className="mt-0.5 truncate font-mono text-[11px] text-[#D1FAE5]/80 tabular-nums">
+                          {latestSave.companyName ?? 'Suppe Inc.'} · Tag {latestSave.day ?? 1} (
+                          {SLOT_LABELS[latestSave.slot] ?? latestSave.slot})
+                        </div>
+                      </div>
+                      <Play className="h-4 w-4 shrink-0 text-[#6EE7B7] transition-transform group-hover:translate-x-0.5" />
+                    </button>
+                  )}
+
+                  <div className="grid grid-cols-3 gap-2 pt-1">
+                    <button
                       type="button"
                       onClick={() => {
                         soundEngine.playClick();
-                        onUpdateSettings({ ...meta.settings, animSpeed: opt.id });
+                        setPanel('load');
                       }}
-                      className={`rounded-lg border px-2.5 py-2 text-xs font-semibold transition ${
-                        meta.settings.animSpeed === opt.id
-                          ? 'border-amber-500 bg-amber-500/20 text-amber-200'
-                          : 'border-slate-700 bg-slate-800/70 text-slate-400 hover:text-slate-200'
-                      }`}
+                      className="flex flex-col items-center justify-center gap-1 border-2 border-[#334155] bg-[#1E293B] px-2 py-2.5 text-center transition hover:border-[#F59E0B] hover:bg-[#243247]"
                     >
-                      {opt.label}
+                      <FolderOpen className="h-4 w-4 text-[#FBBF24]" />
+                      <span className="font-mono text-[11px] font-bold text-[#F1F5F9]">
+                        Spielstände
+                      </span>
+                      <span className="font-mono text-[10px] text-[#94A3B8] tabular-nums">
+                        {existingSaveCount} / {saveSlots.length}
+                      </span>
                     </button>
-                  ))}
-                </div>
-              </div>
 
-              {/* High Contrast */}
-              <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-                <div>
-                  <div className="text-sm font-medium text-slate-200">Hoher Kontrast</div>
-                  <div className="text-xs text-slate-400">
-                    Erhöht Lesbarkeit von Hex-Kanten und Kartenrouten
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        onOpenCodex();
+                      }}
+                      className="flex flex-col items-center justify-center gap-1 border-2 border-[#334155] bg-[#1E293B] px-2 py-2.5 text-center transition hover:border-[#2DD4BF] hover:bg-[#243247]"
+                    >
+                      <BookOpen className="h-4 w-4 text-[#2DD4BF]" />
+                      <span className="font-mono text-[11px] font-bold text-[#F1F5F9]">Codex</span>
+                      <span className="font-mono text-[10px] text-[#94A3B8] tabular-nums">
+                        {meta.discoveredSynergies.length}/138
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        setPanel('settings');
+                      }}
+                      className="flex flex-col items-center justify-center gap-1 border-2 border-[#334155] bg-[#1E293B] px-2 py-2.5 text-center transition hover:border-[#94A3B8] hover:bg-[#243247]"
+                    >
+                      <Settings className="h-4 w-4 text-[#CBD5E1]" />
+                      <span className="font-mono text-[11px] font-bold text-[#F1F5F9]">
+                        Optionen
+                      </span>
+                      <span className="font-mono text-[10px] text-[#94A3B8]">
+                        {meta.settings.muted ? 'Stumm' : 'Ton an'}
+                      </span>
+                    </button>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playClick();
-                    onUpdateSettings({
-                      ...meta.settings,
-                      highContrast: !meta.settings.highContrast,
-                    });
-                  }}
-                  className={`h-6 w-11 rounded-full border p-0.5 transition ${
-                    meta.settings.highContrast
-                      ? 'border-amber-400 bg-amber-500'
-                      : 'border-slate-600 bg-slate-800'
-                  }`}
-                >
-                  <span
-                    className={`block h-4.5 w-4.5 rounded-full bg-white shadow transition-transform ${
-                      meta.settings.highContrast ? 'translate-x-5' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-              </div>
+              )}
 
-              {/* Reset Storage */}
-              <div className="rounded-xl border border-red-900/50 bg-red-950/20 p-3.5">
-                {!confirmReset ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundEngine.playWarning();
-                      setConfirmReset(true);
-                    }}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-500/40 bg-red-500/15 px-3 py-2 text-xs font-bold text-red-200 transition hover:bg-red-500/25"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    Alle Spielstände & Codex zurücksetzen
-                  </button>
-                ) : (
+              {panel === 'load' && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between border-b-2 border-[#253349] pb-2.5">
+                    <h2 className="flex items-center gap-2 font-mono text-sm font-bold uppercase tracking-wider text-[#FBBF24]">
+                      <FolderOpen className="h-4 w-4" />
+                      Spielstände
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        setPanel('none');
+                      }}
+                      aria-label="Zurück"
+                      className="border-2 border-[#334155] bg-[#1E293B] p-1 text-[#CBD5E1] hover:border-[#F59E0B]"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
                   <div className="space-y-2">
-                    <p className="text-center text-xs text-red-200">
-                      Wirklich alle Daten unwiderruflich löschen?
-                    </p>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmReset(false)}
-                        className="flex-1 rounded-lg border border-slate-700 bg-slate-800 py-1.5 text-xs font-semibold text-slate-200"
-                      >
-                        Abbrechen
-                      </button>
+                    {saveSlots.map((slot) => {
+                      const isIncompatible =
+                        slot.exists && slot.version !== SUPPORTED_SAVE_VERSION;
+                      const versionLabel = `v${slot.version ?? 1}`;
+                      return (
+                        <div
+                          key={slot.slot}
+                          className={`flex items-center gap-2.5 border-2 p-2.5 ${
+                            isIncompatible
+                              ? 'border-[#991B1B] bg-[#2A1215]'
+                              : 'border-[#253349] bg-[#0B1220]'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10.5px]">
+                              <span className="font-bold uppercase text-[#FBBF24]">
+                                {SLOT_LABELS[slot.slot] ?? slot.slot}
+                              </span>
+                              {slot.exists && slot.source === 'cloud' && (
+                                <span className="inline-flex items-center gap-1 text-[#38BDF8]">
+                                  · <Cloud className="h-2.5 w-2.5" /> Cloud
+                                </span>
+                              )}
+                              {isIncompatible && (
+                                <span className="text-[#FCA5A5]">
+                                  · {versionLabel} (inkompatibel)
+                                </span>
+                              )}
+                            </div>
+                            {slot.exists ? (
+                              <div className="mt-0.5 truncate font-mono text-xs text-[#E2E8F0] tabular-nums">
+                                {slot.companyName ?? 'Unbenannt'} · Tag {slot.day ?? 1}
+                              </div>
+                            ) : (
+                              <div className="mt-0.5 font-mono text-xs text-[#64748B]">Leer</div>
+                            )}
+                          </div>
+
+                          {slot.exists && (
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={isIncompatible}
+                                onClick={() => {
+                                  if (isIncompatible) return;
+                                  soundEngine.playBubble();
+                                  onLoadSlot(slot.slot);
+                                }}
+                                title={
+                                  isIncompatible
+                                    ? `Alter Spielstand (${versionLabel}) ist mit v${SUPPORTED_SAVE_VERSION} nicht kompatibel`
+                                    : 'Spielstand laden'
+                                }
+                                className={`border-2 px-2.5 py-1 font-mono text-xs font-bold transition ${
+                                  isIncompatible
+                                    ? 'cursor-not-allowed border-[#334155] bg-[#1E293B] text-[#64748B]'
+                                    : 'border-[#F59E0B] bg-[#F59E0B]/20 text-[#FDE68A] hover:bg-[#F59E0B] hover:text-[#0F172A]'
+                                }`}
+                              >
+                                Laden
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  soundEngine.playWarning();
+                                  onDeleteSlot(slot.slot);
+                                }}
+                                title="Spielstand löschen"
+                                className="border-2 border-[#334155] bg-[#1E293B] p-1.5 text-[#94A3B8] hover:border-[#EF4444] hover:text-[#FCA5A5]"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {panel === 'settings' && (
+                <div className="space-y-3.5">
+                  <div className="flex items-center justify-between border-b-2 border-[#253349] pb-2.5">
+                    <h2 className="flex items-center gap-2 font-mono text-sm font-bold uppercase tracking-wider text-[#FBBF24]">
+                      <Settings className="h-4 w-4" />
+                      Einstellungen
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        setPanel('none');
+                        setConfirmReset(false);
+                      }}
+                      aria-label="Zurück"
+                      className="border-2 border-[#334155] bg-[#1E293B] p-1 text-[#CBD5E1] hover:border-[#F59E0B]"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  {/* Volume */}
+                  <div className="border-2 border-[#253349] bg-[#0B1220] p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-xs font-semibold text-[#E2E8F0]">
+                        Lautstärke
+                      </span>
                       <button
                         type="button"
                         onClick={() => {
-                          soundEngine.playDefeat();
-                          onResetAll();
-                          setConfirmReset(false);
+                          onUpdateSettings({ ...meta.settings, muted: !meta.settings.muted });
                         }}
-                        className="flex-1 rounded-lg border border-red-400 bg-red-600 py-1.5 text-xs font-bold text-white"
+                        className={`inline-flex items-center gap-1.5 border-2 px-2 py-0.5 font-mono text-[11px] font-bold ${
+                          meta.settings.muted
+                            ? 'border-[#DC2626] bg-[#450A0A] text-[#FCA5A5]'
+                            : 'border-[#10B981] bg-[#064E3B] text-[#A7F3D0]'
+                        }`}
                       >
-                        Endgültig löschen
+                        {meta.settings.muted ? (
+                          <>
+                            <VolumeX className="h-3 w-3" /> Stumm
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="h-3 w-3" /> Aktiv
+                          </>
+                        )}
                       </button>
                     </div>
+                    <div className="mt-2.5 flex items-center gap-3">
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        value={meta.settings.volume}
+                        onChange={(e) => {
+                          onUpdateSettings({
+                            ...meta.settings,
+                            volume: parseFloat(e.target.value),
+                          });
+                        }}
+                        className="h-2 flex-1 cursor-pointer accent-[#F59E0B]"
+                      />
+                      <span className="w-10 text-right font-mono text-xs tabular-nums text-[#CBD5E1]">
+                        {Math.round(meta.settings.volume * 100)}%
+                      </span>
+                    </div>
                   </div>
+
+                  {/* Animation Speed */}
+                  <div className="border-2 border-[#253349] bg-[#0B1220] p-3">
+                    <div className="mb-2 font-mono text-xs font-semibold text-[#E2E8F0]">
+                      Simulationstempo
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(
+                        [
+                          { id: 'slow', label: 'Gemächlich' },
+                          { id: 'normal', label: 'Normal' },
+                          { id: 'fast', label: 'Schnell' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playClick();
+                            onUpdateSettings({ ...meta.settings, animSpeed: opt.id });
+                          }}
+                          className={`border-2 px-2 py-1.5 font-mono text-[11px] font-bold transition ${
+                            meta.settings.animSpeed === opt.id
+                              ? 'border-[#F59E0B] bg-[#F59E0B]/20 text-[#FDE68A]'
+                              : 'border-[#334155] bg-[#1E293B] text-[#94A3B8] hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* High Contrast */}
+                  <div className="flex items-center justify-between gap-3 border-2 border-[#253349] bg-[#0B1220] p-3">
+                    <div>
+                      <div className="font-mono text-xs font-semibold text-[#E2E8F0]">
+                        Hoher Kontrast
+                      </div>
+                      <div className="text-[11px] text-[#94A3B8]">
+                        Stärkere Kanten im Upgrade-Baum &amp; auf der Karte
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        onUpdateSettings({
+                          ...meta.settings,
+                          highContrast: !meta.settings.highContrast,
+                        });
+                      }}
+                      aria-pressed={meta.settings.highContrast}
+                      className={`h-6 w-11 shrink-0 border-2 p-0.5 transition ${
+                        meta.settings.highContrast
+                          ? 'border-[#FDE68A] bg-[#F59E0B]'
+                          : 'border-[#475569] bg-[#1E293B]'
+                      }`}
+                    >
+                      <span
+                        className={`block h-4 w-4 bg-white transition-transform ${
+                          meta.settings.highContrast ? 'translate-x-4.5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Reset Storage */}
+                  <div className="border-2 border-[#7F1D1D] bg-[#2A1215]/75 p-3">
+                    {!confirmReset ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playWarning();
+                          setConfirmReset(true);
+                        }}
+                        className="flex w-full items-center justify-center gap-2 border-2 border-[#B91C1C] bg-[#450A0A] px-3 py-2 font-mono text-xs font-bold text-[#FCA5A5] transition hover:bg-[#7F1D1D]"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Alle Spielstände &amp; Codex zurücksetzen
+                      </button>
+                    ) : (
+                      <div className="space-y-2">
+                        <p className="text-center font-mono text-xs text-[#FECACA]">
+                          Wirklich alles unwiderruflich löschen?
+                        </p>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmReset(false)}
+                            className="flex-1 border-2 border-[#334155] bg-[#1E293B] py-1.5 font-mono text-xs font-bold text-[#E2E8F0]"
+                          >
+                            Abbrechen
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundEngine.playDefeat();
+                              onResetAll();
+                              setConfirmReset(false);
+                            }}
+                            className="flex-1 border-2 border-[#EF4444] bg-[#B91C1C] py-1.5 font-mono text-xs font-bold text-white"
+                          >
+                            Löschen
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Right Column: Live Interactive Pixel-Art Hex Island Diorama */}
+          <section
+            className="flex flex-col items-center justify-center lg:col-span-7"
+            aria-label="Pixel-Art Hex-Insel Vorschau"
+          >
+            <div className="relative w-full max-w-[600px]">
+              <svg
+                viewBox="-230 -185 460 365"
+                className="h-auto w-full select-none overflow-visible drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
+              >
+                {/* Water shimmer rings around the island */}
+                <ellipse
+                  cx="0"
+                  cy="16"
+                  rx="212"
+                  ry="146"
+                  fill="none"
+                  stroke="#38BDF8"
+                  strokeOpacity="0.16"
+                  strokeWidth="2"
+                  strokeDasharray="8 10"
+                />
+                <ellipse
+                  cx="0"
+                  cy="16"
+                  rx="184"
+                  ry="124"
+                  fill="#172A44"
+                  fillOpacity="0.55"
+                  stroke="#38BDF8"
+                  strokeOpacity="0.22"
+                  strokeWidth="1.5"
+                />
+
+                {/* 1. Isometric Hex Tiles (3D pixel bevel side + top face) */}
+                {sortedHexes.map((tile) => {
+                  const pal = TERRAIN_PALETTE[tile.terrain];
+                  const isHovered = hoveredTileId === tile.id;
+                  return (
+                    <g
+                      key={tile.id}
+                      onMouseEnter={() => {
+                        if (tile.sprite) setHoveredTileId(tile.id);
+                      }}
+                      onClick={() => {
+                        if (tile.sprite) {
+                          soundEngine.playClick();
+                          setHoveredTileId(tile.id);
+                        }
+                      }}
+                      className={tile.sprite ? 'cursor-pointer' : undefined}
+                    >
+                      {/* Extruded bottom rim */}
+                      <polygon
+                        points={pointyHexPoints(tile.x, tile.y + 9, HEX_SIZE - 1.5)}
+                        fill={pal.side}
+                        stroke="#09111E"
+                        strokeWidth="2"
+                      />
+                      {/* Top tile face */}
+                      <polygon
+                        points={pointyHexPoints(tile.x, tile.y, HEX_SIZE - 1.5)}
+                        fill={isHovered ? '#589460' : pal.top}
+                        stroke={isHovered ? '#FBBF24' : pal.stroke}
+                        strokeWidth={isHovered ? '2.5' : '1.5'}
+                      />
+                    </g>
+                  );
+                })}
+
+                {/* 2. Animated Supply Routes Connecting Buildings */}
+                {DIORAMA_ROUTES.map(([fromId, toId]) => {
+                  const a = hexLookup.get(fromId);
+                  const b = hexLookup.get(toId);
+                  if (!a || !b) return null;
+                  return (
+                    <line
+                      key={`${fromId}-${toId}`}
+                      x1={a.x}
+                      y1={a.y + 2}
+                      x2={b.x}
+                      y2={b.y + 2}
+                      stroke="#FBBF24"
+                      strokeWidth="2.4"
+                      strokeDasharray="6 6"
+                      strokeOpacity="0.82"
+                      className="route-flow"
+                      pointerEvents="none"
+                    />
+                  );
+                })}
+
+                {/* 3. Authentic 64x64 Pixel-Art Building Sprites */}
+                {sortedHexes.map((tile) => {
+                  if (!tile.sprite) return null;
+                  const isHovered = hoveredTileId === tile.id;
+                  const liftY = isHovered ? -5 : 0;
+                  return (
+                    <g
+                      key={`sprite-${tile.id}`}
+                      transform={`translate(${tile.x}, ${tile.y + liftY})`}
+                      className="cursor-pointer transition-transform duration-150"
+                      onMouseEnter={() => setHoveredTileId(tile.id)}
+                      onClick={() => {
+                        soundEngine.playClick();
+                        setHoveredTileId(tile.id);
+                      }}
+                    >
+                      {/* Pixel steam squares rising from warm kitchens */}
+                      {tile.steam && (
+                        <g pointerEvents="none">
+                          <rect
+                            x="-5"
+                            y="-42"
+                            width="4"
+                            height="4"
+                            fill="#FEF3C7"
+                            className="pixel-steam-1"
+                          />
+                          <rect
+                            x="3"
+                            y="-46"
+                            width="4"
+                            height="4"
+                            fill="#FDE68A"
+                            className="pixel-steam-2"
+                          />
+                          <rect
+                            x="-1"
+                            y="-40"
+                            width="3"
+                            height="3"
+                            fill="#FFFFFF"
+                            className="pixel-steam-3"
+                          />
+                        </g>
+                      )}
+
+                      <image
+                        href={tile.sprite}
+                        x={-36}
+                        y={-48}
+                        width={72}
+                        height={72}
+                        style={{ imageRendering: 'pixelated' }}
+                      />
+                    </g>
+                  );
+                })}
+              </svg>
+
+              {/* Crisp Interactive Diorama Caption */}
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-2 font-mono text-xs text-[#94A3B8]">
+                {activeShowcase?.label ? (
+                  <>
+                    <span className="text-[#FBBF24] font-bold">{activeShowcase.label}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Klicke Gebäude auf der Hex-Insel an</span>
+                  </>
+                ) : (
+                  <span>Echte Pixel-Art-Standorte auf der Hex-Weltkarte</span>
                 )}
               </div>
             </div>
-          )}
+          </section>
+        </div>
+      </main>
 
-          {/* Compact Legal Footer */}
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                onOpenLegal?.('impressum');
-              }}
-              className="transition hover:text-amber-300"
-            >
-              Impressum
-            </button>
-            <span className="text-slate-600" aria-hidden="true">
-              ·
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                onOpenLegal?.('agb');
-              }}
-              className="transition hover:text-amber-300"
-            >
-              AGB (v{AGB_VERSION})
-            </button>
-            <span className="text-slate-600" aria-hidden="true">
-              ·
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                onOpenLegal?.('datenschutz');
-              }}
-              className="transition hover:text-amber-300"
-            >
-              Datenschutz
-            </button>
-            <span className="text-slate-600" aria-hidden="true">
-              ·
-            </span>
-            <span className="font-mono text-[10.5px] text-slate-500">v{APP_VERSION}</span>
-          </div>
-        </section>
-      </div>
+      {/* Compact Legal Footer */}
+      <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-[#1E293B] px-4 py-3.5 text-[11px] text-[#64748B] sm:px-6">
+        <span className="font-mono">Suppe Inc. · Sandbox-Strategiespiel</span>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick();
+              onOpenLegal?.('impressum');
+            }}
+            className="transition hover:text-[#FBBF24]"
+          >
+            Impressum
+          </button>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick();
+              onOpenLegal?.('agb');
+            }}
+            className="transition hover:text-[#FBBF24]"
+          >
+            AGB (v{AGB_VERSION})
+          </button>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick();
+              onOpenLegal?.('datenschutz');
+            }}
+            className="transition hover:text-[#FBBF24]"
+          >
+            Datenschutz
+          </button>
+        </div>
+      </footer>
     </div>
   );
 };

@@ -128,18 +128,18 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
   return (
     <div className="min-h-full bg-[#171513] px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl space-y-6">
-        {/* Aktenkopf / Dossier Masthead */}
+        {/* Berichts-Kopf */}
         <header className="dossier-sheet px-6 py-5 sm:px-8">
           <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#C7BBA6] pb-4">
             <div>
               <div className="font-mono text-xs tracking-wide text-[#57534E] tabular-nums">
-                Konzern-Hauptakte · Tag {state.day} · {finance.seasonLabel}
+                Konzernbericht · Tag {state.day} · {finance.seasonLabel}
               </div>
               <h1
                 className="mt-1 font-display text-2xl font-semibold text-[#1C1917] sm:text-3xl"
                 style={{ textWrap: 'balance' }}
               >
-                Revisions-, Rechts- &amp; Bilanzbericht —{' '}
+                Finanz- &amp; Betriebsbericht —{' '}
                 {state.effectiveCompanyName ?? state.companyName}
               </h1>
             </div>
@@ -156,21 +156,20 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
           </div>
 
           <p className="mt-3 max-w-prose font-prose text-[15px] leading-[1.65] text-[#57534E]">
-            Zusammenfassende Nachprüfung der laufenden Konzernvorlagen, Lieferketten,
-            Nebenbuchhaltungen und behördlichen Auflagen. Sämtliche Feststellungen beruhen auf
-            den real verbuchten Tagesbewegungen.
+            Überblick über aktive Upgrades, Lieferketten, Nebenkonten und behördliche Auflagen.
+            Alle Angaben beruhen auf den real verbuchten Tagesbewegungen.
           </p>
         </header>
 
-        {/* 01. Interner Revisions- & Laborbericht (Ex-Post Kausal-Anker) */}
+        {/* 01. Betriebs- & Qualitätsbericht */}
         <section className="dossier-sheet px-6 py-6 sm:px-8">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#C7BBA6] pb-3">
             <h2 className="font-display text-xl font-semibold text-[#1C1917]">
-              01. Interner Revisions- &amp; Laborbericht
+              01. Betriebs- &amp; Qualitätsbericht
             </h2>
             <span className="font-mono text-xs text-[#57534E] tabular-nums">
               {renderedFindings.length}{' '}
-              {renderedFindings.length === 1 ? 'Prüfvermerk' : 'Prüfvermerke'}
+              {renderedFindings.length === 1 ? 'Hinweis' : 'Hinweise'}
             </span>
           </div>
 
@@ -215,7 +214,7 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
                       {item.sourceNodeName && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span>Ursache: Vorlage „{item.sourceNodeName}“</span>
+                          <span>Ursache: „{item.sourceNodeName}“</span>
                         </>
                       )}
                       {item.regionNames.length > 0 && (
@@ -760,7 +759,7 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
             {activeTagEntries.length > 0 && (
               <div className="mt-5 border-t border-[#C7BBA6] pt-3">
                 <div className="text-xs font-semibold text-[#57534E]">
-                  Vermerkte Betriebseigenschaften ({activeTagEntries.length})
+                  Aktive Betriebseigenschaften ({activeTagEntries.length})
                 </div>
                 <p className="mt-1 font-prose text-xs leading-relaxed text-[#1C1917]">
                   {activeTagEntries
@@ -989,7 +988,7 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
           <section className="dossier-sheet px-6 py-6 sm:px-8">
             <div className="flex items-baseline justify-between gap-2 border-b border-[#C7BBA6] pb-3">
               <h2 className="font-display text-xl font-semibold text-[#1C1917]">
-                Wiedervorlagen
+                Anstehende Folgen
               </h2>
               <span className="font-mono text-xs text-[#57534E] tabular-nums">
                 {causalQueue.length} offen
@@ -998,7 +997,7 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
 
             {causalQueue.length === 0 ? (
               <p className="mt-4 font-prose text-sm leading-relaxed text-[#57534E]">
-                Keine terminierten Folgeakten aus früheren Vorstandsentscheidungen anhängig.
+                Keine ausstehenden Folgeereignisse aus früheren Entscheidungen.
               </p>
             ) : (
               <div className="mt-3 divide-y divide-[#C7BBA6]">

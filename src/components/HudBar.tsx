@@ -117,10 +117,10 @@ export const HudBar: React.FC<HudBarProps> = ({
 
   const revisionLabel =
     citedCount > 0
-      ? `Revision · ${citedCount} ${citedCount === 1 ? 'Auflage' : 'Auflagen'}`
+      ? `Bericht · ${citedCount} ${citedCount === 1 ? 'Auflage' : 'Auflagen'}`
       : findingsCount > 0
-      ? `Revision · ${findingsCount} ${findingsCount === 1 ? 'Vermerk' : 'Vermerke'}`
-      : 'Revision';
+      ? `Bericht · ${findingsCount} ${findingsCount === 1 ? 'Hinweis' : 'Hinweise'}`
+      : 'Bericht';
 
   const handleFastClick = () => {
     soundEngine.playClick();
@@ -251,7 +251,7 @@ export const HudBar: React.FC<HudBarProps> = ({
             onOpenAnalytics?.();
           }}
           className={`hidden h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded border px-2 font-mono text-[11px] font-semibold tabular-nums transition md:inline-flex ${revisionTone}`}
-          title={`Internen Revisionsbericht & Standort-Aufsicht öffnen · Spitzen-Exponiertheit ${maxExposure.toFixed(0)}/100 · ${citedCount} aktive Auflagen`}
+          title={`Finanz- & Betriebsbericht öffnen · Spitzen-Exponiertheit ${maxExposure.toFixed(0)}/100 · ${citedCount} aktive Auflagen`}
         >
           <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
           <span>{revisionLabel}</span>
@@ -286,7 +286,7 @@ export const HudBar: React.FC<HudBarProps> = ({
 
         {isInUpgrades && (
           <span
-            title="Simulation pausiert, solange das Vorlagen-Archiv geöffnet ist"
+            title="Simulation pausiert, solange die Upgrades geöffnet sind"
             className="hidden h-6 shrink-0 items-center gap-1 whitespace-nowrap px-1.5 text-[10px] font-medium text-[#FCA5A5] 2xl:inline-flex"
           >
             <Pause className="h-2.5 w-2.5" />
@@ -295,7 +295,7 @@ export const HudBar: React.FC<HudBarProps> = ({
         )}
       </div>
 
-      {/* Center: Prominent Dual-UI Toggle (Vorlagen / Upgrades) */}
+      {/* Center: Prominent Dual-UI Toggle (Upgrades) */}
       <div className="flex shrink-0 items-center gap-1.5">
         <button
           data-tour="hud-upgrades-btn"
@@ -304,7 +304,7 @@ export const HudBar: React.FC<HudBarProps> = ({
             soundEngine.playClick();
             onToggleUpgradesView();
           }}
-          title="Entwicklung & Vorlagen umschalten (Taste U oder Tab)"
+          title="Upgrades umschalten (Taste U oder Tab)"
           aria-pressed={isInUpgrades}
           className={`inline-flex h-8 items-center gap-2 whitespace-nowrap rounded border px-3 text-xs font-semibold tracking-tight transition sm:px-3.5 ${
             isInUpgrades

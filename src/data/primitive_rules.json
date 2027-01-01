@@ -773,7 +773,7 @@
       "department": "logistik",
       "defaultOrigin": "external_environment",
       "headlineTemplate": "Temperaturbedingter Durchsatzabfall ({nodeName})",
-      "bodyTemplate": "Unterhalb der Temperaturschwelle arbeitet die Transportkette aus Vorlage „{nodeName}“ nur mit {throughputPct} % Regelleistung (Ø {avgTempC} °C)."
+      "bodyTemplate": "Unterhalb der Temperaturschwelle arbeitet die Transportkette durch „{nodeName}“ nur mit {throughputPct} % Regelleistung (Ø {avgTempC} °C)."
     },
     {
       "templateId": "tpl_pool_backlog_shadow",
@@ -836,7 +836,7 @@
       "department": "logistik",
       "defaultOrigin": "internal_node",
       "headlineTemplate": "Schwerindustrieller Rohstoffdurchsatz ({nodeName})",
-      "bodyTemplate": "Werksanlagen aus Vorlage „{nodeName}“ führen aktuell {poolAmount} Einheiten im Rohstoff- und Hüttenbestand."
+      "bodyTemplate": "Werksanlagen durch „{nodeName}“ führen aktuell {poolAmount} Einheiten im Rohstoff- und Hüttenbestand."
     },
     {
       "templateId": "tpl_friction_naturalness",
@@ -850,7 +850,7 @@
       "department": "kueche",
       "defaultOrigin": "internal_node",
       "headlineTemplate": "Erhöhte Lebensmittel-Prüfdichte wegen Zusatzstoffen ({nodeName})",
-      "bodyTemplate": "Zusatzstoffe aus Vorlage „{nodeName}“ erhöhen die Prüfer-Aufmerksamkeit an allen Standorten (+{exposureAdd} Exponiertheit)."
+      "bodyTemplate": "Zusatzstoffe durch „{nodeName}“ erhöhen die Prüfer-Aufmerksamkeit an allen Standorten (+{exposureAdd} Exponiertheit)."
     },
     {
       "templateId": "tpl_friction_addiction",
@@ -864,14 +864,14 @@
       "department": "rechtsabteilung",
       "defaultOrigin": "internal_node",
       "headlineTemplate": "Steuerfahndung beobachtet informelle Lieferwege ({nodeName})",
-      "bodyTemplate": "Verdeckte Lieferstrukturen aus Vorlage „{nodeName}“ erhöhen die Standort-Exponiertheit um +{exposureAdd} Punkte."
+      "bodyTemplate": "Verdeckte Lieferstrukturen durch „{nodeName}“ erhöhen die Standort-Exponiertheit um +{exposureAdd} Punkte."
     },
     {
       "templateId": "tpl_friction_water_takeover",
       "department": "rechtsabteilung",
       "defaultOrigin": "internal_node",
       "headlineTemplate": "Kommunale Wasserwerke melden Leitungs-Anomalien ({nodeName})",
-      "bodyTemplate": "Der Leitungszugriff aus Vorlage „{nodeName}“ löst verschärfte Infrastruktur-Prüfungen (+{exposureAdd} Exponiertheit) aus."
+      "bodyTemplate": "Der Leitungszugriff durch „{nodeName}“ löst verschärfte Infrastruktur-Prüfungen (+{exposureAdd} Exponiertheit) aus."
     },
     {
       "templateId": "tpl_competition_headwind",

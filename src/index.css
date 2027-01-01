@@ -156,3 +156,35 @@
 .route-flow-fast {
   animation: dash-flow 0.75s linear infinite;
 }
+
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+@keyframes pixel-steam {
+  0% {
+    transform: translateY(0px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(-16px);
+    opacity: 0;
+  }
+}
+
+.pixel-steam-1 {
+  animation: pixel-steam 2.4s steps(6, end) infinite;
+}
+
+.pixel-steam-2 {
+  animation: pixel-steam 2.4s steps(6, end) 0.9s infinite;
+}
+
+.pixel-steam-3 {
+  animation: pixel-steam 2.4s steps(6, end) 1.7s infinite;
+}
+

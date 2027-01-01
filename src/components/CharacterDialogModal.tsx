@@ -135,9 +135,7 @@ export const ChaosArcModal: React.FC<ChaosArcModalProps> = ({
         {/* Official Enforcement Header */}
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#C7BBA6] bg-[#DDD2BE]/85 px-6 py-4">
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[#57534E]">
-            <span className="font-semibold text-[#991B1B]">ZENTRALE AUFSICHTSBEHÖRDE</span>
-            <span aria-hidden="true">·</span>
-            <span>{notice ? notice.caseNumber : `AZ-${state.day}`}</span>
+            <span className="font-semibold text-[#991B1B]">AUFSICHTSBEHÖRDE</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">Tag {notice?.day ?? state.day}</span>
           </div>
@@ -263,7 +261,7 @@ export const ChaosArcModal: React.FC<ChaosArcModalProps> = ({
           {/* 3 Reconstruction Directives (Pure Prose + Upfront Costs Only) */}
           <div className="space-y-2.5">
             <div className="font-mono text-[11px] font-semibold text-[#57534E]">
-              Sanierungs- &amp; Verfahrensdirektive zeichnen
+              Vorgehensweise wählen
             </div>
 
             {directives.map((d, idx) => {
@@ -366,7 +364,7 @@ export const CharacterDialogModal: React.FC<CharacterDialogModalProps> = ({
       <div className="dossier-sheet dossier-modal-enter w-full max-w-2xl overflow-hidden border border-[#C7BBA6]">
         <header className="flex items-center justify-between border-b border-[#C7BBA6] bg-[#DDD2BE]/75 px-6 py-3.5">
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[#57534E]">
-            <span className="font-semibold text-[#854D0E]">GESPRÄCHSPROTOKOLL</span>
+            <span className="font-semibold text-[#854D0E]">GESPRÄCH</span>
             <span aria-hidden="true">·</span>
             <span>{episode.title}</span>
           </div>

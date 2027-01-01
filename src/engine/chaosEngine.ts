@@ -1077,7 +1077,7 @@ export function resolveEnforcementDirective(
   const prevEq = state.equilibrium ?? createInitialEquilibriumState();
   let nextEq = prevEq;
 
-  let outcomeHeadline = `Vollstreckungsakte ${notice?.caseNumber ?? ''} gezeichnet: Wiederaufbau unter Bewährungsauflagen gestartet.`;
+  let outcomeHeadline = 'Auflagen bestätigt: Wiederaufbau unter Bewährung gestartet.';
 
   if (chosen.id === 'dir_kooperation') {
     nextProbation = {
@@ -1090,7 +1090,7 @@ export function resolveEnforcementDirective(
       exposureScore: round2(Math.max(0, (f.exposureScore ?? 0) - 8)),
     }));
     outcomeHeadline =
-      'Auflagenbescheid gezeichnet: Aufsichtsbehörden bestätigen 34-tägige Bewährungsfrist.';
+      'Auflagen akzeptiert: Aufsichtsbehörden bestätigen 34-tägige Bewährungsfrist.';
   } else if (chosen.id === 'dir_rechtsmittel') {
     const reducedDays = 11;
     const nextSealed: Record<string, number> = {};
