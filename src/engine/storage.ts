@@ -248,15 +248,37 @@ export function getSaveSlots(): SaveSlotMeta[] {
 export function saveGame(slot: string, state: GameState): boolean {
   const storage = getStorage();
   if (!storage) return false;
+  const savedAt = new Date().toISOString();
   try {
     const payload: StoredSaveEnvelope = {
-      savedAt: new Date().toISOString(),
+      savedAt,
       state,
     };
     storage.setItem(SAVE_PREFIX + slot, JSON.stringify(payload));
     return true;
   } catch {
-    return false;
+    // Fallback on mobile localStorage 5MB quota pressure: trim bulky historical telemetry arrays in stored copy only
+    try {
+      if (!state.telemetry) return false;
+      const compactState: GameState = {
+        ...state,
+        telemetry: {
+          ...state.telemetry,
+          regionMatrix: (state.telemetry.regionMatrix ?? []).slice(-8),
+          snapshots: (state.telemetry.snapshots ?? []).slice(-120),
+          buildTimeline: (state.telemetry.buildTimeline ?? []).slice(-400),
+          popupLog: (state.telemetry.popupLog ?? []).slice(-200),
+        },
+      };
+      const fallbackPayload: StoredSaveEnvelope = {
+        savedAt,
+        state: compactState,
+      };
+      storage.setItem(SAVE_PREFIX + slot, JSON.stringify(fallbackPayload));
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
 

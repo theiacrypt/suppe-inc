@@ -384,6 +384,58 @@ export function getFacilityLonLat(
   return gridToLonLat(fac.gx, fac.gy, GRID_W, GRID_H);
 }
 
+interface CannibalizationIndexEntry {
+  id: string;
+  lon: number;
+  lat: number;
+  sqrtCosLat: number;
+  radKm: number;
+  cap: number;
+}
+
+export interface CannibalizationSpatialIndex {
+  bands: CannibalizationIndexEntry[][];
+  maxRadKm: number;
+}
+
+const CANN_LAT_BAND_DEG = 8;
+const CANN_LAT_BAND_COUNT = Math.ceil(180 / CANN_LAT_BAND_DEG) + 1;
+
+export function buildCannibalizationIndex(
+  existing: PlacedFacility[]
+): CannibalizationSpatialIndex {
+  const bands: CannibalizationIndexEntry[][] = Array.from(
+    { length: CANN_LAT_BAND_COUNT },
+    () => []
+  );
+  let maxRadKm = 35;
+
+  for (let i = 0; i < existing.length; i++) {
+    const other = existing[i];
+    if (other.role === 'satellite' || isHubRole(other.role)) continue;
+    const oTier = FACILITY_TIER_MAP[other.tierKey];
+    const radKm = getFacilityCatchmentKm(other.tierKey, other.role);
+    if (radKm > maxRadKm) maxRadKm = radKm;
+    const oPos = getFacilityLonLat(other);
+    const cosLat = Math.max(0, Math.cos((oPos.lat * Math.PI) / 180));
+    const bandIdx = clamp(
+      Math.floor((oPos.lat + 90) / CANN_LAT_BAND_DEG),
+      0,
+      CANN_LAT_BAND_COUNT - 1
+    );
+    bands[bandIdx].push({
+      id: other.id,
+      lon: oPos.lon,
+      lat: oPos.lat,
+      sqrtCosLat: Math.sqrt(cosLat),
+      radKm,
+      cap: oTier?.capacity ?? 120,
+    });
+  }
+
+  return { bands, maxRadKm };
+}
+
 /**
  * Computes spatial overlap cannibalization for a target footprint using spherical
  * haversine distance (km) against existing non-hub, non-satellite facilities.
@@ -397,7 +449,8 @@ export function computeCellCannibalization(
   existing: PlacedFacility[],
   ignoreFacilityId?: string,
   targetLonLat?: { lon: number; lat: number },
-  targetTierKey?: string
+  targetTierKey?: string,
+  spatialIndex?: CannibalizationSpatialIndex
 ): { cannibalizationPct: number; demandShareFactor: number } {
   if (capacity <= 0) return { cannibalizationPct: 0, demandShareFactor: 1 };
   const targetPos =
@@ -409,19 +462,55 @@ export function computeCellCannibalization(
     : Math.max(35, reachRadius * 111.32);
   let competingCap = 0;
 
-  for (const other of existing) {
-    if (other.id === ignoreFacilityId) continue;
-    if (other.role === 'satellite' || isHubRole(other.role)) continue;
-    const oTier = FACILITY_TIER_MAP[other.tierKey];
-    const oRadKm = getFacilityCatchmentKm(other.tierKey, other.role);
-    const oPos = getFacilityLonLat(other);
-    const dKm = haversineKm(targetPos.lon, targetPos.lat, oPos.lon, oPos.lat);
-    const overlapDistKm = rKm + oRadKm;
-    if (dKm < overlapDistKm) {
-      const overlapFactor = clamp(1 - dKm / overlapDistKm, 0, 1);
-      // Squared overlap factor so very close pins cannibalize strongly, distant edges lightly
-      const weight = overlapFactor * (0.45 + 0.55 * overlapFactor);
-      competingCap += (oTier?.capacity ?? 120) * weight;
+  if (spatialIndex) {
+    const targetCosLat = Math.max(0, Math.cos((targetPos.lat * Math.PI) / 180));
+    const targetSqrtCos = Math.sqrt(targetCosLat);
+    const maxPossibleOverlapKm = rKm + spatialIndex.maxRadKm;
+    const bandSpan = Math.ceil(maxPossibleOverlapKm / (CANN_LAT_BAND_DEG * 110));
+    const centerBand = clamp(
+      Math.floor((targetPos.lat + 90) / CANN_LAT_BAND_DEG),
+      0,
+      CANN_LAT_BAND_COUNT - 1
+    );
+    const bMin = Math.max(0, centerBand - bandSpan);
+    const bMax = Math.min(CANN_LAT_BAND_COUNT - 1, centerBand + bandSpan);
+
+    for (let b = bMin; b <= bMax; b++) {
+      const bucket = spatialIndex.bands[b];
+      for (let i = 0; i < bucket.length; i++) {
+        const entry = bucket[i];
+        if (entry.id === ignoreFacilityId) continue;
+        const overlapDistKm = rKm + entry.radKm;
+        // Exact spherical latitude & Jordan longitude lower bounds (zero false negatives across ±180° & poles)
+        if (Math.abs(targetPos.lat - entry.lat) * 110 >= overlapDistKm) continue;
+        let dLon = Math.abs(targetPos.lon - entry.lon);
+        if (dLon > 180) dLon = 360 - dLon;
+        if (70 * targetSqrtCos * entry.sqrtCosLat * dLon >= overlapDistKm) continue;
+
+        const dKm = haversineKm(targetPos.lon, targetPos.lat, entry.lon, entry.lat);
+        if (dKm < overlapDistKm) {
+          const overlapFactor = clamp(1 - dKm / overlapDistKm, 0, 1);
+          const weight = overlapFactor * (0.45 + 0.55 * overlapFactor);
+          competingCap += entry.cap * weight;
+        }
+      }
+    }
+  } else {
+    for (const other of existing) {
+      if (other.id === ignoreFacilityId) continue;
+      if (other.role === 'satellite' || isHubRole(other.role)) continue;
+      const oTier = FACILITY_TIER_MAP[other.tierKey];
+      const oRadKm = getFacilityCatchmentKm(other.tierKey, other.role);
+      const overlapDistKm = rKm + oRadKm;
+      const oPos = getFacilityLonLat(other);
+      if (Math.abs(targetPos.lat - oPos.lat) * 110 >= overlapDistKm) continue;
+      const dKm = haversineKm(targetPos.lon, targetPos.lat, oPos.lon, oPos.lat);
+      if (dKm < overlapDistKm) {
+        const overlapFactor = clamp(1 - dKm / overlapDistKm, 0, 1);
+        // Squared overlap factor so very close pins cannibalize strongly, distant edges lightly
+        const weight = overlapFactor * (0.45 + 0.55 * overlapFactor);
+        competingCap += (oTier?.capacity ?? 120) * weight;
+      }
     }
   }
 
@@ -983,6 +1072,10 @@ export function computeRegionAndGlobalEconomy(
   let smallStandCount = 0;
   const activeClimates = new Set<RegionData['climate']>();
   const updatedFacilities: PlacedFacility[] = [];
+  const cannibalizationIndex =
+    state.placedFacilities.length >= 24
+      ? buildCannibalizationIndex(state.placedFacilities)
+      : undefined;
 
   for (const fac of state.placedFacilities) {
     const region = REGION_MAP[fac.regionId];
@@ -1138,7 +1231,8 @@ export function computeRegionAndGlobalEconomy(
       state.placedFacilities,
       fac.id,
       getFacilityLonLat(fac),
-      fac.tierKey
+      fac.tierKey,
+      cannibalizationIndex
     );
     if (specId === 'gourmet_flaggschiff') {
       const cannMult = specDef?.effects.cannibalizationMult ?? 0.65;

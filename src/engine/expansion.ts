@@ -199,6 +199,9 @@ function findTooCloseFacility(
       other.lon !== undefined && other.lat !== undefined
         ? { lon: other.lon, lat: other.lat }
         : gridToLonLat(other.gx, other.gy, GRID_W, GRID_H);
+    const latDiff = Math.abs(lat - oLL.lat);
+    // Exact spherical lower bound: 1° lat >= 111.19 km, so latDiff * 110 >= minKm && latDiff > 0.16 (>17.7 km > 15 km) can never improve minKm or trigger tooClose
+    if (latDiff > 0.16 && latDiff * 110 >= minKm) continue;
     const dKm = haversineKm(lon, lat, oLL.lon, oLL.lat);
     if (dKm < minKm) minKm = dKm;
     if (dKm < MIN_FACILITY_SPACING_KM) {
@@ -1244,7 +1247,8 @@ export function runAutoExpansion(state: GameState): {
   }
 
   const grid = getWorldGrid();
-  let workingPlaced = [...state.placedFacilities];
+  const workingPlaced = [...state.placedFacilities];
+  const autoOccupiedHexKeys = buildOccupiedHexKeys(workingPlaced);
   let nextSeq = state.nextFacilitySeq;
   let workingEur = state.eur;
   const nextRegions = { ...state.regions };
@@ -1418,6 +1422,7 @@ export function runAutoExpansion(state: GameState): {
             transportClass: conn.transportClass,
             hubDistanceDeg: conn.distanceDeg,
           });
+          autoOccupiedHexKeys.add(`${finalHubHex.col},${finalHubHex.row}`);
           autoBuildEntries.push({
             day: state.day,
             tierKey: hubTierKey,
@@ -1508,17 +1513,16 @@ export function runAutoExpansion(state: GameState): {
           const rawLL = resolveLonLat(gx, gy);
           const snapped = snapLonLatToLod6Hex(rawLL.lon, rawLL.lat);
           return (
-            checkBuildConnectivity(workingRetailState, gx, gy, region.id, 'retail').ok &&
-            !isHexOccupiedByFacility(snapped.hexCol, snapped.hexRow, 'retail', workingPlaced) &&
-            !findTooCloseFacility(snapped.lon, snapped.lat, 'retail', workingPlaced).tooClose
+            !autoOccupiedHexKeys.has(`${snapped.hexCol},${snapped.hexRow}`) &&
+            !findTooCloseFacility(snapped.lon, snapped.lat, 'retail', workingPlaced).tooClose &&
+            checkBuildConnectivity(workingRetailState, gx, gy, region.id, 'retail').ok
           );
         }
       );
       const rawRetailLL = resolveLonLat(cell.gx, cell.gy);
       const initialRetailHex = lonLatToHex(rawRetailLL.lon, rawRetailLL.lat, HEX_MAX_LOD);
-      const retailOccupiedKeys = buildOccupiedHexKeys(workingPlaced);
-      const finalRetailHex = retailOccupiedKeys.has(`${initialRetailHex.col},${initialRetailHex.row}`)
-        ? findNearestFreeLandHex(initialRetailHex.col, initialRetailHex.row, retailOccupiedKeys, false)
+      const finalRetailHex = autoOccupiedHexKeys.has(`${initialRetailHex.col},${initialRetailHex.row}`)
+        ? findNearestFreeLandHex(initialRetailHex.col, initialRetailHex.row, autoOccupiedHexKeys, false)
         : initialRetailHex;
       const finalRetailCenter = hexToLonLat(finalRetailHex.col, finalRetailHex.row, HEX_MAX_LOD);
       const retailLL = { lon: round3(finalRetailCenter.lon), lat: round3(finalRetailCenter.lat) };
@@ -1535,7 +1539,7 @@ export function runAutoExpansion(state: GameState): {
         continue;
       }
 
-      if (isHexOccupiedByFacility(finalRetailHex.col, finalRetailHex.row, 'retail', workingPlaced)) {
+      if (autoOccupiedHexKeys.has(`${finalRetailHex.col},${finalRetailHex.row}`)) {
         nextRegions[region.id] = {
           ...rs,
           autoProgress: Math.min(updatedProgress, 99),
@@ -1621,6 +1625,7 @@ export function runAutoExpansion(state: GameState): {
         transportClass: conn.transportClass,
         hubDistanceDeg: conn.distanceDeg,
       });
+      autoOccupiedHexKeys.add(`${finalRetailHex.col},${finalRetailHex.row}`);
       autoBuildEntries.push({
         day: state.day,
         tierKey: tierToSpawn,

@@ -432,11 +432,13 @@ type LandTopology = Topology<{
 type MapLayerMode = HeatmapId | 'clean';
 
 const DRAG_THRESHOLD_PX = 5;
+const TOUCH_DRAG_THRESHOLD_PX = 10;
 const PIN_HIT_RADIUS_PX = 14;
+const TOUCH_PIN_HIT_RADIUS_PX = 24;
 const MINIMAP_W = 176;
 const MINIMAP_H = Math.round(MINIMAP_W * (WORLD_H / WORLD_W));
 const WORLD_CACHE_W = 2048;
-const WORLD_CACHE_H = Math.round(WORLD_CACHE_W * (WORLD_H / WORLD_W));
+const WORLD_CACHE_W_COMPACT = 1280;
 const ANTARCTICA_ISO = '010';
 const MAX_ZOOM_MULT = 140;
 const MAX_PX_PER_WORLD_FLOOR = 260;
@@ -1098,7 +1100,7 @@ function getFacilityLod6Hex(fac: PlacedFacility): { col: number; row: number } {
 }
 
 const HEX_CATCHMENT_PATH_CACHE = new Map<string, { fillD: string; strokeD: string }>();
-const MAX_CATCHMENT_CACHE_ENTRIES = 600;
+const MAX_CATCHMENT_CACHE_ENTRIES = 1800;
 
 /**
  * Builds (and caches) an SVG path string tracing the outer boundary of a hexagonal catchment disk
@@ -1329,7 +1331,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     zoomBucket: number;
     dpr: number;
     tiles: Map<string, HTMLCanvasElement>;
-  }>({ mapBundle: null, key: '', zoomBucket: -999, dpr: 1, tiles: new Map() });
+    freeList: HTMLCanvasElement[];
+  }>({ mapBundle: null, key: '', zoomBucket: -999, dpr: 1, tiles: new Map(), freeList: [] });
   const hexCountryBorderCacheRef = useRef<{
     mapBundle: MapVectorBundle | null;
     maskHydrated: boolean;
@@ -1344,20 +1347,37 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     path: Path2D;
   } | null>(null);
   const minimapRef = useRef<SVGSVGElement | null>(null);
-  const baseMapImgsRef = useRef<Record<'relief' | 'satellite' | 'night', HTMLImageElement | null>>({
-    relief: null,
-    satellite: null,
-    night: null,
-  });
-  const [baseMapLoadedTick, setBaseMapLoadedTick] = useState(0);
   const [spriteRevision, setSpriteRevision] = useState(0);
   const [animPhase, setAnimPhase] = useState(0);
+  const [mobileSheetExpanded, setMobileSheetExpanded] = useState(false);
 
   useEffect(() => {
     setBuildingSpriteLoadListener(() => setSpriteRevision((r) => r + 1));
     preloadCoreBuildingSprites();
     return () => {
       setBuildingSpriteLoadListener(null);
+    };
+  }, []);
+
+  // Release GPU backing stores on unmount to prevent mobile browser WebKit/Blink OOM
+  useEffect(() => {
+    const tilePool = terrainTileCacheRef.current;
+    return () => {
+      for (const c of tilePool.tiles.values()) {
+        c.width = 0;
+        c.height = 0;
+      }
+      tilePool.tiles.clear();
+      for (const c of tilePool.freeList) {
+        c.width = 0;
+        c.height = 0;
+      }
+      tilePool.freeList.length = 0;
+      if (terrainCacheRef.current) {
+        terrainCacheRef.current.canvas.width = 0;
+        terrainCacheRef.current.canvas.height = 0;
+        terrainCacheRef.current = null;
+      }
     };
   }, []);
 
@@ -1374,22 +1394,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const [isDragging, setIsDragging] = useState(false);
 
   // Clean v3.0 EPSG:4326 base map + single top-left "Ebenen" popover
-  const [baseMapStyle] = useState<'relief' | 'satellite' | 'night'>('relief');
   const [heatmapOpacity] = useState(0.68);
   const [activeHeatmap, setActiveHeatmap] = useState<MapLayerMode>('clean');
   const [heatmapOpen, setHeatmapOpen] = useState(false);
   const [showRoutes, setShowRoutes] = useState(true);
-
-  useEffect(() => {
-    const styles: Array<'relief' | 'satellite' | 'night'> = ['relief', 'satellite', 'night'];
-    styles.forEach((s) => {
-      if (baseMapImgsRef.current[s]) return;
-      const img = new Image();
-      img.onload = () => setBaseMapLoadedTick((t) => t + 1);
-      img.src = `/maps/${s}.webp`;
-      baseMapImgsRef.current[s] = img;
-    });
-  }, []);
 
   // Spatial cursor & selection (with ~0.01° fine lon/lat precision)
   const [hoverCoord, setHoverCoord] = useState<{
@@ -1447,6 +1455,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   });
 
   const minimapDragRef = useRef(false);
+  const wasPinchingRef = useRef(false);
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchRef = useRef<{
     active: boolean;
@@ -1625,18 +1634,23 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   );
   const zoomFactor = pxPerWorld / Math.max(0.0001, minPxPerWorld);
 
+  // LOD tiers driven by viewport-independent zoomFactor
+  const lod =
+    zoomFactor < MAP_ZOOM_CONFIG.cityTier1
+      ? 'macro'
+      : zoomFactor < MAP_ZOOM_CONFIG.cityTier2
+      ? 'cities'
+      : 'detail';
+
+  // Detect compact / coarse-pointer mobile devices to keep VRAM strictly below mobile Safari/WebView limits
+  const isMobileViewport = viewportSize.w < 768;
+  const isCompactDevice =
+    viewportSize.w < 900 ||
+    (typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches));
+
   // Active 3-LOD exact upright Pointy-Top hex hierarchy level (1 / 49 / 2401) for current zoom scale
   const hexLodSel = useMemo(() => chooseHexLod(pxPerWorld), [pxPerWorld]);
   const hexLod = hexLodSel.lod;
-
-  // Lightweight steam/overlay animation timer ONLY when zoomed into finest building LOD 2
-  useEffect(() => {
-    if (hexLod < HEX_MAX_LOD || placedFacilities.length === 0) return;
-    const id = window.setInterval(() => {
-      setAnimPhase((p) => (p + 0.4) % 1000);
-    }, 450);
-    return () => window.clearInterval(id);
-  }, [hexLod, placedFacilities.length]);
 
   // Unified facility grouping directly on the active 3-LOD upright hexLod
   const hexFacilityGroups = useMemo(() => {
@@ -1684,8 +1698,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   );
   const effectiveCenterWy = (viewportSize.h / 2 - worldTopPx) / pxPerWorld;
 
-  const panBleedX = Math.min(200, Math.max(96, Math.round(viewportSize.w * 0.2)));
-  const panBleedY = Math.min(180, Math.max(96, Math.round(viewportSize.h * 0.2)));
+  const panBleedX = isCompactDevice
+    ? Math.min(96, Math.max(48, Math.round(viewportSize.w * 0.14)))
+    : Math.min(200, Math.max(96, Math.round(viewportSize.w * 0.2)));
+  const panBleedY = isCompactDevice
+    ? Math.min(96, Math.max(48, Math.round(viewportSize.h * 0.14)))
+    : Math.min(180, Math.max(96, Math.round(viewportSize.h * 0.2)));
+
+  // Lightweight steam/overlay animation timer ONLY when zoomed into finest building LOD 2 and not actively dragging
+  useEffect(() => {
+    if (hexLod < HEX_MAX_LOD || placedFacilities.length === 0 || isDragging) return;
+    const id = window.setInterval(() => {
+      setAnimPhase((p) => (p + 0.4) % 1000);
+    }, isCompactDevice ? 750 : 450);
+    return () => window.clearInterval(id);
+  }, [hexLod, placedFacilities.length, isDragging, isCompactDevice]);
 
   const visibleCopies = useMemo(
     () => computeVisibleWorldCopies(viewportSize.w, worldLeftPx, pxPerWorld, WORLD_W),
@@ -1808,7 +1835,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   );
 
   const findHitFacility = useCallback(
-    (clientX: number, clientY: number): PlacedFacility | null => {
+    (clientX: number, clientY: number, hitRadiusPx = PIN_HIT_RADIUS_PX): PlacedFacility | null => {
       const el = viewportRef.current;
       if (!el || placedFacilities.length === 0) return null;
       const rect = el.getBoundingClientRect();
@@ -1818,7 +1845,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         projRef.current;
 
       let best: PlacedFacility | null = null;
-      let bestDist = PIN_HIT_RADIUS_PX;
+      let bestDist = hitRadiusPx;
 
       for (const fac of placedFacilities) {
         const ll = getFacilityLonLat(fac);
@@ -2006,10 +2033,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, isCompactDevice ? 1.5 : 2);
     const paddedW = viewportSize.w + panBleedX * 2;
     const paddedH = viewportSize.h + panBleedY * 2;
-    const canvasDpr = Math.min(dpr, 4096 / Math.max(1, paddedW, paddedH));
+    const maxCanvasSide = isCompactDevice ? 2560 : 4096;
+    const canvasDpr = Math.min(dpr, maxCanvasSide / Math.max(1, paddedW, paddedH));
     const targetW = Math.max(1, Math.round(paddedW * canvasDpr));
     const targetH = Math.max(1, Math.round(paddedH * canvasDpr));
     if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -2064,7 +2092,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       hexCountryBorderCacheRef.current = { mapBundle, maskHydrated, paths: new Map() };
     }
 
-    // Full-world bitmap cache on LOD 0 overview when inside 2400px; 512px LRU Tile Cache on LOD 1/2!
+    // Full-world bitmap cache on LOD 0 overview; compact-VRAM LRU Tile Cache on LOD 1/2!
+    const worldCacheW = isCompactDevice ? WORLD_CACHE_W_COMPACT : WORLD_CACHE_W;
+    const worldCacheH = Math.round(worldCacheW * (WORLD_H / WORLD_W));
     const useWorldMode = curHexLod === 0 && WORLD_W * pxPerWorld * dpr <= 2400;
 
     // Reusable scratch sample object (zero heap allocation inside hex loop!)
@@ -2100,11 +2130,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     const ffBreakShift = curState.mods.fastFoodBreak * 0.45;
     const region720 = mapBundle.assets.region720;
 
-    // Precompute facility LOD-6 positions & real km radii for operational heatmaps
+    // Precompute facility LOD-6 positions & spatial buckets for O(1) operational heatmaps (even at 1,100+ facilities!)
     const retailHexEntries: Array<{ col: number; row: number; radKm: number }> = [];
     const supplyHexEntries: Array<{ col: number; row: number }> = [];
     const satHexEntries: Array<{ col: number; row: number; radKm: number }> = [];
     const milHexEntries: Array<{ col: number; row: number; radKm: number }> = [];
+    const RETAIL_BUCKET_SPAN = 32; // 32 LOD-6 hexes (~415 km > max 290 km retail catchment)
+    const retailBucketsX = Math.ceil(cfg6.cols / RETAIL_BUCKET_SPAN);
+    const retailBucketMap = new Map<number, Array<{ col: number; row: number; radKm: number }>>();
+
     if (isOperationalLayer || curHeatmap === 'military' || curHeatmap === 'orbital') {
       for (let i = 0; i < curFacilities.length; i++) {
         const fac = curFacilities[i];
@@ -2121,11 +2155,20 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         ) {
           supplyHexEntries.push({ col: h6.col, row: h6.row });
         } else {
-          retailHexEntries.push({
+          const entry = {
             col: h6.col,
             row: h6.row,
             radKm: getFacilityCatchmentKm(fac.tierKey, fac.role),
-          });
+          };
+          retailHexEntries.push(entry);
+          if (curHeatmap === 'coverage') {
+            const bx = Math.floor(h6.col / RETAIL_BUCKET_SPAN) % retailBucketsX;
+            const by = Math.floor(h6.row / RETAIL_BUCKET_SPAN);
+            const bKey = by * retailBucketsX + bx;
+            const list = retailBucketMap.get(bKey);
+            if (list) list.push(entry);
+            else retailBucketMap.set(bKey, [entry]);
+          }
         }
         if (
           fac.tierKey === 'bunker' ||
@@ -2155,12 +2198,39 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     ): string | null => {
       if (curHeatmap === 'coverage') {
         let hitCount = 0;
-        for (let f = 0; f < retailHexEntries.length; f++) {
-          const entry = retailHexEntries[f];
-          const dKm =
-            hexDistanceWrapped(sampleCol6, sampleRow6, entry.col, entry.row, HEX_MAX_LOD) *
-            cfg6.approxKm;
-          if (dKm <= entry.radKm) hitCount++;
+        if (retailHexEntries.length > 48) {
+          const cBx = Math.floor(sampleCol6 / RETAIL_BUCKET_SPAN);
+          const cBy = Math.floor(sampleRow6 / RETAIL_BUCKET_SPAN);
+          for (let dy = -1; dy <= 1 && hitCount < 3; dy++) {
+            const by = cBy + dy;
+            if (by < 0) continue;
+            for (let dx = -1; dx <= 1 && hitCount < 3; dx++) {
+              const bx = ((cBx + dx) % retailBucketsX + retailBucketsX) % retailBucketsX;
+              const list = retailBucketMap.get(by * retailBucketsX + bx);
+              if (!list) continue;
+              for (let f = 0; f < list.length; f++) {
+                const entry = list[f];
+                const dKm =
+                  hexDistanceWrapped(sampleCol6, sampleRow6, entry.col, entry.row, HEX_MAX_LOD) *
+                  cfg6.approxKm;
+                if (dKm <= entry.radKm) {
+                  hitCount++;
+                  if (hitCount >= 3) break;
+                }
+              }
+            }
+          }
+        } else {
+          for (let f = 0; f < retailHexEntries.length; f++) {
+            const entry = retailHexEntries[f];
+            const dKm =
+              hexDistanceWrapped(sampleCol6, sampleRow6, entry.col, entry.row, HEX_MAX_LOD) *
+              cfg6.approxKm;
+            if (dKm <= entry.radKm) {
+              hitCount++;
+              if (hitCount >= 3) break;
+            }
+          }
         }
         if (hitCount >= 2) {
           const f = clamp((hitCount - 1) / 2, 0, 1);
@@ -2579,26 +2649,26 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         existingCache.mode === 'world' &&
         existingCache.mapBundle === mapBundle &&
         existingCache.key === terrainCacheKey &&
-        existingCache.cacheW === WORLD_CACHE_W &&
-        existingCache.cacheH === WORLD_CACHE_H
+        existingCache.cacheW === worldCacheW &&
+        existingCache.cacheH === worldCacheH
       ) {
         activeCache = existingCache;
       }
 
       if (!activeCache) {
         const offCanvas = existingCache ? existingCache.canvas : document.createElement('canvas');
-        if (offCanvas.width !== WORLD_CACHE_W || offCanvas.height !== WORLD_CACHE_H) {
-          offCanvas.width = WORLD_CACHE_W;
-          offCanvas.height = WORLD_CACHE_H;
+        if (offCanvas.width !== worldCacheW || offCanvas.height !== worldCacheH) {
+          offCanvas.width = worldCacheW;
+          offCanvas.height = worldCacheH;
         }
         const offCtx = offCanvas.getContext('2d');
         if (offCtx) {
-          const scaleX = WORLD_CACHE_W / WORLD_W;
-          const scaleY = WORLD_CACHE_H / WORLD_H;
+          const scaleX = worldCacheW / WORLD_W;
+          const scaleY = worldCacheH / WORLD_H;
           renderTerrainRect(
             offCtx,
-            WORLD_CACHE_W,
-            WORLD_CACHE_H,
+            worldCacheW,
+            worldCacheH,
             0,
             0,
             WORLD_W,
@@ -2619,8 +2689,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           worldW: WORLD_W,
           worldH: WORLD_H,
           pxPerWorld,
-          cacheW: WORLD_CACHE_W,
-          cacheH: WORLD_CACHE_H,
+          cacheW: worldCacheW,
+          cacheH: worldCacheH,
           dpr: canvasDpr,
         };
         terrainCacheRef.current = activeCache;
@@ -2636,12 +2706,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         );
       }
     } else {
-      // ─── 512px LRU Tile Cache for LOD 1/2 (zero full-viewport rebuilds while panning!) ───
+      // ─── Strictly Bounded VRAM LRU Tile Cache for LOD 1/2 (recycles canvases across zooms to prevent mobile OOM!) ───
       const TERRAIN_TILE_SIZE = 512;
-      const MAX_TERRAIN_TILES = 48;
+      const MAX_TERRAIN_TILES = isCompactDevice ? 16 : 32;
       const ZOOM_BUCKET_STEP = 1.15;
       const zoomBucket = Math.round(Math.log(Math.max(0.1, pxPerWorld)) / Math.log(ZOOM_BUCKET_STEP));
-      const tileDpr = Math.min(dpr, 2);
+      const tileDpr = Math.min(dpr, isCompactDevice ? 1.15 : 1.75);
       const tileCanvasPx = Math.round(TERRAIN_TILE_SIZE * tileDpr);
       const targetTilePxPerWorld = Math.pow(ZOOM_BUCKET_STEP, zoomBucket);
       const tilesPerWorldX = Math.max(1, Math.round(WORLD_W / (TERRAIN_TILE_SIZE / targetTilePxPerWorld)));
@@ -2656,11 +2726,20 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         tilePool.zoomBucket !== zoomBucket ||
         tilePool.dpr !== tileDpr
       ) {
+        // Recycle active tile canvases into freeList (and free excess GPU buffers immediately!)
+        for (const c of tilePool.tiles.values()) {
+          if (tilePool.freeList.length < MAX_TERRAIN_TILES) {
+            tilePool.freeList.push(c);
+          } else {
+            c.width = 0;
+            c.height = 0;
+          }
+        }
+        tilePool.tiles.clear();
         tilePool.mapBundle = mapBundle;
         tilePool.key = terrainCacheKey;
         tilePool.zoomBucket = zoomBucket;
         tilePool.dpr = tileDpr;
-        tilePool.tiles.clear();
       }
 
       const visMinWy = Math.max(0, (-panBleedY - worldTopPx) / pxPerWorld);
@@ -2691,8 +2770,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               tilePool.tiles.delete(tileKey);
               tilePool.tiles.set(tileKey, tileCanvas);
             } else {
-              // Reuse oldest evicted canvas element to avoid GPU texture allocation churn
-              if (tilePool.tiles.size >= MAX_TERRAIN_TILES) {
+              // Reuse recycled canvas from freeList or oldest LRU tile (zero unbounded GPU allocations!)
+              if (tilePool.freeList.length > 0) {
+                tileCanvas = tilePool.freeList.pop();
+              } else if (tilePool.tiles.size >= MAX_TERRAIN_TILES) {
                 const oldestKey = tilePool.tiles.keys().next().value;
                 if (oldestKey !== undefined) {
                   tileCanvas = tilePool.tiles.get(oldestKey);
@@ -2784,19 +2865,88 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     worldHeightPx,
     pxPerWorld,
     paddedCopies,
+    isCompactDevice,
   ]);
 
-  // LAYER 3: Dynamic Facility & Cluster Overlay Canvas (decoupled from static terrain!)
+  // Precomputed world-space Hub-to-Retail supply polylines (drawn on GPU Canvas instead of 3,300+ SVG DOM nodes!)
+  const facilitySupplyLines = useMemo(() => {
+    const lines: Array<{
+      facId: string;
+      hubId: string;
+      pts: Float32Array;
+      minWx: number;
+      maxWx: number;
+      minWy: number;
+      maxWy: number;
+      undersupplied: boolean;
+    }> = [];
+    for (const fac of placedFacilities) {
+      if (!fac.hubId) continue;
+      const hub = facilityById.get(fac.hubId);
+      if (!hub) continue;
+      const p1 = getFacilityLonLat(hub);
+      const p2 = getFacilityLonLat(fac);
+      const segs = greatCircleSegments(p1.lon, p1.lat, p2.lon, p2.lat, 8);
+      const flat: Array<{ lon: number; lat: number }> = [];
+      for (const seg of segs) {
+        for (const pt of seg) flat.push(pt);
+      }
+      if (flat.length < 2) continue;
+      const pts = new Float32Array(flat.length * 2);
+      const first = lonLatToWorldPx(flat[0].lon, flat[0].lat, WORLD_W, WORLD_H);
+      let prevWx = first.wx;
+      let minWx = first.wx;
+      let maxWx = first.wx;
+      let minWy = first.wy;
+      let maxWy = first.wy;
+      pts[0] = first.wx;
+      pts[1] = first.wy;
+      for (let i = 1; i < flat.length; i++) {
+        const raw = lonLatToWorldPx(flat[i].lon, flat[i].lat, WORLD_W, WORLD_H);
+        const wx = computeWrappedRouteTargetX(prevWx, raw.wx, WORLD_W);
+        prevWx = wx;
+        pts[i * 2] = wx;
+        pts[i * 2 + 1] = raw.wy;
+        if (wx < minWx) minWx = wx;
+        if (wx > maxWx) maxWx = wx;
+        if (raw.wy < minWy) minWy = raw.wy;
+        if (raw.wy > maxWy) maxWy = raw.wy;
+      }
+      lines.push({
+        facId: fac.id,
+        hubId: hub.id,
+        pts,
+        minWx,
+        maxWx,
+        minWy,
+        maxWy,
+        undersupplied: fac.supplyRatio < 0.9,
+      });
+    }
+    return lines;
+  }, [placedFacilities, facilityById]);
+
+  const buildingRenderState = useMemo(
+    () => ({
+      physics: state.physics,
+      mods: state.mods,
+      unlockedNodes: state.unlockedNodes,
+    }),
+    [state.physics, state.mods, state.unlockedNodes]
+  );
+
+  // LAYER 3: Dynamic Facility, Supply-Line & Cluster Overlay Canvas (decoupled from static terrain & daily tick noise!)
   useLayoutEffect(() => {
     const overlayCanvas = overlayCanvasRef.current;
     if (!overlayCanvas) return;
     const ctx = overlayCanvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, isCompactDevice ? 1.5 : 2);
     const paddedW = viewportSize.w + panBleedX * 2;
     const paddedH = viewportSize.h + panBleedY * 2;
-    const canvasDpr = Math.min(dpr, 4096 / Math.max(1, paddedW, paddedH));
+    const maxCanvasSide = isCompactDevice ? 2560 : 4096;
+    const canvasDpr = Math.min(dpr, maxCanvasSide / Math.max(1, paddedW, paddedH));
     const targetW = Math.max(1, Math.round(paddedW * canvasDpr));
     const targetH = Math.max(1, Math.round(paddedH * canvasDpr));
     if (overlayCanvas.width !== targetW || overlayCanvas.height !== targetH) {
@@ -2815,7 +2965,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           : null)
       : null;
     const hasHovered = Boolean(!isDragging && hoveredHex && hoveredHex.lod === hexLod);
-    if (hexFacilityGroups.size === 0 && !selCoord && !hasHovered) return;
+    const shouldDrawSupplyLines = showRoutes && lod !== 'macro' && facilitySupplyLines.length > 0;
+    if (hexFacilityGroups.size === 0 && !selCoord && !hasHovered && !shouldDrawSupplyLines) return;
 
     const cfg = HEX_LOD_CONFIGS[hexLod];
     const screenHexW = cfg.hexW * pxPerWorld;
@@ -2961,6 +3112,90 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     }
 
     ctx.save();
+    // Pass 0: Batched, viewport-culled Hub-to-Retail supply lines (replaces 3,300+ SVG <path> DOM nodes!)
+    if (shouldDrawSupplyLines) {
+      const visMinWy = (-panBleedY - worldTopPx) / pxPerWorld;
+      const visMaxWy = (viewportSize.h + panBleedY - worldTopPx) / pxPerWorld;
+      const focusId = effectiveSelectedFacilityId ?? hoveredFacilityId;
+      const denseNetwork = facilitySupplyLines.length > 180;
+      const normalPath = new Path2D();
+      const alertPath = new Path2D();
+      const focusPath = new Path2D();
+      let hasNormal = false;
+      let hasAlert = false;
+      let hasFocus = false;
+
+      for (const k of paddedCopies) {
+        const kOffsetPx = k * WORLD_W * pxPerWorld;
+        const copyMinWx = (-panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+        const copyMaxWx = (viewportSize.w + panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+
+        for (let i = 0; i < facilitySupplyLines.length; i++) {
+          const line = facilitySupplyLines[i];
+          if (
+            line.maxWx < copyMinWx ||
+            line.minWx > copyMaxWx ||
+            line.maxWy < visMinWy ||
+            line.minWy > visMaxWy
+          ) {
+            continue;
+          }
+          const isFocusedLine =
+            focusId !== null && (line.facId === focusId || line.hubId === focusId);
+          // When zoomed to mid-level cities view in 1,000+ facility empires, declutter non-focused healthy lines slightly on mobile
+          if (denseNetwork && isCompactDevice && lod === 'cities' && !line.undersupplied && !isFocusedLine && i % 2 === 1) {
+            continue;
+          }
+          const target = isFocusedLine
+            ? focusPath
+            : line.undersupplied
+            ? alertPath
+            : normalPath;
+          if (isFocusedLine) hasFocus = true;
+          else if (line.undersupplied) hasAlert = true;
+          else hasNormal = true;
+
+          const pts = line.pts;
+          target.moveTo(
+            worldLeftPx + kOffsetPx + pts[0] * pxPerWorld,
+            worldTopPx + pts[1] * pxPerWorld
+          );
+          for (let p = 2; p < pts.length; p += 2) {
+            target.lineTo(
+              worldLeftPx + kOffsetPx + pts[p] * pxPerWorld,
+              worldTopPx + pts[p + 1] * pxPerWorld
+            );
+          }
+        }
+      }
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (hasNormal) {
+        ctx.strokeStyle = '#f59e0b';
+        ctx.globalAlpha = focusId && denseNetwork ? 0.24 : lod === 'detail' ? 0.58 : 0.4;
+        ctx.lineWidth = 1.05;
+        ctx.setLineDash([3, 3]);
+        ctx.stroke(normalPath);
+      }
+      if (hasAlert) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.globalAlpha = lod === 'detail' ? 0.88 : 0.68;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 3]);
+        ctx.stroke(alertPath);
+      }
+      if (hasFocus) {
+        ctx.strokeStyle = '#fde68a';
+        ctx.globalAlpha = 0.95;
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([5, 3]);
+        ctx.stroke(focusPath);
+      }
+      ctx.restore();
+    }
+
     for (const k of paddedCopies) {
       const kOffsetPx = k * WORLD_W * pxPerWorld;
       const clippedPlates: PlateCmd[] = [];
@@ -3129,7 +3364,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             s.sy,
             spriteHexW,
             s.fac,
-            state,
+            buildingRenderState,
             animPhase,
             s.isSelectedFac
           );
@@ -3211,7 +3446,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     isDragging,
     isSelectMode,
     activeRole,
-    state,
+    buildingRenderState,
+    showRoutes,
+    lod,
+    facilitySupplyLines,
+    isCompactDevice,
     mapBundle,
   ]);
 
@@ -3230,14 +3469,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       setSelectedCell({ gx: g.gx, gy: g.gy, lon: round2(ll.lon), lat: round2(ll.lat) });
     }
   }, [selectedRegionId, gridW, gridH]);
-
-  // LOD tiers driven by viewport-independent zoomFactor
-  const lod =
-    zoomFactor < MAP_ZOOM_CONFIG.cityTier1
-      ? 'macro'
-      : zoomFactor < MAP_ZOOM_CONFIG.cityTier2
-      ? 'cities'
-      : 'detail';
 
   // Resolve region ID accurately from canonical LOD-6 region mask (100% flush with visual borders)
   const resolveRegionAtWorld = useCallback(
@@ -3318,10 +3549,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         startMidX,
         startMidY,
       };
+      wasPinchingRef.current = true;
       dragRef.current.active = false;
       setIsDragging(false);
       return;
     }
+
+    wasPinchingRef.current = false;
 
     dragRef.current = {
       active: true,
@@ -3458,7 +3692,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
     const dxPx = e.clientX - dragRef.current.startX;
     const dyPx = e.clientY - dragRef.current.startY;
-    if (!dragRef.current.moved && Math.hypot(dxPx, dyPx) > DRAG_THRESHOLD_PX) {
+    const dragThreshold =
+      e.pointerType === 'touch' ? TOUCH_DRAG_THRESHOLD_PX : DRAG_THRESHOLD_PX;
+    if (!dragRef.current.moved && Math.hypot(dxPx, dyPx) > dragThreshold) {
       dragRef.current.moved = true;
       setIsDragging(true);
       setHoveredFacilityId(null);
@@ -3524,9 +3760,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
     const wasMoved = dragRef.current.moved;
     const wasActive = dragRef.current.active;
+    const wasPinching = wasPinchingRef.current;
     if (pointersRef.current.size === 0) {
       dragRef.current.active = false;
       dragRef.current.moved = false;
+      wasPinchingRef.current = false;
       setIsDragging(false);
 
       if (gestureRafRef.current !== null) {
@@ -3552,12 +3790,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       }
     }
 
-    // Crisp hex-aware click selection if below drag threshold (maps seamlessly across every copy!)
-    if (wasActive && !wasMoved && e.type === 'pointerup') {
+    // Crisp hex-aware click selection if below drag threshold and NOT releasing a 2-finger pinch!
+    if (wasActive && !wasMoved && !wasPinching && e.type === 'pointerup') {
       const { wx, wy } = clientToWorld(e.clientX, e.clientY);
       if (wy < 0 || wy > WORLD_H) return;
       setHeatmapOpen(false);
 
+      const isTouch = e.pointerType === 'touch';
+      const hitRadius = isTouch ? TOUCH_PIN_HIT_RADIUS_PX : PIN_HIT_RADIUS_PX;
       const wrappedWx = wrapWorldX(wx, WORLD_W);
       const activeLod = projRef.current.hexLod;
       const clicked = worldPxToHex(wrappedWx, wy, activeLod);
@@ -3580,9 +3820,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         }
       }
 
-      // Fallback screen-space hit-test when zoomed into buildings (tall sprites overhang hex slightly)
-      if (!isHqSelection && activeLod >= HEX_MAX_LOD - 1) {
-        const hit = findHitFacility(e.clientX, e.clientY);
+      // Generous screen-space hit-test (24px radius on touch, 14px on mouse) so tall sprites & mobile taps hit reliably
+      if (!isHqSelection && (activeLod >= HEX_MAX_LOD - 1 || (isTouch && isSelectMode))) {
+        const hit = findHitFacility(e.clientX, e.clientY, hitRadius);
         if (hit) {
           setSelectedFacility(hit.id);
           lastClickedRegionRef.current = hit.regionId;
@@ -3907,24 +4147,113 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     return out;
   }, [state.regions, mapBundle, placedFacilities]);
 
-  // Hub-to-Retail supply lines (exact facility lon/lat, split cleanly across ±180°)
-  const facilitySupplyLines = useMemo(() => {
-    const lines: Array<{ id: string; paths: string[]; undersupplied: boolean }> = [];
-    for (const fac of placedFacilities) {
-      if (!fac.hubId) continue;
-      const hub = facilityById.get(fac.hubId);
-      if (!hub) continue;
-      const p1 = getFacilityLonLat(hub);
-      const p2 = getFacilityLonLat(fac);
-      const segs = greatCircleSegments(p1.lon, p1.lat, p2.lon, p2.lat, 12);
-      lines.push({
-        id: `${hub.id}->${fac.id}`,
-        paths: segmentsToSvgPath(segs),
-        undersupplied: fac.supplyRatio < 0.9,
-      });
+  // Viewport-culled & capped SVG catchment footprints (prevents mounting 3,300+ multi-KB SVG <path> nodes at 1,100+ facilities!)
+  const visibleCatchmentEntries = useMemo(() => {
+    const visMinWy = (-panBleedY - worldTopPx) / pxPerWorld;
+    const visMaxWy = (viewportSize.h + panBleedY - worldTopPx) / pxPerWorld;
+    const maxBgRetail = isCompactDevice ? 24 : 48;
+
+    const satellites: Array<{ fac: PlacedFacility; wx: number; wy: number; padWorld: number }> = [];
+    const priority: Array<{ fac: PlacedFacility; wx: number; wy: number; padWorld: number; isFocused: boolean }> = [];
+    const backgroundRetail: Array<{ fac: PlacedFacility; wx: number; wy: number; padWorld: number; distSq: number }> = [];
+
+    for (let i = 0; i < placedFacilities.length; i++) {
+      const fac = placedFacilities[i];
+      const ll = getFacilityLonLat(fac);
+      const pt = lonLatToWorldPx(ll.lon, ll.lat, WORLD_W, WORLD_H);
+      const km = getFacilityCatchmentKm(fac.tierKey, fac.role);
+      const padWorld = Math.max(8, kmToWorldPx(km) * 1.45);
+      if (pt.wy + padWorld < visMinWy || pt.wy - padWorld > visMaxWy) continue;
+
+      // Check if visible in at least one padded world copy
+      let inAnyCopy = false;
+      for (let c = 0; c < paddedCopies.length; c++) {
+        const kOffsetPx = paddedCopies[c] * copyWidthPx;
+        const copyMinWx = (-panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+        const copyMaxWx = (viewportSize.w + panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+        if (pt.wx + padWorld >= copyMinWx && pt.wx - padWorld <= copyMaxWx) {
+          inAnyCopy = true;
+          break;
+        }
+      }
+      if (!inAnyCopy) continue;
+
+      if (fac.role === 'satellite') {
+        satellites.push({ fac, wx: pt.wx, wy: pt.wy, padWorld });
+        continue;
+      }
+
+      const isHub = isHubRole(fac.role);
+      const isFocused =
+        effectiveSelectedFacilityId === fac.id || hoveredFacilityId === fac.id;
+      if (isHub && !isFocused) continue;
+      if (!isHub && lod !== 'detail' && !isFocused) continue;
+
+      if (isFocused || fac.cannibalizationPct > 25 || fac.sightingScore > 0) {
+        priority.push({ fac, wx: pt.wx, wy: pt.wy, padWorld, isFocused });
+      } else {
+        const dx = computeWrappedRouteTargetX(camera.centerWx, pt.wx, WORLD_W) - camera.centerWx;
+        const dy = pt.wy - effectiveCenterWy;
+        backgroundRetail.push({ fac, wx: pt.wx, wy: pt.wy, padWorld, distSq: dx * dx + dy * dy });
+      }
     }
-    return lines;
-  }, [placedFacilities, facilityById]);
+
+    if (backgroundRetail.length > maxBgRetail) {
+      backgroundRetail.sort((a, b) => a.distSq - b.distSq);
+      backgroundRetail.length = maxBgRetail;
+    }
+
+    const footprints: Array<{ fac: PlacedFacility; wx: number; wy: number; padWorld: number; isFocused: boolean }> = [
+      ...priority,
+      ...backgroundRetail.map((b) => ({
+        fac: b.fac,
+        wx: b.wx,
+        wy: b.wy,
+        padWorld: b.padWorld,
+        isFocused: false,
+      })),
+    ];
+
+    return { satellites, footprints };
+  }, [
+    placedFacilities,
+    panBleedX,
+    panBleedY,
+    worldLeftPx,
+    worldTopPx,
+    viewportSize.w,
+    viewportSize.h,
+    pxPerWorld,
+    paddedCopies,
+    copyWidthPx,
+    effectiveSelectedFacilityId,
+    hoveredFacilityId,
+    lod,
+    isCompactDevice,
+    camera.centerWx,
+    effectiveCenterWy,
+  ]);
+
+  // Deduplicated desktop minimap markers (quantized to 2px grid so 1,100+ facilities render ~180 crisp dots instead of 1,100 DOM nodes)
+  const minimapMarkers = useMemo(() => {
+    if (isMobileViewport || placedFacilities.length === 0) return [];
+    const buckets = new Map<number, { wx: number; wy: number; color: string; priority: number }>();
+    for (let i = 0; i < placedFacilities.length; i++) {
+      const f = placedFacilities[i];
+      const ll = getFacilityLonLat(f);
+      const pt = lonLatToWorldPx(ll.lon, ll.lat, MINIMAP_W, MINIMAP_H);
+      const qx = Math.floor(pt.wx / 2);
+      const qy = Math.floor(pt.wy / 2);
+      const key = qy * 128 + qx;
+      const prio = isHubRole(f.role) ? 3 : f.role !== 'retail' ? 2 : 1;
+      const prev = buckets.get(key);
+      if (!prev || prio > prev.priority) {
+        const roleMeta = ROLE_META[f.role] ?? ROLE_META.retail;
+        buckets.set(key, { wx: pt.wx, wy: pt.wy, color: roleMeta.color, priority: prio });
+      }
+    }
+    return Array.from(buckets.values());
+  }, [isMobileViewport, placedFacilities]);
 
   // Prioritize selected, HQ, hovered, and active regions once per meaningful change (not per frame!)
   const orderedRegions = useMemo(() => {
@@ -4130,7 +4459,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             </radialGradient>
           </defs>
 
-          {paddedCopies.map((k) => (
+          {paddedCopies.map((k) => {
+            const kOffsetPx = k * copyWidthPx;
+            const copyMinWx = (-panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+            const copyMaxWx = (viewportSize.w + panBleedX - worldLeftPx - kOffsetPx) / pxPerWorld;
+            return (
             <g key={`copy-${k}`} transform={`translate(${k * WORLD_W}, 0)`}>
               {/* Subtle Equator Label */}
               <text
@@ -4146,50 +4479,44 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 Äquator
               </text>
 
-              {/* Fixed LOD-6 Hex Satellite Coverage Zones (snap to grid, zoom-independent) */}
-              {placedFacilities
-                .filter((f) => f.role === 'satellite')
-                .map((sat) => {
-                  const h6 = getFacilityLod6Hex(sat);
-                  const ll = getFacilityLonLat(sat);
-                  const rHex6 = kmToLod6HexRadius(
-                    getFacilityCatchmentKm(sat.tierKey, sat.role),
-                    ll.lat
-                  );
-                  const { fillD, strokeD } = buildHexCatchmentSvgPath(
-                    h6.col,
-                    h6.row,
-                    rHex6,
-                    HEX_MAX_LOD,
-                    HEX_LOD_CONFIGS[HEX_MAX_LOD].hexR,
-                    false
-                  );
-                  if (!fillD) return null;
-                  return (
-                    <g key={`cone-${sat.id}`}>
-                      <path d={fillD} fill="#22d3ee" fillOpacity={0.14} />
-                      <path
-                        d={strokeD}
-                        fill="none"
-                        stroke="#22d3ee"
-                        strokeOpacity={lod === 'detail' ? 0.72 : 0.42}
-                        strokeWidth={1.0}
-                        strokeDasharray="4 3"
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    </g>
-                  );
-                })}
+              {/* Fixed LOD-6 Hex Satellite Coverage Zones (frustum-culled per copy) */}
+              {visibleCatchmentEntries.satellites.map(({ fac: sat, wx, padWorld }) => {
+                if (wx + padWorld < copyMinWx || wx - padWorld > copyMaxWx) return null;
+                const h6 = getFacilityLod6Hex(sat);
+                const ll = getFacilityLonLat(sat);
+                const rHex6 = kmToLod6HexRadius(
+                  getFacilityCatchmentKm(sat.tierKey, sat.role),
+                  ll.lat
+                );
+                const { fillD, strokeD } = buildHexCatchmentSvgPath(
+                  h6.col,
+                  h6.row,
+                  rHex6,
+                  HEX_MAX_LOD,
+                  HEX_LOD_CONFIGS[HEX_MAX_LOD].hexR,
+                  false
+                );
+                if (!fillD) return null;
+                return (
+                  <g key={`cone-${sat.id}`}>
+                    <path d={fillD} fill="#22d3ee" fillOpacity={0.14} />
+                    <path
+                      d={strokeD}
+                      fill="none"
+                      stroke="#22d3ee"
+                      strokeOpacity={lod === 'detail' ? 0.72 : 0.42}
+                      strokeWidth={1.0}
+                      strokeDasharray="4 3"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </g>
+                );
+              })}
 
-              {/* Fixed LOD-6 Hex Catchment Footprint Zones & Hub Logistics Zones (snap to grid, zoom-independent) */}
-              {placedFacilities.map((fac) => {
-                if (fac.role === 'satellite') return null;
+              {/* Fixed LOD-6 Hex Catchment Footprint Zones & Hub Logistics Zones (strictly frustum-culled & capped!) */}
+              {visibleCatchmentEntries.footprints.map(({ fac, wx, padWorld, isFocused }) => {
+                if (wx + padWorld < copyMinWx || wx - padWorld > copyMaxWx) return null;
                 const isHub = isHubRole(fac.role);
-                const isFocused =
-                  effectiveSelectedFacilityId === fac.id || hoveredFacilityId === fac.id;
-                if (isHub && !isFocused) return null;
-                if (!isHub && lod !== 'detail' && !isFocused) return null;
-
                 const h6 = getFacilityLod6Hex(fac);
                 const ll = getFacilityLonLat(fac);
                 const km = getFacilityCatchmentKm(fac.tierKey, fac.role);
@@ -4206,7 +4533,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 );
                 if (!fillD) return null;
 
-                // Show huge hub logistics reach hex cluster ONLY when hovering or selecting that hub
                 if (isHub) {
                   return (
                     <g key={`hub-reach-${fac.id}`}>
@@ -4224,7 +4550,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   );
                 }
 
-                // Retail hexagonal catchment areas shown softly in detail LOD or when focused
                 const alertStrokeD =
                   fac.sightingScore > 0
                     ? buildHexCatchmentSvgPath(
@@ -4267,7 +4592,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 );
               })}
 
-              {/* Animated Great-Circle Trade Routes anchored to real ports/airports (wrapped seamlessly!) */}
+              {/* Animated Great-Circle Trade Routes anchored to real ports/airports (Macro view only; Hub-to-Retail supply lines render on Canvas!) */}
               {showRoutes && lod === 'macro' && (
                 <g>
                   {regionRoutes.map((route) => {
@@ -4281,40 +4606,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                         strokeOpacity={0.62}
                         strokeWidth={st.strokeWidth}
                         strokeDasharray={st.dashArray}
-                        className={st.animClass}
+                        className={isDragging || regionRoutes.length > 90 ? undefined : st.animClass}
                         vectorEffect="non-scaling-stroke"
                       />
                     ));
                   })}
-                </g>
-              )}
-
-              {/* Hub-to-Retail Supply Lines (Cities & Detail LOD) */}
-              {showRoutes && lod !== 'macro' && (
-                <g>
-                  {facilitySupplyLines.map((line) =>
-                    line.paths.map((d, segIdx) => (
-                      <path
-                        key={`${line.id}-${segIdx}`}
-                        d={d}
-                        fill="none"
-                        stroke={line.undersupplied ? '#ef4444' : '#f59e0b'}
-                        strokeOpacity={lod === 'detail' ? (line.undersupplied ? 0.9 : 0.65) : 0.48}
-                        strokeWidth={line.undersupplied ? 1.55 : 1.05}
-                        strokeDasharray={line.undersupplied ? '5 3' : '3 3'}
-                        className={
-                          isDragging
-                            ? undefined
-                            : line.undersupplied
-                            ? 'route-flow-fast'
-                            : facilitySupplyLines.length <= 40
-                            ? 'route-flow'
-                            : undefined
-                        }
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    ))
-                  )}
                 </g>
               )}
 
@@ -4378,7 +4674,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 );
               })()}
             </g>
-          ))}
+            );
+          })}
         </svg>
 
         {/* Crisp Screen-Space HTML Label Layer (Macro Regions / Cluster Counts / Collision-Culled Cities) */}
@@ -4780,8 +5077,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           </button>
         </div>
 
-        {/* Bottom-Right Interactive Minimap (smoothly clears floating inspector on md+) */}
-        {mapBundle && (
+        {/* Bottom-Right Interactive Minimap (skipped completely on mobile viewports; deduplicated markers on desktop!) */}
+        {!isMobileViewport && mapBundle && (
           <div
             className={`absolute bottom-3 z-20 hidden overflow-hidden rounded-xl border border-slate-700/80 bg-[#090e17]/96 p-1 transition-[right] duration-200 md:block ${
               panelOpen ? 'right-[348px]' : 'right-3'
@@ -4814,20 +5111,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 stroke="#475569"
                 strokeWidth={0.55}
               />
-              {placedFacilities.map((f) => {
-                const ll = getFacilityLonLat(f);
-                const pt = lonLatToWorldPx(ll.lon, ll.lat, MINIMAP_W, MINIMAP_H);
-                const roleMeta = ROLE_META[f.role] ?? ROLE_META.retail;
-                return (
-                  <circle
-                    key={`mmf-${f.id}`}
-                    cx={pt.wx}
-                    cy={pt.wy}
-                    r={1.6}
-                    fill={roleMeta.color}
-                  />
-                );
-              })}
+              {minimapMarkers.map((m, idx) => (
+                <circle
+                  key={`mmf-${idx}`}
+                  cx={m.wx}
+                  cy={m.wy}
+                  r={1.6}
+                  fill={m.color}
+                />
+              ))}
               {state.hqRegionId && REGION_LON_LAT[state.hqRegionId] && (() => {
                 const ll = REGION_LON_LAT[state.hqRegionId];
                 const pt = lonLatToWorldPx(ll.lon, ll.lat, MINIMAP_W, MINIMAP_H);
@@ -4965,16 +5257,23 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         />
       )}
 
-      {/* Floating Region Inspector Overlay (Portrait Bottom-Sheet <768px & Floating Glass Card md+) */}
+      {/* Floating Region Inspector Overlay (Compact/Expandable Portrait Bottom-Sheet <768px & Floating Glass Card md+) */}
       {!selectedFacility && (activeCell || selectedRegion) && (
         <aside
-          className="fixed inset-x-0 bottom-0 z-40 flex max-h-[68dvh] overscroll-contain flex-col overflow-hidden rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/97 md:absolute md:inset-auto md:right-3 md:top-3 md:bottom-3 md:z-30 md:h-auto md:max-h-none md:w-[320px] md:rounded-2xl md:border md:border-slate-700/85"
+          className={`fixed inset-x-0 bottom-0 z-40 flex ${
+            mobileSheetExpanded ? 'max-h-[74dvh]' : 'max-h-[42dvh]'
+          } overscroll-contain flex-col overflow-hidden rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/97 transition-[max-height] duration-200 md:absolute md:inset-auto md:right-3 md:top-3 md:bottom-3 md:z-30 md:h-auto md:max-h-none md:w-[320px] md:rounded-2xl md:border md:border-slate-700/85`}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <div className="flex justify-center pt-2 pb-0.5 md:hidden">
-            <div className="h-1 w-10 rounded-full bg-slate-700" />
-          </div>
-          <div className="flex items-center justify-between border-b border-slate-800/90 bg-[#0e141f] px-4 py-2.5">
+          <button
+            type="button"
+            onClick={() => setMobileSheetExpanded((v) => !v)}
+            className="flex w-full items-center justify-center gap-1.5 pt-2 pb-1 text-[10px] font-semibold text-slate-400 md:hidden cursor-pointer"
+            aria-label={mobileSheetExpanded ? 'Ansicht verkleinern' : 'Details ausklappen'}
+          >
+            <span className="h-1 w-10 rounded-full bg-slate-600" />
+          </button>
+          <div className="flex items-center justify-between border-b border-slate-800/90 bg-[#0e141f] px-4 py-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-400">
                 <Globe2 className="h-3.5 w-3.5" />
@@ -4988,19 +5287,29 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   : 'Standort wählen'}
               </h2>
             </div>
-            {(selectedRegion || activeCell) && (
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => {
-                  onSelectRegion(null);
-                  setSelectedCell(null);
-                }}
-                className="rounded-lg border border-slate-700 bg-slate-800/80 p-1.5 text-slate-400 hover:text-white cursor-pointer"
-                title="Schließen"
+                onClick={() => setMobileSheetExpanded((v) => !v)}
+                className="rounded-lg border border-slate-700 bg-slate-800/80 px-2 py-1 text-[10px] font-semibold text-slate-300 hover:text-white md:hidden cursor-pointer"
               >
-                <X className="h-3.5 w-3.5" />
+                {mobileSheetExpanded ? 'Karte' : 'Details'}
               </button>
-            )}
+              {(selectedRegion || activeCell) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectRegion(null);
+                    setSelectedCell(null);
+                    setMobileSheetExpanded(false);
+                  }}
+                  className="rounded-lg border border-slate-700 bg-slate-800/80 p-1.5 text-slate-400 hover:text-white cursor-pointer"
+                  title="Schließen"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y p-3.5 pb-6">
