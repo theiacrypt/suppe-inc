@@ -1,4 +1,6 @@
 import {
+  BLOCKED_PATHS_BY_FLAG,
+  EXCLUSIVE_SIBLINGS_BY_NODE_ID,
   FACILITY_TIER_MAP,
   getFacilityRoleForTierKey,
   NODE_MAP,
@@ -8,6 +10,7 @@ import {
   STARTER_PATH_IDS,
   UPGRADE_PATHS,
 } from '../data';
+import { getPoolCostAllowanceForNode } from './primitiveEngine';
 import { evaluateSynergies } from './synergyEngine';
 import {
   SPECIAL_MAP_TIERS,
@@ -17,11 +20,13 @@ import {
   type FacilityTier,
   type GameState,
   type NewsItem,
+  type NodeCost,
   type NodeMods,
   type NodePurchaseCheck,
   type PathRevealItem,
   type PathUnlockCondition,
   type PressureId,
+  type SkillNodeData,
   type SynergyDef,
 } from '../types/game';
 
@@ -219,6 +224,23 @@ export function aggregateModifiers(
     riskMitigationByPressure[p.id] = Math.min(MAX_RISK_MITIGATION, Math.max(0, 1 - remaining));
   }
 
+  // Derive proportional equilibrium defenses directly from node/synergy mitigations (0..0.75)
+  const fahndungMit = riskMitigationByPressure.fahndungsDruck ?? 0;
+  const hygieneMit = riskMitigationByPressure.hygieneDruck ?? 0;
+  const konkurrenzMit = riskMitigationByPressure.konkurrenzDruck ?? 0;
+  const inspectionShield = Math.min(
+    0.75,
+    Math.round((1 - (1 - fahndungMit) * (1 - hygieneMit * 0.45)) * 0.84 * 1000) / 1000
+  );
+  const trustProtection = Math.min(
+    0.75,
+    Math.round(hygieneMit * 0.84 * 1000) / 1000
+  );
+  const marketResilience = Math.min(
+    0.75,
+    Math.round(konkurrenzMit * 0.84 * 1000) / 1000
+  );
+
   const roleOrder: Record<string, number> = {
     retail: 0,
     hub: 1,
@@ -255,9 +277,65 @@ export function aggregateModifiers(
     activeTags,
     tagBonusesApplied,
     riskMitigationByPressure,
+    inspectionShield,
+    trustProtection,
+    marketResilience,
     unlockedFacilityTiers,
     expansionMode,
     activeSynergies: synergies.map((s) => s.id),
+  };
+}
+
+export function getNodeRingCostWeight(
+  node: Pick<SkillNodeData, 'ring' | 'ringCostWeight'>
+): number {
+  if (typeof node.ringCostWeight === 'number' && Number.isFinite(node.ringCostWeight)) {
+    return Math.max(0, node.ringCostWeight);
+  }
+  if (node.ring <= 2) return 0;
+  if (node.ring === 3) return 1.0;
+  if (node.ring === 4) return 1.6;
+  return 2.4;
+}
+
+export function computeWeightedLateSum(unlockedNodes: string[]): number {
+  let sum = 0;
+  for (const id of new Set(unlockedNodes)) {
+    const n = NODE_MAP[id];
+    if (!n) continue;
+    sum += getNodeRingCostWeight(n);
+  }
+  return Math.min(40, Math.round(sum * 100) / 100);
+}
+
+/**
+ * Asymmetric Late-Game Cost Curve (Ring 3+):
+ * - EUR scales steeply (`1.24^weightedSum`) to match compounding cashflow and force real trade-offs.
+ * - R&D and INF scale gently (`1.06^weightedSum`) so bounded secondary currencies never softlock Ring 4-8 nodes.
+ */
+export function getEffectiveNodeCost(
+  state: Pick<GameState, 'unlockedNodes'>,
+  node: Pick<SkillNodeData, 'ring' | 'ringCostWeight' | 'cost'>
+): NodeCost {
+  if (node.ring <= 2) {
+    return {
+      eur: node.cost.eur,
+      rnd: node.cost.rnd,
+      inf: node.cost.inf,
+    };
+  }
+  const w = computeWeightedLateSum(state.unlockedNodes);
+  if (w <= 0) {
+    return {
+      eur: node.cost.eur,
+      rnd: node.cost.rnd,
+      inf: node.cost.inf,
+    };
+  }
+  return {
+    eur: node.cost.eur > 0 ? Math.round(node.cost.eur * Math.pow(1.24, w)) : 0,
+    rnd: node.cost.rnd > 0 ? Math.round(node.cost.rnd * Math.pow(1.06, w)) : 0,
+    inf: node.cost.inf > 0 ? Math.round(node.cost.inf * Math.pow(1.06, w)) : 0,
   };
 }
 
@@ -293,17 +371,29 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
   const missingEventGate =
     node.eventGate && !gateSet.has(node.eventGate) ? node.eventGate : null;
 
-  const isMafia =
-    node.domain === 'mafia' ||
-    node.pathId === 'path_underworld' ||
-    node.pathId === 'path_stimulants';
-  const dirtyAvailable = isMafia ? Math.max(0, state.domainSystems?.mafia?.dirtyEur ?? 0) : 0;
-  const availableEurForNode = state.eur + dirtyAvailable;
-  const usesDirtyCash = isMafia && dirtyAvailable > 0;
+  // Exclusive fork enforcement (sibling capstone lock)
+  const exclusiveSiblingIds = EXCLUSIVE_SIBLINGS_BY_NODE_ID[nodeId] ?? [];
+  const chosenInGroup = node.exclusiveGroup
+    ? state.lockedExclusiveGroups?.[node.exclusiveGroup]
+    : undefined;
+  const ownedSibling = exclusiveSiblingIds.find((sibId) => owned.has(sibId)) ?? null;
+  const lockedByExclusiveNodeId =
+    chosenInGroup && chosenInGroup !== nodeId ? chosenInGroup : ownedSibling;
 
-  const missingEur = Math.max(0, node.cost.eur - availableEurForNode);
-  const missingRnd = Math.max(0, node.cost.rnd - state.rnd);
-  const missingInf = Math.max(0, node.cost.inf - state.inf);
+  // Blocked flag enforcement
+  const blockedSet = new Set(state.blockedFlags ?? []);
+  const blockedByFlag =
+    node.requiresNoFlags?.find((flag) => blockedSet.has(flag)) ?? null;
+
+  const effectiveCost = getEffectiveNodeCost(state, node);
+  const poolAllowance = getPoolCostAllowanceForNode(state, node, effectiveCost.eur);
+  const availableEurForNode = state.eur + poolAllowance.usablePoolEur;
+  const usesDirtyCash =
+    poolAllowance.poolId === 'shadow_cash' && poolAllowance.usablePoolEur > 0;
+
+  const missingEur = Math.max(0, effectiveCost.eur - availableEurForNode);
+  const missingRnd = Math.max(0, effectiveCost.rnd - state.rnd);
+  const missingInf = Math.max(0, effectiveCost.inf - state.inf);
 
   const physicsWarnings: string[] = [];
   if (node.minPhysics) {
@@ -327,6 +417,8 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
 
   const canBuy =
     !alreadyOwned &&
+    lockedByExclusiveNodeId === null &&
+    blockedByFlag === null &&
     missingPrereqs.length === 0 &&
     missingUnlockAnyOf.length === 0 &&
     missingCrossTabPrereqs.length === 0 &&
@@ -349,6 +441,12 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
     },
     physicsWarnings,
     usesDirtyCash,
+    effectiveCost,
+    lockedByExclusiveNodeId,
+    exclusiveSiblingIds,
+    poolPaymentPoolId: poolAllowance.poolId,
+    poolPaymentAvailable: poolAllowance.usablePoolEur,
+    blockedByFlag,
   };
 }
 
@@ -396,6 +494,10 @@ export function evaluatePathUnlockRule(state: GameState, rule: PathUnlockConditi
   }
   if (rule.allFlags && rule.allFlags.length > 0) {
     if (!rule.allFlags.every((f) => flags.has(f))) return false;
+  }
+  if (rule.requiresNoFlags && rule.requiresNoFlags.length > 0) {
+    const blockedFlags = new Set(state.blockedFlags ?? []);
+    if (rule.requiresNoFlags.some((f) => blockedFlags.has(f) || flags.has(f))) return false;
   }
   if (rule.eventGate && !gates.has(rule.eventGate)) {
     return false;
@@ -446,13 +548,35 @@ export function isHiddenIslandConditionMet(
   return false;
 }
 
+export function isPathBlockedByDeclinedGate(
+  state: Pick<GameState, 'blockedFlags' | 'declinedSecrets' | 'unlockedNodes'>,
+  pathId: string,
+  legacyDomain?: DomainId
+): boolean {
+  const path = PATH_MAP_LOCAL[pathId];
+  if (path && path.nodes.some((n) => state.unlockedNodes.includes(n.id))) {
+    return false;
+  }
+  for (const flag of state.blockedFlags ?? []) {
+    const blockedPaths = BLOCKED_PATHS_BY_FLAG[flag];
+    if (blockedPaths && blockedPaths.includes(pathId)) {
+      return true;
+    }
+  }
+  if (legacyDomain && (state.declinedSecrets ?? []).includes(legacyDomain)) {
+    return true;
+  }
+  return false;
+}
+
 /**
- * Strict Anti-Spoiler Fog of War for the 1-Tab Nameless Path Canvas:
+ * Anti-Spoiler Fog of War with Broadened Ring 2+ Decision Frontier:
  * - Owned nodes: always visible
  * - Nodes belonging to a locked path: NEVER visible
  * - Anchor node (prereq=[]) of an unlocked/starter path: always visible
+ * - Discarded exclusiveGroup siblings of an owned node: always visible (shows "Verworfen" stamp)
  * - Direct 1-step children of an owned node inside an unlocked path: visible as buyable frontier
- * - Everything deeper: completely invisible
+ * - 2-step grandchildren inside an unlocked path when the 1-step parent is Ring >= 2: visible for strategic comparison (3-6 simultaneous Vorlagen)
  */
 export function isNodeVisibleInFog(
   state: GameState,
@@ -460,6 +584,7 @@ export function isNodeVisibleInFog(
     id: string;
     domain?: DomainId;
     pathId?: string;
+    ring?: number;
     prereq: string[];
     unlockAnyOf?: string[];
   }
@@ -467,30 +592,46 @@ export function isNodeVisibleInFog(
   const owned = new Set(state.unlockedNodes);
   if (owned.has(node.id)) return true;
 
+  const unlockedPaths = getEffectiveUnlockedPaths(state);
   const pathId = node.pathId ?? NODE_PATH_MAP[node.id]?.id;
-  if (pathId) {
-    const unlockedPaths = getEffectiveUnlockedPaths(state);
-    if (!unlockedPaths.has(pathId)) {
-      return false;
-    }
+  if (pathId && !unlockedPaths.has(pathId)) {
+    return false;
   }
 
   if ((node.prereq?.length ?? 0) === 0) {
     return true;
   }
 
+  const siblings = EXCLUSIVE_SIBLINGS_BY_NODE_ID[node.id];
+  if (siblings && siblings.some((sibId) => owned.has(sibId))) {
+    return true;
+  }
+
   if (node.prereq.some((id) => owned.has(id))) return true;
   if (node.unlockAnyOf && node.unlockAnyOf.some((id) => owned.has(id))) return true;
+
+  // Broadened Ring 2+ frontier: show 2-hop options when intermediate Ring 2+ parent is 1 hop away
+  const candidateParents = [...(node.prereq ?? []), ...(node.unlockAnyOf ?? [])];
+  for (const parentId of candidateParents) {
+    const parent = NODE_MAP[parentId];
+    if (!parent || parent.ring < 2) continue;
+    const parentPathId = parent.pathId ?? NODE_PATH_MAP[parent.id]?.id;
+    if (parentPathId && !unlockedPaths.has(parentPathId)) continue;
+    const parentIsFrontier =
+      (parent.prereq?.length ?? 0) === 0 ||
+      parent.prereq.some((gp) => owned.has(gp)) ||
+      Boolean(parent.unlockAnyOf?.some((gp) => owned.has(gp)));
+    if (parentIsFrontier) {
+      return true;
+    }
+  }
 
   return false;
 }
 
 /**
  * Checks all non-starter modular paths and unlocks any whose condition is newly met.
- * Strictly guarantees ZERO phantom popups:
- * - Fires ONLY when a path newly transitions locked -> unlocked
- * - Verifies its anchor node was NOT visible before and IS visible now
- * - Fires at most ONCE per path per run (tracked in seenPathPopups)
+ * Strictly guarantees ZERO phantom popups and ZERO passive leaks of declined secret gates!
  */
 export function checkAndUnlockPaths(
   state: GameState,
@@ -514,6 +655,9 @@ export function checkAndUnlockPaths(
     if (unlockedSet.has(path.id)) continue;
 
     const isForced = overrideReveal?.pathId === path.id;
+    if (!isForced && isPathBlockedByDeclinedGate(state, path.id, path.legacyDomain)) {
+      continue;
+    }
     const ruleMet = path.unlockRule ? evaluatePathUnlockRule(state, path.unlockRule) : false;
     if (!isForced && !ruleMet) continue;
 

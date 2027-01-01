@@ -12,11 +12,11 @@ import {
   Pause,
   Play,
   ShieldAlert,
-  Skull,
   Sparkles,
   Star,
   TrendingUp,
 } from 'lucide-react';
+import { RESOURCE_POOL_DEFS } from '../data';
 import { getDisplaySoupName } from '../engine/comboLabEngine';
 import { getEmpireTitle } from '../engine/reviewPressEngine';
 import { soundEngine } from '../engine/sound';
@@ -33,6 +33,7 @@ export interface HudBarProps {
   onTogglePause: () => void;
   onSetUserSpeed: (speed: 1 | 2 | 4) => void;
   onOpenMenu: () => void;
+  onOpenAnalytics?: () => void;
   onOpenComboLab?: () => void;
   onOpenAlmanac?: () => void;
   onToggleAutoExpansion?: () => void;
@@ -66,6 +67,7 @@ export const HudBar: React.FC<HudBarProps> = ({
   onTogglePause,
   onSetUserSpeed,
   onOpenMenu,
+  onOpenAnalytics,
   onOpenComboLab,
   onOpenAlmanac,
   onToggleAutoExpansion,
@@ -76,7 +78,6 @@ export const HudBar: React.FC<HudBarProps> = ({
   const isInUpgrades = activeView === 'upgrades';
   const totalBuyable = buyableCount;
 
-  // Strict visual consistency: Play / Fast never light up while effectively paused
   const showPaused = isEffectivelyPaused;
   const showNormal = !isEffectivelyPaused && userSpeed === 1;
   const showFast = !isEffectivelyPaused && (userSpeed === 2 || userSpeed === 4);
@@ -84,7 +85,14 @@ export const HudBar: React.FC<HudBarProps> = ({
   const showAutoExpToggle = state.mods.expansionMode !== 'manual';
   const autoPaused = Boolean(state.autoExpansionPaused);
 
-  const showLobbyButton = state.authoritiesLevel >= 20 || state.inf >= LOBBY_COST_INF;
+  const eq = state.equilibrium;
+  const citedCount = eq?.oversight?.citedFacilityCount ?? 0;
+  const maxExposure = eq?.oversight?.maxSiteExposure ?? state.authoritiesLevel ?? 0;
+  const activeHotspotCount = (eq?.oversight?.hotspotRegions ?? []).filter((h) => h.streakDays > 0).length;
+  const findingsCount = state.auditFindings?.length ?? 0;
+  const hasCriticalFinding = (state.auditFindings ?? []).some((f) => f.severity === 'kritisch');
+
+  const showLobbyButton = citedCount > 0 || maxExposure >= 50 || state.inf >= LOBBY_COST_INF;
   const lobbyCooldownLeft =
     state.lastLobbyDay !== undefined
       ? Math.max(0, LOBBY_COOLDOWN_DAYS - (state.day - state.lastLobbyDay))
@@ -98,12 +106,21 @@ export const HudBar: React.FC<HudBarProps> = ({
     state.finance.totalFacilities >= 5 &&
     state.finance.profitMarginPct < 10;
 
-  const authTone =
-    state.authoritiesLevel >= 70
-      ? 'border-rose-500/55 bg-rose-950/70 text-rose-200'
-      : state.authoritiesLevel >= 40
-      ? 'border-amber-500/50 bg-amber-950/55 text-amber-200'
-      : 'border-slate-800 bg-slate-900/90 text-slate-300';
+  const probationDays = state.governance?.probation?.daysRemaining ?? 0;
+
+  const revisionTone =
+    citedCount > 0 || activeHotspotCount > 0 || hasCriticalFinding
+      ? 'border-[#991B1B]/75 bg-[#2A1414] text-[#FCA5A5] hover:border-[#DC2626]'
+      : maxExposure >= 55 || findingsCount > 0
+      ? 'border-[#854D0E]/75 bg-[#261D12] text-[#FDE68A] hover:border-[#D97706]'
+      : 'border-[#2E2A25] bg-[#1C1A17] text-[#D6CFC2] hover:border-[#854D0E]/70';
+
+  const revisionLabel =
+    citedCount > 0
+      ? `Revision · ${citedCount} ${citedCount === 1 ? 'Auflage' : 'Auflagen'}`
+      : findingsCount > 0
+      ? `Revision · ${findingsCount} ${findingsCount === 1 ? 'Vermerk' : 'Vermerke'}`
+      : 'Revision';
 
   const handleFastClick = () => {
     soundEngine.playClick();
@@ -115,34 +132,34 @@ export const HudBar: React.FC<HudBarProps> = ({
   };
 
   return (
-    <header className="relative z-30 flex h-12 max-h-12 w-full shrink-0 items-center justify-between gap-2 border-b border-slate-800/90 bg-slate-950/95 px-2.5 backdrop-blur-md sm:px-3.5">
+    <header className="relative z-30 flex h-12 max-h-12 w-full shrink-0 items-center justify-between gap-2 border-b border-[#2E2A25] bg-[#141311]/95 px-2.5 backdrop-blur-md sm:px-3.5">
       {/* Left: Company Name + Dynamic Title, Day/Season, Speed Controls */}
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
         <div className="hidden min-w-0 flex-col leading-tight 2xl:flex">
-          <span className="max-w-[140px] truncate text-xs font-extrabold tracking-tight text-slate-100">
+          <span className="max-w-[148px] truncate font-display text-xs font-semibold tracking-tight text-[#EBE5D8]">
             {state.effectiveCompanyName ?? state.companyName}
           </span>
-          <span className="max-w-[140px] truncate text-[9.5px] font-medium text-amber-300/80">
+          <span className="max-w-[148px] truncate text-[10px] text-[#B89758]">
             {getEmpireTitle(state)}
           </span>
         </div>
 
-        <span className="hidden h-5 w-px bg-slate-800 2xl:block" aria-hidden="true" />
+        <span className="hidden h-5 w-px bg-[#2E2A25] 2xl:block" aria-hidden="true" />
 
         <div
           data-tour="hud-speed"
-          className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/90 px-1.5 sm:px-2"
+          className="flex h-8 shrink-0 items-center gap-1 rounded border border-[#2E2A25] bg-[#1C1A17] px-1.5 sm:px-2"
         >
           <div className="flex flex-col pr-1 leading-none">
-            <span className="font-mono text-[11px] font-bold tabular-nums text-amber-200">
+            <span className="font-mono text-[11px] font-semibold tabular-nums text-[#E5C98B]">
               Tag {state.day}
             </span>
-            <span className="hidden max-w-[88px] truncate text-[9px] text-slate-400 sm:block">
+            <span className="hidden max-w-[92px] truncate text-[9px] text-[#9E9589] sm:block">
               {state.finance.seasonLabel}
             </span>
           </div>
 
-          <span className="h-4 w-px bg-slate-700/80" aria-hidden="true" />
+          <span className="h-4 w-px bg-[#2E2A25]" aria-hidden="true" />
 
           <button
             type="button"
@@ -152,10 +169,10 @@ export const HudBar: React.FC<HudBarProps> = ({
               soundEngine.playClick();
               onTogglePause();
             }}
-            className={`inline-flex h-6 w-6 items-center justify-center rounded transition ${
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-xs transition ${
               showPaused
-                ? 'bg-rose-500/25 text-rose-200 ring-1 ring-rose-500/50'
-                : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
+                ? 'bg-[#991B1B]/35 text-[#FCA5A5] ring-1 ring-[#991B1B]/70'
+                : 'text-[#9E9589] hover:bg-[#2A2622] hover:text-[#EBE5D8]'
             }`}
           >
             <Pause className="h-3 w-3" />
@@ -169,10 +186,10 @@ export const HudBar: React.FC<HudBarProps> = ({
               soundEngine.playClick();
               onSetUserSpeed(1);
             }}
-            className={`inline-flex h-6 w-6 items-center justify-center rounded transition ${
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-xs transition ${
               showNormal
-                ? 'bg-amber-500 text-slate-950 shadow-sm'
-                : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
+                ? 'bg-[#C8963E] text-[#141311]'
+                : 'text-[#9E9589] hover:bg-[#2A2622] hover:text-[#EBE5D8]'
             }`}
           >
             <Play className="h-3 w-3" />
@@ -183,10 +200,10 @@ export const HudBar: React.FC<HudBarProps> = ({
             title={userSpeed === 2 ? 'Schnellstes Tempo (4×)' : 'Doppeltes Tempo (2×)'}
             aria-label={userSpeed === 4 ? 'Tempo 4×' : 'Tempo 2×'}
             onClick={handleFastClick}
-            className={`inline-flex h-6 min-w-[26px] items-center justify-center gap-0.5 rounded px-1 font-mono text-[10px] font-bold transition ${
+            className={`inline-flex h-6 min-w-[26px] items-center justify-center gap-0.5 rounded-xs px-1 font-mono text-[10px] font-semibold transition ${
               showFast
-                ? 'bg-amber-500 text-slate-950 shadow-sm'
-                : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
+                ? 'bg-[#C8963E] text-[#141311]'
+                : 'text-[#9E9589] hover:bg-[#2A2622] hover:text-[#EBE5D8]'
             }`}
           >
             {userSpeed === 4 && !isEffectivelyPaused ? (
@@ -199,41 +216,51 @@ export const HudBar: React.FC<HudBarProps> = ({
           </button>
         </div>
 
-        {/* Compact Resources & Market Share Pill (data-tour="hud-resources") */}
+        {/* Compact Resources & Market Share Bar */}
         <div
           data-tour="hud-resources"
-          className="hidden h-8 shrink-0 items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 lg:flex"
+          className="hidden h-8 shrink-0 items-center gap-2 rounded border border-[#2E2A25] bg-[#1C1A17] px-2.5 lg:flex"
           title="Kasse (€), Forschung (F&E), Einfluss (INF) & globaler Marktanteil"
         >
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums text-amber-200">
-            <Euro className="h-3 w-3 text-amber-400" />
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold tabular-nums text-[#E5C98B]">
+            <Euro className="h-3 w-3 text-[#C8963E]" />
             {fmtCompact(state.eur)}
           </span>
-          <span className="hidden h-3.5 w-px bg-slate-700/80 xl:block" aria-hidden="true" />
-          <span className="hidden items-center gap-1 font-mono text-[11px] font-bold tabular-nums text-cyan-200 xl:inline-flex">
-            <FlaskConical className="h-3 w-3 text-cyan-400" />
+          <span className="hidden h-3.5 w-px bg-[#2E2A25] xl:block" aria-hidden="true" />
+          <span className="hidden items-center gap-1 font-mono text-[11px] font-semibold tabular-nums text-[#CBD5E1] xl:inline-flex">
+            <FlaskConical className="h-3 w-3 text-[#7DD3FC]" />
             {fmtCompact(state.rnd)}
           </span>
-          <span className="hidden items-center gap-1 font-mono text-[11px] font-bold tabular-nums text-purple-200 xl:inline-flex">
-            <Megaphone className="h-3 w-3 text-purple-400" />
+          <span className="hidden items-center gap-1 font-mono text-[11px] font-semibold tabular-nums text-[#DDD6FE] xl:inline-flex">
+            <Megaphone className="h-3 w-3 text-[#C4B5FD]" />
             {fmtCompact(state.inf)}
           </span>
-          <span className="h-3.5 w-px bg-slate-700/80" aria-hidden="true" />
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums text-emerald-300">
-            <TrendingUp className="h-3 w-3 text-emerald-400" />
+          <span className="h-3.5 w-px bg-[#2E2A25]" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold tabular-nums text-[#86EFAC]">
+            <TrendingUp className="h-3 w-3 text-[#4ADE80]" />
             {state.globalMarketShare.toFixed(1)}%
           </span>
         </div>
 
-        {/* Authorities Meter & Optional Auto-Expansion Toggle */}
-        <div
+        {/* Interactive Revision & Spatial Oversight Button (1-Click to Internal Audit Section 01) */}
+        <button
+          type="button"
           data-tour="hud-authorities"
-          className={`hidden h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2 font-mono text-[11px] font-bold tabular-nums md:inline-flex ${authTone}`}
-          title="Behörden-Aufmerksamkeit (ab 100 % startet ein Fail-Forward-Chaos-Arc)"
+          onClick={() => {
+            soundEngine.playClick();
+            onOpenAnalytics?.();
+          }}
+          className={`hidden h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded border px-2 font-mono text-[11px] font-semibold tabular-nums transition md:inline-flex ${revisionTone}`}
+          title={`Internen Revisionsbericht & Standort-Aufsicht öffnen · Spitzen-Exponiertheit ${maxExposure.toFixed(0)}/100 · ${citedCount} aktive Auflagen`}
         >
           <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-          <span>{state.authoritiesLevel.toFixed(0)}%</span>
-        </div>
+          <span>{revisionLabel}</span>
+          {probationDays > 0 && (
+            <span className="hidden text-[10px] font-normal text-[#86EFAC] xl:inline">
+              · Bewährung ({probationDays}T)
+            </span>
+          )}
+        </button>
 
         {showAutoExpToggle && (
           <button
@@ -247,20 +274,20 @@ export const HudBar: React.FC<HudBarProps> = ({
                 ? 'Auto-Expansion ist pausiert – klicken zum Fortsetzen'
                 : 'Auto-Expansion ist aktiv – klicken zum Pausieren'
             }
-            className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-[10.5px] font-bold transition ${
+            className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2 text-[10.5px] font-semibold transition ${
               autoPaused
-                ? 'border-amber-500/55 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
-                : 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                ? 'border-[#854D0E]/70 bg-[#261D12] text-[#FDE68A] hover:border-[#C8963E]'
+                : 'border-[#14532D]/80 bg-[#122319] text-[#86EFAC] hover:border-[#22C55E]/70'
             }`}
           >
-            <span>{autoPaused ? 'Auto: PAUSE' : 'Auto: AN'}</span>
+            <span>{autoPaused ? 'Auto: Pause' : 'Auto: Aktiv'}</span>
           </button>
         )}
 
         {isInUpgrades && (
           <span
-            title="Simulation pausiert, solange das Upgrade-Menü geöffnet ist"
-            className="hidden h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-rose-500/40 bg-rose-500/12 px-2 text-[10px] font-semibold tracking-tight text-rose-200 2xl:inline-flex"
+            title="Simulation pausiert, solange das Vorlagen-Archiv geöffnet ist"
+            className="hidden h-6 shrink-0 items-center gap-1 whitespace-nowrap px-1.5 text-[10px] font-medium text-[#FCA5A5] 2xl:inline-flex"
           >
             <Pause className="h-2.5 w-2.5" />
             Pausiert
@@ -268,7 +295,7 @@ export const HudBar: React.FC<HudBarProps> = ({
         )}
       </div>
 
-      {/* Center: Prominent Dual-UI Toggle (Entwicklung / Upgrades) */}
+      {/* Center: Prominent Dual-UI Toggle (Vorlagen / Upgrades) */}
       <div className="flex shrink-0 items-center gap-1.5">
         <button
           data-tour="hud-upgrades-btn"
@@ -277,32 +304,30 @@ export const HudBar: React.FC<HudBarProps> = ({
             soundEngine.playClick();
             onToggleUpgradesView();
           }}
-          title="Entwicklung / Upgrades umschalten (Taste U oder Tab)"
+          title="Entwicklung & Vorlagen umschalten (Taste U oder Tab)"
           aria-pressed={isInUpgrades}
-          className={`inline-flex h-8 items-center gap-2 rounded-xl border px-3 text-xs font-extrabold tracking-tight shadow-sm transition sm:px-3.5 ${
+          className={`inline-flex h-8 items-center gap-2 whitespace-nowrap rounded border px-3 text-xs font-semibold tracking-tight transition sm:px-3.5 ${
             isInUpgrades
-              ? 'border-amber-400 bg-amber-500 text-slate-950 shadow-amber-500/25'
-              : 'border-amber-500/55 bg-gradient-to-r from-amber-500/20 to-orange-500/15 text-amber-200 hover:border-amber-400 hover:from-amber-500/30 hover:to-orange-500/25'
+              ? 'border-[#E3DAC9] bg-[#E3DAC9] text-[#1C1917]'
+              : 'border-[#854D0E] bg-[#241C13] text-[#F3E5C8] hover:border-[#C8963E] hover:bg-[#2E2317]'
           }`}
         >
           <Sparkles className="h-3.5 w-3.5 shrink-0" />
           <span className="hidden sm:inline">Upgrades</span>
           {totalBuyable > 0 && (
             <span
-              className={`inline-flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 font-mono text-[10px] font-bold tabular-nums ${
-                isInUpgrades
-                  ? 'bg-slate-950/25 text-slate-950'
-                  : 'bg-amber-500/30 text-amber-200 ring-1 ring-amber-400/60'
+              className={`font-mono text-[11px] font-semibold tabular-nums ${
+                isInUpgrades ? 'text-[#854D0E]' : 'text-[#E5C98B]'
               }`}
             >
-              {totalBuyable}
+              · {totalBuyable}
             </span>
           )}
           <kbd
-            className={`hidden rounded px-1 py-0.5 font-mono text-[9px] font-bold lg:inline ${
+            className={`hidden rounded-xs px-1 py-0.5 font-mono text-[9px] lg:inline ${
               isInUpgrades
-                ? 'bg-slate-950/15 text-slate-900'
-                : 'border border-slate-700/80 bg-slate-900/70 text-slate-400'
+                ? 'bg-[#1C1917]/12 text-[#1C1917]'
+                : 'border border-[#3D362E] bg-[#141311] text-[#9E9589]'
             }`}
           >
             U
@@ -319,13 +344,13 @@ export const HudBar: React.FC<HudBarProps> = ({
             }}
             title={
               lobbyCooldownLeft > 0
-                ? `Krisen-PR & Lobbying noch ${lobbyCooldownLeft} Tag(e) im Cooldown (120 INF)`
-                : 'Krisen-PR & Lobbying (-120 INF): -14 Behörden, -20 Fahndung'
+                ? `Öffentlichkeitsarbeit noch ${lobbyCooldownLeft} Tag(e) gesperrt (120 INF)`
+                : 'Öffentlichkeitsarbeit & Gremienpflege (120 INF)'
             }
-            className={`hidden h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-[10.5px] font-bold transition sm:inline-flex ${
+            className={`hidden h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2 text-[10.5px] font-semibold transition sm:inline-flex ${
               canLobby
-                ? 'border-purple-500/55 bg-purple-500/15 text-purple-200 hover:border-purple-400 hover:bg-purple-500/25'
-                : 'cursor-not-allowed border-slate-800 bg-slate-900/60 text-slate-500'
+                ? 'border-[#5B4B7A] bg-[#1F1A29] text-[#DDD6FE] hover:border-[#8B7AB0]'
+                : 'cursor-not-allowed border-[#2E2A25] bg-[#191715] text-[#6E675F]'
             }`}
           >
             <Megaphone className="h-3 w-3 shrink-0" />
@@ -336,7 +361,7 @@ export const HudBar: React.FC<HudBarProps> = ({
         )}
       </div>
 
-      {/* Right: Kombo-Kessel, Almanach, Hilfe/Touren, Menü */}
+      {/* Right:Revision, Kombo-Kessel, Almanach, Hilfe/Touren, Menü */}
       <div className="flex shrink-0 items-center gap-1.5">
         {onOpenComboLab && (
           <button
@@ -347,9 +372,9 @@ export const HudBar: React.FC<HudBarProps> = ({
             }}
             title={`Kombo-Kessel: ${getDisplaySoupName(state.comboLab)} (${getEmpireTitle(state)})`}
             aria-label="Kombo-Kessel öffnen"
-            className="hidden h-8 items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 text-[11px] font-bold text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/20 xl:inline-flex"
+            className="hidden h-8 items-center gap-1.5 whitespace-nowrap rounded border border-[#3D352B] bg-[#1C1A17] px-2 text-[11px] font-semibold text-[#E5C98B] transition hover:border-[#C8963E] xl:inline-flex"
           >
-            <FlaskConical className="h-3.5 w-3.5 text-amber-400" />
+            <FlaskConical className="h-3.5 w-3.5 text-[#C8963E]" />
             <span className="max-w-[96px] truncate">{getDisplaySoupName(state.comboLab)}</span>
           </button>
         )}
@@ -363,10 +388,10 @@ export const HudBar: React.FC<HudBarProps> = ({
             }}
             title="Das Große Buch der Suppe (Almanach)"
             aria-label="Almanach öffnen"
-            className="relative inline-flex h-8 items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/90 px-2 text-[11px] font-bold text-slate-200 transition hover:border-amber-500/55 hover:text-amber-200"
+            className="relative inline-flex h-8 items-center gap-1 whitespace-nowrap rounded border border-[#2E2A25] bg-[#1C1A17] px-2 text-[11px] font-semibold text-[#EBE5D8] transition hover:border-[#C8963E]"
           >
-            <BookOpen className="h-3.5 w-3.5 text-amber-300" />
-            <span className="hidden font-mono sm:inline">
+            <BookOpen className="h-3.5 w-3.5 text-[#C8963E]" />
+            <span className="hidden font-mono tabular-nums sm:inline">
               {(state.almanac?.discoveredTrophies.length ?? 0) + state.activeSynergies.length}
             </span>
           </button>
@@ -381,7 +406,7 @@ export const HudBar: React.FC<HudBarProps> = ({
             }}
             title="Hilfe & interaktive Touren"
             aria-label="Hilfe und Touren öffnen"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/90 text-slate-200 transition hover:border-amber-500/55 hover:text-amber-200"
+            className="inline-flex h-8 w-8 items-center justify-center rounded border border-[#2E2A25] bg-[#1C1A17] text-[#EBE5D8] transition hover:border-[#C8963E]"
           >
             <HelpCircle className="h-4 w-4" />
           </button>
@@ -395,7 +420,7 @@ export const HudBar: React.FC<HudBarProps> = ({
           }}
           title={`Menü öffnen · ${getEmpireTitle(state)}`}
           aria-label="Menü"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/90 text-slate-200 transition hover:border-amber-500/55 hover:text-amber-200"
+          className="inline-flex h-8 w-8 items-center justify-center rounded border border-[#2E2A25] bg-[#1C1A17] text-[#EBE5D8] transition hover:border-[#C8963E]"
         >
           <Menu className="h-4 w-4" />
         </button>
@@ -404,9 +429,9 @@ export const HudBar: React.FC<HudBarProps> = ({
       {/* Non-blocking contextual nudge banner */}
       {showCapacityNudge && (
         <div className="pointer-events-none absolute left-1/2 top-[54px] z-30 -translate-x-1/2">
-          <div className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-500/55 bg-amber-950/92 px-3 py-1 text-[11px] font-semibold text-amber-100 shadow-lg backdrop-blur-md">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-            <span>Kapazitäts-Limit erreicht: Baue eine 2. Filiale auf der Karte!</span>
+          <div className="inline-flex items-center gap-1.5 whitespace-nowrap border border-[#C7BBA6] bg-[#E3DAC9] px-3 py-1 text-[11px] font-semibold text-[#1C1917] shadow-md">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#854D0E]" />
+            <span>Kapazitätsgrenze erreicht: Eröffne eine zweite Filiale auf der Karte.</span>
           </div>
         </div>
       )}
@@ -419,10 +444,10 @@ export const HudBar: React.FC<HudBarProps> = ({
               soundEngine.playClick();
               onOpenRegionPriceHint?.();
             }}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-500/55 bg-amber-950/92 px-3 py-1 text-[11px] font-semibold text-amber-100 shadow-lg backdrop-blur-md transition hover:border-amber-400 hover:bg-amber-900/95"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap border border-[#C7BBA6] bg-[#E3DAC9] px-3 py-1 text-[11px] font-semibold text-[#1C1917] shadow-md transition hover:bg-[#EAE2D3]"
           >
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-            <span>Marge unter 10 % – Preisregler anpassen oder Filialen aufwerten</span>
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#854D0E]" />
+            <span>Marge unter 10 % — Preisregler oder Revisionsbericht prüfen</span>
           </button>
         </div>
       )}
@@ -433,16 +458,18 @@ export const HudBar: React.FC<HudBarProps> = ({
 export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({ state, onOpenNewsArchive }) => {
   const [storyMode, setStoryMode] = useState<'press' | 'reviews'>('press');
 
-  const dirtyEur = state.domainSystems.mafia.dirtyEur;
-  const showDirty = dirtyEur > 0;
   const profitPositive = state.finance.netProfitEur >= 0;
-
   const latestNews = state.news[0] ?? null;
   const latestReview = state.reviews?.[0] ?? null;
 
+  const visibleSecondaryPools = RESOURCE_POOL_DEFS.map((def) => ({
+    def,
+    amount: state.resourcePools?.[def.poolId]?.amount ?? 0,
+  })).filter((p) => p.amount >= 1);
+
   return (
-    <footer className="relative z-20 flex h-10 max-h-10 w-full shrink-0 items-center justify-between gap-2 border-t border-slate-800/90 bg-slate-950/95 px-2.5 backdrop-blur-md sm:gap-4 sm:px-4">
-      {/* Left: Pure Operational Resources */}
+    <footer className="relative z-20 flex h-10 max-h-10 w-full shrink-0 items-center justify-between gap-2 border-t border-[#2E2A25] bg-[#141311]/95 px-2.5 backdrop-blur-md sm:gap-4 sm:px-4">
+      {/* Left: Pure Operational Resources + Generic Unboxed Secondary Pools */}
       <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
         <div
           className="flex items-center gap-1"
@@ -450,13 +477,13 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({ state, onOpenN
             state.finance.netProfitEur
           )} €`}
         >
-          <Euro className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-          <span className="font-mono text-xs font-bold tabular-nums text-slate-100">
+          <Euro className="h-3.5 w-3.5 shrink-0 text-[#C8963E]" />
+          <span className="font-mono text-xs font-semibold tabular-nums text-[#EBE5D8]">
             {fmtCompact(state.eur)}
           </span>
           <span
             className={`hidden font-mono text-[10px] tabular-nums md:inline ${
-              profitPositive ? 'text-emerald-400' : 'text-rose-400'
+              profitPositive ? 'text-[#86EFAC]' : 'text-[#FCA5A5]'
             }`}
           >
             {profitPositive ? '+' : ''}
@@ -465,70 +492,50 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({ state, onOpenN
         </div>
 
         <div className="flex items-center gap-1" title="Forschung & Entwicklung">
-          <FlaskConical className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
-          <span className="font-mono text-xs font-bold tabular-nums text-slate-100">
+          <FlaskConical className="h-3.5 w-3.5 shrink-0 text-[#7DD3FC]" />
+          <span className="font-mono text-xs font-semibold tabular-nums text-[#EBE5D8]">
             {fmtCompact(state.rnd)}
           </span>
-          <span className="hidden text-[10px] font-medium text-slate-400 sm:inline">F&E</span>
+          <span className="hidden text-[10px] text-[#9E9589] sm:inline">F&amp;E</span>
         </div>
 
         <div className="flex items-center gap-1" title="Einfluss">
-          <Megaphone className="h-3.5 w-3.5 shrink-0 text-purple-400" />
-          <span className="font-mono text-xs font-bold tabular-nums text-slate-100">
+          <Megaphone className="h-3.5 w-3.5 shrink-0 text-[#C4B5FD]" />
+          <span className="font-mono text-xs font-semibold tabular-nums text-[#EBE5D8]">
             {fmtCompact(state.inf)}
           </span>
-          <span className="hidden text-[10px] font-medium text-slate-400 sm:inline">INF</span>
+          <span className="hidden text-[10px] text-[#9E9589] sm:inline">INF</span>
         </div>
 
-        {showDirty && (
-          <div
-            className="inline-flex items-center gap-1 rounded-full border border-rose-500/50 bg-rose-950/70 px-1.5 py-0.5"
-            title="Schatten-€ (Unterwelt-Kasse)"
-          >
-            <Skull className="h-3 w-3 shrink-0 text-rose-400" />
-            <span className="font-mono text-[10px] font-bold tabular-nums text-rose-200">
-              {fmtCompact(dirtyEur)}
-            </span>
-          </div>
-        )}
-
-        {(state.domainSystems.explosiv?.oreTons > 0 ||
-          state.domainSystems.explosiv?.steelTons > 0 ||
-          state.domainSystems.explosiv?.weaponsStock > 0) && (
-          <div
-            className="inline-flex items-center gap-1.5 rounded-full border border-yellow-500/45 bg-yellow-950/60 px-2 py-0.5"
-            title="Erz / Stahl / Waffen (Rohstoff-Bestand)"
-          >
-            <span className="font-mono text-[10px] font-bold tabular-nums text-yellow-200">
-              {Math.round(state.domainSystems.explosiv.oreTons)}t Erz
-            </span>
-            {state.domainSystems.explosiv.steelTons > 0 && (
-              <span className="hidden font-mono text-[10px] font-bold tabular-nums text-slate-200 sm:inline">
-                · {Math.round(state.domainSystems.explosiv.steelTons)}t St
-              </span>
-            )}
-            {state.domainSystems.explosiv.weaponsStock > 0 && (
-              <span className="hidden font-mono text-[10px] font-bold tabular-nums text-red-300 md:inline">
-                · {Math.round(state.domainSystems.explosiv.weaponsStock)} Wf
-              </span>
-            )}
+        {visibleSecondaryPools.length > 0 && (
+          <div className="hidden items-center gap-1.5 font-mono text-[10.5px] text-[#D6CFC2] tabular-nums lg:flex">
+            {visibleSecondaryPools.slice(0, 4).map((pool, idx) => (
+              <React.Fragment key={pool.def.poolId}>
+                <span className="text-[#5E574F]" aria-hidden="true">
+                  {idx === 0 ? '|' : '·'}
+                </span>
+                <span title={pool.def.label}>
+                  {fmtCompact(pool.amount)} {pool.def.unit}
+                </span>
+              </React.Fragment>
+            ))}
           </div>
         )}
       </div>
 
       {/* Center/Right: Switchable Diegetic Story Bar (Suopdeutsche Zeitung <-> Gäste-Stimmen) */}
       <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-        <div className="flex shrink-0 rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-[10px] font-bold">
+        <div className="flex shrink-0 rounded border border-[#2E2A25] bg-[#1C1A17] p-0.5 text-[10px] font-semibold">
           <button
             type="button"
             onClick={() => {
               soundEngine.playClick();
               setStoryMode('press');
             }}
-            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 transition ${
+            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-xs px-2 py-0.5 transition ${
               storyMode === 'press'
-                ? 'bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/40'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#E3DAC9] text-[#1C1917]'
+                : 'text-[#9E9589] hover:text-[#EBE5D8]'
             }`}
             title="Suopdeutsche Zeitung"
           >
@@ -541,10 +548,10 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({ state, onOpenN
               soundEngine.playClick();
               setStoryMode('reviews');
             }}
-            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 transition ${
+            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-xs px-2 py-0.5 transition ${
               storyMode === 'reviews'
-                ? 'bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/40'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#E3DAC9] text-[#1C1917]'
+                : 'text-[#9E9589] hover:text-[#EBE5D8]'
             }`}
             title="Gäste-Stimmen"
           >
@@ -564,34 +571,34 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({ state, onOpenN
               ? 'Archiv der Suopdeutschen Zeitung öffnen'
               : 'Alle Gäste-Stimmen öffnen'
           }
-          className="group flex min-w-0 max-w-xl flex-1 items-center gap-2 rounded-lg border border-slate-800/90 bg-slate-900/80 px-2.5 py-1 text-left transition hover:border-amber-500/50 hover:bg-slate-900"
+          className="group flex min-w-0 max-w-xl flex-1 items-center gap-2 rounded border border-[#2E2A25] bg-[#1C1A17] px-2.5 py-1 text-left transition hover:border-[#C8963E]"
         >
           {storyMode === 'press' ? (
             latestNews ? (
               <>
-                <span className="shrink-0 font-mono text-[9.5px] font-bold tabular-nums text-sky-300/85">
+                <span className="shrink-0 font-mono text-[9.5px] font-semibold tabular-nums text-[#C8963E]">
                   T{latestNews.day}
                 </span>
-                <span className="min-w-0 truncate text-[11px] text-slate-200 group-hover:text-white">
+                <span className="min-w-0 truncate font-prose text-[11.5px] text-[#EBE5D8] group-hover:text-white">
                   {latestNews.headline}
                 </span>
               </>
             ) : (
-              <span className="truncate text-[11px] italic text-slate-500">
+              <span className="truncate text-[11px] italic text-[#78716C]">
                 Keine aktuellen Schlagzeilen …
               </span>
             )
           ) : latestReview ? (
             <>
-              <span className="shrink-0 text-[10px] tracking-tight text-amber-400">
+              <span className="shrink-0 text-[10px] tracking-tight text-[#C8963E]">
                 {'★'.repeat(latestReview.stars)}
               </span>
-              <span className="min-w-0 truncate text-[11px] text-slate-200 group-hover:text-white">
+              <span className="min-w-0 truncate font-prose text-[11.5px] text-[#EBE5D8] group-hover:text-white">
                 „{latestReview.text}“
               </span>
             </>
           ) : (
-            <span className="truncate text-[11px] italic text-slate-500">
+            <span className="truncate text-[11px] italic text-[#78716C]">
               Noch keine Gäste-Bewertungen …
             </span>
           )}

@@ -490,7 +490,33 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                 {supplyPct} %
               </span>
             </div>
+            <div className="col-span-2 flex items-center justify-between rounded-lg bg-slate-950/65 px-2 py-1.5">
+              <span className="text-slate-400">Standort-Aufsicht</span>
+              <span
+                className={`font-mono font-bold tabular-nums ${
+                  (facility.exposureScore ?? 0) >= 72
+                    ? 'text-red-400'
+                    : (facility.exposureScore ?? 0) >= 50
+                    ? 'text-amber-300'
+                    : 'text-slate-200'
+                }`}
+              >
+                Exponiertheit {Math.round(facility.exposureScore ?? 0)} / 100
+              </span>
+            </div>
           </div>
+
+          {((facility.citationDays ?? 0) > 0 || (facility.dailyFineEur ?? 0) > 0) && (
+            <div className="flex items-start gap-1.5 rounded-lg border border-red-500/45 bg-red-950/40 px-2 py-1.5 text-[10px] leading-snug text-red-200">
+              <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-red-400" />
+              <span>
+                Ordnungsauflage aktiv: Tag {facility.citationDays ?? 0}/8
+                {(facility.dailyFineEur ?? 0) > 0
+                  ? ` · Bußgeld −${formatEur(facility.dailyFineEur ?? 0)}/Tag`
+                  : ''}
+              </span>
+            </div>
+          )}
 
           {facility.supplyBlockedReason && (
             <div className="flex items-start gap-1.5 rounded-lg border border-red-500/40 bg-red-950/35 px-2 py-1.5 text-[10px] leading-snug text-red-200">

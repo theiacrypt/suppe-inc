@@ -332,13 +332,42 @@ export function applyCharacterChoice(
   const characters = state.characters ?? createInitialCharacters();
   const nextChars = updateCharacterRelation(characters, episode.characterId, choice.relationDelta, state.day);
 
+  const authDelta = choice.authoritiesDelta ?? 0;
+  let nextFacilities = state.placedFacilities;
+  let nextEq = state.equilibrium;
+  let nextAuthMirror = state.authoritiesLevel;
+
+  if (authDelta !== 0 && state.placedFacilities.length > 0) {
+    nextFacilities = state.placedFacilities.map((f) => ({
+      ...f,
+      exposureScore: Math.round(
+        Math.max(0, Math.min(100, (f.exposureScore ?? 0) + authDelta * 1.1)) * 100
+      ) / 100,
+    }));
+    const maxExp = nextFacilities.reduce((m, f) => Math.max(m, f.exposureScore ?? 0), 0);
+    nextAuthMirror = maxExp;
+    if (nextEq) {
+      nextEq = {
+        ...nextEq,
+        oversight: {
+          ...nextEq.oversight,
+          maxSiteExposure: maxExp,
+        },
+      };
+    }
+  } else if (authDelta !== 0) {
+    nextAuthMirror = Math.max(0, Math.min(100, state.authoritiesLevel + authDelta));
+  }
+
   const nextState: GameState = {
     ...state,
     characters: nextChars,
+    placedFacilities: nextFacilities,
+    equilibrium: nextEq,
     eur: Math.max(0, state.eur + (choice.eurDelta ?? 0)),
     rnd: Math.max(0, state.rnd + (choice.rndDelta ?? 0)),
     inf: Math.max(0, state.inf + (choice.infDelta ?? 0)),
-    authoritiesLevel: Math.max(0, Math.min(100, state.authoritiesLevel + (choice.authoritiesDelta ?? 0))),
+    authoritiesLevel: nextAuthMirror,
   };
   return { state: nextState, responseLine: choice.responseLine };
 }

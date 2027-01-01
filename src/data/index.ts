@@ -4,16 +4,22 @@ import specialsRaw from './specials_tree.json';
 import pathsRaw from './paths_tree.json';
 import metaRaw from './synergies_and_tags.json';
 import countriesSimRaw from './countries_sim.json';
+import primitiveRulesRaw from './primitive_rules.json';
 import {
   SPECIAL_MAP_TIERS,
+  type AuditProseTemplate,
   type BasePhysics,
+  type BlockedGateRuleDef,
+  type ExclusiveForkGroupDef,
   type FacilityRole,
   type FacilityTier,
   type IndexedSkillNode,
   type PathTreeFileData,
   type PressureDef,
   type PressureId,
+  type PrimitiveRulesFileData,
   type RegionData,
+  type ResourcePoolDef,
   type SynergiesAndTagsData,
   type SynergyDef,
   type SystemTagDef,
@@ -27,12 +33,45 @@ export const INFRASTRUKTUR_TREE = infrastrukturRaw as unknown as TreeData;
 export const SPECIALS_TREE = specialsRaw as unknown as TreeData;
 export const PATHS_TREE = pathsRaw as unknown as PathTreeFileData;
 export const GAME_META = metaRaw as unknown as SynergiesAndTagsData;
+export const PRIMITIVE_RULES = primitiveRulesRaw as unknown as PrimitiveRulesFileData;
 export const COUNTRIES_SIM = countriesSimRaw as unknown as {
   total: number;
   regions: RegionData[];
   countryLonLat: Record<string, { lon: number; lat: number }>;
   isoToCountryId: Record<string, string>;
 };
+
+export const RESOURCE_POOL_DEFS: ResourcePoolDef[] = PRIMITIVE_RULES.pools;
+export const POOL_DEF_MAP: Record<string, ResourcePoolDef> = Object.fromEntries(
+  RESOURCE_POOL_DEFS.map((p) => [p.poolId, p])
+);
+
+export const AUDIT_TEMPLATES: AuditProseTemplate[] = PRIMITIVE_RULES.auditTemplates;
+export const AUDIT_TEMPLATE_MAP: Record<string, AuditProseTemplate> = Object.fromEntries(
+  AUDIT_TEMPLATES.map((t) => [t.templateId, t])
+);
+
+export const EXCLUSIVE_FORK_GROUPS: ExclusiveForkGroupDef[] = PRIMITIVE_RULES.exclusiveGroups;
+export const EXCLUSIVE_GROUP_MAP: Record<string, ExclusiveForkGroupDef> = Object.fromEntries(
+  EXCLUSIVE_FORK_GROUPS.map((g) => [g.groupId, g])
+);
+
+export const EXCLUSIVE_GROUP_BY_NODE_ID: Record<string, ExclusiveForkGroupDef> = {};
+export const EXCLUSIVE_SIBLINGS_BY_NODE_ID: Record<string, string[]> = {};
+for (const grp of EXCLUSIVE_FORK_GROUPS) {
+  for (const nid of grp.nodeIds) {
+    EXCLUSIVE_GROUP_BY_NODE_ID[nid] = grp;
+    EXCLUSIVE_SIBLINGS_BY_NODE_ID[nid] = grp.nodeIds.filter((other) => other !== nid);
+  }
+}
+
+export const BLOCKED_GATE_RULES: BlockedGateRuleDef[] = PRIMITIVE_RULES.blockedGateRules;
+export const BLOCKED_GATE_BY_EVENT_ID: Record<string, BlockedGateRuleDef> = Object.fromEntries(
+  BLOCKED_GATE_RULES.map((r) => [r.gateEventId, r])
+);
+export const BLOCKED_PATHS_BY_FLAG: Record<string, string[]> = Object.fromEntries(
+  BLOCKED_GATE_RULES.map((r) => [r.blockedFlag, r.blockedPathIds])
+);
 
 export const TREES_BY_TAB: Record<TabId, TreeData> = {
   rezept: REZEPT_TREE,
@@ -63,11 +102,17 @@ export const BASE_PHYSICS: BasePhysics = PATHS_TREE.basePhysics ?? REZEPT_TREE.b
 };
 
 export const ALL_NODES: IndexedSkillNode[] = UPGRADE_PATHS.flatMap((p) =>
-  p.nodes.map((n) => ({
-    ...n,
-    pathId: p.id,
-    tab: LEGACY_TAB_BY_NODE_ID.get(n.id) ?? ('rezept' as TabId),
-  }))
+  p.nodes.map((n) => {
+    const grp = EXCLUSIVE_GROUP_BY_NODE_ID[n.id];
+    return {
+      ...n,
+      ...(grp && !n.exclusiveGroup
+        ? { exclusiveGroup: grp.groupId, exclusiveLabel: grp.label }
+        : {}),
+      pathId: p.id,
+      tab: LEGACY_TAB_BY_NODE_ID.get(n.id) ?? ('rezept' as TabId),
+    };
+  })
 );
 
 export const NODE_MAP: Record<string, IndexedSkillNode> = Object.fromEntries(

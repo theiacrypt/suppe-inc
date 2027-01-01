@@ -16,7 +16,7 @@ import {
   applyEventOption,
   createInitialPressures,
   evaluateAchievements,
-  evaluatePressuresAndEvents,
+  evaluateStateDrivenEvents,
   getContextNewsForTick,
 } from './eventEngine';
 import { chooseBestRoute, runAutoExpansion, setRegionPriceMultiplier } from './expansion';
@@ -30,13 +30,33 @@ import {
   toggleAutoExpansionPaused,
   upgradeFacilityTier,
 } from './facilityManagement';
-import { aggregateModifiers, checkAndUnlockPaths, checkNodePurchase, getDominantDomain } from './gearEngine';
+import {
+  aggregateModifiers,
+  checkAndUnlockPaths,
+  checkNodePurchase,
+  getDominantDomain,
+  getEffectiveNodeCost,
+} from './gearEngine';
 import { HEX_MAX_LOD, hexToLonLat, lonLatToHex } from './hexGrid';
 import { gridToLonLat, lonLatToGrid } from './mapProjection';
 import { computeSoupPhysics } from './physics';
+import {
+  applyAsymmetricEma,
+  buildCausalAuditFindings,
+  createInitialEquilibriumState,
+  createInitialResourcePools,
+  getPoolCostAllowanceForNode,
+} from './primitiveEngine';
 import { evaluateSynergies } from './synergyEngine';
 import { createInitialCharacters } from './characterEngine';
-import { triggerFailForwardChaosArc } from './chaosEngine';
+import {
+  createInitialGovernanceState,
+  evaluateSpatialOversightTick,
+  resolveEnforcementDirective,
+  startGovernanceMeasure,
+  tickGovernanceState,
+  triggerAuthorityCrackdown,
+} from './chaosEngine';
 import { computeComboLabState, createInitialComboLab } from './comboLabEngine';
 import { createInitialMissionSystem, tickMissionSystem } from './missionEngine';
 import {
@@ -88,6 +108,37 @@ export {
   upgradeFacilityTier,
 };
 export const setRegionPrice = setRegionPriceMultiplier;
+
+export function startPreventionMeasure(
+  state: GameState,
+  measureId: Parameters<typeof startGovernanceMeasure>[1]
+): ReturnType<typeof startGovernanceMeasure> {
+  const res = startGovernanceMeasure(state, measureId);
+  if (!res.ok) return res;
+  const recomputed = recomputeDerivedState(res.state, false);
+  return {
+    ok: true,
+    state: {
+      ...recomputed,
+      auditFindings: buildCausalAuditFindings(recomputed),
+    },
+  };
+}
+
+export function resolveEnforcementNotice(
+  state: GameState,
+  directiveId: string
+): ReturnType<typeof resolveEnforcementDirective> {
+  const res = resolveEnforcementDirective(state, directiveId);
+  const recomputed = recomputeDerivedState(res.state, false);
+  return {
+    ...res,
+    state: {
+      ...recomputed,
+      auditFindings: buildCausalAuditFindings(recomputed),
+    },
+  };
+}
 
 const STARTER_NODES = ['rez_gemuesebruehe', 'inf_stand', 'spc_start_flyer'];
 const MAX_NEWS_ITEMS = 120;
@@ -159,6 +210,8 @@ function createEmptyFinance(): DailyFinanceReport {
     undersuppliedCount: 0,
     dirtyIncomeEur: 0,
     launderedEur: 0,
+    oversightFinesEur: 0,
+    overdraftInterestEur: 0,
     seasonLabel: `${season.monthName} · ${season.seasonLabel}`,
     monthIndex: season.monthIndex,
   };
@@ -369,6 +422,15 @@ export function createNewGameState(
     globalVictoryReached: false,
     pressureSignalStage: {},
 
+    resourcePools: createInitialResourcePools(),
+    auditFindings: [],
+    governance: createInitialGovernanceState(),
+    equilibrium: createInitialEquilibriumState(),
+    eventLatches: {},
+    lockedExclusiveGroups: {},
+    blockedFlags: [],
+    activeEnforcementNotice: null,
+
     news: [
       {
         id: 'news_init_0',
@@ -440,6 +502,9 @@ export function selectHqAtCell(
     dailySpoilageRate: 0,
     deliveryDays: 0.5,
     sightingScore: 0,
+    exposureScore: 0,
+    citationDays: 0,
+    dailyFineEur: 0,
   };
 
   const updatedRegions: Record<string, RegionState> = {
@@ -519,7 +584,24 @@ export function purchaseNode(
   if (check.alreadyOwned) {
     return { ok: false, error: 'Bereits erforscht.', state, newSynergies: [] };
   }
-  if (check.missingPrereqs.length > 0) {
+  if (check.lockedByExclusiveNodeId) {
+    const rivalName = NODE_MAP[check.lockedByExclusiveNodeId]?.name ?? check.lockedByExclusiveNodeId;
+    return {
+      ok: false,
+      error: `Exklusive Richtungsentscheidung bereits zugunsten von „${rivalName}“ vergeben.`,
+      state,
+      newSynergies: [],
+    };
+  }
+  if (check.blockedByFlag) {
+    return {
+      ok: false,
+      error: 'Dieser Zweig wurde durch eine frühere Grundsatzentscheidung verworfen.',
+      state,
+      newSynergies: [],
+    };
+  }
+  if (check.missingPrereqs.length > 0 || (check.missingUnlockAnyOf?.length ?? 0) > 0) {
     return { ok: false, error: 'Voraussetzungen fehlen.', state, newSynergies: [] };
   }
   if (check.missingCrossTabPrereqs.length > 0) {
@@ -546,18 +628,42 @@ export function purchaseNode(
     return { ok: false, error: 'Unbekannte Technologie.', state, newSynergies: [] };
   }
 
-  // Mafia nodes spend dirtyEur first, then clean eur. Non-mafia strictly spend clean eur!
-  const isMafia = node.domain === 'mafia';
+  const effectiveCost = check.effectiveCost ?? getEffectiveNodeCost(state, node);
+  const poolAllowance = getPoolCostAllowanceForNode(state, node, effectiveCost.eur);
+  const fromPool = poolAllowance.usablePoolEur;
+  const fromClean = Math.max(0, effectiveCost.eur - fromPool);
+  const nextEur = round2(Math.max(0, state.eur - fromClean));
+
+  const basePools = state.resourcePools ?? createInitialResourcePools();
+  let nextPools = basePools;
   let nextDirty = state.domainSystems?.mafia?.dirtyEur ?? 0;
-  let nextEur = state.eur;
-  if (isMafia) {
-    const fromDirty = Math.min(Math.max(0, nextDirty), node.cost.eur);
-    const fromClean = node.cost.eur - fromDirty;
-    nextDirty = round2(Math.max(0, nextDirty - fromDirty));
-    nextEur = round2(nextEur - fromClean);
-  } else {
-    nextEur = round2(nextEur - node.cost.eur);
+
+  if (poolAllowance.poolId && fromPool > 0) {
+    const targetPool = basePools[poolAllowance.poolId];
+    const currentAmt =
+      targetPool?.amount ??
+      (poolAllowance.poolId === 'shadow_cash' ? nextDirty : 0);
+    const updatedAmt = round2(Math.max(0, currentAmt - fromPool));
+    if (targetPool) {
+      nextPools = {
+        ...basePools,
+        [poolAllowance.poolId]: {
+          ...targetPool,
+          amount: updatedAmt,
+        },
+      };
+    }
+    if (poolAllowance.poolId === 'shadow_cash') {
+      nextDirty = updatedAmt;
+    }
   }
+
+  const nextLockedExclusiveGroups = node.exclusiveGroup
+    ? {
+        ...(state.lockedExclusiveGroups ?? {}),
+        [node.exclusiveGroup]: node.id,
+      }
+    : state.lockedExclusiveGroups ?? {};
 
   const prevExpansionMode = state.mods.expansionMode;
   const prevSynergyIds = new Set(state.activeSynergies);
@@ -590,8 +696,10 @@ export function purchaseNode(
   const draft: GameState = {
     ...state,
     eur: nextEur,
-    rnd: round2(state.rnd - node.cost.rnd),
-    inf: round2(state.inf - node.cost.inf),
+    rnd: round2(Math.max(0, state.rnd - effectiveCost.rnd)),
+    inf: round2(Math.max(0, state.inf - effectiveCost.inf)),
+    resourcePools: nextPools,
+    lockedExclusiveGroups: nextLockedExclusiveGroups,
     domainSystems: {
       ...state.domainSystems,
       mafia: {
@@ -616,17 +724,18 @@ export function purchaseNode(
   };
 
   const recomputed = recomputeDerivedState(draft, false);
+  const refreshedAudit = buildCausalAuditFindings(recomputed);
   const achResult = evaluateAchievements(recomputed);
 
   let nextTelemetry = updateTelemetryDiagnostics(recomputed, {
     domain: node.domain,
-    eur: node.cost.eur,
+    eur: effectiveCost.eur,
   });
-  let tempState: GameState = { ...recomputed, telemetry: nextTelemetry };
+  let tempState: GameState = { ...recomputed, auditFindings: refreshedAudit, telemetry: nextTelemetry };
   nextTelemetry = recordTelemetryAction(
     tempState,
     'UNLOCK',
-    `${node.name} (${node.domain}, ${node.cost.eur} €${isMafia && nextDirty !== state.domainSystems.mafia.dirtyEur ? ' inkl. Dirty' : ''})`
+    `${node.name} (${node.domain}, ${effectiveCost.eur} €${fromPool > 0 ? ` inkl. ${poolAllowance.poolId}` : ''})`
   );
   nextTelemetry = {
     ...nextTelemetry,
@@ -636,7 +745,7 @@ export function purchaseNode(
         day: state.day,
         nodeId: node.id,
         domain: node.domain,
-        costEur: node.cost.eur,
+        costEur: effectiveCost.eur,
         eurBefore: Math.round(state.eur),
         eurAfter: Math.round(recomputed.eur),
         dailyProfitBefore: Math.round(state.finance.netProfitEur),
@@ -673,6 +782,7 @@ export function purchaseNode(
     newSynergies,
     state: {
       ...recomputed,
+      auditFindings: refreshedAudit,
       speed: nextSpeed,
       activeEvent: nextActiveEvent,
       storyQueue: nextStoryQueue,
@@ -693,6 +803,7 @@ export function advanceDay(state: GameState): GameState {
   if (
     state.phase !== 'playing' ||
     state.activeEvent !== null ||
+    state.activeEnforcementNotice != null ||
     (state.storyQueue?.length ?? 0) > 0 ||
     (state.pendingPathReveals?.length ?? 0) > 0
   ) {
@@ -769,9 +880,73 @@ export function advanceDay(state: GameState): GameState {
     }
   }
 
-  // 4. Deep spatial economy & market share growth
+  // 4a. Tick inertial prevention measures & 30-day probation governance
+  const govTick = tickGovernanceState(current);
+  const govAdjustedFacilities =
+    govTick.sightingReduction > 0
+      ? current.placedFacilities.map((f) =>
+          (f.sightingScore ?? 0) > 0
+            ? { ...f, sightingScore: round2(Math.max(0, f.sightingScore - govTick.sightingReduction)) }
+            : f
+        )
+      : current.placedFacilities;
+
+  current = {
+    ...current,
+    governance: govTick.governance,
+    placedFacilities: govAdjustedFacilities,
+  };
+
+  // 4b. Domain-Free Behavior Primitives & Subsystem Compatibility Projection
+  const domRes = updateDomainSubsystems(current);
+  const updatedRegionsWithCult: Record<string, RegionState> = { ...current.regions };
+  for (const [rId, cult] of Object.entries(domRes.regionCultUpdates)) {
+    if (updatedRegionsWithCult[rId]) {
+      updatedRegionsWithCult[rId] = {
+        ...updatedRegionsWithCult[rId],
+        cultFollowers: cult,
+      };
+    }
+  }
+
+  // 4c. Proportional Equilibrium Friction with Asymmetric EMA Recovery (instant harm, lagged recovery)
+  const prevEq = current.equilibrium ?? createInitialEquilibriumState();
+  const ch = domRes.primitiveEval.frictionChannels;
+  const trustProtection = clamp(current.mods.trustProtection ?? 0, 0, 0.75);
+  const marketResilience = clamp(current.mods.marketResilience ?? 0, 0, 0.75);
+  const rawTrustPenalty = clamp(ch.trustPenalty * (1 - trustProtection), 0, 0.55);
+  const targetTrustFactor = round2(clamp(1.0 - rawTrustPenalty, 0.45, 1.0));
+  const trustFactor = applyAsymmetricEma(
+    prevEq.trustFactor,
+    targetTrustFactor,
+    0.28,
+    targetTrustFactor < prevEq.trustFactor,
+    0.004
+  );
+  const competitionFrictionPct = round2(
+    clamp(ch.competitionOffset * (1 - marketResilience), 0, 45)
+  );
+  const opCostSurchargePct = round2(clamp(ch.opCostSurcharge, 0, 0.45));
+
+  const preEconEquilibrium = {
+    ...prevEq,
+    trustFactor,
+    targetTrustFactor,
+    competitionFrictionPct,
+    opCostSurchargePct,
+  };
+
+  current = {
+    ...current,
+    resourcePools: domRes.resourcePools,
+    domainSystems: domRes.domainSystems,
+    placedFacilities: domRes.placedFacilities,
+    regions: updatedRegionsWithCult,
+    equilibrium: preEconEquilibrium,
+  };
+
+  // 5. Deep spatial economy & market share growth (applies live trustFactor, competition & opCost friction)
   const econ = computeRegionAndGlobalEconomy(current, true);
-  let nextEur = round2(current.eur + econ.finance.netProfitEur);
   const nextRnd = round2(current.rnd + econ.finance.rndGain);
   const nextInf = round2(current.inf + econ.finance.infGain);
 
@@ -780,22 +955,16 @@ export function advanceDay(state: GameState): GameState {
       ? current.day
       : current.stats.daysToHalfWorld;
 
-  const nextConsecutiveLossDays =
-    econ.finance.netProfitEur < 0 ? (current.consecutiveLossDays ?? 0) + 1 : 0;
-
   current = {
     ...current,
     regions: econ.regions,
     placedFacilities: econ.placedFacilities,
     finance: econ.finance,
     globalMarketShare: econ.globalMarketShare,
-    eur: nextEur,
     rnd: nextRnd,
     inf: nextInf,
-    consecutiveLossDays: nextConsecutiveLossDays,
     stats: {
       ...current.stats,
-      peakDailyProfit: Math.max(current.stats.peakDailyProfit, econ.finance.netProfitEur),
       peakDailyRevenue: Math.max(current.stats.peakDailyRevenue, econ.finance.netRevenueEur),
       totalRevenueEur: round2(
         (current.stats.totalRevenueEur ?? 0) + Math.max(0, econ.finance.netRevenueEur)
@@ -808,39 +977,92 @@ export function advanceDay(state: GameState): GameState {
     },
   };
 
-  // 5. Domain Subsystems (Mafia laundering/tribute, Bio rats/ants, Military quotas, Guru cult, Space orbital)
-  const domRes = updateDomainSubsystems(current);
-  const updatedRegionsWithCult: Record<string, RegionState> = { ...current.regions };
-  for (const [rId, cult] of Object.entries(domRes.regionCultUpdates)) {
-    if (updatedRegionsWithCult[rId]) {
-      updatedRegionsWithCult[rId] = {
-        ...updatedRegionsWithCult[rId],
-        cultFollowers: cult,
-      };
-    }
-  }
-  nextEur = round2(current.eur + domRes.extraEurDelta);
+  // 5b. Spatial Site Oversight (per-facility EMA exposure, edge-hysteresis citations, dual enforcement triggers)
+  const oversightRes = evaluateSpatialOversightTick(current, {
+    globalSiteExposureAdd: ch.siteExposureAdd,
+    extraExposureSpikeByFacility: domRes.extraExposureSpikeByFacility,
+    activeMeasureDamping: govTick.authorityDampingDelta,
+    probationDampingFactor: govTick.probationDampingFactor,
+    sightingReduction: govTick.sightingReduction,
+  });
+
+  // 5c. Settle cash flow including non-blocking Ordnungsauflagen, prevention upkeep, and liquidity overdraft
+  const oversightFinesEur = round2(oversightRes.oversight.dailyFinesEur + domRes.extraFineEur);
+  const preOverdraftNet = round2(
+    econ.finance.netProfitEur +
+      domRes.extraEurDelta -
+      govTick.measureUpkeepEur -
+      oversightFinesEur
+  );
+  const nextConsecutiveLossDays =
+    preOverdraftNet < 0 ? (current.consecutiveLossDays ?? 0) + 1 : 0;
+  const cashBeforeOverdraft = round2(current.eur + preOverdraftNet);
+  const dailyBurn = preOverdraftNet < 0 ? Math.abs(preOverdraftNet) : 0;
+  const runwayDays =
+    dailyBurn > 0.01 ? round2(Math.max(0, cashBeforeOverdraft) / dailyBurn) : 999;
+  const acuteLiquidityStress =
+    cashBeforeOverdraft < 0 ||
+    (nextConsecutiveLossDays >= 3 && runwayDays < 5 && econ.finance.totalCostsEur > 0);
+  const overdraftInterestEur = acuteLiquidityStress
+    ? round2(
+        Math.max(0, -cashBeforeOverdraft) * 0.025 +
+          (nextConsecutiveLossDays >= 3 && runwayDays < 5
+            ? econ.finance.totalCostsEur * 0.015
+            : 0)
+      )
+    : 0;
+
+  const nextEur = round2(Math.max(0, cashBeforeOverdraft - overdraftInterestEur));
+  const finalTotalCostsEur = round2(
+    econ.finance.totalCostsEur + oversightFinesEur + overdraftInterestEur
+  );
+  const finalNetProfitEur = round2(
+    econ.finance.netProfitEur - oversightFinesEur - overdraftInterestEur
+  );
+  const finalFinance: DailyFinanceReport = {
+    ...econ.finance,
+    oversightFinesEur,
+    overdraftInterestEur,
+    totalCostsEur: finalTotalCostsEur,
+    netProfitEur: finalNetProfitEur,
+    profitMarginPct:
+      econ.finance.netRevenueEur > 0
+        ? round2((finalNetProfitEur / econ.finance.netRevenueEur) * 100)
+        : 0,
+    dirtyIncomeEur: domRes.domainSystems.mafia.dailyDirtyIncomeEur,
+    launderedEur: domRes.domainSystems.mafia.dailyLaunderedEur,
+  };
+
+  const nextEquilibrium = {
+    ...preEconEquilibrium,
+    oversight: oversightRes.oversight,
+    liquidityStress: {
+      active: acuteLiquidityStress,
+      runwayDays,
+      dailyOverdraftEur: overdraftInterestEur,
+      lossStreakDays: nextConsecutiveLossDays,
+    },
+  };
+
+  // Compatibility mirror only (telemetry & press flavor read authoritiesLevel)
+  const authoritiesMirror = round2(oversightRes.oversight.maxSiteExposure);
 
   current = {
     ...current,
     eur: nextEur,
-    domainSystems: domRes.domainSystems,
-    placedFacilities: domRes.placedFacilities,
-    regions: updatedRegionsWithCult,
-    finance: {
-      ...current.finance,
-      dirtyIncomeEur: domRes.domainSystems.mafia.dailyDirtyIncomeEur,
-      launderedEur: domRes.domainSystems.mafia.dailyLaunderedEur,
+    consecutiveLossDays: nextConsecutiveLossDays,
+    placedFacilities: oversightRes.placedFacilities,
+    finance: finalFinance,
+    equilibrium: nextEquilibrium,
+    authoritiesLevel: authoritiesMirror,
+    stats: {
+      ...current.stats,
+      peakDailyProfit: Math.max(current.stats.peakDailyProfit, finalNetProfitEur),
     },
   };
 
-  // 6. Pressures & events
-  const evResult = evaluatePressuresAndEvents(current);
-  const nextAuthorities = clamp(
-    current.authoritiesLevel + evResult.authoritiesDelta + domRes.extraAuthoritiesDelta,
-    0,
-    100
-  );
+  // 6. State-driven events with latch hysteresis (zero 0-100% pressure buckets!)
+  const evResult = evaluateStateDrivenEvents(current);
   const nextGates = Array.from(
     new Set([...current.unlockedEventGates, ...evResult.unlockedGates])
   );
@@ -906,7 +1128,6 @@ export function advanceDay(state: GameState): GameState {
     }
   }
 
-  // Enqueue diegetic pressure warning signals (stage 65 / 85)
   if (evResult.newStoryItems.length > 0) {
     newStoryItems.push(...evResult.newStoryItems);
   }
@@ -931,7 +1152,7 @@ export function advanceDay(state: GameState): GameState {
     ...current,
     pressures: evResult.pressures,
     pressureSignalStage: evResult.pressureSignalStage,
-    authoritiesLevel: round2(nextAuthorities),
+    eventLatches: evResult.eventLatches,
     unlockedEventGates: nextGates,
     causalQueue: evResult.updatedQueue,
     activeEvent: nextActiveEvent,
@@ -944,6 +1165,12 @@ export function advanceDay(state: GameState): GameState {
     resolvedOneTimeEvents: nextResolvedOneTime,
     telemetry: popupTelemetry,
     speed: nextSpeed,
+  };
+
+  // 6b. Language-free Causal Audit Findings Buffer with explicit origin tags (0 prose strings in tick!)
+  current = {
+    ...current,
+    auditFindings: buildCausalAuditFindings(current, domRes.primitiveFindings),
   };
 
   // 7. Contextual news & achievements
@@ -1022,11 +1249,19 @@ export function advanceDay(state: GameState): GameState {
     });
   }
 
-  if (current.authoritiesLevel >= 100 && !current.activeChaosArc) {
-    const chaosRes = triggerFailForwardChaosArc(current);
-    current = chaosRes.state;
+  if (
+    oversightRes.enforcementTarget !== null &&
+    !current.activeEnforcementNotice &&
+    !current.activeChaosArc
+  ) {
+    const crackRes = triggerAuthorityCrackdown(current, oversightRes.enforcementTarget);
+    const postCrackRecomputed = recomputeDerivedState(crackRes.state, false);
+    current = {
+      ...postCrackRecomputed,
+      auditFindings: buildCausalAuditFindings(postCrackRecomputed, domRes.primitiveFindings),
+    };
     nextSpeed = 0;
-    incomingNews.push(chaosRes.news);
+    incomingNews.push(crackRes.news);
   }
 
   const phaseChanged = phase !== current.phase;
@@ -1137,11 +1372,6 @@ export function resolveActiveEvent(state: GameState, optionId: string): GameStat
         headline: `SONDERAUSGABE: ${finalState.companyName} erreicht 100 % Marktanteil – und kocht fröhlich weiter!`,
         category: 'milestone',
       });
-    } else if (finalState.authoritiesLevel >= 100 && !finalState.activeChaosArc) {
-      const chaosRes = triggerFailForwardChaosArc(finalState);
-      finalState = chaosRes.state;
-      finalSpeed = 0;
-      extraNews.push(chaosRes.news);
     }
   }
 
@@ -1228,21 +1458,30 @@ export function executeRegionalCoup(
     }
   }
 
-  const fahndungBump = 18;
-  const authBump = 8.5;
-  const nextPressures = {
-    ...state.pressures,
-    fahndungsDruck: {
-      ...state.pressures.fahndungsDruck,
-      value: clamp(round2((state.pressures.fahndungsDruck?.value ?? 0) + fahndungBump), 0, 100),
-    },
-  };
+  const coupExposureSpike = 20;
+  const nextPlacedFacilities = state.placedFacilities.map((f) =>
+    f.regionId === regionId
+      ? { ...f, exposureScore: 0, citationDays: 0, dailyFineEur: 0 }
+      : {
+          ...f,
+          exposureScore: clamp(round2((f.exposureScore ?? 0) + coupExposureSpike), 0, 100),
+        }
+  );
+  const maxExp = nextPlacedFacilities.reduce((m, f) => Math.max(m, f.exposureScore ?? 0), 0);
+  const prevEq = state.equilibrium ?? createInitialEquilibriumState();
 
   const draft: GameState = {
     ...state,
     regions: nextRegions,
-    pressures: nextPressures,
-    authoritiesLevel: clamp(round2(state.authoritiesLevel + authBump), 0, 100),
+    placedFacilities: nextPlacedFacilities,
+    equilibrium: {
+      ...prevEq,
+      oversight: {
+        ...prevEq.oversight,
+        maxSiteExposure: maxExp,
+      },
+    },
+    authoritiesLevel: round2(maxExp),
     domainSystems: {
       ...state.domainSystems,
       explosiv: {
@@ -1265,11 +1504,11 @@ export function executeRegionalCoup(
       ...recordTelemetryAction(
         state,
         'SYSTEM',
-        `COUP ${regionId}: Protektorat errichtet (+${authBump} Behörden, ${newEmbargoes} Embargos)`
+        `COUP ${regionId}: Protektorat errichtet (+${coupExposureSpike} Exponiertheit außerhalb, ${newEmbargoes} Embargos)`
       ),
       authoritiesEventsLast10Days: [
         ...(state.telemetry?.authoritiesEventsLast10Days ?? []).filter((e) => state.day - e.day <= 10),
-        { day: state.day, delta: authBump },
+        { day: state.day, delta: coupExposureSpike },
       ],
     },
   };

@@ -74,7 +74,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { ALL_NODES, NODE_MAP, NODE_PATH_MAP, UPGRADE_PATHS } from '../data';
+import { ALL_NODES, NODE_MAP, NODE_PATH_MAP, POOL_DEF_MAP, UPGRADE_PATHS } from '../data';
 import {
   FACILITY_MODULES,
   FACILITY_SPECIALIZATIONS,
@@ -92,7 +92,6 @@ import type {
   DomainId,
   GameSettings,
   GameState,
-  NodeMods,
   PathRevealItem,
   SkillNodeData,
   TileKind,
@@ -340,118 +339,7 @@ function getNodeIcon(node: SkillNodeData): IconComp {
   return DOMAIN_ICONS[node.domain] ?? Sparkles;
 }
 
-interface EffectBullet {
-  label: string;
-  tone: 'good' | 'warn' | 'info';
-}
-
-function getHumanEffectBullets(node: SkillNodeData): EffectBullet[] {
-  const out: EffectBullet[] = [];
-  const p = node.physics;
-  const m = node.mods;
-
-  if (p?.shelfLifeDays) {
-    out.push({
-      label:
-        p.shelfLifeDays > 0
-          ? `Längere Haltbarkeit (+${p.shelfLifeDays} Tage)`
-          : `Kürzere Haltbarkeit (${p.shelfLifeDays} Tage)`,
-      tone: p.shelfLifeDays > 0 ? 'good' : 'warn',
-    });
-  }
-  if (p?.temp === 'dual') {
-    out.push({ label: 'Beliebt bei Hitze & Kälte', tone: 'good' });
-  } else if (p?.temp === 'cold') {
-    out.push({ label: 'Beliebter bei Hitze', tone: 'info' });
-  } else if (p?.temp === 'hot') {
-    out.push({ label: 'Beliebter bei Kälte', tone: 'info' });
-  }
-  if (p?.stability && p.stability > 0) {
-    out.push({ label: 'Sicherer beim Transport', tone: 'good' });
-  }
-  if (p?.nutrition && p.nutrition > 0) {
-    out.push({ label: 'Nahrhaftere Rezeptur', tone: 'good' });
-  }
-  if (p?.naturalness) {
-    out.push({
-      label: p.naturalness > 0 ? 'Natürlicherer Geschmack' : 'Künstlichere Zutaten',
-      tone: p.naturalness > 0 ? 'good' : 'warn',
-    });
-  }
-  if (p?.addiction && p.addiction > 0) {
-    out.push({ label: 'Gäste kommen häufiger wieder', tone: 'info' });
-  }
-
-  if (m) {
-    const modEntries: Array<[keyof NodeMods, number | undefined]> = [
-      ['spoilageReduction', m.spoilageReduction],
-      ['fastFoodBreak', m.fastFoodBreak],
-      ['opCostMult', m.opCostMult],
-      ['revenueMult', m.revenueMult],
-      ['demand', m.demand],
-      ['prestige', m.prestige],
-      ['infRate', m.infRate],
-      ['rndRate', m.rndRate],
-      ['expansionSpeed', m.expansionSpeed],
-    ];
-
-    for (const [k, v] of modEntries) {
-      if (!v) continue;
-      if (k === 'spoilageReduction') {
-        out.push({ label: v > 0 ? 'Weniger Verderb' : 'Mehr Verderb', tone: v > 0 ? 'good' : 'warn' });
-      } else if (k === 'fastFoodBreak') {
-        out.push({ label: 'Gegen Fast-Food-Widerstand', tone: 'good' });
-      } else if (k === 'opCostMult') {
-        out.push({
-          label: v < 0 ? 'Geringere Betriebskosten' : 'Höhere Betriebskosten',
-          tone: v < 0 ? 'good' : 'warn',
-        });
-      } else if (k === 'revenueMult') {
-        out.push({ label: v > 0 ? 'Höhere Umsätze' : 'Geringere Umsätze', tone: v > 0 ? 'good' : 'warn' });
-      } else if (k === 'demand') {
-        out.push({ label: v > 0 ? 'Mehr Nachfrage' : 'Weniger Nachfrage', tone: v > 0 ? 'good' : 'warn' });
-      } else if (k === 'prestige') {
-        out.push({ label: v > 0 ? 'Besserer Ruf' : 'Schlechterer Ruf', tone: v > 0 ? 'good' : 'warn' });
-      } else if (k === 'infRate') {
-        out.push({ label: 'Mehr Einfluss', tone: 'good' });
-      } else if (k === 'rndRate') {
-        out.push({ label: 'Schnellere Forschung', tone: 'good' });
-      } else if (k === 'expansionSpeed') {
-        out.push({ label: 'Schnelleres Wachstum', tone: 'good' });
-      }
-    }
-  }
-
-  if (node.riskMitigation) {
-    const map: Record<string, string> = {
-      hygieneDruck: 'Stärkerer Schutz vor Kontrollen',
-      fahndungsDruck: 'Weniger Aufmerksamkeit der Ermittler',
-      kostenDruck: 'Dämpft steigende Kosten',
-      konkurrenzDruck: 'Schwächt gegnerische Ketten',
-    };
-    const text = map[node.riskMitigation.targetPressure];
-    if (text) out.push({ label: text, tone: 'good' });
-  }
-
-  if (node.facilityTier) {
-    out.push({ label: 'Schaltet neuen Standort-Typ frei', tone: 'info' });
-  }
-  if (node.expansionMode === 'full_auto') {
-    out.push({ label: 'Automatische weltweite Expansion', tone: 'good' });
-  } else if (node.expansionMode === 'semi_auto') {
-    out.push({ label: 'Unterstützt automatisches Wachstum', tone: 'info' });
-  }
-
-  // Deduplicate & cap at 3 concise human bullets
-  const seen = new Set<string>();
-  return out
-    .filter((item) => {
-      if (seen.has(item.label)) return false;
-      seen.add(item.label);
-      return true;
-    })
-    .slice(0, 3);
-}
+// Diegetic prose discipline: upgrades never display pre-chewed effect preview bullets.
 
 export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   state,
@@ -986,11 +874,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   const selectedCheck = selectedNode ? nodeCheckMap[selectedNode.id] : null;
   const selectedOwned = selectedNode ? ownedSet.has(selectedNode.id) : false;
 
-  const selectedEffects = useMemo(
-    () => (selectedNode ? getHumanEffectBullets(selectedNode) : []),
-    [selectedNode]
-  );
-
   const selectedSynergyEntries = useMemo(() => {
     if (!selectedNode) return [];
     return getSynergiesForNode(selectedNode.id, state.unlockedNodes).filter((s) => s.active);
@@ -1274,73 +1157,79 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   const ownedCount = visibleNodes.filter((n) => ownedSet.has(n.id)).length;
   const buyableCount = visibleNodes.filter((n) => !ownedSet.has(n.id) && nodeCheckMap[n.id]?.canBuy).length;
 
-  // Render clean nameless detail content (reused by desktop sidebar and mobile bottom-sheet)
+  // Render Manila Vorstands-Vorlagenblatt (zero effect preview bullets, asymmetric effective costs, exclusive fork stamps)
   const renderDetailBody = () => {
     if (!selectedNode || !selectedCheck) return null;
-    const pal = getNodePalette(selectedNode.id);
     const NodeIcon = getNodeIcon(selectedNode);
 
     const missingPrereqs = selectedCheck.missingPrereqs ?? [];
     const missingAnyOf = selectedCheck.missingUnlockAnyOf ?? [];
-    const dirtyCashAvailable = state.domainSystems?.mafia?.dirtyEur ?? 0;
+    const effCost = selectedCheck.effectiveCost ?? selectedNode.cost;
+    const discardedById = selectedCheck.lockedByExclusiveNodeId ?? null;
+    const exclusiveSiblings = (selectedCheck.exclusiveSiblingIds ?? [])
+      .map((id) => NODE_MAP[id])
+      .filter((n): n is NonNullable<typeof n> => Boolean(n));
+
+    const poolId = selectedCheck.poolPaymentPoolId ?? null;
+    const poolAvailable = selectedCheck.poolPaymentAvailable ?? 0;
+    const poolLabel = poolId ? POOL_DEF_MAP[poolId]?.label ?? poolId : null;
+    const totalAvailableEur = state.eur + poolAvailable;
+
+    const tileKindLabel =
+      selectedNode.tileKind &&
+      selectedNode.tileKind !== 'standard' &&
+      selectedNode.tileKind !== 'secret'
+        ? TILE_KIND_LABELS[selectedNode.tileKind].label
+        : null;
+
+    const caseRef = `AZ-${selectedNode.id.toUpperCase().replace(/_/g, '-')}`;
 
     return (
       <>
-        <div className="flex-1 space-y-3.5 overflow-y-auto px-4 py-3.5">
-          {/* Header: Icon + accent dot + Title (ZERO path/domain names!) */}
-          <div className="flex items-start gap-3">
-            <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border shadow-inner"
-              style={{
-                backgroundColor: pal.bg,
-                borderColor: pal.border,
-                color: pal.text,
-              }}
-            >
-              <NodeIcon className="h-5 w-5" />
-            </div>
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-[#1C1917]">
+          {/* Unboxed Dossier Metadata Kicker (Zero-Pill Discipline) */}
+          <div className="flex items-start justify-between gap-2 border-b border-[#C7BBA6] pb-3">
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: pal.color }}
-                  aria-hidden="true"
-                />
-                {selectedNode.tileKind &&
-                  selectedNode.tileKind !== 'standard' &&
-                  selectedNode.tileKind !== 'secret' && (
-                    <span
-                      className="inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[10px] font-bold"
-                      style={{
-                        color: TILE_KIND_LABELS[selectedNode.tileKind].color,
-                        backgroundColor: TILE_KIND_LABELS[selectedNode.tileKind].bg,
-                        borderColor: TILE_KIND_LABELS[selectedNode.tileKind].border,
-                      }}
-                    >
-                      {selectedNode.tileKind === 'bridge' && <GitMerge className="h-2.5 w-2.5" />}
-                      {selectedNode.tileKind === 'keystone' && <Star className="h-2.5 w-2.5" />}
-                      {TILE_KIND_LABELS[selectedNode.tileKind].label}
-                    </span>
-                  )}
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[#57534E]">
+                <span>{caseRef}</span>
+                <span aria-hidden="true">·</span>
+                <span>Ring {selectedNode.ring}</span>
+                {tileKindLabel && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{tileKindLabel}</span>
+                  </>
+                )}
                 {selectedOwned && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                    <Check className="h-2.5 w-2.5" />
-                    Aktiv
-                  </span>
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-semibold text-[#14532D]">Gezeichnet</span>
+                  </>
+                )}
+                {!selectedOwned && discardedById && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-semibold text-[#991B1B]">Verworfen</span>
+                  </>
                 )}
               </div>
-              <h2 className="mt-0.5 text-base font-extrabold leading-snug text-slate-50">
-                {selectedNode.name}
-              </h2>
+
+              <div className="mt-1.5 flex items-start gap-2.5">
+                <NodeIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#57534E]" />
+                <h2 className="font-display text-lg font-bold leading-snug text-[#1C1917]">
+                  {selectedNode.name}
+                </h2>
+              </div>
             </div>
+
             <button
               type="button"
               onClick={() => {
                 setSelectedId(null);
                 setPreviousSelectedId(null);
               }}
-              className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
-              aria-label="Schließen"
+              className="shrink-0 rounded p-1 text-[#57534E] transition hover:bg-[#DDD2BE] hover:text-[#1C1917]"
+              aria-label="Vorlage schließen"
             >
               <X className="h-4 w-4" />
             </button>
@@ -1355,134 +1244,129 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 setPreviousSelectedId(null);
                 jumpToPartnerNode(backId);
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-amber-400/60 hover:text-amber-200"
+              className="inline-flex items-center gap-1.5 border border-[#C7BBA6] bg-[#DDD2BE] px-2.5 py-1 text-xs font-medium text-[#1C1917] transition hover:border-[#854D0E]"
             >
               <ArrowRight className="h-3 w-3 rotate-180" />
               Zurück zu {NODE_MAP[previousSelectedId].name}
             </button>
           )}
 
-          {/* Natural German Description + optional humor flavorText */}
-          <div className="space-y-1.5">
-            <p className="text-[13px] leading-relaxed text-slate-300">{selectedNode.desc}</p>
+          {/* Exclusive Fork Stamp (Discarded vs. Pending Grundsatzentscheidung) */}
+          {!selectedOwned && discardedById && (
+            <div className="border border-[#991B1B]/60 bg-[#991B1B]/[0.06] px-3 py-2.5 text-xs leading-relaxed text-[#991B1B]">
+              <div className="font-mono text-[11px] font-semibold tracking-wide">
+                AKTENVERMERK · DAUERHAFT VERWORFEN
+              </div>
+              <p className="mt-1 font-prose text-[13.5px]">
+                Diese Richtungsentscheidung wurde zugunsten der Vorlage „
+                {NODE_MAP[discardedById]?.name ?? discardedById}“ geschlossen.
+              </p>
+            </div>
+          )}
+
+          {!selectedOwned && !discardedById && exclusiveSiblings.length > 0 && (
+            <div className="border-y border-[#991B1B]/45 py-2.5 text-xs text-[#991B1B]">
+              <div className="font-mono text-[11px] font-semibold">
+                Grundsatzentscheidung
+                {selectedNode.exclusiveLabel ? ` · ${selectedNode.exclusiveLabel}` : ''}
+              </div>
+              <p className="mt-1 font-prose text-[13.5px] leading-snug text-[#1C1917]">
+                Zeichnung dieser Vorlage verwirft dauerhaft die Alternativen:
+              </p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                {exclusiveSiblings.map((sib, idx) => (
+                  <React.Fragment key={sib.id}>
+                    {idx > 0 && (
+                      <span className="text-[#57534E]" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    {visibleIdSet.has(sib.id) ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playClick();
+                          jumpToPartnerNode(sib.id);
+                        }}
+                        className="font-medium text-[#991B1B] underline decoration-[#991B1B]/50 underline-offset-2 hover:text-[#1C1917]"
+                      >
+                        {sib.name}
+                      </button>
+                    ) : (
+                      <span className="font-medium text-[#991B1B]">{sib.name}</span>
+                    )}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Pure Editorial Prose (15px Source Serif 4, no thick left borders, zero effect bullets) */}
+          <div className="space-y-3">
+            <p className="font-prose text-[15px] leading-[1.68] text-[#1C1917]">
+              {selectedNode.desc}
+            </p>
             {selectedNode.flavorText && (
-              <p className="border-l-2 border-amber-500/40 pl-2.5 text-[11.5px] italic leading-snug text-amber-200/75">
+              <p className="border-t border-[#C7BBA6] pt-2.5 font-prose text-[14px] italic leading-relaxed text-[#57534E]">
                 „{selectedNode.flavorText}“
               </p>
             )}
           </div>
 
-          {/* 1-3 Brief Human-Readable Effect Bullets */}
-          {selectedEffects.length > 0 && (
-            <ul className="space-y-1.5">
-              {selectedEffects.map((eff, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-center gap-2 rounded-lg bg-slate-950/65 px-2.5 py-1.5 text-xs font-medium text-slate-200"
-                >
-                  <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                      eff.tone === 'good'
-                        ? 'bg-emerald-400'
-                        : eff.tone === 'warn'
-                        ? 'bg-rose-400'
-                        : 'bg-amber-400'
-                    }`}
-                  />
-                  <span>{eff.label}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {/* Unlocked Facility Modules / Specializations */}
+          {/* Unlocked Facility Specializations / Modules (unboxed text list) */}
           {NODE_FACILITY_UNLOCK_MAP[selectedNode.id] && (
-            <div className="space-y-1 rounded-lg border border-sky-500/30 bg-sky-950/20 px-2.5 py-2 text-[11px]">
-              <div className="flex items-center gap-1.5 font-semibold text-sky-200">
-                <Package className="h-3.5 w-3.5 shrink-0 text-sky-400" />
-                <span>Schaltet Filial-Upgrade frei</span>
+            <div className="border-t border-[#C7BBA6] pt-3 text-xs">
+              <div className="font-mono text-[11px] font-semibold text-[#57534E]">
+                Bau- &amp; Ausstattungsfreigabe
               </div>
-              <div className="flex flex-wrap gap-1">
-                {NODE_FACILITY_UNLOCK_MAP[selectedNode.id].specs.map((label) => (
-                  <span
-                    key={`spec_${label}`}
-                    className="rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200"
-                  >
-                    Rolle: {label}
-                  </span>
-                ))}
-                {NODE_FACILITY_UNLOCK_MAP[selectedNode.id].modules.map((label) => (
-                  <span
-                    key={`mod_${label}`}
-                    className="rounded border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-200"
-                  >
-                    Modul: {label}
-                  </span>
-                ))}
+              <div className="mt-1 font-prose text-[14px] text-[#1C1917]">
+                {[
+                  ...NODE_FACILITY_UNLOCK_MAP[selectedNode.id].specs.map(
+                    (label) => `Standortrolle ${label}`
+                  ),
+                  ...NODE_FACILITY_UNLOCK_MAP[selectedNode.id].modules.map(
+                    (label) => `Ausbaumodul ${label}`
+                  ),
+                ].join(' · ')}
               </div>
             </div>
           )}
 
-          {/* Active Symbiosen */}
-          {selectedPositiveSynergies.length > 0 && (
-            <div className="space-y-1">
+          {/* Active Symbiosen & Reibungen (post-discovery narrative records, no numeric tags) */}
+          {(selectedPositiveSynergies.length > 0 || selectedFrictions.length > 0) && (
+            <div className="space-y-2.5 border-t border-[#C7BBA6] pt-3">
               {selectedPositiveSynergies.map((entry) => (
-                <div
-                  key={entry.synergy.id}
-                  className="flex items-start gap-2 rounded-lg border border-teal-400/35 bg-teal-950/25 px-2.5 py-1.5 text-xs text-teal-100"
-                >
-                  <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-300" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate font-semibold">{entry.synergy.name}</span>
-                      <span className="shrink-0 rounded bg-teal-500/20 px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-teal-300">
-                        Symbiose
-                      </span>
-                    </div>
-                    {entry.synergy.comboName && (
-                      <div className="truncate text-[10px] text-amber-300/80">
-                        Kombo: {entry.synergy.comboName}
-                      </div>
-                    )}
+                <div key={entry.synergy.id} className="text-xs">
+                  <div className="font-mono text-[11px] text-[#14532D]">
+                    Aktive Wechselwirkung · {entry.synergy.name}
                   </div>
+                  {entry.synergy.comboName && (
+                    <div className="mt-0.5 font-prose text-[13.5px] italic text-[#57534E]">
+                      Hausrezeptur: {entry.synergy.comboName}
+                    </div>
+                  )}
                 </div>
               ))}
-            </div>
-          )}
-
-          {/* Active Absurde Reibungen */}
-          {selectedFrictions.length > 0 && (
-            <div className="space-y-1">
               {selectedFrictions.map((entry) => (
-                <div
-                  key={entry.synergy.id}
-                  className="flex items-start gap-2 rounded-lg border border-rose-400/40 bg-rose-950/30 px-2.5 py-1.5 text-xs text-rose-200"
-                >
-                  <Flame className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate font-semibold">{entry.synergy.name}</span>
-                      <span className="shrink-0 rounded bg-rose-500/20 px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-rose-300">
-                        Absurde Reibung
-                      </span>
-                    </div>
-                    <div className="mt-0.5 text-[10.5px] leading-snug text-rose-200/80">
-                      {entry.synergy.desc}
-                    </div>
+                <div key={entry.synergy.id} className="text-xs">
+                  <div className="font-mono text-[11px] font-semibold text-[#991B1B]">
+                    Betriebliche Reibung · {entry.synergy.name}
                   </div>
+                  <p className="mt-0.5 font-prose text-[13.5px] leading-snug text-[#1C1917]">
+                    {entry.synergy.desc}
+                  </p>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Clickable Symbiose / Reibung Partner Jump Buttons (same 1-tab canvas) */}
+          {/* Partner Cross-References */}
           {selectedPartners.length > 0 && (
-            <div className="space-y-1.5 rounded-lg border border-cyan-500/25 bg-cyan-950/20 px-3 py-2 text-xs">
-              <div className="flex items-center gap-1.5 font-semibold text-cyan-200">
-                <GitMerge className="h-3.5 w-3.5 text-cyan-400" />
-                Symbiosen &amp; Reibungen
+            <div className="border-t border-[#C7BBA6] pt-3 text-xs">
+              <div className="font-mono text-[11px] text-[#57534E]">
+                Verknüpfte Vorlagen im Netzplan
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {selectedPartners.map(({ node: target, isFriction, isActive }) => (
                   <button
                     key={target.id}
@@ -1491,15 +1375,15 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       soundEngine.playClick();
                       jumpToPartnerNode(target.id);
                     }}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                    className={`inline-flex items-center gap-1 border px-2 py-1 text-xs font-medium transition ${
                       isFriction
-                        ? 'border-rose-400/40 bg-rose-950/40 text-rose-200 hover:border-rose-300'
+                        ? 'border-[#991B1B]/45 bg-[#DDD2BE] text-[#991B1B] hover:border-[#991B1B]'
                         : isActive
-                        ? 'border-teal-400/50 bg-teal-950/40 text-teal-100 hover:border-teal-300'
-                        : 'border-cyan-400/35 bg-slate-900/90 text-cyan-100 hover:border-cyan-300'
+                        ? 'border-[#14532D]/45 bg-[#DDD2BE] text-[#14532D] hover:border-[#14532D]'
+                        : 'border-[#C7BBA6] bg-[#DDD2BE] text-[#1C1917] hover:border-[#854D0E]'
                     }`}
                   >
-                    <span className="max-w-[165px] truncate">{target.name}</span>
+                    <span className="max-w-[180px] truncate">{target.name}</span>
                     <ArrowRight className="h-3 w-3 shrink-0" />
                   </button>
                 ))}
@@ -1508,12 +1392,12 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           )}
 
           {/* Missing Convergence Path (unlockAnyOf) */}
-          {!selectedOwned && missingAnyOf.length > 0 && (
-            <div className="space-y-1.5 rounded-lg border border-amber-500/30 bg-amber-950/15 px-3 py-2 text-xs text-slate-300">
-              <div className="font-semibold text-amber-200">
-                Freischaltbar über einen beliebigen Weg:
+          {!selectedOwned && !discardedById && missingAnyOf.length > 0 && (
+            <div className="border-t border-[#C7BBA6] pt-3 text-xs">
+              <div className="font-mono text-[11px] text-[#57534E]">
+                Erforderliche Anschlussvorlage (einer der Wege genügt)
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {missingAnyOf
                   .filter((id) => visibleIdSet.has(id) || ownedSet.has(id))
                   .map((id) => {
@@ -1527,7 +1411,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                           soundEngine.playClick();
                           jumpToPartnerNode(id);
                         }}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900/90 px-2 py-1 text-[11px] font-medium text-slate-200 transition hover:border-amber-400/70 hover:text-amber-200"
+                        className="inline-flex items-center gap-1 border border-[#C7BBA6] bg-[#DDD2BE] px-2 py-1 text-xs font-medium text-[#1C1917] transition hover:border-[#854D0E]"
                       >
                         {target.name}
                       </button>
@@ -1538,10 +1422,10 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           )}
 
           {/* Missing Intra-Path Prerequisites */}
-          {!selectedOwned && missingPrereqs.length > 0 && (
-            <div className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs">
-              <div className="font-semibold text-slate-400">Benötigt vorher:</div>
-              <div className="flex flex-wrap gap-1.5">
+          {!selectedOwned && !discardedById && missingPrereqs.length > 0 && (
+            <div className="border-t border-[#C7BBA6] pt-3 text-xs">
+              <div className="font-mono text-[11px] text-[#57534E]">Vorausgesetzte Vorlagen</div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {missingPrereqs.map((pid) => {
                   const target = NODE_MAP[pid];
                   const canJump = visibleIdSet.has(pid) && Boolean(target);
@@ -1553,16 +1437,16 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                         soundEngine.playClick();
                         jumpToPartnerNode(pid);
                       }}
-                      className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-medium text-slate-200 transition hover:border-amber-400/60 hover:text-amber-200"
+                      className="border border-[#C7BBA6] bg-[#DDD2BE] px-2 py-1 text-xs font-medium text-[#1C1917] transition hover:border-[#854D0E]"
                     >
                       {target.name}
                     </button>
                   ) : (
                     <span
                       key={pid}
-                      className="rounded-md bg-slate-900/70 px-2 py-1 text-[11px] text-slate-400"
+                      className="font-prose text-[13.5px] italic text-[#57534E]"
                     >
-                      Vorherige Entwicklung
+                      Vorgelagerte Entwicklungsstufe erforderlich
                     </span>
                   );
                 })}
@@ -1570,73 +1454,80 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </div>
           )}
 
-          {/* Soft Physics Warnings */}
-          {!selectedOwned && selectedCheck.physicsWarnings.length > 0 && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 px-3 py-2 text-[11px] leading-snug text-amber-200/90">
-              {selectedCheck.physicsWarnings[0]}
+          {/* Soft Physics Advisory */}
+          {!selectedOwned && !discardedById && selectedCheck.physicsWarnings.length > 0 && (
+            <div className="border-t border-[#C7BBA6] pt-3 font-prose text-[13.5px] italic text-[#854D0E]">
+              Laborhinweis: {selectedCheck.physicsWarnings[0]}
             </div>
           )}
 
-          {/* Clean Cost Row */}
-          {!selectedOwned && (
-            <div className="space-y-1.5 pt-0.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                {selectedNode.cost.eur > 0 && (
+          {/* Asymmetric Effective Cost Ledger */}
+          {!selectedOwned && !discardedById && (
+            <div className="border-t border-[#C7BBA6] pt-3">
+              <div className="font-mono text-[11px] text-[#57534E]">
+                Bewilligungsaufwand
+                {selectedNode.ring >= 3 ? ' (inkl. Konzernstufe)' : ''}
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-sm font-semibold tabular-nums">
+                {effCost.eur > 0 && (
                   <span
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 ${
-                      (selectedCheck.usesDirtyCash
-                        ? state.eur + dirtyCashAvailable
-                        : state.eur) >= selectedNode.cost.eur
-                        ? selectedCheck.usesDirtyCash
-                          ? 'border-rose-500/45 bg-rose-950/35 text-rose-200'
-                          : 'border-slate-700 bg-slate-950/80 text-slate-100'
-                        : 'border-rose-500/40 bg-rose-950/25 text-rose-300'
-                    }`}
+                    className={
+                      totalAvailableEur >= effCost.eur ? 'text-[#1C1917]' : 'text-[#991B1B]'
+                    }
                   >
-                    <Euro className="h-3.5 w-3.5 text-amber-400" />
-                    {selectedNode.cost.eur.toLocaleString('de-DE')}
+                    {effCost.eur.toLocaleString('de-DE')} €
                   </span>
                 )}
-                {selectedNode.cost.rnd > 0 && (
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 ${
-                      state.rnd >= selectedNode.cost.rnd
-                        ? 'border-slate-700 bg-slate-950/80 text-slate-100'
-                        : 'border-rose-500/40 bg-rose-950/25 text-rose-300'
-                    }`}
-                  >
-                    <FlaskConical className="h-3.5 w-3.5 text-cyan-400" />
-                    {selectedNode.cost.rnd}
-                  </span>
+                {effCost.rnd > 0 && (
+                  <>
+                    {effCost.eur > 0 && (
+                      <span className="text-[#57534E]" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    <span
+                      className={state.rnd >= effCost.rnd ? 'text-[#1C1917]' : 'text-[#991B1B]'}
+                    >
+                      {effCost.rnd.toLocaleString('de-DE')} F&amp;E
+                    </span>
+                  </>
                 )}
-                {selectedNode.cost.inf > 0 && (
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 ${
-                      state.inf >= selectedNode.cost.inf
-                        ? 'border-slate-700 bg-slate-950/80 text-slate-100'
-                        : 'border-rose-500/40 bg-rose-950/25 text-rose-300'
-                    }`}
-                  >
-                    <Megaphone className="h-3.5 w-3.5 text-purple-400" />
-                    {selectedNode.cost.inf}
-                  </span>
+                {effCost.inf > 0 && (
+                  <>
+                    {(effCost.eur > 0 || effCost.rnd > 0) && (
+                      <span className="text-[#57534E]" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    <span
+                      className={state.inf >= effCost.inf ? 'text-[#1C1917]' : 'text-[#991B1B]'}
+                    >
+                      {effCost.inf.toLocaleString('de-DE')} INF
+                    </span>
+                  </>
                 )}
               </div>
-              {selectedCheck.usesDirtyCash && (
-                <div className="text-[11px] font-medium text-rose-300">
-                  Schattengeld aus der Unterwelt-Kasse kann genutzt werden.
-                </div>
+              {poolLabel && poolAvailable > 0 && (
+                <p className="mt-1 font-prose text-[13px] italic text-[#57534E]">
+                  Nebenkasse anrechenbar ({poolLabel}: bis zu{' '}
+                  {Math.round(poolAvailable).toLocaleString('de-DE')} €).
+                </p>
               )}
             </div>
           )}
         </div>
 
-        {/* Sticky Primary Action */}
-        <div className="shrink-0 border-t border-slate-800/80 bg-slate-950/75 px-4 py-3">
+        {/* Sticky Primary Dossier Signature Action */}
+        <div className="shrink-0 border-t border-[#C7BBA6] bg-[#DDD2BE] px-5 py-3.5">
           {selectedOwned ? (
-            <div className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500/15 py-2.5 text-sm font-bold text-emerald-300">
+            <div className="flex w-full items-center justify-center gap-2 border border-[#14532D]/50 py-2 font-mono text-xs font-semibold tracking-wide text-[#14532D]">
               <Check className="h-4 w-4" />
-              Aktiv
+              VORLAGE GEZEICHNET
+            </div>
+          ) : discardedById ? (
+            <div className="flex w-full items-center justify-center gap-2 border border-[#991B1B]/55 py-2 font-mono text-xs font-semibold tracking-wide text-[#991B1B]">
+              <X className="h-4 w-4" />
+              VORLAGE VERWORFEN
             </div>
           ) : (
             <button
@@ -1646,20 +1537,20 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 soundEngine.playBubble();
                 onBuyNode(selectedNode.id);
               }}
-              className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-extrabold transition ${
+              className={`flex w-full items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold transition ${
                 selectedCheck.canBuy
-                  ? 'cursor-pointer bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-400 active:scale-[0.99]'
-                  : 'cursor-not-allowed bg-slate-800/90 text-slate-500'
+                  ? 'cursor-pointer bg-[#854D0E] text-[#FDFBF7] shadow-sm hover:bg-[#713F12] active:scale-[0.99]'
+                  : 'cursor-not-allowed border border-[#C7BBA6] bg-[#E3DAC9] text-[#57534E]'
               }`}
             >
               {selectedCheck.canBuy ? (
-                'Erforschen'
+                'Vorlage zeichnen'
               ) : (
                 <>
                   <Lock className="h-3.5 w-3.5" />
                   {missingPrereqs.length > 0 || missingAnyOf.length > 0
-                    ? 'Noch gesperrt'
-                    : 'Zu wenig Mittel'}
+                    ? 'Voraussetzungen offen'
+                    : 'Mittel unzureichend'}
                 </>
               )}
             </button>
@@ -1670,7 +1561,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   };
 
   return (
-    <div className="relative flex h-full min-h-0 w-full overflow-hidden bg-transparent text-slate-100">
+    <div className="relative flex h-full min-h-0 w-full overflow-hidden bg-transparent text-[#EBE5D8]">
       <style>{`
         @keyframes hexFogReveal {
           from { opacity: 0; }
@@ -1689,7 +1580,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
         }
       `}</style>
 
-      {/* Main Full-Height Spacious Single-Tab Hex Canvas */}
+      {/* Main Full-Height Spacious Single-Tab Hex Canvas on #141311 Tactical Table */}
       <div
         ref={svgWrapRef}
         data-tour="skill-tree-canvas"
@@ -1697,9 +1588,9 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           activeReveal ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
         }`}
         style={{
-          backgroundColor: 'rgba(8, 13, 24, 0.24)',
+          backgroundColor: 'rgba(20, 19, 17, 0.88)',
           backgroundImage:
-            'radial-gradient(ellipse at 50% 48%, rgba(30,41,59,0.22) 0%, rgba(2,6,23,0.52) 80%), linear-gradient(rgba(148,163,184,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.055) 1px, transparent 1px)',
+            'radial-gradient(ellipse at 50% 48%, rgba(44, 39, 33, 0.28) 0%, rgba(16, 15, 13, 0.78) 82%), linear-gradient(rgba(214, 206, 190, 0.048) 1px, transparent 1px), linear-gradient(90deg, rgba(214, 206, 190, 0.048) 1px, transparent 1px)',
           backgroundSize: '100% 100%, 48px 48px, 48px 48px',
         }}
       >
@@ -1814,6 +1705,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 const isRevealTarget = revealHighlightIds.has(node.id);
                 const interactionKind = interactionPartnerMap.get(node.id) ?? null;
                 const isAffordable = Boolean(!owned && check?.canBuy);
+                const isDiscarded = Boolean(!owned && check?.lockedByExclusiveNodeId);
                 const dimmed =
                   activeReveal
                     ? !isRevealTarget
@@ -1826,15 +1718,19 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   ? pal.color
                   : isRevealTarget
                   ? pal.color
+                  : isDiscarded
+                  ? '#1A1615'
                   : isAffordable
-                  ? '#1e293b'
+                  ? '#26221D'
                   : kind === 'bridge'
-                  ? '#13202e'
-                  : '#141c2b';
+                  ? '#182126'
+                  : '#1B1916';
                 const fillOpacity = owned
                   ? 0.28
                   : isRevealTarget
                   ? 0.22
+                  : isDiscarded
+                  ? 0.85
                   : isAffordable
                   ? 0.96
                   : 0.92;
@@ -1842,15 +1738,17 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   ? pal.border
                   : isRevealTarget
                   ? pal.color
+                  : isDiscarded
+                  ? '#991B1B'
                   : isAffordable
-                  ? '#fef08a'
+                  ? '#FDE68A'
                   : kind === 'bridge'
-                  ? '#22d3ee'
+                  ? '#22D3EE'
                   : kind === 'keystone'
-                  ? '#facc15'
+                  ? '#EAB308'
                   : kind === 'core'
                   ? pal.border
-                  : '#475569';
+                  : '#57534E';
                 const strokeWidth = isRevealTarget
                   ? 3.4
                   : owned
@@ -1871,7 +1769,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   <g
                     key={node.id}
                     transform={`translate(${pos.x}, ${pos.y})`}
-                    opacity={dimmed ? (activeReveal ? 0.28 : 0.16) : 1}
+                    opacity={dimmed ? (activeReveal ? 0.28 : 0.16) : isDiscarded ? 0.62 : 1}
                     className="hex-fog-node cursor-pointer transition-opacity duration-300"
                     onMouseEnter={() => {
                       if (!activeReveal) setHoveredId(node.id);
@@ -1906,9 +1804,9 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       <polygon
                         points={HEX_POINTS}
                         fill="none"
-                        stroke="#ffffff"
-                        strokeWidth={4}
-                        strokeOpacity={0.92}
+                        stroke="#E3DAC9"
+                        strokeWidth={3.8}
+                        strokeOpacity={0.94}
                         transform={`scale(${(tileScale * 1.14).toFixed(2)})`}
                         filter="url(#hex-node-glow)"
                       />
@@ -1936,7 +1834,9 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       fillOpacity={fillOpacity}
                       stroke={stroke}
                       strokeWidth={strokeWidth}
-                      strokeDasharray={kind === 'bridge' && !owned ? '6 3' : undefined}
+                      strokeDasharray={
+                        isDiscarded ? '4 4' : kind === 'bridge' && !owned ? '6 3' : undefined
+                      }
                       transform={tileScale !== 1 ? `scale(${tileScale})` : undefined}
                       className={isAffordable && !activeReveal ? 'hex-buyable-pulse' : undefined}
                       filter={owned || isRevealTarget ? 'url(#hex-node-glow)' : undefined}
@@ -1950,17 +1850,21 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       stroke={
                         owned || isRevealTarget
                           ? '#ffffff'
+                          : isDiscarded
+                          ? '#991B1B'
                           : isAffordable
                           ? '#f59e0b'
                           : kind === 'keystone'
                           ? '#facc15'
                           : kind === 'core'
                           ? pal.border
-                          : '#334155'
+                          : '#44403C'
                       }
                       strokeOpacity={
                         owned || isRevealTarget
                           ? 0.28
+                          : isDiscarded
+                          ? 0.45
                           : isAffordable
                           ? 0.45
                           : kind === 'keystone' || kind === 'core'
@@ -1981,9 +1885,11 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                         color={
                           owned || isRevealTarget
                             ? '#f8fafc'
+                            : isDiscarded
+                            ? '#78716C'
                             : isAffordable
                             ? '#fde68a'
-                            : '#94a3b8'
+                            : '#A8A29E'
                         }
                         strokeWidth={owned || isAffordable || isRevealTarget ? 2.1 : 1.8}
                       />
@@ -1992,7 +1898,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                     {/* Tiny Bridge badge dot */}
                     {kind === 'bridge' && (
                       <g transform="translate(0, 26)" pointerEvents="none">
-                        <circle r={6.5} fill="#0e7490" stroke="#0b111c" strokeWidth={1.6} />
+                        <circle r={6.5} fill="#0e7490" stroke="#141311" strokeWidth={1.6} />
                         <GitMerge className="h-3 w-3" x={-4.5} y={-4.5} width={9} height={9} color="#cffafe" />
                       </g>
                     )}
@@ -2000,7 +1906,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                     {/* Tiny Keystone badge dot */}
                     {kind === 'keystone' && (
                       <g transform="translate(0, 28)" pointerEvents="none">
-                        <circle r={7} fill="#a16207" stroke="#0b111c" strokeWidth={1.6} />
+                        <circle r={7} fill="#a16207" stroke="#141311" strokeWidth={1.6} />
                         <Star className="h-3 w-3" x={-4.5} y={-4.5} width={9} height={9} color="#fef08a" fill="#fef08a" />
                       </g>
                     )}
@@ -2008,7 +1914,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                     {/* Tiny top-right check dot when owned */}
                     {owned && (
                       <g transform="translate(22, -22)" pointerEvents="none">
-                        <circle r={7} fill={pal.color} stroke="#0b111c" strokeWidth={2} />
+                        <circle r={7} fill={pal.color} stroke="#141311" strokeWidth={2} />
                         <path
                           d="M -3 0.2 L -0.8 2.4 L 3.2 -2.2"
                           fill="none"
@@ -2020,6 +1926,20 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       </g>
                     )}
 
+                    {/* Top-right crimson X mark when permanently discarded by exclusive fork */}
+                    {isDiscarded && (
+                      <g transform="translate(22, -22)" pointerEvents="none">
+                        <circle r={7} fill="#991B1B" stroke="#141311" strokeWidth={2} />
+                        <path
+                          d="M -2.5 -2.5 L 2.5 2.5 M 2.5 -2.5 L -2.5 2.5"
+                          fill="none"
+                          stroke="#FDFBF7"
+                          strokeWidth={1.7}
+                          strokeLinecap="round"
+                        />
+                      </g>
+                    )}
+
                     {/* Tiny top-right amber dot when ready to research */}
                     {isAffordable && (
                       <circle
@@ -2027,7 +1947,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                         cy={-22}
                         r={5}
                         fill="#f59e0b"
-                        stroke="#0b111c"
+                        stroke="#141311"
                         strokeWidth={2}
                         pointerEvents="none"
                       />
@@ -2310,24 +2230,24 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           </div>
         )}
 
-        {/* Portrait Bottom-Sheet Detail Card (< 768px) */}
+        {/* Portrait Bottom-Sheet Vorstands-Vorlagenblatt (< 768px) */}
         {selectedNode && !activeReveal && (
           <div
-            className="absolute inset-x-0 bottom-0 z-30 flex max-h-[62%] flex-col rounded-t-2xl border-t border-slate-700/90 bg-slate-900/97 shadow-2xl backdrop-blur-lg md:hidden"
+            className="dossier-sheet dossier-modal-enter absolute inset-x-0 bottom-0 z-30 flex max-h-[64%] flex-col border-t border-[#C7BBA6] md:hidden"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-center pt-2 pb-1">
-              <div className="h-1 w-10 rounded-full bg-slate-700" />
+              <div className="h-1 w-10 bg-[#C7BBA6]" />
             </div>
             {renderDetailBody()}
           </div>
         )}
       </div>
 
-      {/* Landscape Fixed 300px Right Dark-Glass Inspector Panel */}
+      {/* Landscape Fixed 340px Right Manila Vorstands-Vorlagenblatt */}
       {selectedNode && !activeReveal && (
-        <aside className="hidden w-[300px] shrink-0 flex-col border-l border-slate-700/80 bg-slate-950/86 shadow-2xl backdrop-blur-md md:flex">
+        <aside className="dossier-sheet dossier-modal-enter hidden w-[340px] shrink-0 flex-col border-l border-[#C7BBA6] md:flex">
           {renderDetailBody()}
         </aside>
       )}

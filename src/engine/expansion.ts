@@ -712,6 +712,15 @@ export function computeBuildPreviewAtCell(
     warnings.unshift(hexOccupiedWarning);
   }
 
+  const sealedUntilDay = state.governance?.probation?.sealedRegionsUntilDay?.[region.id] ?? 0;
+  const isRegionSealed = sealedUntilDay > state.day;
+  const sealedReason = isRegionSealed
+    ? `Behördliche Standortsperre bis Tag ${sealedUntilDay} (Vollstreckungsauflage).`
+    : undefined;
+  if (sealedReason) {
+    warnings.unshift(sealedReason);
+  }
+
   const connectivity = checkBuildConnectivity(state, gx, gy, region.id, role);
   if (!connectivity.ok && connectivity.reason) {
     warnings.unshift(connectivity.reason);
@@ -725,7 +734,7 @@ export function computeBuildPreviewAtCell(
     terrainInfo.buildCostMult
   );
   const canAffordEff = state.eur + dirtyAvail >= effectiveBuildCost;
-  const placementBlocked = !connectivity.ok || hexOccupied || spacingCheck.tooClose;
+  const placementBlocked = !connectivity.ok || hexOccupied || spacingCheck.tooClose || isRegionSealed;
 
   return {
     regionId: region.id,
@@ -756,7 +765,9 @@ export function computeBuildPreviewAtCell(
     transportClass: connectivity.transportClass,
     hubDistanceDeg: connectivity.distanceDeg,
     connectivityBlocked: placementBlocked,
-    blockedReason: !connectivity.ok
+    blockedReason: sealedReason
+      ? sealedReason
+      : !connectivity.ok
       ? connectivity.reason
       : hexOccupiedWarning ?? spacingWarning,
     hexCol: snapped.hexCol,
@@ -943,6 +954,14 @@ export function buildFacilityAtCell(
   }
 
   const targetRegionId = getNearestRegionId(gx, gy);
+  const sealedUntilDay = state.governance?.probation?.sealedRegionsUntilDay?.[targetRegionId] ?? 0;
+  if (sealedUntilDay > state.day) {
+    return {
+      ok: false,
+      error: `Behördliche Standortsperre bis Tag ${sealedUntilDay} (Vollstreckungsauflage).`,
+      state,
+    };
+  }
   const connectivity = checkBuildConnectivity(state, gx, gy, targetRegionId, role);
   if (!connectivity.ok) {
     return {
@@ -1060,9 +1079,21 @@ export function buildFacilityAtCell(
     },
   };
 
+  const nextResourcePools =
+    nextDirty !== state.domainSystems.mafia.dirtyEur && state.resourcePools?.shadow_cash
+      ? {
+          ...state.resourcePools,
+          shadow_cash: {
+            ...state.resourcePools.shadow_cash,
+            amount: nextDirty,
+          },
+        }
+      : state.resourcePools;
+
   const draft: GameState = {
     ...state,
     eur: nextEur,
+    ...(nextResourcePools ? { resourcePools: nextResourcePools } : {}),
     domainSystems: {
       ...state.domainSystems,
       mafia: {
@@ -1480,6 +1511,7 @@ export function runAutoExpansion(state: GameState): {
 
     const eligible = isActive || isNeighbor || hasGlobalReach;
     if (!eligible) continue;
+    if ((state.governance?.probation?.sealedRegionsUntilDay?.[region.id] ?? 0) > state.day) continue;
     if (rs.isBlocked && !bypass) continue;
     if (totalCount >= maxPerRegion) continue;
 

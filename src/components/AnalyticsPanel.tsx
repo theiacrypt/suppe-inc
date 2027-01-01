@@ -1,866 +1,1008 @@
 import React from 'react';
 import {
-  Activity,
-  AlertTriangle,
-  Bug,
-  CheckCircle2,
-  Clock,
-  Crosshair,
-  Euro,
-  Flame,
-  FlaskConical,
-  Globe2,
-  Info,
-  Megaphone,
-  Orbit,
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
-  Skull,
-  Snowflake,
-  Sparkles,
-  Tag,
-  TrendingDown,
-  TrendingUp,
-} from 'lucide-react';
-import { PRESSURES, SYSTEM_TAGS, SYSTEM_TAG_MAP } from '../data';
-import { getPhysicsThresholds } from '../engine/physics';
-import type { BalanceFlag, GameState, PressureDef, TempProfile } from '../types/game';
+  FACILITY_TIER_LABELS,
+  REGION_MAP,
+  RESOURCE_POOL_DEFS,
+  SYSTEM_TAGS,
+  SYSTEM_TAG_MAP,
+} from '../data';
+import { formatAuditFindingForUi } from '../engine/auditFormatter';
+import {
+  createInitialGovernanceState,
+  getGovernanceMeasureQuote,
+  getSkepticismEffectiveness,
+  getSkepticismLabel,
+  GOVERNANCE_MEASURE_DEFS,
+} from '../engine/chaosEngine';
+import { createInitialEquilibriumState } from '../engine/primitiveEngine';
+import type {
+  GameState,
+  GovernanceMeasureId,
+  TempProfile,
+} from '../types/game';
 
-interface AnalyticsPanelProps {
+export interface AnalyticsPanelProps {
   state: GameState;
+  onStartPreventionMeasure?: (measureId: GovernanceMeasureId) => void;
 }
 
 function fmtEur(n: number): string {
   return `${Math.round(n).toLocaleString('de-DE')} €`;
 }
 
-function fmtDelta(n: number): string {
-  const rounded = n.toFixed(2).replace('.', ',');
-  return n > 0 ? `+${rounded}%/Tag` : `${rounded}%/Tag`;
+function fmtSignedEur(n: number): string {
+  const prefix = n > 0 ? '+' : '';
+  return `${prefix}${Math.round(n).toLocaleString('de-DE')} €`;
 }
 
-const TEMP_BADGE: Record<
-  TempProfile,
-  { label: string; desc: string; className: string; icon: React.ReactNode }
-> = {
+const TEMP_LABELS: Record<TempProfile, { title: string; summary: string }> = {
   hot: {
-    label: 'Heiß-Profil',
-    desc: 'Optimal in kalten & gemäßigten Regionen; Malus in Hitze/Tropen ohne Kalt-Tag.',
-    className: 'border-orange-500/50 bg-orange-500/15 text-orange-200',
-    icon: <Flame className="h-4 w-4 text-orange-400" />,
+    title: 'Heiß-Rezeptur',
+    summary:
+      'Stabil in kalten und gemäßigten Märkten; erhöhte Kühl- und Verderbreibung in heißen Klimazonen.',
   },
   cold: {
-    label: 'Kalt-Profil',
-    desc: 'Optimal in heißen & tropischen Regionen; Malus in Kälte ohne Heiß-Tag.',
-    className: 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200',
-    icon: <Snowflake className="h-4 w-4 text-cyan-400" />,
+    title: 'Kalt-Rezeptur',
+    summary:
+      'Stabil in warmen und tropischen Märkten; Absatzreibung in Frostregionen ohne Heiß-Ausgleich.',
   },
   dual: {
-    label: 'Dual-Temperatur',
-    desc: 'Vollständig klimaangepasst auf jedem Kontinent — kein Temperatur-Malus.',
-    className: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200',
-    icon: <Sparkles className="h-4 w-4 text-emerald-400" />,
+    title: 'Zwei-Zonen-Temperierung',
+    summary: 'Klimastabil über sämtliche Kontinental- und Jahreszeitenzonen.',
   },
 };
 
-export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state }) => {
-  const { physics, finance, pressures, causalQueue, mods, domainSystems } = state;
-  const thresholds = getPhysicsThresholds(physics);
-  const tempInfo = TEMP_BADGE[physics.temp];
-  const flags: BalanceFlag[] = state.telemetry?.diagnostics?.flags ?? [];
-  const antFrozen = domainSystems.biology.antThroughputFactor < 0.7;
+const MEASURE_ORDER: GovernanceMeasureId[] = [
+  'chargen_rueckruf',
+  'compliance_etat',
+  'standort_umbau',
+];
 
-  const OPERATIONAL_LABELS: Record<string, string> = {
-    hygieneDruck: 'Qualitäts- & Hygiene-Risiko',
-    fahndungsDruck: 'Rechts- & Behörden-Reibung',
-    konkurrenzDruck: 'Markt-Gegenwind',
-    kostenDruck: 'Liquiditäts-Notlage',
-  };
-  const operationalPressures = PRESSURES.filter((p) => {
-    if (p.type !== 'crisis') return false;
-    if (p.id === 'kostenDruck') return (pressures.kostenDruck?.value ?? 0) > 0;
-    return true;
-  });
+export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({
+  state,
+  onStartPreventionMeasure,
+}) => {
+  const { physics, finance, causalQueue, mods } = state;
+  const governance = state.governance ?? createInitialGovernanceState();
+  const eq = state.equilibrium ?? createInitialEquilibriumState();
+  const renderedFindings = (state.auditFindings ?? []).map(formatAuditFindingForUi);
+
+  const skepticismEffPct = Math.round(
+    getSkepticismEffectiveness(governance.skepticismLevel) * 100
+  );
+  const skepticismLabel = getSkepticismLabel(governance.skepticismLevel);
+  const quietDaysSinceMeasure =
+    governance.lastMeasureDay > 0 ? Math.max(0, state.day - governance.lastMeasureDay) : null;
+
+  const sealedRegionEntries = Object.entries(
+    governance.probation?.sealedRegionsUntilDay ?? {}
+  )
+    .filter(([, untilDay]) => untilDay > state.day)
+    .map(([regionId, untilDay]) => ({
+      regionId,
+      name: REGION_MAP[regionId]?.name ?? regionId,
+      daysLeft: Math.max(1, untilDay - state.day),
+    }));
+
+  const citedFacilities = state.placedFacilities
+    .filter((f) => (f.citationDays ?? 0) > 0 || (f.exposureScore ?? 0) >= 65)
+    .sort((a, b) => (b.citationDays ?? 0) - (a.citationDays ?? 0) || (b.exposureScore ?? 0) - (a.exposureScore ?? 0))
+    .slice(0, 8);
+
+  const activeHotspots = (eq.oversight?.hotspotRegions ?? [])
+    .filter((h) => h.weightedScore >= 1.0 || h.streakDays > 0)
+    .sort((a, b) => b.streakDays - a.streakDays || b.weightedScore - a.weightedScore)
+    .slice(0, 6);
+
+  const activePools = RESOURCE_POOL_DEFS.map((def) => {
+    const rt = state.resourcePools?.[def.poolId];
+    return {
+      def,
+      amount: rt?.amount ?? 0,
+      dailyProduced: rt?.dailyProduced ?? 0,
+      dailyOutflow: rt?.dailyConvertedOrConsumed ?? 0,
+      dailyCapacity: rt?.dailyCapacity ?? 0,
+    };
+  }).filter(
+    (entry) =>
+      entry.amount > 0.01 ||
+      entry.dailyProduced > 0.01 ||
+      entry.dailyOutflow > 0.01 ||
+      entry.dailyCapacity > 0.01
+  );
 
   const activeTagEntries = SYSTEM_TAGS.filter((t) => (mods.activeTags[t.id] ?? 0) > 0).map(
     (t) => ({ def: t, count: mods.activeTags[t.id] ?? 0 })
   );
 
-  const physicsBars: Array<{
-    label: string;
-    value: number;
-    max: number;
-    display: string;
-    color: string;
-    markers: Array<{ at: number; label: string; active: boolean; warn?: boolean }>;
-  }> = [
-    {
-      label: 'Transport-Stabilität',
-      value: physics.stability,
-      max: 100,
-      display: `${physics.stability}/100`,
-      color: 'from-amber-600 to-amber-300',
-      markers: [
-        { at: 25, label: 'Tankzug (25)', active: thresholds.tankzug },
-        { at: 30, label: 'Ameisen (30)', active: thresholds.ameisen },
-        { at: 40, label: 'Luftabwurf (40)', active: thresholds.luftabwurf },
-        { at: 45, label: 'Drohnen (45)', active: thresholds.drohnen },
-        { at: 80, label: 'Raketen (80)', active: thresholds.raketen },
-      ],
-    },
-    {
-      label: 'Nährwert',
-      value: physics.nutrition,
-      max: 100,
-      display: `${physics.nutrition}/100`,
-      color: 'from-emerald-600 to-emerald-300',
-      markers: [
-        { at: 55, label: 'Militär (55)', active: physics.nutrition >= 55 },
-        { at: 70, label: 'Top-Ration (70)', active: physics.nutrition >= 70 },
-      ],
-    },
-    {
-      label: 'Natürlichkeit',
-      value: physics.naturalness,
-      max: 100,
-      display: `${physics.naturalness}/100`,
-      color: physics.naturalness < 35 ? 'from-red-600 to-orange-400' : 'from-lime-600 to-emerald-400',
-      markers: [],
-    },
-    {
-      label: 'Suchtfaktor',
-      value: physics.addiction,
-      max: 100,
-      display: `${physics.addiction}/100`,
-      color: physics.addiction >= 45 ? 'from-rose-600 to-red-400' : 'from-purple-600 to-fuchsia-400',
-      markers: [
-        { at: 45, label: 'Sucht-Risiko (45)', active: physics.addiction >= 45, warn: true },
-      ],
-    },
-  ];
-
-  const renderPressureCard = (def: PressureDef) => {
-    const pState = pressures[def.id];
-    const value = pState?.value ?? 0;
-    const dailyDelta = pState?.dailyDelta ?? 0;
-    const isCritical = value >= def.triggerThreshold;
-    const isWarning = !isCritical && value >= def.warningThreshold;
-
-    const borderClass = isCritical
-      ? 'border-red-500/70 bg-red-950/25'
-      : isWarning
-      ? 'border-amber-500/60 bg-amber-950/20'
-      : 'border-slate-800 bg-slate-950/65';
-
-    const barClass = isCritical
-      ? 'bg-gradient-to-r from-red-600 to-rose-400'
-      : isWarning
-      ? 'bg-gradient-to-r from-amber-600 to-amber-300'
-      : def.type === 'domain_gate'
-      ? 'bg-gradient-to-r from-cyan-600 to-emerald-400'
-      : 'bg-gradient-to-r from-slate-500 to-cyan-400';
-
-    const mitigationPct = Math.round((mods.riskMitigationByPressure[def.id] ?? 0) * 100);
-
-    return (
-      <div key={def.id} className={`rounded-xl border p-4 transition ${borderClass}`}>
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <h4 className="text-sm font-bold text-slate-100">
-                {OPERATIONAL_LABELS[def.id] ?? def.name}
-              </h4>
-              {isCritical && (
-                <span className="rounded border border-red-400/60 bg-red-500/25 px-1.5 py-0.5 text-[10px] font-bold uppercase text-red-200">
-                  Kritisch
-                </span>
-              )}
-              {isWarning && (
-                <span className="rounded border border-amber-400/60 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-200">
-                  Warnung
-                </span>
-              )}
-            </div>
-            {mitigationPct > 0 && (
-              <div className="mt-0.5 flex items-center gap-1 text-[11px] text-emerald-300">
-                <ShieldCheck className="h-3 w-3" />
-                Risiko-Dämpfung aktiv: -{mitigationPct}%
-              </div>
-            )}
-          </div>
-
-          <div className="text-right font-mono">
-            <div
-              className={`text-base font-bold ${
-                isCritical
-                  ? 'text-red-300'
-                  : isWarning
-                  ? 'text-amber-300'
-                  : 'text-slate-100'
-              }`}
-            >
-              {value.toFixed(1)}%
-            </div>
-            <div
-              className={`text-[11px] font-semibold ${
-                dailyDelta > 0.01
-                  ? def.type === 'crisis'
-                    ? 'text-red-300'
-                    : 'text-cyan-300'
-                  : dailyDelta < -0.01
-                  ? 'text-emerald-300'
-                  : 'text-slate-500'
-              }`}
-            >
-              {fmtDelta(dailyDelta)}
-            </div>
-          </div>
-        </div>
-
-        <div className="relative mt-2.5 h-2.5 overflow-hidden rounded-full border border-slate-700/80 bg-slate-900">
-          <div
-            className={`h-full transition-all duration-300 ${barClass}`}
-            style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
-          />
-          <div
-            className="absolute bottom-0 top-0 w-px bg-amber-300/70"
-            style={{ left: `${def.warningThreshold}%` }}
-            title={`Warnschwelle ${def.warningThreshold}%`}
-          />
-        </div>
-
-        {/* Causes list */}
-        <div className="mt-3 space-y-1">
-          {(pState?.causes ?? []).length === 0 ? (
-            <div className="text-[11px] italic text-slate-500">
-              Aktuell keine aktiven Einflussfaktoren.
-            </div>
-          ) : (
-            pState.causes.map((cause, idx) => (
-              <div
-                key={idx}
-                className="flex items-center justify-between gap-2 rounded-md border border-slate-800/80 bg-slate-900/70 px-2.5 py-1 text-[11px]"
-              >
-                <span className="truncate text-slate-300">{cause.label}</span>
-                <span
-                  className={`shrink-0 font-mono font-semibold ${
-                    cause.kind === 'mitigation'
-                      ? 'text-emerald-300'
-                      : def.type === 'domain_gate'
-                      ? 'text-cyan-300'
-                      : 'text-red-300'
-                  }`}
-                >
-                  {fmtDelta(cause.deltaPerDay)}
-                </span>
-              </div>
-            ))
-          )}
-        </div>
-
-        {/* Cooldown / Triggered */}
-        {pState && (pState.cooldownDays > 0 || pState.triggeredCount > 0) && (
-          <div className="mt-2 flex items-center gap-3 text-[10px] text-slate-400">
-            {pState.triggeredCount > 0 && (
-              <span>Ausgelöst: {pState.triggeredCount}×</span>
-            )}
-            {pState.cooldownDays > 0 && (
-              <span className="text-emerald-300">
-                Schonfrist: {pState.cooldownDays} Tage
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  };
+  const tempMeta = TEMP_LABELS[physics.temp];
+  const maxExp = eq.oversight?.maxSiteExposure ?? 0;
+  const citedCount = eq.oversight?.citedFacilityCount ?? 0;
+  const oversightStatusLabel =
+    citedCount > 0
+      ? `${citedCount} ${citedCount === 1 ? 'Standort unter Auflage' : 'Standorte unter Auflage'}`
+      : maxExp >= 55
+      ? 'Erhöhte Standort-Beobachtung'
+      : 'Unauffällige Regelaufsicht';
 
   return (
-    <div className="h-full overflow-y-auto bg-slate-950 p-4 lg:p-6">
-      <div className="mx-auto max-w-7xl space-y-6">
-        {/* Top Row: Soup Datasheet + Finance Report */}
-        <div className="grid gap-6 xl:grid-cols-2">
-          {/* Suppen-Datenblatt */}
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="flex items-center gap-2 text-lg font-bold text-slate-100">
-                  <FlaskConical className="h-5 w-5 text-amber-400" />
-                  Suppen-Datenblatt
-                </h2>
-                <p className="text-xs text-slate-400">
-                  Physikalische Eigenschaften bestimmen Lieferrouten, Verderb & Anfragen
-                </p>
-              </div>
-              <div
-                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold ${tempInfo.className}`}
-                title={tempInfo.desc}
-              >
-                {tempInfo.icon}
-                {tempInfo.label}
-              </div>
-            </div>
-
-            {/* Shelf Life highlight */}
-            <div className="mb-4 rounded-xl border border-slate-800 bg-slate-950/75 p-3.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Haltbarkeit (Shelf Life)
-                </span>
-                <span className="font-mono text-xl font-black text-amber-300">
-                  {physics.shelfLifeDays >= 999 ? '∞' : physics.shelfLifeDays}{' '}
-                  <span className="text-xs font-medium text-slate-400">Tage</span>
-                </span>
-              </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-300 transition-all duration-300"
-                  style={{
-                    width: `${Math.min(100, Math.log10(Math.max(1, physics.shelfLifeDays)) / 2.6 * 100)}%`,
-                  }}
-                />
-              </div>
-              <div className="mt-2.5 flex flex-wrap gap-1.5 text-[10px]">
-                <span
-                  className={`rounded border px-2 py-0.5 font-semibold ${
-                    physics.shelfLifeDays >= 30
-                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                      : 'border-slate-700 bg-slate-800 text-slate-400'
-                  }`}
-                >
-                  {physics.shelfLifeDays >= 30 ? '✓' : '○'} Militär (30 T.)
-                </span>
-                <span
-                  className={`rounded border px-2 py-0.5 font-semibold ${
-                    physics.shelfLifeDays >= 90
-                      ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300'
-                      : 'border-slate-700 bg-slate-800 text-slate-400'
-                  }`}
-                >
-                  {physics.shelfLifeDays >= 90 ? '✓' : '○'} Raumfahrt (90 T.)
-                </span>
-                <span className="rounded border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-slate-300">
-                  {tempInfo.desc}
-                </span>
-              </div>
-            </div>
-
-            {/* 4 physics bars */}
-            <div className="space-y-4">
-              {physicsBars.map((bar) => (
-                <div key={bar.label}>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-200">{bar.label}</span>
-                    <span className="font-mono font-bold text-slate-100">{bar.display}</span>
-                  </div>
-                  <div className="relative h-3 overflow-hidden rounded-full border border-slate-700/80 bg-slate-950">
-                    <div
-                      className={`h-full rounded-full bg-gradient-to-r transition-all duration-300 ${bar.color}`}
-                      style={{
-                        width: `${Math.max(0, Math.min(100, (bar.value / bar.max) * 100))}%`,
-                      }}
-                    />
-                    {bar.markers.map((m) => (
-                      <div
-                        key={m.label}
-                        className={`absolute bottom-0 top-0 w-0.5 ${
-                          m.warn ? 'bg-red-400/90' : m.active ? 'bg-emerald-300' : 'bg-slate-400/70'
-                        }`}
-                        style={{ left: `${m.at}%` }}
-                        title={m.label}
-                      />
-                    ))}
-                  </div>
-                  {bar.markers.length > 0 && (
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {bar.markers.map((m) => (
-                        <span
-                          key={m.label}
-                          className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${
-                            m.warn
-                              ? m.active
-                                ? 'border-red-500/50 bg-red-500/20 text-red-200'
-                                : 'border-slate-700 bg-slate-800/70 text-slate-400'
-                              : m.active
-                              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                              : 'border-slate-700 bg-slate-800/70 text-slate-400'
-                          }`}
-                        >
-                          {m.active ? (m.warn ? '⚠ ' : '✓ ') : '○ '}
-                          {m.label}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Finanzbericht */}
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h2 className="flex items-center gap-2 text-lg font-bold text-slate-100">
-                  <Euro className="h-5 w-5 text-amber-400" />
-                  Tages-Finanzbericht
-                </h2>
-                <p className="text-xs text-slate-400">
-                  Umsätze, Verderb-Verluste und laufende Konzernkosten
-                </p>
-              </div>
-              <div
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-mono text-sm font-black ${
-                  finance.netProfitEur >= 0
-                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                    : 'border-red-500/50 bg-red-500/20 text-red-300'
-                }`}
-              >
-                {finance.netProfitEur >= 0 ? (
-                  <TrendingUp className="h-4 w-4" />
-                ) : (
-                  <TrendingDown className="h-4 w-4" />
-                )}
-                {finance.netProfitEur >= 0 ? '+' : ''}
-                {fmtEur(finance.netProfitEur)}/Tag
-              </div>
-            </div>
-
-            <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/75 p-4 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-300">Bruttoumsatz</span>
-                <span className="font-mono font-semibold text-slate-100">
-                  {fmtEur(finance.grossRevenueEur)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5">
-                <span className="flex items-center gap-1.5 font-medium text-red-300">
-                  <AlertTriangle className="h-3.5 w-3.5" />
-                  Verderb-Verlust ({(finance.avgSpoilageRate * 100).toFixed(1)}%)
-                </span>
-                <span className="font-mono font-bold text-red-300">
-                  -{fmtEur(finance.spoilageLossEur)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between border-t border-slate-800 pt-2">
-                <span className="font-semibold text-amber-200">Nettoumsatz</span>
-                <span className="font-mono font-bold text-amber-200">
-                  {fmtEur(finance.netRevenueEur)}
-                </span>
-              </div>
-
-              <div className="mt-2 space-y-1.5 border-t border-slate-800 pt-2 text-xs">
-                <div className="flex items-center justify-between text-slate-400">
-                  <span>Standort-Mieten</span>
-                  <span className="font-mono text-slate-300">-{fmtEur(finance.rentEur)}</span>
-                </div>
-                <div className="flex items-center justify-between text-slate-400">
-                  <span>Personal & Küchenbetrieb</span>
-                  <span className="font-mono text-slate-300">-{fmtEur(finance.staffEur)}</span>
-                </div>
-                <div className="flex items-center justify-between text-slate-400">
-                  <span>Zutaten & Rohstoffe</span>
-                  <span className="font-mono text-slate-300">
-                    -{fmtEur(finance.ingredientsEur ?? 0)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-slate-400">
-                  <span>Logistik & Lieferketten</span>
-                  <span className="font-mono text-slate-300">
-                    -{fmtEur(finance.logisticsEur)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-slate-400">
-                  <span>Mafia-Tribut</span>
-                  <span
-                    className={`font-mono ${
-                      (finance.tributeEur ?? 0) > 0 ? 'text-rose-300' : 'text-slate-500'
-                    }`}
-                  >
-                    -{fmtEur(finance.tributeEur ?? 0)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between border-t border-slate-800/80 pt-1.5 font-semibold text-slate-200">
-                  <span>Gesamtkosten</span>
-                  <span className="font-mono text-red-200">
-                    -{fmtEur(finance.totalCostsEur)}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                <div className="text-[11px] text-slate-400">Portionen / Tag</div>
-                <div className="mt-1 font-mono text-base font-bold text-slate-100">
-                  {Math.round(finance.totalPortions).toLocaleString('de-DE')}
-                </div>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                <div className="flex items-center gap-1 text-[11px] text-cyan-300">
-                  <FlaskConical className="h-3 w-3" /> F&E-Zuwachs
-                </div>
-                <div className="mt-1 font-mono text-base font-bold text-cyan-200">
-                  +{finance.rndGain.toFixed(1)}/T
-                </div>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                <div className="flex items-center gap-1 text-[11px] text-purple-300">
-                  <Megaphone className="h-3 w-3" /> INF-Zuwachs
-                </div>
-                <div className="mt-1 font-mono text-base font-bold text-purple-200">
-                  +{finance.infGain.toFixed(1)}/T
-                </div>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                <div className="flex items-center gap-1 text-[11px] text-slate-400">
-                  <Globe2 className="h-3 w-3" /> Aktive Regionen
-                </div>
-                <div className="mt-1 font-mono text-base font-bold text-slate-100">
-                  {finance.activeRegions}
-                </div>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                <div className="text-[11px] text-slate-400">Gesamtanlagen</div>
-                <div className="mt-1 font-mono text-base font-bold text-slate-100">
-                  {finance.totalFacilities}
-                </div>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                <div className="text-[11px] text-slate-400">Ø Verderb-Quote</div>
-                <div
-                  className={`mt-1 font-mono text-base font-bold ${
-                    finance.avgSpoilageRate > 0.15
-                      ? 'text-red-300'
-                      : finance.avgSpoilageRate > 0.05
-                      ? 'text-amber-300'
-                      : 'text-emerald-300'
-                  }`}
-                >
-                  {(finance.avgSpoilageRate * 100).toFixed(1)}%
-                </div>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                <div className="text-[11px] text-slate-400">Marge %</div>
-                <div
-                  className={`mt-1 font-mono text-base font-bold ${
-                    (finance.profitMarginPct ?? 0) >= 10
-                      ? 'text-emerald-300'
-                      : (finance.profitMarginPct ?? 0) >= 0
-                      ? 'text-amber-300'
-                      : 'text-red-300'
-                  }`}
-                >
-                  {(finance.profitMarginPct ?? 0).toFixed(1)}%
-                </div>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                <div className="text-[11px] text-slate-400">Kannibalisierung</div>
-                <div
-                  className={`mt-1 font-mono text-base font-bold ${
-                    (finance.cannibalizationPct ?? 0) > 20
-                      ? 'text-red-300'
-                      : (finance.cannibalizationPct ?? 0) > 8
-                      ? 'text-amber-300'
-                      : 'text-emerald-300'
-                  }`}
-                >
-                  {(finance.cannibalizationPct ?? 0).toFixed(1)}%
-                </div>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                <div className="text-[11px] text-slate-400">Hub-Ausl. / Unterv.</div>
-                <div className="mt-1 font-mono text-base font-bold text-slate-100">
-                  {(finance.avgHubUtilizationPct ?? 0).toFixed(0)}%{' '}
-                  <span
-                    className={`text-xs ${
-                      (finance.undersuppliedCount ?? 0) > 0
-                        ? 'text-red-300'
-                        : 'text-emerald-400'
-                    }`}
-                  >
-                    ({finance.undersuppliedCount ?? 0})
-                  </span>
-                </div>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        {/* Domänen-Subsysteme */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div className="min-h-full bg-[#171513] px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl space-y-6">
+        {/* Aktenkopf / Dossier Masthead */}
+        <header className="dossier-sheet px-6 py-5 sm:px-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#C7BBA6] pb-4">
             <div>
-              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-100">
-                <Sparkles className="h-5 w-5 text-amber-400" />
-                Domänen-Subsysteme
-              </h2>
-              <p className="text-xs text-slate-400">
-                Live-Zustand aller Spezial-Sparten jenseits des klassischen Suppenstands
-              </p>
+              <div className="font-mono text-xs tracking-wide text-[#57534E] tabular-nums">
+                Konzern-Hauptakte · Tag {state.day} · {finance.seasonLabel}
+              </div>
+              <h1
+                className="mt-1 font-display text-2xl font-semibold text-[#1C1917] sm:text-3xl"
+                style={{ textWrap: 'balance' }}
+              >
+                Revisions-, Rechts- &amp; Bilanzbericht —{' '}
+                {state.effectiveCompanyName ?? state.companyName}
+              </h1>
             </div>
-            <span className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1 font-mono text-xs text-amber-200">
-              {finance.seasonLabel || 'Frühling'} · Monat {(finance.monthIndex ?? 0) + 1}
+            <div className="text-left sm:text-right">
+              <div className="font-mono text-xs text-[#57534E]">Liquide Hauptkasse</div>
+              <div className="font-mono text-xl font-semibold text-[#1C1917] tabular-nums">
+                {fmtEur(state.eur)}
+              </div>
+              <div className="font-mono text-xs text-[#57534E] tabular-nums">
+                Weltmarkt {state.globalMarketShare.toFixed(1)} % · {finance.totalFacilities}{' '}
+                Standorte
+              </div>
+            </div>
+          </div>
+
+          <p className="mt-3 max-w-prose font-prose text-[15px] leading-[1.65] text-[#57534E]">
+            Zusammenfassende Nachprüfung der laufenden Konzernvorlagen, Lieferketten,
+            Nebenbuchhaltungen und behördlichen Auflagen. Sämtliche Feststellungen beruhen auf
+            den real verbuchten Tagesbewegungen.
+          </p>
+        </header>
+
+        {/* 01. Interner Revisions- & Laborbericht (Ex-Post Kausal-Anker) */}
+        <section className="dossier-sheet px-6 py-6 sm:px-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#C7BBA6] pb-3">
+            <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+              01. Interner Revisions- &amp; Laborbericht
+            </h2>
+            <span className="font-mono text-xs text-[#57534E] tabular-nums">
+              {renderedFindings.length}{' '}
+              {renderedFindings.length === 1 ? 'Prüfvermerk' : 'Prüfvermerke'}
             </span>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-            {/* Mafia */}
-            <div className="rounded-xl border border-rose-500/40 bg-rose-950/20 p-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-rose-300">
-                <Skull className="h-4 w-4" />
-                Mafia
+          {renderedFindings.length === 0 ? (
+            <div className="dossier-recessed mt-4 px-5 py-5">
+              <p className="max-w-prose font-prose text-[15px] leading-[1.68] text-[#1C1917]">
+                Für den laufenden Abrechnungszeitraum liegen keine außergewöhnlichen
+                Beanstandungen der Innenrevision vor. Kühlketten, Bestandsbücher und
+                Standortabrechnungen bewegen sich im regulären Toleranzbereich.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-2 divide-y divide-[#C7BBA6]">
+              {renderedFindings.map((item) => {
+                const severityColor =
+                  item.severity === 'kritisch'
+                    ? 'text-[#991B1B]'
+                    : item.severity === 'warnung'
+                    ? 'text-[#854D0E]'
+                    : 'text-[#14532D]';
+
+                return (
+                  <article key={item.id} className="py-4 first:pt-3 last:pb-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#57534E]">
+                      <span className={`font-mono font-semibold ${severityColor}`}>
+                        {item.severityLabel}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        className={`font-mono ${
+                          item.origin === 'external_environment'
+                            ? 'text-[#854D0E]'
+                            : item.origin === 'operational_network'
+                            ? 'text-[#1C1917]'
+                            : 'text-[#57534E]'
+                        }`}
+                      >
+                        {item.originLabel}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{item.departmentLabel}</span>
+                      {item.sourceNodeName && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>Ursache: Vorlage „{item.sourceNodeName}“</span>
+                        </>
+                      )}
+                      {item.regionNames.length > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>Betroffen: {item.regionNames.join(', ')}</span>
+                        </>
+                      )}
+                    </div>
+
+                    <h3
+                      className="mt-1 font-display text-lg font-semibold text-[#1C1917]"
+                      style={{ textWrap: 'balance' }}
+                    >
+                      {item.headline}
+                    </h3>
+
+                    <p className="mt-1.5 max-w-prose font-prose text-[15px] leading-[1.68] text-[#1C1917]">
+                      {item.body}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* 02. Standort-Aufsicht, Ordnungsauflagen & Prävention */}
+        <section className="dossier-sheet px-6 py-6 sm:px-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#C7BBA6] pb-3">
+            <div>
+              <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+                02. Standort-Aufsicht, Auflagen &amp; Prävention
+              </h2>
+              <p className="mt-0.5 font-prose text-sm text-[#57534E]">
+                Auffällige Betriebsstätten erhalten ab Exponiertheit 72 laufende Ordnungsauflagen.
+                Ein regionaler Schwerpunkt (Last ≥ 3,0 über 5 Tage) oder ein Einzelstandort im
+                Verzug (8 Tage) löst eine gezielte Vollstreckung aus.
+              </p>
+            </div>
+            <div className="text-left font-mono tabular-nums sm:text-right">
+              <div
+                className={`text-lg font-semibold ${
+                  citedCount > 0
+                    ? 'text-[#991B1B]'
+                    : maxExp >= 55
+                    ? 'text-[#854D0E]'
+                    : 'text-[#1C1917]'
+                }`}
+              >
+                Spitzen-Exponiertheit: {maxExp.toFixed(1)} / 100
               </div>
-              <div className="mt-3 space-y-1.5 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Sauber</span>
-                  <span className="font-mono font-semibold text-emerald-300">
-                    {fmtEur(state.eur)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Schmutzig</span>
-                  <span className="font-mono font-semibold text-rose-300">
-                    {fmtEur(domainSystems.mafia.dirtyEur)}
-                  </span>
-                </div>
-                <div className="flex justify-between border-t border-rose-500/20 pt-1.5">
-                  <span className="text-slate-400">Geldwäsche/T</span>
-                  <span className="font-mono text-slate-100">
-                    {Math.round(domainSystems.mafia.dailyLaunderedEur).toLocaleString('de-DE')} /{' '}
-                    {Math.round(domainSystems.mafia.launderingCapacityPerDay).toLocaleString(
-                      'de-DE'
-                    )}{' '}
-                    €
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Tribut/T</span>
-                  <span className="font-mono text-rose-200">
-                    -{fmtEur(domainSystems.mafia.dailyTributeEur)}
-                  </span>
-                </div>
+              <div className="text-xs text-[#57534E]">
+                {oversightStatusLabel}
+                {(eq.oversight?.dailyFinesEur ?? 0) > 0
+                  ? ` · Bußgelder ${fmtEur(eq.oversight.dailyFinesEur)}/Tag`
+                  : ''}
+              </div>
+            </div>
+          </div>
+
+          {/* Kennzahlenstreifen der Rechtsabteilung */}
+          <div className="dossier-recessed mt-4 grid gap-4 px-5 py-4 sm:grid-cols-3">
+            <div>
+              <div className="text-xs text-[#57534E]">Prüfer-Einschätzung</div>
+              <div className="mt-0.5 font-display text-base font-semibold text-[#1C1917]">
+                {skepticismLabel}
+              </div>
+              <div className="mt-0.5 font-mono text-xs text-[#57534E] tabular-nums">
+                Wirksamkeit {skepticismEffPct} %
+                {quietDaysSinceMeasure !== null && governance.skepticismLevel > 0
+                  ? ` · Erholung in ${Math.max(0, 45 - quietDaysSinceMeasure)} ruhigen T.`
+                  : ''}
               </div>
             </div>
 
-            {/* Biologie */}
-            <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-emerald-300">
-                <Bug className="h-4 w-4" />
-                Biologie
-              </div>
-              <div className="mt-3 space-y-1.5 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Ratten-Filialen</span>
-                  <span className="font-mono font-semibold text-emerald-200">
-                    {domainSystems.biology.activeRatFacilities}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Max. Sichtungs-Spur</span>
-                  <span
-                    className={`font-mono font-semibold ${
-                      domainSystems.biology.maxLocalSighting >= 60
-                        ? 'text-red-300'
-                        : 'text-slate-100'
-                    }`}
-                  >
-                    {domainSystems.biology.maxLocalSighting.toFixed(1)}
-                  </span>
-                </div>
-                <div className="flex justify-between border-t border-emerald-500/20 pt-1.5">
-                  <span className="text-slate-400">Ameisen-Durchsatz</span>
-                  <span
-                    className={`font-mono font-semibold ${
-                      antFrozen ? 'text-cyan-300' : 'text-emerald-300'
-                    }`}
-                  >
-                    {Math.round(domainSystems.biology.antThroughputFactor * 100)}%
-                  </span>
-                </div>
-                {antFrozen && (
-                  <div className="flex items-center gap-1 rounded border border-cyan-500/45 bg-cyan-950/40 px-2 py-1 text-[10px] font-bold text-cyan-200">
-                    <Snowflake className="h-3 w-3 shrink-0" />
-                    Kältestarre aktiv! ({domainSystems.biology.frozenAntDays} T.)
+            <div>
+              <div className="text-xs text-[#57534E]">Bewährungsaufsicht</div>
+              {governance.probation.daysRemaining > 0 ? (
+                <>
+                  <div className="mt-0.5 font-mono text-base font-semibold text-[#14532D] tabular-nums">
+                    Aktiv · noch {governance.probation.daysRemaining} Tage
                   </div>
+                  <div className="mt-0.5 font-mono text-xs text-[#57534E] tabular-nums">
+                    Standort-Exponiertheit gedämpft um −
+                    {Math.round(governance.probation.dampingFactor * 100)} %
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="mt-0.5 font-display text-base font-semibold text-[#1C1917]">
+                    Keine laufende Bewährung
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#57534E]">
+                    Abschirmung −{Math.round((mods.inspectionShield ?? 0) * 100)} % durch
+                    Konzernstruktur
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div>
+              <div className="text-xs text-[#57534E]">Behördliche Sperrgebiete</div>
+              {sealedRegionEntries.length > 0 ? (
+                <div className="mt-0.5 space-y-0.5 font-mono text-xs text-[#991B1B] tabular-nums">
+                  {sealedRegionEntries.map((entry) => (
+                    <div key={entry.regionId}>
+                      {entry.name} · noch {entry.daysLeft} T. versiegelt
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <div className="mt-0.5 font-display text-base font-semibold text-[#1C1917]">
+                    Keine Versiegelungen
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#57534E]">
+                    Sämtliche Ländermärkte zugänglich
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Aktive Ordnungsauflagen & Regionale Schwerpunkte */}
+          {(citedFacilities.length > 0 || activeHotspots.length > 0) && (
+            <div className="mt-4 grid gap-4 border-t border-[#C7BBA6] pt-4 lg:grid-cols-2">
+              <div>
+                <div className="text-xs font-semibold text-[#57534E]">
+                  Standorte im Prüfungsfokus ({citedFacilities.length})
+                </div>
+                {citedFacilities.length === 0 ? (
+                  <p className="mt-2 font-prose text-xs italic text-[#57534E]">
+                    Keine einzelnen Betriebsstätten im Grenzbereich.
+                  </p>
+                ) : (
+                  <dl className="mt-2 divide-y divide-[#C7BBA6]/70 text-xs">
+                    {citedFacilities.map((fac) => {
+                      const facName =
+                        state.facilityNames?.[fac.id] ||
+                        FACILITY_TIER_LABELS[fac.tierKey] ||
+                        fac.tierKey;
+                      const regName = REGION_MAP[fac.regionId]?.name ?? fac.regionId;
+                      const cited = (fac.citationDays ?? 0) > 0;
+                      return (
+                        <div
+                          key={fac.id}
+                          className="flex items-baseline justify-between gap-2 py-1.5"
+                        >
+                          <dt className="min-w-0 truncate font-prose text-[#1C1917]">
+                            <span className="font-semibold">{facName}</span>
+                            <span className="mx-1 text-[#57534E]" aria-hidden="true">
+                              ·
+                            </span>
+                            <span className="text-[#57534E]">{regName}</span>
+                          </dt>
+                          <dd className="shrink-0 font-mono tabular-nums">
+                            <span
+                              className={
+                                cited
+                                  ? 'font-semibold text-[#991B1B]'
+                                  : 'text-[#854D0E]'
+                              }
+                            >
+                              {Math.round(fac.exposureScore ?? 0)}/100
+                            </span>
+                            {cited && (
+                              <span className="ml-1.5 text-[#991B1B]">
+                                · Auflage {fac.citationDays}/8 T.
+                                {(fac.dailyFineEur ?? 0) > 0
+                                  ? ` (−${Math.round(fac.dailyFineEur ?? 0)} €)`
+                                  : ''}
+                              </span>
+                            )}
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                )}
+              </div>
+
+              <div>
+                <div className="text-xs font-semibold text-[#57534E]">
+                  Regionale Prüfungs-Schwerpunkte ({activeHotspots.length})
+                </div>
+                {activeHotspots.length === 0 ? (
+                  <p className="mt-2 font-prose text-xs italic text-[#57534E]">
+                    Kein regionales Schwerpunkt-Quorum (≥ 3,0) im Aufbau.
+                  </p>
+                ) : (
+                  <dl className="mt-2 divide-y divide-[#C7BBA6]/70 text-xs">
+                    {activeHotspots.map((hs) => {
+                      const regName = REGION_MAP[hs.regionId]?.name ?? hs.regionId;
+                      const isQuorum = hs.weightedScore >= 3.0;
+                      return (
+                        <div
+                          key={hs.regionId}
+                          className="flex items-baseline justify-between gap-2 py-1.5"
+                        >
+                          <dt className="font-prose font-semibold text-[#1C1917]">{regName}</dt>
+                          <dd className="shrink-0 font-mono tabular-nums">
+                            <span
+                              className={
+                                isQuorum ? 'font-semibold text-[#991B1B]' : 'text-[#854D0E]'
+                              }
+                            >
+                              Last {hs.weightedScore.toFixed(1).replace('.', ',')} / 3,0
+                            </span>
+                            <span className="ml-1.5 text-[#57534E]">
+                              · Quorum {hs.streakDays}/5 T. ({hs.citedCount} Standorte)
+                            </span>
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
                 )}
               </div>
             </div>
+          )}
 
-            {/* Militär */}
-            <div className="rounded-xl border border-lime-500/40 bg-lime-950/20 p-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-lime-300">
-                <Crosshair className="h-4 w-4" />
-                Militär
+          {/* Laufende Mandate */}
+          {governance.activeMeasures.length > 0 && (
+            <div className="mt-4 border-t border-[#C7BBA6] pt-4">
+              <div className="text-xs font-semibold text-[#57534E]">
+                Laufende Anordnungen ({governance.activeMeasures.length})
               </div>
-              <div className="mt-3 space-y-1.5 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Vertrag</span>
-                  <span
-                    className={`font-mono font-semibold ${
-                      domainSystems.military.activeContract
-                        ? 'text-lime-300'
-                        : 'text-slate-500'
-                    }`}
-                  >
-                    {domainSystems.military.activeContract ? 'AKTIV' : 'Inaktiv'}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Quote (L/Tag)</span>
-                  <span className="font-mono text-slate-100">
-                    {Math.round(domainSystems.military.dailyQuotaLiters).toLocaleString('de-DE')} L
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Geliefert</span>
-                  <span
-                    className={`font-mono font-semibold ${
-                      domainSystems.military.dailyDeliveredLiters <
-                      domainSystems.military.dailyQuotaLiters
-                        ? 'text-amber-300'
-                        : 'text-emerald-300'
-                    }`}
-                  >
-                    {Math.round(domainSystems.military.dailyDeliveredLiters).toLocaleString(
-                      'de-DE'
-                    )}{' '}
-                    L
-                  </span>
-                </div>
-                <div className="flex justify-between border-t border-lime-500/20 pt-1.5">
-                  <span className="text-slate-400">Verfehlte Tage</span>
-                  <span
-                    className={`font-mono font-bold ${
-                      domainSystems.military.missedQuotaDays > 0
-                        ? 'text-red-300'
-                        : 'text-slate-300'
-                    }`}
-                  >
-                    {domainSystems.military.missedQuotaDays}
-                  </span>
-                </div>
+              <div className="mt-2 divide-y divide-[#C7BBA6]/70">
+                {governance.activeMeasures.map((active) => {
+                  const def = GOVERNANCE_MEASURE_DEFS[active.measureId];
+                  const isWarmup = active.warmupDaysLeft > 0;
+                  return (
+                    <div
+                      key={`${active.measureId}-${active.startedDay}`}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                    >
+                      <div>
+                        <span className="font-semibold text-[#1C1917]">{def.title}</span>
+                        <span className="mx-1.5 text-[#57534E]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="text-xs text-[#57534E]">{def.department}</span>
+                      </div>
+                      <div className="font-mono text-xs tabular-nums">
+                        {isWarmup ? (
+                          <span className="text-[#854D0E]">
+                            Vorlauf: greift in {active.warmupDaysLeft} T.
+                          </span>
+                        ) : (
+                          <span className="text-[#14532D]">
+                            Wirksam: noch {active.activeDaysLeft} T. (−
+                            {active.effectiveDailyDamping.toFixed(2)} Pkt./Tag)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
+          )}
 
-            {/* Guru */}
-            <div className="rounded-xl border border-purple-500/40 bg-purple-950/20 p-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-purple-300">
-                <Sparkles className="h-4 w-4" />
-                Guru
-              </div>
-              <div className="mt-3 space-y-1.5 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Anhänger</span>
-                  <span className="font-mono font-semibold text-purple-200">
-                    {Math.round(domainSystems.guru.cultFollowers).toLocaleString('de-DE')}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Spenden/Tag</span>
-                  <span className="font-mono font-semibold text-emerald-300">
-                    +{fmtEur(domainSystems.guru.dailyDonationEur)}
-                  </span>
-                </div>
-                <div className="flex justify-between border-t border-purple-500/20 pt-1.5">
-                  <span className="text-slate-400">Aussteiger-Druck</span>
-                  <span
-                    className={`font-mono font-semibold ${
-                      domainSystems.guru.dropoutPressure >= 60
-                        ? 'text-red-300'
-                        : domainSystems.guru.dropoutPressure >= 30
-                        ? 'text-amber-300'
-                        : 'text-slate-200'
-                    }`}
-                  >
-                    {domainSystems.guru.dropoutPressure.toFixed(1)}%
-                  </span>
-                </div>
-              </div>
-            </div>
+          {/* Verfügbare Präventions-Maßnahmen */}
+          <div className="mt-5 divide-y divide-[#C7BBA6] border-t border-[#C7BBA6]">
+            {MEASURE_ORDER.map((measureId) => {
+              const def = GOVERNANCE_MEASURE_DEFS[measureId];
+              const quote = getGovernanceMeasureQuote(state, measureId);
 
-            {/* Raumfahrt */}
-            <div className="rounded-xl border border-cyan-500/40 bg-cyan-950/20 p-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-cyan-300">
-                <Orbit className="h-4 w-4" />
-                Raumfahrt
-              </div>
-              <div className="mt-3 space-y-1.5 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Orbital-Slots</span>
-                  <span className="font-mono font-semibold text-cyan-200">
-                    {domainSystems.space.orbitalSlotsUsed} /{' '}
-                    {domainSystems.space.orbitalSlotsMax}
-                  </span>
+              return (
+                <div
+                  key={measureId}
+                  className="flex flex-col justify-between gap-4 py-4 sm:flex-row sm:items-start"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      <h3 className="font-display text-base font-semibold text-[#1C1917]">
+                        {def.title}
+                      </h3>
+                      <span className="text-xs text-[#57534E]" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="text-xs text-[#57534E]">{def.department}</span>
+                    </div>
+
+                    <p className="mt-1 max-w-prose font-prose text-[15px] leading-[1.65] text-[#1C1917]">
+                      {def.proseDesc}
+                    </p>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-xs text-[#57534E] tabular-nums">
+                      <span>Sofortetat: {fmtEur(quote.upfrontEur)}</span>
+                      {quote.upfrontInf > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{quote.upfrontInf} INF</span>
+                        </>
+                      )}
+                      {quote.dailyUpkeepEur > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>Honorar: {fmtEur(quote.dailyUpkeepEur)}/Tag</span>
+                        </>
+                      )}
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        Vorlauf: {quote.warmupDays} T. / Laufzeit: {quote.activeDays} T.
+                      </span>
+                    </div>
+
+                    {!quote.canStart && quote.reason && (
+                      <div className="mt-1 text-xs text-[#991B1B]">{quote.reason}</div>
+                    )}
+                  </div>
+
+                  <div className="shrink-0 sm:pt-1">
+                    <button
+                      type="button"
+                      disabled={!quote.canStart || !onStartPreventionMeasure}
+                      onClick={() => onStartPreventionMeasure?.(measureId)}
+                      className={`min-h-[40px] whitespace-nowrap border px-4 py-2 text-xs font-semibold transition ${
+                        quote.canStart && onStartPreventionMeasure
+                          ? 'border-[#1C1917] bg-[#1C1917] text-[#F5EFE4] hover:bg-[#312C27]'
+                          : 'cursor-not-allowed border-[#C7BBA6] bg-[#DDD2BE] text-[#78716C]'
+                      }`}
+                    >
+                      {quote.alreadyActive ? 'Läuft bereits' : 'Maßnahme anordnen'}
+                    </button>
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Startplätze</span>
-                  <span className="font-mono text-slate-100">
-                    {domainSystems.space.spaceportCount}
-                  </span>
-                </div>
-                <div className="flex justify-between border-t border-cyan-500/20 pt-1.5">
-                  <span className="text-slate-400">Start-Effizienz</span>
-                  <span className="font-mono font-semibold text-emerald-300">
-                    {Math.round(domainSystems.space.avgLaunchEfficiency * 100)}%
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Raketenstarts</span>
-                  <span className="font-mono text-slate-300">
-                    {domainSystems.space.rocketsLaunched}
-                  </span>
-                </div>
-              </div>
-            </div>
+              );
+            })}
           </div>
         </section>
 
-        {/* Operational Pressure Monitor */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
-          <div className="mb-4">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-100">
-              <Activity className="h-5 w-5 text-amber-400" />
-              Operative Spannungen
+        {/* Zweispaltige Hauptbuchhaltung & Laborblatt */}
+        <div className="grid items-stretch gap-6 lg:grid-cols-2">
+          {/* 03. Tages-Finanzbericht & Betriebskennzahlen */}
+          <section className="dossier-sheet flex flex-col justify-between px-6 py-6 sm:px-8">
+            <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#C7BBA6] pb-3">
+                <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+                  03. Tages-Finanzbericht
+                </h2>
+                <span
+                  className={`font-mono text-base font-semibold tabular-nums ${
+                    finance.netProfitEur >= 0 ? 'text-[#14532D]' : 'text-[#991B1B]'
+                  }`}
+                >
+                  {fmtSignedEur(finance.netProfitEur)}/Tag
+                </span>
+              </div>
+
+              <dl className="mt-4 divide-y divide-[#C7BBA6]/70 text-sm">
+                <div className="flex items-center justify-between py-2">
+                  <dt className="font-prose text-[#1C1917]">Bruttoumsatz</dt>
+                  <dd className="font-mono font-medium text-[#1C1917] tabular-nums">
+                    {fmtEur(finance.grossRevenueEur)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-2">
+                  <dt className="font-prose text-[#991B1B]">
+                    Verderb-Abschreibung ({(finance.avgSpoilageRate * 100).toFixed(1)} %)
+                  </dt>
+                  <dd className="font-mono font-medium text-[#991B1B] tabular-nums">
+                    −{fmtEur(finance.spoilageLossEur)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-2 font-semibold">
+                  <dt className="font-prose text-[#1C1917]">Realisierter Nettoumsatz</dt>
+                  <dd className="font-mono text-[#1C1917] tabular-nums">
+                    {fmtEur(finance.netRevenueEur)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-1.5 text-xs text-[#57534E]">
+                  <dt>Standortmieten &amp; Pacht</dt>
+                  <dd className="font-mono tabular-nums">−{fmtEur(finance.rentEur)}</dd>
+                </div>
+                <div className="flex items-center justify-between py-1.5 text-xs text-[#57534E]">
+                  <dt>Personal, Küchenbetrieb &amp; Koordinationsstab</dt>
+                  <dd className="font-mono tabular-nums">−{fmtEur(finance.staffEur)}</dd>
+                </div>
+                <div className="flex items-center justify-between py-1.5 text-xs text-[#57534E]">
+                  <dt>Rohstoffe &amp; Rezeptur</dt>
+                  <dd className="font-mono tabular-nums">
+                    −{fmtEur(finance.ingredientsEur ?? 0)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-1.5 text-xs text-[#57534E]">
+                  <dt>Logistik &amp; Ferntransport</dt>
+                  <dd className="font-mono tabular-nums">−{fmtEur(finance.logisticsEur)}</dd>
+                </div>
+                {(finance.tributeEur ?? 0) > 0 && (
+                  <div className="flex items-center justify-between py-1.5 text-xs text-[#991B1B]">
+                    <dt>Sonderabgaben &amp; Schutzgelder</dt>
+                    <dd className="font-mono tabular-nums">
+                      −{fmtEur(finance.tributeEur ?? 0)}
+                    </dd>
+                  </div>
+                )}
+                {(finance.oversightFinesEur ?? 0) > 0 && (
+                  <div className="flex items-center justify-between py-1.5 text-xs text-[#991B1B]">
+                    <dt>Ordnungsbußgelder &amp; Auflagen</dt>
+                    <dd className="font-mono tabular-nums">
+                      −{fmtEur(finance.oversightFinesEur ?? 0)}
+                    </dd>
+                  </div>
+                )}
+                {(finance.overdraftInterestEur ?? 0) > 0 && (
+                  <div className="flex items-center justify-between py-1.5 text-xs text-[#991B1B]">
+                    <dt>Überziehungs- &amp; Dispozins</dt>
+                    <dd className="font-mono tabular-nums">
+                      −{fmtEur(finance.overdraftInterestEur ?? 0)}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex items-center justify-between py-2 font-semibold">
+                  <dt className="font-prose text-[#1C1917]">Summe Betriebsaufwand</dt>
+                  <dd className="font-mono text-[#991B1B] tabular-nums">
+                    −{fmtEur(finance.totalCostsEur)}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="dossier-recessed mt-5 grid grid-cols-2 gap-x-4 gap-y-3 px-4 py-3.5 sm:grid-cols-3">
+              <div>
+                <div className="text-[11px] text-[#57534E]">Portionen / Tag</div>
+                <div className="font-mono text-sm font-semibold text-[#1C1917] tabular-nums">
+                  {Math.round(finance.totalPortions).toLocaleString('de-DE')}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-[#57534E]">Umsatzrendite</div>
+                <div
+                  className={`font-mono text-sm font-semibold tabular-nums ${
+                    (finance.profitMarginPct ?? 0) >= 10
+                      ? 'text-[#14532D]'
+                      : (finance.profitMarginPct ?? 0) >= 0
+                      ? 'text-[#854D0E]'
+                      : 'text-[#991B1B]'
+                  }`}
+                >
+                  {(finance.profitMarginPct ?? 0).toFixed(1)} %
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-[#57534E]">Standort-Überlappung</div>
+                <div className="font-mono text-sm font-semibold text-[#1C1917] tabular-nums">
+                  {(finance.cannibalizationPct ?? 0).toFixed(1)} %
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-[#57534E]">Forschung &amp; Entwicklung</div>
+                <div className="font-mono text-sm font-semibold text-[#1C1917] tabular-nums">
+                  +{finance.rndGain.toFixed(1)} / Tag
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-[#57534E]">Einfluss-Zuwachs</div>
+                <div className="font-mono text-sm font-semibold text-[#1C1917] tabular-nums">
+                  +{finance.infGain.toFixed(1)} / Tag
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-[#57534E]">Depot-Auslastung / Unterv.</div>
+                <div className="font-mono text-sm font-semibold text-[#1C1917] tabular-nums">
+                  {(finance.avgHubUtilizationPct ?? 0).toFixed(0)} % ·{' '}
+                  {finance.undersuppliedCount ?? 0}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 04. Rezeptur- & Transport-Laborblatt (ohne Spoiler-Gate-Badges!) */}
+          <section className="dossier-sheet flex flex-col justify-between px-6 py-6 sm:px-8">
+            <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#C7BBA6] pb-3">
+                <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+                  04. Rezeptur- &amp; Transport-Laborblatt
+                </h2>
+                <span className="font-mono text-xs text-[#57534E]">{tempMeta.title}</span>
+              </div>
+
+              <div className="dossier-recessed mt-4 px-4 py-3.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#57534E]">
+                    Transport-Haltbarkeit
+                  </span>
+                  <span className="font-mono text-xl font-semibold text-[#1C1917] tabular-nums">
+                    {physics.shelfLifeDays >= 999 ? 'Unbegrenzt' : `${physics.shelfLifeDays} Tage`}
+                  </span>
+                </div>
+                <p className="mt-1.5 font-prose text-xs leading-relaxed text-[#57534E]">
+                  {tempMeta.summary}
+                </p>
+              </div>
+
+              <div className="mt-5 space-y-4">
+                {[
+                  {
+                    label: 'Transport-Stabilität',
+                    value: physics.stability,
+                    note: 'Bestimmt Bruchsicherheit und zulässige Ferntransportmittel.',
+                  },
+                  {
+                    label: 'Nährwertdichte',
+                    value: physics.nutrition,
+                    note: 'Maßgeblich für Sättigung, Großabnehmer und Versorgungsaufträge.',
+                  },
+                  {
+                    label: 'Natürlichkeit',
+                    value: physics.naturalness,
+                    note: 'Beeinflusst Gäste-Vertrauen sowie Lebensmittelprüfungen.',
+                  },
+                  {
+                    label: 'Bindungs- & Gewöhnungsgrad',
+                    value: physics.addiction,
+                    note: 'Steigert Wiederkaufrate, weckt bei hohen Werten jedoch Aufsichtsbehörden.',
+                  },
+                ].map((metric) => (
+                  <div key={metric.label}>
+                    <div className="flex items-baseline justify-between text-sm">
+                      <span className="font-semibold text-[#1C1917]">{metric.label}</span>
+                      <span className="font-mono font-semibold text-[#1C1917] tabular-nums">
+                        {metric.value} / 100
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2 w-full overflow-hidden border border-[#C7BBA6] bg-[#DDD2BE]">
+                      <div
+                        className="h-full bg-[#1C1917]"
+                        style={{
+                          width: `${Math.max(0, Math.min(100, metric.value))}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="mt-1 font-prose text-xs text-[#57534E]">{metric.note}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {activeTagEntries.length > 0 && (
+              <div className="mt-5 border-t border-[#C7BBA6] pt-3">
+                <div className="text-xs font-semibold text-[#57534E]">
+                  Vermerkte Betriebseigenschaften ({activeTagEntries.length})
+                </div>
+                <p className="mt-1 font-prose text-xs leading-relaxed text-[#1C1917]">
+                  {activeTagEntries
+                    .map(({ def, count }) => (count > 1 ? `${def.name} (${count}×)` : def.name))
+                    .join(' · ')}
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* 05. Bestands- & Nebenbuchhaltung (Generisch aus RESOURCE_POOL_DEFS) */}
+        <section className="dossier-sheet px-6 py-6 sm:px-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#C7BBA6] pb-3">
+            <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+              05. Bestands- &amp; Nebenbuchhaltung
             </h2>
-            <p className="text-xs text-slate-400">
-              Jede betriebliche Reibung baut sich transparent über messbare Ursachen auf
-              (Warnung ab 65%, Auslösung bei 100%). Neue Pfade entstehen durch Entscheidungen,
-              Physik und Meilensteine — nicht durch künstliche Interessens-Balken.
-            </p>
+            <span className="font-mono text-xs text-[#57534E]">
+              Sonderbestände &amp; Sachkonten
+            </span>
           </div>
 
-          <div>
-            <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
-              <Shield className="h-3.5 w-3.5" />
-              Aktive Belastungen ({operationalPressures.length})
-            </h3>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {operationalPressures.map(renderPressureCard)}
+          {activePools.length === 0 ? (
+            <p className="mt-4 max-w-prose font-prose text-[15px] leading-[1.68] text-[#57534E]">
+              Derzeit werden ausschließlich reguläre Euro-, Forschungs- und Einflusskonten
+              geführt. Keine aktiven Nebenbestände oder Sonderlager verzeichnet.
+            </p>
+          ) : (
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#C7BBA6] text-xs text-[#57534E]">
+                    <th className="py-2 pr-4 font-semibold">Bestandskonto</th>
+                    <th className="px-3 py-2 text-right font-semibold">Lagerbestand</th>
+                    <th className="px-3 py-2 text-right font-semibold">Zugang / Tag</th>
+                    <th className="px-3 py-2 text-right font-semibold">Abgang / Umwandlung</th>
+                    <th className="py-2 pl-3 text-right font-semibold">Sicherung</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#C7BBA6]/70 font-mono text-xs tabular-nums">
+                  {activePools.map((entry) => {
+                    return (
+                      <tr key={entry.def.poolId}>
+                        <td className="py-2.5 pr-4 font-prose text-sm font-medium text-[#1C1917]">
+                          {entry.def.label}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-semibold text-[#1C1917]">
+                          {Math.round(entry.amount).toLocaleString('de-DE')} {entry.def.unit}
+                          {entry.dailyCapacity > 0
+                            ? ` (Kap. ${Math.round(entry.dailyCapacity).toLocaleString('de-DE')}/T.)`
+                            : ''}
+                        </td>
+                        <td className="px-3 py-2.5 text-right text-[#14532D]">
+                          +{entry.dailyProduced.toFixed(1)} {entry.def.unit}
+                        </td>
+                        <td className="px-3 py-2.5 text-right text-[#57534E]">
+                          −{entry.dailyOutflow.toFixed(1)} {entry.def.unit}
+                        </td>
+                        <td className="py-2.5 pl-3 text-right font-prose">
+                          {entry.def.unsecuredOnCrackdown ? (
+                            <span className="text-[#991B1B]">Pfändbar bei Vollstreckung</span>
+                          ) : (
+                            <span className="text-[#57534E]">Betriebsgebunden</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          </div>
+          )}
         </section>
 
-        {/* Bottom Row: Causal Event Queue + Active System Tags */}
-        <div className="grid gap-6 xl:grid-cols-2">
-          {/* Causal Queue */}
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-100">
-              <Clock className="h-5 w-5 text-orange-400" />
-              Aktive Kausal-Warteschlange ({causalQueue.length})
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-400">
-              Bevorstehende Folge-Ereignisse aus früheren Entscheidungen
-            </p>
+        {/* 06. Laufende Markt- & Standort-Gleichgewichte & Wiedervorlagen */}
+        <div className="grid items-stretch gap-6 lg:grid-cols-3">
+          <section className="dossier-sheet px-6 py-6 sm:px-8 lg:col-span-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#C7BBA6] pb-3">
+              <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+                06. Laufende Markt- &amp; Standort-Gleichgewichte
+              </h2>
+              <span className="font-mono text-xs text-[#57534E]">
+                Proportionale Betriebsreibung · Asymmetrische Erholung
+              </span>
+            </div>
 
-            <div className="mt-4 space-y-2.5">
-              {causalQueue.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/50 px-4 py-8 text-center text-xs text-slate-400">
-                  Keine offenen Folge-Ereignisse geplant.
+            <div className="mt-4 divide-y divide-[#C7BBA6]">
+              {/* 1. Gäste-Vertrauen */}
+              <div className="flex flex-wrap items-baseline justify-between gap-3 py-3.5 first:pt-0">
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-display text-base font-semibold text-[#1C1917]">
+                    Gäste-Vertrauen &amp; Marken-Nachfrage
+                  </h3>
+                  <p className="mt-0.5 font-prose text-xs leading-relaxed text-[#57534E]">
+                    Qualitäts- und Rezepturreibung drückt sofort auf die Filialauslastung; nach
+                    Behebung erholt sich das Vertrauen über 3–5 Tage.
+                    {(mods.trustProtection ?? 0) > 0
+                      ? ` Interne Vertrauens-Abschirmung −${Math.round(
+                          (mods.trustProtection ?? 0) * 100
+                        )} %.`
+                      : ''}
+                  </p>
                 </div>
-              ) : (
-                causalQueue.map((item) => {
+                <div className="text-right font-mono tabular-nums">
+                  <div
+                    className={`text-base font-semibold ${
+                      eq.trustFactor < 0.8
+                        ? 'text-[#991B1B]'
+                        : eq.trustFactor < 0.94
+                        ? 'text-[#854D0E]'
+                        : 'text-[#14532D]'
+                    }`}
+                  >
+                    {Math.round(eq.trustFactor * 100)} %
+                  </div>
+                  <div className="text-xs text-[#57534E]">
+                    {eq.targetTrustFactor > eq.trustFactor + 0.005
+                      ? `Erholt sich → ${Math.round(eq.targetTrustFactor * 100)} %`
+                      : eq.trustFactor >= 0.995
+                      ? 'Voll im Gleichgewicht'
+                      : 'Aktive Nachfragereibung'}
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Wettbewerbs-Gegenwind */}
+              <div className="flex flex-wrap items-baseline justify-between gap-3 py-3.5">
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-display text-base font-semibold text-[#1C1917]">
+                    Wettbewerbs- &amp; Branchen-Gegenwind
+                  </h3>
+                  <p className="mt-0.5 font-prose text-xs leading-relaxed text-[#57534E]">
+                    Mit wachsendem Weltmarktanteil formiert sich Gegenwerbung der Festkost-Verbände
+                    und dämpft den regionalen Marktanteils-Zuwachs.
+                    {(mods.marketResilience ?? 0) > 0
+                      ? ` Markenschutz −${Math.round((mods.marketResilience ?? 0) * 100)} %.`
+                      : ''}
+                  </p>
+                </div>
+                <div className="text-right font-mono tabular-nums">
+                  <div
+                    className={`text-base font-semibold ${
+                      eq.competitionFrictionPct >= 14
+                        ? 'text-[#991B1B]'
+                        : eq.competitionFrictionPct >= 6
+                        ? 'text-[#854D0E]'
+                        : 'text-[#1C1917]'
+                    }`}
+                  >
+                    +{eq.competitionFrictionPct.toFixed(1).replace('.', ',')} Pkt.
+                  </div>
+                  <div className="text-xs text-[#57534E]">
+                    {eq.competitionFrictionPct >= 14
+                      ? 'Starker Gegenwind'
+                      : eq.competitionFrictionPct >= 6
+                      ? 'Spürbare Konkurrenz'
+                      : 'Ruhiges Marktumfeld'}
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Liquiditäts- & Dispo-Lage */}
+              <div className="flex flex-wrap items-baseline justify-between gap-3 py-3.5">
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-display text-base font-semibold text-[#1C1917]">
+                    Liquiditäts- &amp; Dispo-Lage
+                  </h3>
+                  <p className="mt-0.5 font-prose text-xs leading-relaxed text-[#57534E]">
+                    Reale Kassenlage statt abstraktem Kostendruck: Anhaltende Unterdeckung löst
+                    sofortige Überziehungszinsen aus.
+                  </p>
+                </div>
+                <div className="text-right font-mono tabular-nums">
+                  <div
+                    className={`text-base font-semibold ${
+                      eq.liquidityStress.active ? 'text-[#991B1B]' : 'text-[#14532D]'
+                    }`}
+                  >
+                    {eq.liquidityStress.active ? 'Dispo aktiv' : 'Stabil'}
+                  </div>
+                  <div className="text-xs text-[#57534E]">
+                    {eq.liquidityStress.active
+                      ? `Reichweite ${eq.liquidityStress.runwayDays.toFixed(1)} T. · −${fmtEur(
+                          eq.liquidityStress.dailyOverdraftEur
+                        )}/T.`
+                      : eq.liquidityStress.lossStreakDays > 0
+                      ? `${eq.liquidityStress.lossStreakDays} Verlusttage in Folge`
+                      : 'Kein Finanzierungsengpass'}
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. Betriebskosten-Zuschlag & Standort-Exponiertheit */}
+              <div className="flex flex-wrap items-baseline justify-between gap-3 py-3.5 last:pb-0">
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-display text-base font-semibold text-[#1C1917]">
+                    Standort-Exponiertheit &amp; Betriebszuschläge
+                  </h3>
+                  <p className="mt-0.5 font-prose text-xs leading-relaxed text-[#57534E]">
+                    Exponierte Betriebe und unbereinigte Bestandsüberhänge erzeugen unmittelbare
+                    Ordnungsbußgelder und laufende Prüfungszuschläge.
+                  </p>
+                </div>
+                <div className="text-right font-mono tabular-nums">
+                  <div
+                    className={`text-base font-semibold ${
+                      citedCount > 0
+                        ? 'text-[#991B1B]'
+                        : maxExp >= 55 || eq.opCostSurchargePct > 0.02
+                        ? 'text-[#854D0E]'
+                        : 'text-[#1C1917]'
+                    }`}
+                  >
+                    Spitze {maxExp.toFixed(1)} / 100
+                  </div>
+                  <div className="text-xs text-[#57534E]">
+                    {eq.opCostSurchargePct > 0.001
+                      ? `Betriebszuschlag +${(eq.opCostSurchargePct * 100).toFixed(1)} %`
+                      : `${citedCount} Auflagen · ${eq.oversight.maxCitationDays}/8 Verzugstage`}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="dossier-sheet px-6 py-6 sm:px-8">
+            <div className="flex items-baseline justify-between gap-2 border-b border-[#C7BBA6] pb-3">
+              <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+                Wiedervorlagen
+              </h2>
+              <span className="font-mono text-xs text-[#57534E] tabular-nums">
+                {causalQueue.length} offen
+              </span>
+            </div>
+
+            {causalQueue.length === 0 ? (
+              <p className="mt-4 font-prose text-sm leading-relaxed text-[#57534E]">
+                Keine terminierten Folgeakten aus früheren Vorstandsentscheidungen anhängig.
+              </p>
+            ) : (
+              <div className="mt-3 divide-y divide-[#C7BBA6]">
+                {causalQueue.map((item) => {
                   const prevented = Boolean(
                     item.preventedByTag && (mods.activeTags[item.preventedByTag] ?? 0) > 0
                   );
@@ -869,151 +1011,36 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state }) => {
                     : null;
 
                   return (
-                    <div
-                      key={item.id}
-                      className={`rounded-xl border p-3.5 ${
-                        prevented
-                          ? 'border-emerald-500/40 bg-emerald-950/20'
-                          : 'border-orange-500/40 bg-slate-950/70'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-sm text-slate-100">
+                    <div key={item.id} className="py-3 first:pt-1 last:pb-0">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="font-display text-sm font-semibold text-[#1C1917]">
                           {item.title}
-                        </span>
-                        <span className="shrink-0 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-200">
+                        </h3>
+                        <span className="shrink-0 font-mono text-xs font-semibold text-[#854D0E] tabular-nums">
                           in {item.daysLeft} T.
                         </span>
                       </div>
-                      <div className="mt-1 text-xs text-slate-400">
-                        Auslöser: {item.sourceLabel}
-                      </div>
+                      <p className="mt-0.5 font-prose text-xs text-[#57534E]">
+                        Ursprung: {item.sourceLabel}
+                      </p>
                       {tagLabel && (
-                        <div
-                          className={`mt-2 inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium ${
-                            prevented
-                              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                              : 'border-slate-700 bg-slate-800 text-slate-400'
+                        <p
+                          className={`mt-1 font-prose text-xs ${
+                            prevented ? 'text-[#14532D]' : 'text-[#57534E]'
                           }`}
                         >
-                          {prevented ? (
-                            <>
-                              <CheckCircle2 className="h-3 w-3" />
-                              Neutralisiert durch Tag: {tagLabel}
-                            </>
-                          ) : (
-                            <>Abwehrbar mit Tag: {tagLabel}</>
-                          )}
-                        </div>
+                          {prevented
+                            ? `Abgesichert durch ${tagLabel}`
+                            : `Abwendbar durch ${tagLabel}`}
+                        </p>
                       )}
                     </div>
                   );
-                })
-              )}
-            </div>
-          </section>
-
-          {/* Active System Tags */}
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-100">
-              <Tag className="h-5 w-5 text-cyan-400" />
-              Aktive System-Tags ({activeTagEntries.length}/{SYSTEM_TAGS.length})
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-400">
-              Tags koppeln Knoten über den gesamten Entwicklungsbaum und schalten Konter-Optionen frei
-            </p>
-
-            <div className="mt-4">
-              {activeTagEntries.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/50 px-4 py-8 text-center text-xs text-slate-400">
-                  Noch keine System-Tags aktiv.
-                </div>
-              ) : (
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {activeTagEntries.map(({ def, count }) => (
-                    <div
-                      key={def.id}
-                      className="rounded-xl border border-cyan-500/35 bg-cyan-950/15 p-3"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-cyan-100">
-                          {def.name}
-                        </span>
-                        <span className="rounded-full border border-cyan-400/50 bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-200">
-                          ×{count}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[11px] leading-snug text-slate-400">
-                        {def.desc}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                })}
+              </div>
+            )}
           </section>
         </div>
-
-        {/* Balance Warning Flags */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-100">
-                <ShieldAlert className="h-5 w-5 text-amber-400" />
-                Balance-Diagnose & Warnflags ({flags.length})
-              </h2>
-              <p className="text-xs text-slate-400">
-                Automatische Telemetrie-Hinweise zur Ökonomie, Gastro-Glasdecke und Druckkurve
-              </p>
-            </div>
-            <span className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1 font-mono text-xs text-slate-300">
-              Gastro-Glasdecke:{' '}
-              <strong className="text-amber-300">
-                {(state.telemetry?.diagnostics?.gastroOnlyMaxShare ?? 0).toFixed(1)}%
-              </strong>
-            </span>
-          </div>
-
-          {flags.length === 0 ? (
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-950/15 px-4 py-3 text-xs text-emerald-300">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              Keine aktiven Balance-Warnflags — alle Systeme laufen im vorgesehenen Zielkorridor.
-            </div>
-          ) : (
-            <div className="grid gap-2.5 md:grid-cols-2">
-              {flags.map((flag, i) => {
-                const isCrit = flag.severity === 'critical';
-                const isWarn = flag.severity === 'warn';
-                return (
-                  <div
-                    key={`${flag.code}-${i}`}
-                    className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs ${
-                      isCrit
-                        ? 'border-red-500/50 bg-red-950/30 text-red-100'
-                        : isWarn
-                        ? 'border-amber-500/45 bg-amber-950/25 text-amber-100'
-                        : 'border-cyan-500/40 bg-cyan-950/20 text-cyan-100'
-                    }`}
-                  >
-                    {isCrit ? (
-                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
-                    ) : isWarn ? (
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                    ) : (
-                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="font-mono text-[10px] font-bold uppercase tracking-wider opacity-90">
-                        [FLAG: {flag.code}]
-                      </div>
-                      <p className="mt-0.5 leading-snug">{flag.message}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
       </div>
     </div>
   );

@@ -190,6 +190,7 @@ export interface PathUnlockCondition {
     flammability?: number;
   };
   hasCoastalFacility?: boolean;
+  requiresNoFlags?: string[];
   allOf?: PathUnlockCondition[];
   anyOf?: PathUnlockCondition[];
 }
@@ -275,6 +276,11 @@ export interface SkillNodeData {
   tagBonus?: TagBonus;
   riskMitigation?: RiskMitigation;
   desc: string;
+  exclusiveGroup?: string;
+  exclusiveLabel?: string;
+  ringCostWeight?: number;
+  requiresNoFlags?: string[];
+  primitiveBindings?: BehaviorPrimitiveBinding[];
 }
 
 export interface IndexedSkillNode extends SkillNodeData {
@@ -397,7 +403,10 @@ export interface AggregatedModifiers {
     value: number;
     totalValue: number;
   }>;
-  riskMitigationByPressure: Record<PressureId, number>; // combined multiplier 0..0.9 reduction
+  riskMitigationByPressure: Record<PressureId, number>; // legacy compat projection
+  inspectionShield: number; // 0..0.75 reduces spatial site exposure
+  trustProtection: number; // 0..0.75 dampens trust penalties from synthetic/industrial inputs
+  marketResilience: number; // 0..0.75 dampens competitive counter-offensive
   unlockedFacilityTiers: FacilityTier[];
   expansionMode: ExpansionMode;
   activeSynergies: string[];
@@ -437,6 +446,10 @@ export interface PlacedFacility {
   // v5.0 7-LOD hex map build coordinates (LOD 6: 2560 × 1280)
   hexCol?: number;
   hexRow?: number;
+  // v5.4 Spatial site oversight (instant spike / EMA recovery alpha=0.25, citation edge hysteresis)
+  exposureScore?: number; // 0..100
+  citationDays?: number; // 0..8+, increments at >=72, decays -1 at 65..71.9, resets <65
+  dailyFineEur?: number;
 }
 
 export interface DomainSubsystemsState {
@@ -576,6 +589,7 @@ export interface EventOptionEffect {
   };
   newsText?: string;
   setStoryFlags?: string[];
+  setsBlockedFlags?: string[];
   unlockPathId?: string;
   memorySummary?: string;
 }
@@ -644,6 +658,8 @@ export interface DailyFinanceReport {
   undersuppliedCount: number;
   dirtyIncomeEur: number;
   launderedEur: number;
+  oversightFinesEur?: number;
+  overdraftInterestEur?: number;
   seasonLabel: string;
   monthIndex: number; // 0..11
 }
@@ -1037,6 +1053,16 @@ export interface GameState {
   eventEscalation?: Record<string, number>;
   lastDynamicEventDay?: number;
   consecutiveLossDays?: number;
+  // --- v5.3 Domain-free typed primitives, causal audit buffer, exclusive forks & probation enforcement ---
+  resourcePools?: Record<string, ResourcePoolRuntime>;
+  auditFindings?: AuditFinding[];
+  governance?: AuthorityGovernanceState;
+  lockedExclusiveGroups?: Record<string, string>; // groupId -> chosenNodeId
+  blockedFlags?: string[];
+  activeEnforcementNotice?: EnforcementNoticeState | null;
+  // --- v5.4 Equilibrium Friction, Spatial Site Oversight & Latch Hysteresis (0% Pressure Buckets!) ---
+  equilibrium?: OperationalEquilibriumState;
+  eventLatches?: Record<string, EventTriggerLatch>;
 }
 
 export type SandboxMood = 'freies_imperium' | 'chaos_kessel';
@@ -1266,6 +1292,12 @@ export interface NodePurchaseCheck {
   missingResources: { eur: number; rnd: number; inf: number };
   physicsWarnings: string[];
   usesDirtyCash?: boolean;
+  effectiveCost?: NodeCost;
+  lockedByExclusiveNodeId?: string | null;
+  exclusiveSiblingIds?: string[];
+  poolPaymentPoolId?: string | null;
+  poolPaymentAvailable?: number;
+  blockedByFlag?: string | null;
 }
 
 export interface HeatmapMeta {
@@ -1649,3 +1681,279 @@ export const DIFFICULTY_CONFIG: Record<
     costMult: 1.12,
   },
 };
+
+export type AuditOrigin = 'internal_node' | 'external_environment' | 'operational_network';
+
+export type FrictionMetricSource =
+  | 'avgSpoilageRate'
+  | 'naturalness'
+  | 'addiction'
+  | 'globalMarketShare'
+  | 'fastFoodBreak'
+  | 'maxLocalSighting'
+  | 'dropoutPressure'
+  | 'highResRegionsAbove30'
+  | 'requiredTagOnly';
+
+export type FrictionTargetChannel =
+  | 'trustPenalty'
+  | 'competitionOffset'
+  | 'opCostSurcharge'
+  | 'siteExposureAdd';
+
+export interface RegionalHotspotState {
+  regionId: string;
+  weightedScore: number;
+  streakDays: number;
+  citedCount: number;
+  maxExposure: number;
+}
+
+export interface OperationalEquilibriumState {
+  /** Customer trust multiplier (0.50 .. 1.15); drops immediately, recovers via EMA (alpha=0.28) */
+  trustFactor: number;
+  targetTrustFactor: number;
+  lastTrustDelta: number;
+  /** Ongoing competition headwind offset (0 .. 45), damped by marketResilience & PR centers */
+  competitionFrictionPct: number;
+  /** Ongoing operating cost surcharge multiplier (0 .. 0.45) from friction/overflow */
+  opCostSurchargePct: number;
+  /** Real liquidity & overdraft status (replaces kostenDruck bucket) */
+  liquidityStress: {
+    active: boolean;
+    runwayDays: number;
+    dailyOverdraftEur: number;
+    lossStreakDays: number;
+  };
+  /** Spatial site exposure & dual-trigger enforcement state (replaces global 0-100% authoritiesLevel) */
+  oversight: {
+    maxSiteExposure: number;
+    avgSiteExposure: number;
+    exposedFacilityCount: number;
+    citedFacilityCount: number;
+    maxCitationDays: number;
+    dailyFinesEur: number;
+    globalSiteExposureAdd: number;
+    hotspotRegions: RegionalHotspotState[];
+    regionStreakDays: Record<string, number>;
+    enforcementTriggerReason: 'regional_quorum' | 'single_site_default' | null;
+  };
+}
+
+export interface EventTriggerLatch {
+  latched: boolean;
+  quietDays: number;
+  lastTriggeredDay: number;
+}
+
+/** Flache, diskriminierte Union der streng typisierten, domänenfreien Simulations-Primitiven */
+export type BehaviorPrimitiveBinding =
+  | {
+      primitive: 'producePool';
+      poolId: string;
+      sourceKind: 'tagCount' | 'facilityRole' | 'facilityModule';
+      sourceKey: string;
+      ratePerUnit: number;
+      maxDailyInflow?: number;
+    }
+  | {
+      primitive: 'convertPoolToCash';
+      fromPoolId: string;
+      capacitySourceKind: 'tagCount' | 'facilityRole' | 'facilitySpec' | 'facilityModule';
+      capacitySourceKey: string;
+      capacityPerUnit: number;
+      cashMultiplier: number;
+    }
+  | {
+      primitive: 'scaleByGridLayer';
+      gridLayer: 'underworld' | 'authority' | 'wealth' | 'population' | 'ore' | 'guru';
+      minCellValue: number;
+      targetEffect: 'poolInflow' | 'revenueDrain' | 'localDemand';
+      poolId?: string;
+      factorAtMax: number;
+      mitigatedByTag?: string;
+    }
+  | {
+      primitive: 'climateThresholdRule';
+      requiredTag: string;
+      tempComparison: 'below' | 'above';
+      thresholdC: number;
+      targetMetric: 'logisticsThroughput' | 'spoilageRate' | 'localDemand';
+      penaltyOrBonusFactor: number;
+    }
+  | {
+      primitive: 'consumeCapacitySlot';
+      slotPoolId: string;
+      providedByRole: string;
+      slotsPerProvider: number;
+      consumedByRole: string;
+      baseSlots: number;
+    }
+  | {
+      primitive: 'poolOverflowRule';
+      poolId: string;
+      freeAllowance: number;
+      fullScaleExcess: number;
+      targetChannel: 'siteExposureAdd' | 'opCostSurcharge' | 'trustPenalty';
+      maxEffect: number;
+      origin: AuditOrigin;
+    }
+  | {
+      primitive: 'stateFrictionRule';
+      metricSource: FrictionMetricSource;
+      direction: 'above' | 'below';
+      startThreshold: number;
+      fullThreshold: number;
+      requiredTag?: string;
+      shieldTags?: string[];
+      shieldReductionPerTag?: number;
+      maxShieldReduction?: number;
+      targetChannel: FrictionTargetChannel;
+      maxEffect: number;
+      origin: AuditOrigin;
+    }
+  | {
+      primitive: 'allowPoolForCost';
+      poolId: string;
+      eligibleUpgradeTag: string;
+      maxShareOfEurCost: number;
+    }
+  | {
+      primitive: 'quotaContractRule';
+      activationTag: string;
+      dailyPortionQuotaPerRegion: number;
+      dailyBonusEur: number;
+      missedQuotaFineEur: number;
+      missedQuotaExposureAdd: number;
+      origin: AuditOrigin;
+    };
+
+/** Kausal-Herkunft (wird beim Einlesen/Aggregieren direkt an jedes Binding gehängt) */
+export interface PrimitiveProvenance {
+  bindingId: string;
+  sourceNodeId?: string;
+  sourceTagId?: string;
+  auditTemplateId?: string;
+}
+
+/** Zur Laufzeit aufgelöstes Binding inklusive direkter Kausal-Referenz */
+export type ResolvedPrimitiveBinding = BehaviorPrimitiveBinding & PrimitiveProvenance;
+
+/** Deklarative Metadaten eines generischen Ressourcen-Pools */
+export interface ResourcePoolDef {
+  poolId: string;
+  label: string;
+  unit: string;
+  unsecuredOnCrackdown: boolean;
+}
+
+/** Laufzeitzustand eines generischen Ressourcen-Pools */
+export interface ResourcePoolRuntime {
+  poolId: string;
+  amount: number;
+  dailyProduced: number;
+  dailyConvertedOrConsumed: number;
+  dailyCapacity: number;
+  peakAmount: number;
+  bottleneckRatio: number;
+}
+
+/** Sprachfreier Kausal-Befund aus dem Simulations-Tick (0 Prosa im Engine-Kern!) */
+export interface AuditFinding {
+  id: string;
+  templateId: string;
+  department: 'buchhaltung' | 'logistik' | 'kueche' | 'rechtsabteilung' | 'verwaltung';
+  origin: AuditOrigin;
+  severity: 'hinweis' | 'warnung' | 'kritisch';
+  sourceNodeId?: string;
+  sourceRegionIds?: string[];
+  impactScore: number;
+  metrics: Record<string, number>;
+}
+
+/** Deklarative UI-Textschablone in den JSON-Daten (wird erst beim Rendern befüllt) */
+export interface AuditProseTemplate {
+  templateId: string;
+  department: AuditFinding['department'];
+  defaultOrigin?: AuditOrigin;
+  headlineTemplate: string;
+  bodyTemplate: string;
+}
+
+export type GovernanceMeasureId = 'chargen_rueckruf' | 'compliance_etat' | 'standort_umbau';
+
+/** Träge Präventions-Maßnahme & 30-Tage-Bewährungszustand */
+export interface AuthorityGovernanceState {
+  skepticismLevel: number; // 0..3
+  lastMeasureDay: number;
+  activeMeasures: Array<{
+    measureId: GovernanceMeasureId;
+    startedDay: number;
+    warmupDaysLeft: number;
+    activeDaysLeft: number;
+    effectiveDailyDamping: number;
+    dailyEurUpkeep: number;
+  }>;
+  probation: {
+    daysRemaining: number;
+    dampingFactor: number;
+    sealedRegionsUntilDay: Record<string, number>;
+  };
+}
+
+export interface EnforcementDirectiveChoice {
+  id: string;
+  label: string;
+  description: string;
+  upfrontEurCost?: number;
+  upfrontInfCost?: number;
+}
+
+/** Gezielter Regionaler / Standort-Vollstreckungs-Bescheid */
+export interface EnforcementNoticeState {
+  id: string;
+  day: number;
+  caseNumber: string;
+  triggerReason?: 'regional_quorum' | 'single_site_default';
+  primaryRegionId?: string;
+  seizedFacilitiesCount: number;
+  remainingFacilitiesCount: number;
+  affectedRegionIds: string[];
+  confiscatedEur: number;
+  protectedFloorEur: number;
+  confiscatedPools: Array<{ poolId: string; amount: number }>;
+  sealedDays: number;
+  probationDays: number;
+  directives: EnforcementDirectiveChoice[];
+}
+
+export interface ExclusiveForkGroupDef {
+  groupId: string;
+  label: string;
+  nodeIds: string[];
+}
+
+export interface BlockedGateRuleDef {
+  gateEventId: string;
+  blockedFlag: string;
+  legacyDomain: DomainId;
+  blockedPathIds: string[];
+}
+
+export interface DeclarativeBindingEntry {
+  bindingId: string;
+  auditTemplateId?: string;
+  triggerTag?: string;
+  triggerNodeId?: string;
+  binding: BehaviorPrimitiveBinding;
+}
+
+export interface PrimitiveRulesFileData {
+  version: string;
+  pools: ResourcePoolDef[];
+  bindings: DeclarativeBindingEntry[];
+  exclusiveGroups: ExclusiveForkGroupDef[];
+  blockedGateRules: BlockedGateRuleDef[];
+  auditTemplates: AuditProseTemplate[];
+}
+

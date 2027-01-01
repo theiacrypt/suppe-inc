@@ -32,8 +32,6 @@ export interface FacilityOpResult {
 
 const LOBBY_COST_INF = 120;
 const LOBBY_COOLDOWN_DAYS = 15;
-const LOBBY_AUTH_REDUCTION = 14;
-const LOBBY_FAHNDUNG_REDUCTION = 20;
 
 function round2(v: number): number {
   return Math.round(v * 100) / 100;
@@ -551,31 +549,56 @@ export function executeInfLobbying(state: GameState): FacilityOpResult {
     };
   }
 
-  const nextAuthorities = clamp(round2(state.authoritiesLevel - LOBBY_AUTH_REDUCTION), 0, 100);
-  const prevFahndung = state.pressures.fahndungsDruck;
-  const nextFahndungVal = clamp(round2((prevFahndung?.value ?? 0) - LOBBY_FAHNDUNG_REDUCTION), 0, 100);
+  const nextFacilities = state.placedFacilities.map((f) => ({
+    ...f,
+    exposureScore: round2(clamp((f.exposureScore ?? 0) - 18, 0, 100)),
+    citationDays: Math.max(0, (f.citationDays ?? 0) - 3),
+  }));
 
-  const nextPressures = prevFahndung
-    ? {
-        ...state.pressures,
-        fahndungsDruck: {
-          ...prevFahndung,
-          value: nextFahndungVal,
-        },
-      }
-    : state.pressures;
+  const newMaxExposure = nextFacilities.reduce(
+    (m, f) => Math.max(m, f.exposureScore ?? 0),
+    0
+  );
+  const newCitedCount = nextFacilities.filter((f) => (f.citationDays ?? 0) > 0).length;
+  const newMaxCitationDays = nextFacilities.reduce(
+    (m, f) => Math.max(m, f.citationDays ?? 0),
+    0
+  );
+
+  const prevEq = state.equilibrium;
+  let nextEquilibrium = prevEq;
+  if (prevEq) {
+    const nextStreaks: Record<string, number> = {};
+    for (const [rId, days] of Object.entries(prevEq.oversight.regionStreakDays ?? {})) {
+      const reduced = Math.max(0, days - 2);
+      if (reduced > 0) nextStreaks[rId] = reduced;
+    }
+    nextEquilibrium = {
+      ...prevEq,
+      oversight: {
+        ...prevEq.oversight,
+        maxSiteExposure: round2(newMaxExposure),
+        citedFacilityCount: newCitedCount,
+        maxCitationDays: newMaxCitationDays,
+        regionStreakDays: nextStreaks,
+        hotspotRegions: prevEq.oversight.hotspotRegions
+          .map((h) => ({ ...h, streakDays: Math.max(0, h.streakDays - 2) }))
+          .filter((h) => h.streakDays > 0 || h.weightedScore > 0),
+      },
+    };
+  }
 
   const newsItem: NewsItem = {
     id: `news_lobby_d${state.day}_${Math.round(state.inf)}`,
     day: state.day,
-    headline: `Einfluss-Kampagne wirkt: Behördenaufmerksamkeit -${LOBBY_AUTH_REDUCTION}, Fahndungsdruck -${LOBBY_FAHNDUNG_REDUCTION}.`,
+    headline: `Einfluss-Kampagne wirkt: Standort-Exponiertheit um 18 Punkte gesenkt, laufende Auflagen verkürzt.`,
     category: 'info',
   };
 
   const telemetry = recordTelemetryAction(
     state,
     'LOBBY',
-    `INF-Lobbying (-${LOBBY_COST_INF} INF): Behörden ${state.authoritiesLevel.toFixed(1)} -> ${nextAuthorities.toFixed(1)}, Fahndung ${(prevFahndung?.value ?? 0).toFixed(1)} -> ${nextFahndungVal.toFixed(1)}`
+    `INF-Lobbying (-${LOBBY_COST_INF} INF): Spitzen-Exponiertheit ${state.authoritiesLevel.toFixed(1)} -> ${newMaxExposure.toFixed(1)}, Auflagen ${newCitedCount}`
   );
 
   return {
@@ -583,8 +606,9 @@ export function executeInfLobbying(state: GameState): FacilityOpResult {
     state: {
       ...state,
       inf: round2(state.inf - LOBBY_COST_INF),
-      authoritiesLevel: nextAuthorities,
-      pressures: nextPressures,
+      authoritiesLevel: round2(newMaxExposure),
+      placedFacilities: nextFacilities,
+      equilibrium: nextEquilibrium,
       lastLobbyDay: state.day,
       news: [newsItem, ...state.news].slice(0, 120),
       telemetry,

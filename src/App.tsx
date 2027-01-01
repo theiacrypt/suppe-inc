@@ -37,8 +37,10 @@ import {
   removeFacilityModule,
   renameFacility,
   resolveActiveEvent,
+  resolveEnforcementNotice,
   selectHqAtCell,
   setRegionPrice,
+  startPreventionMeasure,
   toggleAutoExpansionPaused,
   toggleMilestonePopups,
   upgradeFacilityTier,
@@ -80,7 +82,7 @@ import {
   toggleRocketChecklistItem,
 } from './engine/missionEngine';
 import { renameComboSoup, rerollComboSoupName } from './engine/comboLabEngine';
-import { resolveChaosArcChoice } from './engine/chaosEngine';
+import { GOVERNANCE_MEASURE_DEFS } from './engine/chaosEngine';
 import { applyCharacterChoice, pickCharacterEpisode } from './engine/characterEngine';
 import {
   AGB_VERSION,
@@ -91,6 +93,7 @@ import {
   type FacilitySpecializationId,
   type GameSettings,
   type GameState,
+  type GovernanceMeasureId,
   type PersistentMeta,
   type SaveSlotMeta,
   type StoryModalItem,
@@ -489,13 +492,21 @@ export function App() {
         popupOpenedAtRef.current[key] = now;
       }
     }
-    if (gameState?.activeChaosArc) {
-      const key = `chaos:${gameState.activeChaosArc.id}`;
+    const activeEnforcementId =
+      gameState?.activeEnforcementNotice?.id ?? gameState?.activeChaosArc?.id ?? null;
+    if (activeEnforcementId) {
+      const key = `chaos:${activeEnforcementId}`;
       if (!popupOpenedAtRef.current[key]) {
         popupOpenedAtRef.current[key] = now;
       }
     }
-  }, [effectiveStoryQueue, gameState?.activeEvent, gameState?.activeChaosArc, activeCharacterEp]);
+  }, [
+    effectiveStoryQueue,
+    gameState?.activeEvent,
+    gameState?.activeChaosArc,
+    gameState?.activeEnforcementNotice,
+    activeCharacterEp,
+  ]);
 
   const consumeDwellMs = useCallback((key: string): number | undefined => {
     const started = popupOpenedAtRef.current[key];
@@ -510,7 +521,13 @@ export function App() {
     if (autoStartedQuickstartRef.current) return;
     if (meta.completedTours?.includes('quickstart')) return;
     if (legalOpen || activeTourId) return;
-    if (effectiveStoryQueue.length > 0 || gameState.activeChaosArc || activeCharacterEp) return;
+    if (
+      effectiveStoryQueue.length > 0 ||
+      gameState.activeChaosArc ||
+      gameState.activeEnforcementNotice ||
+      activeCharacterEp
+    )
+      return;
 
     autoStartedQuickstartRef.current = true;
     setActiveTourId('quickstart');
@@ -579,7 +596,8 @@ export function App() {
         void runTelemetrySync(gameState, `day_${gameState.day}`);
       }
 
-      const chaosId = gameState.activeChaosArc?.id ?? null;
+      const chaosId =
+        gameState.activeEnforcementNotice?.id ?? gameState.activeChaosArc?.id ?? null;
       if (chaosId && chaosId !== lastSyncedChaosIdRef.current) {
         lastSyncedChaosIdRef.current = chaosId;
         void runTelemetrySync(gameState, `chaos_${chaosId}`);
@@ -649,7 +667,9 @@ export function App() {
     userPaused,
     activeView,
     hasActiveEvent: Boolean(gameState?.activeEvent),
-    hasActiveChaosArc: Boolean(gameState?.activeChaosArc),
+    hasActiveChaosArc: Boolean(
+      gameState?.activeChaosArc || gameState?.activeEnforcementNotice
+    ),
     hasActiveCharacterDialog: Boolean(activeCharacterEp),
     hasActiveStoryPopup: effectiveStoryQueue.length > 0,
     hasPendingPathReveal: Boolean(gameState?.pendingPathReveals?.length),
@@ -821,7 +841,8 @@ export function App() {
         effectiveStoryQueue.length === 0 &&
         !activePathReveal &&
         !activeCharacterEp &&
-        !gameState.activeChaosArc
+        !gameState.activeChaosArc &&
+        !gameState.activeEnforcementNotice
       ) {
         if (e.key === 'u' || e.key === 'U' || e.key === 'Tab') {
           e.preventDefault();
@@ -849,7 +870,8 @@ export function App() {
         effectiveStoryQueue.length > 0 ||
         activePathReveal ||
         activeCharacterEp ||
-        gameState.activeChaosArc
+        gameState.activeChaosArc ||
+        gameState.activeEnforcementNotice
       )
         return;
       e.preventDefault();
@@ -1625,13 +1647,32 @@ export function App() {
     }
   }, [gameState, showToast]);
 
+  const handleStartPreventionMeasure = useCallback(
+    (measureId: GovernanceMeasureId) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const res = startPreventionMeasure(prev, measureId);
+        if (!res.ok) {
+          soundEngine.playWarning();
+          showToast(res.error ?? 'Maßnahme derzeit nicht möglich.', 'warn');
+          return prev;
+        }
+        soundEngine.playCash();
+        const def = GOVERNANCE_MEASURE_DEFS[measureId];
+        showToast(`${def.title} angeordnet (${def.warmupDays} Tage Vorlauf).`);
+        return res.state;
+      });
+    },
+    [showToast]
+  );
+
   const highContrastClass = meta.settings.highContrast ? 'high-contrast' : '';
 
   // Render Main Menu
   if (!gameState || gameState.phase === 'menu') {
     return (
       <div
-        className={`h-screen w-screen overflow-hidden overscroll-none bg-slate-950 text-slate-100 ${highContrastClass}`}
+        className={`h-screen w-screen overflow-hidden overscroll-none bg-[#141311] text-[#EBE5D8] ${highContrastClass}`}
       >
         <MainMenu
           saveSlots={saveSlots}
@@ -1693,19 +1734,18 @@ export function App() {
   if (gameState.phase === 'select_hq') {
     return (
       <div
-        className={`flex h-screen w-screen flex-col overflow-hidden overscroll-none bg-slate-950 text-slate-100 ${highContrastClass}`}
+        className={`flex h-screen w-screen flex-col overflow-hidden overscroll-none bg-[#141311] text-[#EBE5D8] ${highContrastClass}`}
       >
-        <header className="flex h-11 shrink-0 items-center justify-between border-b border-amber-500/35 bg-slate-950/95 px-3 shadow-sm sm:px-4">
+        <header className="flex h-11 shrink-0 items-center justify-between border-b border-[#2E2A25] bg-[#141311]/95 px-3 shadow-sm sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" />
-            <h1 className="truncate text-xs font-bold tracking-tight text-slate-100 sm:text-sm">
-              Standort für dein Hauptquartier wählen
+            <h1 className="truncate font-display text-xs font-semibold tracking-tight text-[#EBE5D8] sm:text-sm">
+              Standort für das Hauptquartier festlegen
             </h1>
           </div>
           <button
             type="button"
             onClick={handleReturnMenu}
-            className="shrink-0 rounded-lg border border-slate-700/80 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-300 transition hover:border-slate-500 hover:text-white"
+            className="shrink-0 rounded border border-[#3D362E] bg-[#1C1A17] px-3 py-1 text-xs font-semibold text-[#D6CFC2] transition hover:border-[#C8963E] hover:text-white"
           >
             Abbrechen
           </button>
@@ -1731,7 +1771,7 @@ export function App() {
 
   return (
     <div
-      className={`flex h-screen w-screen flex-col overflow-hidden overscroll-none bg-slate-950 text-slate-100 ${highContrastClass}`}
+      className={`flex h-screen w-screen flex-col overflow-hidden overscroll-none bg-[#141311] text-[#EBE5D8] ${highContrastClass}`}
     >
       {/* Top Dual-UI HUD Bar */}
       <HudBar
@@ -1744,6 +1784,7 @@ export function App() {
         onTogglePause={handleTogglePause}
         onSetUserSpeed={handleSetUserSpeed}
         onOpenMenu={() => setMenuOpen(true)}
+        onOpenAnalytics={() => setAnalyticsOpen(true)}
         onOpenComboLab={() => setComboLabOpen(true)}
         onOpenAlmanac={() => setAlmanacOpen(true)}
         onToggleAutoExpansion={handleToggleAutoExpansion}
@@ -1812,22 +1853,19 @@ export function App() {
         {/* Hauptansicht 2: Single-Tab Nameless Upgrades Overlay */}
         {activeView === 'upgrades' && (
           <div
-            className="absolute inset-0 z-[35] flex flex-col bg-slate-950/72 backdrop-blur-[3px]"
+            className="absolute inset-0 z-[35] flex flex-col bg-[#141311]/88 backdrop-blur-[3px]"
             role="region"
-            aria-label="Entwicklung und Upgrades"
+            aria-label="Entwicklung und Vorlagen"
           >
             {/* Minimal 1-Tab Top Bar (NO path/domain tabs!) */}
-            <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-slate-700/70 bg-slate-950/88 px-3 backdrop-blur-md">
+            <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[#2E2A25] bg-[#141311]/95 px-3.5 backdrop-blur-md">
               <div className="flex items-center gap-2">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/45 bg-amber-500/15 text-amber-300">
-                  <Sparkles className="h-3.5 w-3.5" />
-                </span>
-                <span className="text-sm font-extrabold tracking-tight text-slate-100">
-                  Entwicklung
+                <span className="font-display text-sm font-semibold tracking-tight text-[#EBE5D8]">
+                  Vorstands-Vorlagen &amp; Entwicklung
                 </span>
                 {buyableCount > 0 && (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-500/25 px-1.5 font-mono text-[10.5px] font-bold tabular-nums text-amber-200 ring-1 ring-amber-400/50">
-                    {buyableCount}
+                  <span className="font-mono text-xs text-[#C8963E] tabular-nums">
+                    · {buyableCount} beschlussreif
                   </span>
                 )}
               </div>
@@ -1841,7 +1879,7 @@ export function App() {
                   }}
                   aria-label="Zurück zur Karte"
                   title="Zurück zur Weltkarte (ESC oder U)"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-600/80 bg-slate-900/95 px-3 text-xs font-bold text-slate-100 transition hover:border-amber-400 hover:bg-slate-800 hover:text-amber-200"
+                  className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded border border-[#3D362E] bg-[#1C1A17] px-3 text-xs font-semibold text-[#EBE5D8] transition hover:border-[#C8963E]"
                 >
                   <X className="h-4 w-4" />
                   <span className="hidden sm:inline">Zurück zur Karte</span>
@@ -2123,18 +2161,20 @@ export function App() {
         </div>
       )}
 
-      {/* Full-Screen / Modal Bilanz & Analyse */}
+      {/* Full-Screen / Modal Konzern-Revisions- & Bilanzakte */}
       {analyticsOpen && (
         <div
-          className="fixed inset-0 z-40 flex flex-col bg-slate-950/92 backdrop-blur-sm"
+          className="fixed inset-0 z-40 flex flex-col bg-[#141311]/95 backdrop-blur-sm dossier-modal-enter"
           role="dialog"
           aria-modal="true"
-          aria-label="Bilanz und Analyse"
+          aria-label="Revisions- und Bilanzakte"
         >
-          <div className="flex h-11 shrink-0 items-center justify-between border-b border-slate-800 bg-slate-950 px-4">
+          <div className="flex h-12 shrink-0 items-center justify-between border-b border-[#2E2A25] bg-[#141311] px-4 sm:px-6">
             <div className="flex items-center gap-2">
-              <Activity className="h-4 w-4 text-amber-400" />
-              <h2 className="text-sm font-bold text-slate-100">Bilanz & Analyse</h2>
+              <Activity className="h-4 w-4 text-[#C8963E]" />
+              <h2 className="font-display text-sm font-semibold text-[#EBE5D8]">
+                Revisions-, Rechts- &amp; Bilanzakte
+              </h2>
             </div>
             <button
               type="button"
@@ -2143,14 +2183,17 @@ export function App() {
                 setAnalyticsOpen(false);
               }}
               aria-label="Schließen"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:border-amber-500/50 hover:text-amber-200"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded border border-[#3D362E] bg-[#1C1A17] px-3 py-1 text-xs font-semibold text-[#EBE5D8] transition hover:border-[#C8963E]"
             >
               <X className="h-3.5 w-3.5" />
               Schließen
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <AnalyticsPanel state={gameState} />
+            <AnalyticsPanel
+              state={gameState}
+              onStartPreventionMeasure={handleStartPreventionMeasure}
+            />
           </div>
         </div>
       )}
@@ -2304,17 +2347,17 @@ export function App() {
         />
       )}
 
-      {gameState.activeChaosArc && (
+      {(gameState.activeEnforcementNotice || gameState.activeChaosArc) && (
         <ChaosArcModal
           state={gameState}
+          notice={gameState.activeEnforcementNotice}
           arc={gameState.activeChaosArc}
           onChoose={(choiceId) => {
             setGameState((prev) => {
               if (!prev) return prev;
-              // chaosEngine.resolveChaosArcChoice already logs actions, eventLedger & popupLog
-              const res = resolveChaosArcChoice(prev, choiceId);
-              soundEngine.playSynergy();
-              showToast('Chaos überstanden – weiter kochen!');
+              const res = resolveEnforcementNotice(prev, choiceId);
+              soundEngine.playWarning();
+              showToast('Vollstreckungsbescheid unterzeichnet — 30 Tage Bewährungsauflage aktiv.');
               return res.news
                 ? { ...res.state, news: [res.news, ...res.state.news].slice(0, 120) }
                 : res.state;

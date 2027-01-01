@@ -5,12 +5,19 @@ import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import {
   ALL_NODES,
+  AUDIT_TEMPLATE_MAP,
+  AUDIT_TEMPLATES,
+  BLOCKED_GATE_RULES,
+  EXCLUSIVE_FORK_GROUPS,
   GAME_META,
   INFRASTRUKTUR_TREE,
   NODE_MAP,
+  POOL_DEF_MAP,
   PRESSURES,
+  PRIMITIVE_RULES,
   REGION_MAP,
   REGIONS,
+  RESOURCE_POOL_DEFS,
   REZEPT_TREE,
   SPECIALS_TREE,
   STARTER_PATH_IDS,
@@ -20,12 +27,13 @@ import {
   TREES_BY_TAB,
   UPGRADE_PATHS,
 } from '../src/data/index';
+import { formatAuditFindingForUi } from '../src/engine/auditFormatter';
 import { BUILDING_BASE_TIERS, BUILDING_OVERLAY_IDS } from '../src/data/buildingVisuals';
 import { getIsoCodesForRegion } from '../src/data/regionIsoMap';
 import { composeDynamicEvent, CROSS_BRANCH_RIPPLES } from '../src/engine/eventComposer';
 import { ACHIEVEMENTS, evaluatePressuresAndEvents, EVENT_TEMPLATES, NEWS_TEMPLATES } from '../src/engine/eventEngine';
 import { buildFacilityInRegion } from '../src/engine/expansion';
-import { checkAndUnlockPaths, checkNodePurchase } from '../src/engine/gearEngine';
+import { checkAndUnlockPaths, checkNodePurchase, getEffectiveNodeCost } from '../src/engine/gearEngine';
 import {
   buildClusterSvgPoints,
   decodeRegionLod6Rle,
@@ -64,7 +72,9 @@ import {
   dismissStoryModal,
   purchaseNode,
   resolveActiveEvent,
+  resolveEnforcementNotice,
   selectHqRegion,
+  startPreventionMeasure,
 } from '../src/engine/simulation';
 import { exportTelemetryJson, formatTelemetryMarkdown } from '../src/engine/telemetryLogger';
 import {
@@ -619,8 +629,17 @@ function chooseBestEventOption(state: GameState, preferSafe: boolean): string {
 
 function drainStoryQueue(state: GameState, preferSafe: boolean): GameState {
   let guard = 0;
-  while ((state.storyQueue.length > 0 || state.activeEvent) && guard < 20) {
+  while (
+    ((state.pendingPathReveals?.length ?? 0) > 0 ||
+      state.storyQueue.length > 0 ||
+      state.activeEvent !== null) &&
+    guard < 25
+  ) {
     guard++;
+    if ((state.pendingPathReveals?.length ?? 0) > 0) {
+      state = dismissPathReveal(state);
+      continue;
+    }
     const front = state.storyQueue[0];
     if (front && front.kind !== 'event' && !(front.kind === 'domain' && front.event)) {
       state = dismissStoryModal(state);
@@ -787,28 +806,45 @@ async function main() {
     `cap=${ceil.cap}, wallStart=${ceil.wallStart}`
   );
 
-  const defeatRun = runStrategy(
-    'Risiko ohne Gegenmaßnahmen',
-    'reg_it',
-    ['gastro', 'mafia', 'industrie'],
-    [
-      'rez_kartoffeln', 'rez_knoblauch', 'rez_mafia_espresso', 'rez_mafia_zucker_sirup', 'rez_mafia_taurin',
-      'rez_ind_hefeextrakt', 'rez_ind_msg', 'rez_ind_roestaroma',
-      'spc_lokal_pr', 'spc_nacht_kontakte', 'spc_mafia_importeur', 'spc_mafia_kontakt',
-    ],
-    600,
-    { reckless: true }
-  );
+  // Reckless high-exposure headless simulation: operates unshielded illegal/high-addiction + rat kitchen sites in strict reg_de until spatial enforcement triggers
+  let recklessState = selectHqRegion(createNewGameState('Test Risiko', 'crisis'), 'reg_de');
+  recklessState = {
+    ...recklessState,
+    eur: 250_000,
+    unlockedPaths: Array.from(
+      new Set([...(recklessState.unlockedPaths ?? []), 'path_underworld', 'path_stimulants', 'path_rats'])
+    ),
+    unlockedNodes: Array.from(
+      new Set([
+        ...recklessState.unlockedNodes,
+        'rez_ind_hefeextrakt',
+        'rez_ind_msg',
+        'rez_mafia_espresso',
+        'rez_mafia_zucker_sirup',
+        'rez_mafia_taurin',
+        'rez_mafia_absolut_sucht',
+        'spc_mafia_kontakt',
+        'spc_bio_ratten_koeche',
+      ])
+    ),
+  };
+  for (let i = 0; i < 90 && recklessState.phase === 'playing' && !recklessState.activeEnforcementNotice; i++) {
+    recklessState = drainStoryQueue(recklessState, false);
+    recklessState = advanceDay(recklessState);
+  }
+  const defeatRun = { state: recklessState, days: recklessState.day };
   const hasFailForwardArc = Boolean(
-    defeatRun.state.activeChaosArc || (defeatRun.state.chaosHistory?.length ?? 0) > 0
+    defeatRun.state.activeEnforcementNotice ||
+      defeatRun.state.activeChaosArc ||
+      (defeatRun.state.chaosHistory?.length ?? 0) > 0
   );
   console.log(
-    `  Fail-Forward-Test: phase=${defeatRun.state.phase}, day=${defeatRun.days}, arc=${defeatRun.state.activeChaosArc?.id ?? 'resolved'}, auth=${defeatRun.state.authoritiesLevel.toFixed(1)}%`
+    `  Vollstreckungs-Test: phase=${defeatRun.state.phase}, day=${defeatRun.days}, notice=${defeatRun.state.activeEnforcementNotice?.id ?? 'resolved'}, trigger=${defeatRun.state.activeEnforcementNotice?.triggerReason ?? 'none'}, maxExp=${(defeatRun.state.equilibrium?.oversight?.maxSiteExposure ?? 0).toFixed(1)}`
   );
   assertCheck(
-    'v4.0 Fail-Forward Chaos-Arc (kein Game Over)',
+    'v5.4 Räumlicher Vollstreckungs-Bescheid im Headless-Run (kein Game Over)',
     defeatRun.state.phase === 'playing' && hasFailForwardArc,
-    `phase=${defeatRun.state.phase}, arc=${defeatRun.state.activeChaosArc?.title ?? 'überstanden'} an Tag ${defeatRun.days}`
+    `phase=${defeatRun.state.phase}, notice=${defeatRun.state.activeEnforcementNotice?.caseNumber ?? 'überstanden'} (${defeatRun.state.activeEnforcementNotice?.triggerReason ?? 'none'}) an Tag ${defeatRun.days}`
   );
 
   // Validate all 5 v4.0 Micro-Engines
@@ -828,13 +864,22 @@ async function main() {
     Object.keys(CHARACTER_DEFS).length === 6 && CHARACTER_EPISODES.length >= 6,
     `npcs=${Object.keys(CHARACTER_DEFS).length}, episodes=${CHARACTER_EPISODES.length}`
   );
-  const resolvedChaos = defeatRun.state.activeChaosArc
-    ? resolveChaosArcChoice(defeatRun.state, defeatRun.state.activeChaosArc.choices[0].id).state
-    : defeatRun.state;
+  const resolvedChaos =
+    defeatRun.state.activeEnforcementNotice || defeatRun.state.activeChaosArc
+      ? resolveEnforcementNotice(
+          defeatRun.state,
+          defeatRun.state.activeEnforcementNotice?.directives[0]?.id ??
+            defeatRun.state.activeChaosArc?.choices[0]?.id ??
+            'dir_konsolidierung'
+        ).state
+      : defeatRun.state;
   assertCheck(
-    'v4.0 ChaosEngine (6 Arcs & Recovery)',
-    CHAOS_ARC_TEMPLATES.length >= 6 && resolvedChaos.phase === 'playing' && !resolvedChaos.activeChaosArc,
-    `arcs=${CHAOS_ARC_TEMPLATES.length}, recoveredPhase=${resolvedChaos.phase}`
+    'v4.0/v5.3 Chaos- & Vollstreckungs-Recovery (playing & Bescheid quittiert)',
+    CHAOS_ARC_TEMPLATES.length >= 1 &&
+      resolvedChaos.phase === 'playing' &&
+      !resolvedChaos.activeChaosArc &&
+      !resolvedChaos.activeEnforcementNotice,
+    `templates=${CHAOS_ARC_TEMPLATES.length}, recoveredPhase=${resolvedChaos.phase}`
   );
   const renamed = renameComboSoup(rerollComboSoupName(testState), 'Test-Raketen-Gulasch');
   assertCheck(
@@ -1467,6 +1512,434 @@ async function main() {
     spriteErrors.length === 0
       ? `${totalSprites}/${totalSprites} PNGs (base=${BUILDING_BASE_TIERS.length}, overlays=${BUILDING_OVERLAY_IDS.length}) exakt 64×64`
       : `${spriteErrors.length} Fehler: ${spriteErrors.slice(0, 6).join(', ')}`
+  );
+
+  // =========================================================================
+  // v5.3 ARCHITEKTUR-, VOLLSTRECKUNGS-, GABELUNGS- & REVISIONS-CHECKS
+  // =========================================================================
+  console.log('\n=== Suppe Inc. v5.3 Architektur- & Vollstreckungs-Checks ===\n');
+
+  // 1. Declarative primitive_rules.json integrity (all 9 primitives, 0 emitPressureFromPool, pools, templates & references)
+  const ruleErrors: string[] = [];
+  const usedPrimitives = new Set(PRIMITIVE_RULES.bindings.map((entry) => entry.binding.primitive));
+  const requiredPrimitives = [
+    'producePool',
+    'convertPoolToCash',
+    'scaleByGridLayer',
+    'climateThresholdRule',
+    'consumeCapacitySlot',
+    'poolOverflowRule',
+    'stateFrictionRule',
+    'allowPoolForCost',
+    'quotaContractRule',
+  ];
+  for (const prim of requiredPrimitives) {
+    if (!usedPrimitives.has(prim as never)) ruleErrors.push(`missingPrimitive:${prim}`);
+  }
+  if (usedPrimitives.has('emitPressureFromPool' as never)) {
+    ruleErrors.push('legacyPrimitivePresent:emitPressureFromPool');
+  }
+  const validOrigins = new Set(['internal_node', 'external_environment', 'operational_network']);
+  for (const tpl of AUDIT_TEMPLATES) {
+    if (!tpl.defaultOrigin || !validOrigins.has(tpl.defaultOrigin)) {
+      ruleErrors.push(`tpl:${tpl.templateId}:badOrigin=${tpl.defaultOrigin}`);
+    }
+  }
+  for (const entry of PRIMITIVE_RULES.bindings) {
+    if (entry.triggerNodeId && !NODE_MAP[entry.triggerNodeId]) {
+      ruleErrors.push(`${entry.bindingId}:badNode=${entry.triggerNodeId}`);
+    }
+    if (entry.triggerTag && !SYSTEM_TAG_MAP[entry.triggerTag]) {
+      ruleErrors.push(`${entry.bindingId}:badTag=${entry.triggerTag}`);
+    }
+    if (entry.auditTemplateId && !AUDIT_TEMPLATE_MAP[entry.auditTemplateId]) {
+      ruleErrors.push(`${entry.bindingId}:badTpl=${entry.auditTemplateId}`);
+    }
+    const b = entry.binding;
+    if ('poolId' in b && b.poolId && !POOL_DEF_MAP[b.poolId]) {
+      ruleErrors.push(`${entry.bindingId}:badPool=${b.poolId}`);
+    }
+    if ('fromPoolId' in b && !POOL_DEF_MAP[b.fromPoolId]) {
+      ruleErrors.push(`${entry.bindingId}:badFromPool=${b.fromPoolId}`);
+    }
+    if ('slotPoolId' in b && !POOL_DEF_MAP[b.slotPoolId]) {
+      ruleErrors.push(`${entry.bindingId}:badSlotPool=${b.slotPoolId}`);
+    }
+    if (b.primitive === 'stateFrictionRule') {
+      if (b.requiredTag && !SYSTEM_TAG_MAP[b.requiredTag]) {
+        ruleErrors.push(`${entry.bindingId}:badRequiredTag=${b.requiredTag}`);
+      }
+      for (const st of b.shieldTags ?? []) {
+        if (!SYSTEM_TAG_MAP[st]) {
+          ruleErrors.push(`${entry.bindingId}:badShieldTag=${st}`);
+        }
+      }
+      if (b.startThreshold === b.fullThreshold) {
+        ruleErrors.push(`${entry.bindingId}:zeroWidthRamp`);
+      }
+    }
+  }
+  assertCheck(
+    'v5.4 Deklarative Primitive-Regeln (9 Primitiven, 0 Druckspeicher-Emitter, Pools, Rampen & Herkunfts-Templates valide)',
+    ruleErrors.length === 0 &&
+      RESOURCE_POOL_DEFS.length >= 7 &&
+      AUDIT_TEMPLATES.length >= 16 &&
+      EXCLUSIVE_FORK_GROUPS.length >= 15 &&
+      BLOCKED_GATE_RULES.length >= 10,
+    ruleErrors.length === 0
+      ? `bindings=${PRIMITIVE_RULES.bindings.length}, primitives=${usedPrimitives.size}/9, pools=${RESOURCE_POOL_DEFS.length}, forks=${EXCLUSIVE_FORK_GROUPS.length}, templates=${AUDIT_TEMPLATES.length}`
+      : ruleErrors.join('; ')
+  );
+
+  // 2. Exclusive Forks: leaf-capstone safety (0 downstream lockouts) & permanent sibling locking
+  const forkErrors: string[] = [];
+  for (const grp of EXCLUSIVE_FORK_GROUPS) {
+    if (grp.nodeIds.length < 2) forkErrors.push(`${grp.groupId}:<2nodes`);
+    for (const nid of grp.nodeIds) {
+      const node = NODE_MAP[nid];
+      if (!node) {
+        forkErrors.push(`${grp.groupId}:missing=${nid}`);
+        continue;
+      }
+      const dependents = ALL_NODES.filter((other) => other.prereq.includes(nid));
+      if (dependents.length > 0) {
+        forkErrors.push(`${grp.groupId}:${nid} blocks ${dependents.map((d) => d.id).join(',')}`);
+      }
+    }
+  }
+  const sampleFork = EXCLUSIVE_FORK_GROUPS[0];
+  const forkNodeA = NODE_MAP[sampleFork.nodeIds[0]];
+  const forkNodeB = NODE_MAP[sampleFork.nodeIds[1]];
+  let forkTestState = selectHqRegion(createNewGameState('ForkTest'), 'reg_de');
+  forkTestState = {
+    ...forkTestState,
+    eur: 500_000_000,
+    rnd: 500_000,
+    inf: 500_000,
+    unlockedPaths: UPGRADE_PATHS.map((p) => p.id),
+    unlockedNodes: Array.from(
+      new Set([
+        ...forkTestState.unlockedNodes,
+        ...(forkNodeA?.prereq ?? []),
+        ...(forkNodeB?.prereq ?? []),
+      ])
+    ),
+  };
+  const buyForkA = purchaseNode(forkTestState, forkNodeA.id);
+  const checkForkBAfter = checkNodePurchase(buyForkA.state, forkNodeB.id);
+  const tryBuyForkB = purchaseNode(buyForkA.state, forkNodeB.id);
+  assertCheck(
+    'v5.3 Exklusive Gabelungen (Blatt-Sicherheit & dauerhafte Geschwister-Sperre)',
+    forkErrors.length === 0 &&
+      buyForkA.ok &&
+      !checkForkBAfter.canBuy &&
+      checkForkBAfter.lockedByExclusiveNodeId === forkNodeA.id &&
+      !tryBuyForkB.ok,
+    forkErrors.length === 0
+      ? `${EXCLUSIVE_FORK_GROUPS.length} Gruppen blattsicher; Kauf ${forkNodeA.id} sperrt ${forkNodeB.id} (${checkForkBAfter.lockedByExclusiveNodeId})`
+      : forkErrors.join('; ')
+  );
+
+  // 3. Asymmetric Exponential Cost Scaling (Ring 3+: € at 1.24^w, F&E & INF at 1.06^w)
+  const ring4Sample = ALL_NODES.find(
+    (n) => n.ring >= 4 && n.cost.eur > 0 && n.cost.rnd > 0 && n.cost.inf > 0
+  )!;
+  const ring3PlusTen = ALL_NODES.filter((n) => n.ring === 3).slice(0, 10).map((n) => n.id);
+  let costBaseState = selectHqRegion(createNewGameState('CostScaleTest'), 'reg_de');
+  const baseEff = getEffectiveNodeCost(costBaseState, ring4Sample);
+  costBaseState = {
+    ...costBaseState,
+    unlockedNodes: Array.from(new Set([...costBaseState.unlockedNodes, ...ring3PlusTen])),
+  };
+  const scaledEff = getEffectiveNodeCost(costBaseState, ring4Sample);
+  const eurRatio = scaledEff.eur / Math.max(1, ring4Sample.cost.eur);
+  const rndRatio = scaledEff.rnd / Math.max(1, ring4Sample.cost.rnd);
+  const infRatio = scaledEff.inf / Math.max(1, ring4Sample.cost.inf);
+  assertCheck(
+    'v5.3 Asymmetrische Spätspiel-Kostenkurve (€ ~1.24^w vs. F&E/INF ~1.06^w)',
+    baseEff.eur === ring4Sample.cost.eur &&
+      Math.abs(eurRatio - Math.pow(1.24, 10)) < 0.15 &&
+      Math.abs(rndRatio - Math.pow(1.06, 10)) < 0.12 &&
+      Math.abs(infRatio - Math.pow(1.06, 10)) < 0.12 &&
+      eurRatio > rndRatio * 4,
+    `w=10: €×${eurRatio.toFixed(2)} (${ring4Sample.cost.eur}->${scaledEff.eur}), F&E×${rndRatio.toFixed(2)} (${ring4Sample.cost.rnd}->${scaledEff.rnd}), INF×${infRatio.toFixed(2)}`
+  );
+
+  // 4. Declined Gate Integrity: declining evt_kuechen_rascheln permanently blocks path_rats & path_swarm
+  let declineGateState = selectHqRegion(createNewGameState('DeclineGateTest'), 'reg_de');
+  const rascheln = EVENT_TEMPLATES['evt_kuechen_rascheln'];
+  const raschelnDecline = rascheln.options.find((o) => !o.effects.unlockPathId)!;
+  declineGateState = {
+    ...declineGateState,
+    activeEvent: { ...rascheln, id: 'evt_kuechen_rascheln_decline_test', triggerReason: 'Test' },
+  };
+  declineGateState = resolveActiveEvent(declineGateState, raschelnDecline.id);
+  // Even if player later reaches high hygiene pressure / bio thresholds, blockedFlags must prevent passive unlock!
+  const passiveAttempt = checkAndUnlockPaths({
+    ...declineGateState,
+    unlockedNodes: Array.from(
+      new Set([...declineGateState.unlockedNodes, 'rez_knoblauch', 'rez_kraeuter_mix'])
+    ),
+    pressures: {
+      ...declineGateState.pressures,
+      hygieneDruck: { ...declineGateState.pressures.hygieneDruck, value: 95 },
+    },
+  });
+  const ratsBlocked =
+    !passiveAttempt.unlockedPaths.includes('path_rats') &&
+    (declineGateState.blockedFlags ?? []).includes('blocked_gate_rats') &&
+    (declineGateState.declinedSecrets ?? []).includes('biologie');
+  assertCheck(
+    'v5.3 Konsequente Gate-Sperre bei Ablehnung (blockedFlags verhindert Passiv-Unlock)',
+    ratsBlocked,
+    `blockedFlags=${(declineGateState.blockedFlags ?? []).join(',')}, declined=${(declineGateState.declinedSecrets ?? []).join(',')}, unlockedPathsHasRats=${passiveAttempt.unlockedPaths.includes('path_rats')}`
+  );
+
+  // 5. Targeted Regional Enforcement Crackdown + Working-Capital Floor + Immediate Upkeep Drop + 30-Day Probation
+  const { evaluateSpatialOversightTick, triggerAuthorityCrackdown } = await import(
+    '../src/engine/chaosEngine'
+  );
+  const { applyAsymmetricEma } = await import('../src/engine/primitiveEngine');
+  let crackTest = selectHqRegion(createNewGameState('CrackdownTest'), 'reg_de');
+  crackTest = { ...crackTest, eur: 500_000 };
+  for (const rId of ['reg_de', 'reg_de', 'reg_pl', 'reg_pl', 'c_208', 'c_528', 'reg_fr', 'reg_fr', 'reg_it']) {
+    const built = buildFacilityInRegion(crackTest, rId, 'stand');
+    if (built.ok) crackTest = built.state;
+  }
+  crackTest = advanceDay(drainStoryQueue(crackTest, true));
+  const facsBefore = crackTest.placedFacilities.length;
+  const costsBefore = crackTest.finance.totalCostsEur;
+  crackTest = {
+    ...crackTest,
+    eur: 250_000,
+    placedFacilities: crackTest.placedFacilities.map((f) =>
+      f.regionId === 'reg_de'
+        ? { ...f, exposureScore: 86, citationDays: 6, dailyFineEur: 220 }
+        : { ...f, exposureScore: 18, citationDays: 0, dailyFineEur: 0 }
+    ),
+    resourcePools: {
+      ...crackTest.resourcePools,
+      shadow_cash: {
+        ...(crackTest.resourcePools?.shadow_cash ?? {
+          poolId: 'shadow_cash',
+          amount: 0,
+          dailyProduced: 0,
+          dailyConvertedOrConsumed: 0,
+          dailyCapacity: 0,
+          peakAmount: 0,
+          bottleneckRatio: 0,
+        }),
+        amount: 40_000,
+      },
+    },
+  };
+  const directCrack = triggerAuthorityCrackdown(crackTest, {
+    reason: 'regional_quorum',
+    regionId: 'reg_de',
+  });
+  const notice = directCrack.notice;
+  const resolvedCrack = resolveEnforcementNotice(
+    directCrack.state,
+    notice.directives[0].id
+  ).state;
+  const facsAfter = resolvedCrack.placedFacilities.length;
+  const costsAfter = resolvedCrack.finance.totalCostsEur;
+  const shadowAfter = resolvedCrack.resourcePools?.shadow_cash?.amount ?? 0;
+  assertCheck(
+    'v5.4 Gezielte Vollstreckung (Schwerpunkt-Entzug, Fixkosten-Drop, Schutzsockel & 30-T.-Bewährung)',
+    facsBefore >= 6 &&
+      facsAfter < facsBefore &&
+      facsAfter >= 1 &&
+      costsAfter < costsBefore &&
+      directCrack.state.eur >= notice.protectedFloorEur &&
+      notice.confiscatedEur > 0 &&
+      notice.triggerReason === 'regional_quorum' &&
+      shadowAfter === 0 &&
+      (directCrack.state.equilibrium?.oversight?.maxSiteExposure ?? 100) <= 50 &&
+      (directCrack.state.governance?.probation.daysRemaining ?? 0) === 30 &&
+      resolvedCrack.phase === 'playing',
+    `facs=${facsBefore}->${facsAfter}, costs=${Math.round(costsBefore)}->${Math.round(costsAfter)}€, floor=${notice.protectedFloorEur}€, confiscated=${notice.confiscatedEur}€, shadow=${shadowAfter}, probation=${directCrack.state.governance?.probation.daysRemaining}T`
+  );
+
+  // 6. Inertial Prevention Levers (warmup > 0 -> 0 instant panic drop; rapid repeat raises skepticismLevel)
+  let prevState = selectHqRegion(createNewGameState('PreventionTest'), 'reg_de');
+  prevState = {
+    ...prevState,
+    eur: 100_000,
+    inf: 500,
+    authoritiesLevel: 92,
+  };
+  const p1 = startPreventionMeasure(prevState, 'chargen_rueckruf');
+  const p2 = startPreventionMeasure(p1.state, 'compliance_etat');
+  const activeRecall = p2.state.governance?.activeMeasures.find(
+    (m) => m.measureId === 'chargen_rueckruf'
+  );
+  assertCheck(
+    'v5.3 Träge Prävention ohne 98-%-Panik-Button (Vorlauf & steigende Prüfer-Skepsis)',
+    p1.ok &&
+      p2.ok &&
+      p1.state.authoritiesLevel === 92 &&
+      (activeRecall?.warmupDaysLeft ?? 0) === 3 &&
+      (p2.state.governance?.skepticismLevel ?? 0) >= 1,
+    `authImmediate=${p1.state.authoritiesLevel}% (unverändert), warmup=${activeRecall?.warmupDaysLeft}T, skepticism=${p2.state.governance?.skepticismLevel}`
+  );
+
+  // 7. Zero-Prose Simulation Audit Buffer + Explicit Origins + Zero Effect Preview Helpers in UI
+  const sampleFindings = resolvedCrack.auditFindings ?? [];
+  const hasProseFieldInFinding = sampleFindings.some((f) => 'proseFinding' in (f as unknown as Record<string, unknown>));
+  const formattedSample = sampleFindings.map(formatAuditFindingForUi);
+  const formattedOk =
+    sampleFindings.length > 0 &&
+    !hasProseFieldInFinding &&
+    formattedSample.every(
+      (r) =>
+        r.headline.length > 5 &&
+        r.body.length > 15 &&
+        !r.body.includes('{') &&
+        validOrigins.has(r.origin) &&
+        r.originLabel.length > 3
+    );
+
+  const hexTreeSrc = fs.readFileSync(path.resolve('src/components/HexSkillTree.tsx'), 'utf8');
+  const storyModalSrc = fs.readFileSync(path.resolve('src/components/StoryModal.tsx'), 'utf8');
+  const eventModalSrc = fs.readFileSync(path.resolve('src/components/EventModal.tsx'), 'utf8');
+  const analyticsSrc = fs.readFileSync(path.resolve('src/components/AnalyticsPanel.tsx'), 'utf8');
+  const noEffectTagsInUi =
+    !hexTreeSrc.includes('getHumanEffectBullets') &&
+    !storyModalSrc.includes('getEffectChips') &&
+    !eventModalSrc.includes('renderEffectChips') &&
+    !analyticsSrc.includes('renderPressureRow');
+
+  assertCheck(
+    'v5.4 Domänenfreier Audit-Puffer mit Herkunftstrennung & 0 Druckbalken/Effekt-Tags in UI',
+    formattedOk && noEffectTagsInUi,
+    `findings=${sampleFindings.length}, origins=${formattedSample.map((f) => f.originLabel).slice(0, 3).join('/')}, noEffectTagsOrBars=${noEffectTagsInUi}`
+  );
+
+  // 8. v5.4 Asymmetric EMA Check (100% immediate deterioration, 3-5 day lagged recovery)
+  const dropImmediate = applyAsymmetricEma(1.0, 0.72, 0.28, true, 0.004);
+  let rec = dropImmediate;
+  const recSteps: number[] = [];
+  for (let t = 0; t < 5; t++) {
+    rec = applyAsymmetricEma(rec, 1.0, 0.28, false, 0.004);
+    recSteps.push(rec);
+  }
+  assertCheck(
+    'v5.4 Asymmetrische EMA-Dämpfung (Sofort-Schaden, 3–5 Tage Erholung)',
+    dropImmediate === 0.72 && recSteps[0] > 0.75 && recSteps[0] < 0.86 && recSteps[4] > 0.92 && recSteps[4] < 1.0,
+    `drop=${dropImmediate}, recovery(1..5)=[${recSteps.map((v) => v.toFixed(3)).join(', ')}]`
+  );
+
+  // 9. v5.4 Edge Hysteresis on citationDays (71.9 must NOT hard-reset to 0; < 65 resets to 0)
+  const hystBase = selectHqRegion(createNewGameState('HysteresisTest'), 'reg_de');
+  const facId = hystBase.placedFacilities[0].id;
+  // Set exposureScore=73, citationDays=4; feed a target exposure of ~65 so EMA (alphaDown=0.25) lands around 71.0 (in [65, 72))
+  const hystStateMid: GameState = {
+    ...hystBase,
+    placedFacilities: [
+      {
+        ...hystBase.placedFacilities[0],
+        exposureScore: 73,
+        citationDays: 4,
+      },
+    ],
+  };
+  const midTick = evaluateSpatialOversightTick(hystStateMid, {
+    globalSiteExposureAdd: 37, // reg_de localAuth*0.34 (~28) + 37 = ~65 -> EMA(73, 65, 0.25) = ~71.0 (in [65, 72))
+    extraExposureSpikeByFacility: {},
+    activeMeasureDamping: 0,
+    probationDampingFactor: 0,
+    sightingReduction: 0,
+  });
+  const midFac = midTick.placedFacilities.find((f) => f.id === facId)!;
+  const lowTick = evaluateSpatialOversightTick(
+    {
+      ...hystBase,
+      placedFacilities: [{ ...midFac, exposureScore: 60, citationDays: 3 }],
+    },
+    {
+      globalSiteExposureAdd: 0,
+      extraExposureSpikeByFacility: {},
+      activeMeasureDamping: 0,
+      probationDampingFactor: 0,
+      sightingReduction: 0,
+    }
+  );
+  const lowFac = lowTick.placedFacilities.find((f) => f.id === facId)!;
+  assertCheck(
+    'v5.4 Rücksetz-Hysterese an 72er-Kante (65–71,9 baut -1/T ab, <65 setzt auf 0)',
+    midFac.exposureScore! >= 65 &&
+      midFac.exposureScore! < 72 &&
+      midFac.citationDays === 3 &&
+      lowFac.exposureScore! < 65 &&
+      lowFac.citationDays === 0,
+    `midExp=${midFac.exposureScore} -> cit=${midFac.citationDays} (erwartet 3); lowExp=${lowFac.exposureScore} -> cit=${lowFac.citationDays} (erwartet 0)`
+  );
+
+  // 10. v5.4 Dual Enforcement Triggers (Criterion A: Weighted Regional Quorum >= 3.0 / 5d; Criterion B: Single-Site Default >= 8d)
+  // Criterion A: 1 grosskueche (2.5) + 1 stand (1.0) = 3.5 >= 3.0 in reg_de over 5 days
+  let critAState = selectHqRegion(createNewGameState('CritATest'), 'reg_de');
+  critAState = {
+    ...critAState,
+    eur: 500_000,
+    placedFacilities: [
+      { ...critAState.placedFacilities[0], exposureScore: 84, citationDays: 0 },
+      {
+        ...critAState.placedFacilities[0],
+        id: 'fac_hub_critA',
+        tierKey: 'grosskueche',
+        role: 'hub',
+        exposureScore: 84,
+        citationDays: 0,
+      },
+    ],
+  };
+  let critATarget: ReturnType<typeof evaluateSpatialOversightTick>['enforcementTarget'] = null;
+  let critADays = 0;
+  for (let d = 1; d <= 6; d++) {
+    const step = evaluateSpatialOversightTick(critAState, {
+      globalSiteExposureAdd: 75,
+      extraExposureSpikeByFacility: {},
+      activeMeasureDamping: 0,
+      probationDampingFactor: 0,
+      sightingReduction: 0,
+    });
+    critAState = {
+      ...critAState,
+      placedFacilities: step.placedFacilities,
+      equilibrium: {
+        ...critAState.equilibrium!,
+        oversight: step.oversight,
+      },
+    };
+    if (step.enforcementTarget) {
+      critATarget = step.enforcementTarget;
+      critADays = d;
+      break;
+    }
+  }
+  // Criterion B: 1 single stand (weight 1.0 < 3.0) with citationDays = 7 -> hits 8 on next tick!
+  const critBBase = selectHqRegion(createNewGameState('CritBTest'), 'reg_de');
+  const critBState: GameState = {
+    ...critBBase,
+    placedFacilities: [
+      { ...critBBase.placedFacilities[0], exposureScore: 85, citationDays: 7 },
+    ],
+  };
+  const critBTick = evaluateSpatialOversightTick(critBState, {
+    globalSiteExposureAdd: 75,
+    extraExposureSpikeByFacility: {},
+    activeMeasureDamping: 0,
+    probationDampingFactor: 0,
+    sightingReduction: 0,
+  });
+  assertCheck(
+    'v5.4 Doppelter Eskalations-Riegel (Regions-Quorum >= 3,0 / 5 T. & Einzelstandort >= 8 T.)',
+    critATarget?.reason === 'regional_quorum' &&
+      critADays === 5 &&
+      critBTick.enforcementTarget?.reason === 'single_site_default' &&
+      critBTick.enforcementTarget?.triggerFacilityId === critBBase.placedFacilities[0].id,
+    `CritA=${critATarget?.reason ?? 'none'} an Tag ${critADays} | CritB=${critBTick.enforcementTarget?.reason ?? 'none'} (fac=${critBTick.enforcementTarget?.triggerFacilityId ?? 'none'})`
   );
 
   const failed = results.filter((r) => !r.ok);

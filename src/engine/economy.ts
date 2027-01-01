@@ -816,10 +816,18 @@ export function computeRegionAndGlobalEconomy(
   const hasRobots =
     isSecretDomainActive(state, 'explosiv') && (state.mods.activeTags['robotik'] ?? 0) > 0;
   const hasTempleVol = isSecretDomainActive(state, 'guru') && owned.has('inf_guru_tempel');
-  const opCostFactorV3 = computeOpCostFactor(
-    state.mods.opCostMult,
-    hasRatKitchen || hasRobots || hasTempleVol
-  );
+  const eqTrustFactor = clamp(state.equilibrium?.trustFactor ?? 1.0, 0.5, 1.15);
+  const eqCompetitionOffset = clamp(state.equilibrium?.competitionFrictionPct ?? 0, 0, 45);
+  const eqOpCostSurchargeMult = 1 + clamp(state.equilibrium?.opCostSurchargePct ?? 0, 0, 0.45);
+  const opCostFactorV3 =
+    computeOpCostFactor(state.mods.opCostMult, hasRatKitchen || hasRobots || hasTempleVol) *
+    eqOpCostSurchargeMult;
+  const prCenterCountByRegion: Record<string, number> = {};
+  for (const f of state.placedFacilities) {
+    if (f.specialization === 'pr_zentrale') {
+      prCenterCountByRegion[f.regionId] = (prCenterCountByRegion[f.regionId] ?? 0) + 1;
+    }
+  }
   const hasRocket = isSecretDomainActive(state, 'raumfahrt') && owned.has('inf_raum_raketen');
   const hasPyroFuel = isSecretDomainActive(state, 'pyro') && owned.has('inf_pyro_raffinerie');
   const hasAnt =
@@ -1072,6 +1080,12 @@ export function computeRegionAndGlobalEconomy(
   let smallStandCount = 0;
   const activeClimates = new Set<RegionData['climate']>();
   const updatedFacilities: PlacedFacility[] = [];
+  const recallOutputMult = state.governance?.activeMeasures?.some(
+    (m) => m.measureId === 'chargen_rueckruf' && m.warmupDaysLeft === 0 && m.activeDaysLeft > 0
+  )
+    ? 0.88
+    : 1.0;
+
   const cannibalizationIndex =
     state.placedFacilities.length >= 24
       ? buildCannibalizationIndex(state.placedFacilities)
@@ -1246,11 +1260,14 @@ export function computeRegionAndGlobalEconomy(
       dynComp = clamp((prevReg.marketShare - 30) * 0.65, 0, 22);
     }
 
+    const localPrCompShield = Math.min(14, (prCenterCountByRegion[region.id] ?? 0) * 6);
+    const localEqComp = Math.max(0, eqCompetitionOffset - localPrCompShield);
     const effRes = isCoup
       ? 0
       : clamp(
           (region.fastFoodResistance * 0.6 + localComp * 0.4) * diff.resistanceMult +
-            dynComp -
+            dynComp +
+            localEqComp -
             state.mods.fastFoodBreak * 1.05 -
             state.physics.addiction * 0.32 -
             state.physics.nutrition * 0.16,
@@ -1273,7 +1290,12 @@ export function computeRegionAndGlobalEconomy(
       ? 1 + (FACILITY_MODULE_MAP['vip_terminal'].effects.utilizationBonusPct ?? 14) / 100
       : 1.0;
 
-    // Raw demand utilization before hub supply clamp
+    const saturationFriction =
+      !isCoup && prevReg.marketShare > 82
+        ? 1 - clamp((prevReg.marketShare - 82) / 18, 0, 1) * 0.22
+        : 1.0;
+
+    // Raw demand utilization before hub supply clamp (scaled by equilibrium customer trust)
     const rawUtil = clamp(
       0.74 *
         popFactor *
@@ -1283,7 +1305,10 @@ export function computeRegionAndGlobalEconomy(
         demandShareFactor *
         elasticity *
         blockadeFactor *
-        vipUtilMult,
+        vipUtilMult *
+        saturationFriction *
+        recallOutputMult *
+        eqTrustFactor,
       0.08,
       1.28
     );
@@ -1480,11 +1505,14 @@ export function computeRegionAndGlobalEconomy(
     let shareGain = 0;
     if (agg.portions > 0) {
       const isRegCoup = prev.regimeStatus === 'coup';
+      const regPrShield = Math.min(14, (prCenterCountByRegion[region.id] ?? 0) * 6);
+      const regEqComp = Math.max(0, eqCompetitionOffset - regPrShield);
       const effRes = isRegCoup
         ? 0
         : clamp(
             region.fastFoodResistance * diff.resistanceMult +
-              dynamicCompetitionBonus -
+              dynamicCompetitionBonus +
+              regEqComp -
               state.mods.fastFoodBreak * 1.05 -
               state.physics.addiction * 0.32 -
               state.physics.nutrition * 0.16,
@@ -1580,18 +1608,24 @@ export function computeRegionAndGlobalEconomy(
     };
   }
 
-  // Progressive gentle corporate management & QA overhead (v4.2 anti-spam scaling)
+  // Progressive corporate management, compliance & coordination overhead (anti-infinite-exponential scaling)
   let overheadEur = 0;
   if (retailCount > 25) {
-    overheadEur += (retailCount - 25) * 35;
+    overheadEur += (retailCount - 25) * 38;
   }
   if (smallStandCount > 25) {
-    overheadEur += (smallStandCount - 25) * 55 + grossRevenueEur * 0.015;
+    overheadEur += (smallStandCount - 25) * 58 + grossRevenueEur * 0.015;
   }
   if (retailCount > 60) {
-    overheadEur += (retailCount - 60) * 65;
+    overheadEur += (retailCount - 60) * 75;
   }
-  overheadEur = Math.min(overheadEur, grossRevenueEur * 0.10);
+  if (retailCount > 160) {
+    overheadEur += (retailCount - 160) * 145 + grossRevenueEur * 0.035;
+  }
+  if (retailCount > 350) {
+    overheadEur += (retailCount - 350) * 240 + grossRevenueEur * 0.055;
+  }
+  overheadEur = Math.min(overheadEur, grossRevenueEur * 0.22);
   if (hasRobots) overheadEur *= 0.65;
 
   const totalCostsEur =

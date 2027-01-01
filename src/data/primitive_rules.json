@@ -1,0 +1,912 @@
+{
+  "version": "1.0.0",
+  "pools": [
+    {
+      "poolId": "shadow_cash",
+      "label": "Schatten-Kasse",
+      "unit": "€",
+      "unsecuredOnCrackdown": true
+    },
+    {
+      "poolId": "raw_ore",
+      "label": "Roh-Erz",
+      "unit": "t",
+      "unsecuredOnCrackdown": false
+    },
+    {
+      "poolId": "refined_steel",
+      "label": "Hüttenstahl",
+      "unit": "t",
+      "unsecuredOnCrackdown": false
+    },
+    {
+      "poolId": "device_stock",
+      "label": "Sonder-Gerät",
+      "unit": "Stk.",
+      "unsecuredOnCrackdown": true
+    },
+    {
+      "poolId": "fuel_reserve",
+      "label": "Brennstoff-Reserve",
+      "unit": "L",
+      "unsecuredOnCrackdown": true
+    },
+    {
+      "poolId": "follower_network",
+      "label": "Ordens-Kreise",
+      "unit": "Mitgl.",
+      "unsecuredOnCrackdown": false
+    },
+    {
+      "poolId": "orbital_slots",
+      "label": "Orbital-Fenster",
+      "unit": "Slots",
+      "unsecuredOnCrackdown": false
+    }
+  ],
+  "bindings": [
+    {
+      "bindingId": "bind_shadow_tag_inflow",
+      "triggerTag": "untergrund_netz",
+      "auditTemplateId": "tpl_pool_backlog_shadow",
+      "binding": {
+        "primitive": "producePool",
+        "poolId": "shadow_cash",
+        "sourceKind": "tagCount",
+        "sourceKey": "untergrund_netz",
+        "ratePerUnit": 115,
+        "maxDailyInflow": 1600
+      }
+    },
+    {
+      "bindingId": "bind_shadow_launder_role_inflow",
+      "triggerNodeId": "inf_mafia_waschsalon",
+      "auditTemplateId": "tpl_pool_backlog_shadow",
+      "binding": {
+        "primitive": "producePool",
+        "poolId": "shadow_cash",
+        "sourceKind": "facilityRole",
+        "sourceKey": "launder",
+        "ratePerUnit": 160,
+        "maxDailyInflow": 3200
+      }
+    },
+    {
+      "bindingId": "bind_shadow_grid_skim",
+      "triggerNodeId": "spc_mafia_kontakt",
+      "auditTemplateId": "tpl_pool_backlog_shadow",
+      "binding": {
+        "primitive": "scaleByGridLayer",
+        "gridLayer": "underworld",
+        "minCellValue": 45,
+        "targetEffect": "poolInflow",
+        "poolId": "shadow_cash",
+        "factorAtMax": 54
+      }
+    },
+    {
+      "bindingId": "bind_underworld_tribute_drain",
+      "auditTemplateId": "tpl_underworld_drain",
+      "binding": {
+        "primitive": "scaleByGridLayer",
+        "gridLayer": "underworld",
+        "minCellValue": 62,
+        "targetEffect": "revenueDrain",
+        "factorAtMax": 0.085,
+        "mitigatedByTag": "tarnung"
+      }
+    },
+    {
+      "bindingId": "bind_shadow_convert_base",
+      "triggerNodeId": "spc_mafia_kontakt",
+      "auditTemplateId": "tpl_pool_backlog_shadow",
+      "binding": {
+        "primitive": "convertPoolToCash",
+        "fromPoolId": "shadow_cash",
+        "capacitySourceKind": "tagCount",
+        "capacitySourceKey": "tarnung",
+        "capacityPerUnit": 210,
+        "cashMultiplier": 1.0
+      }
+    },
+    {
+      "bindingId": "bind_shadow_convert_launder_role",
+      "triggerNodeId": "inf_mafia_waschsalon",
+      "auditTemplateId": "tpl_pool_backlog_shadow",
+      "binding": {
+        "primitive": "convertPoolToCash",
+        "fromPoolId": "shadow_cash",
+        "capacitySourceKind": "facilityRole",
+        "capacitySourceKey": "launder",
+        "capacityPerUnit": 520,
+        "cashMultiplier": 1.0
+      }
+    },
+    {
+      "bindingId": "bind_shadow_convert_temple_role",
+      "triggerTag": "kult_hingabe",
+      "auditTemplateId": "tpl_pool_backlog_shadow",
+      "binding": {
+        "primitive": "convertPoolToCash",
+        "fromPoolId": "shadow_cash",
+        "capacitySourceKind": "facilityRole",
+        "capacitySourceKey": "temple",
+        "capacityPerUnit": 380,
+        "cashMultiplier": 1.0
+      }
+    },
+    {
+      "bindingId": "bind_shadow_convert_spec",
+      "triggerNodeId": "spc_mafia_geldwaesche",
+      "auditTemplateId": "tpl_pool_backlog_shadow",
+      "binding": {
+        "primitive": "convertPoolToCash",
+        "fromPoolId": "shadow_cash",
+        "capacitySourceKind": "facilitySpec",
+        "capacitySourceKey": "schatten_waschkueche",
+        "capacityPerUnit": 380,
+        "cashMultiplier": 1.0
+      }
+    },
+    {
+      "bindingId": "bind_shadow_convert_safe_mod",
+      "triggerNodeId": "spc_mafia_kassen",
+      "auditTemplateId": "tpl_pool_backlog_shadow",
+      "binding": {
+        "primitive": "convertPoolToCash",
+        "fromPoolId": "shadow_cash",
+        "capacitySourceKind": "facilityModule",
+        "capacitySourceKey": "hinterzimmer_safe",
+        "capacityPerUnit": 180,
+        "cashMultiplier": 1.0
+      }
+    },
+    {
+      "bindingId": "bind_shadow_convert_ledger",
+      "triggerNodeId": "spc_mafia_geldwaesche",
+      "auditTemplateId": "tpl_pool_backlog_shadow",
+      "binding": {
+        "primitive": "convertPoolToCash",
+        "fromPoolId": "shadow_cash",
+        "capacitySourceKind": "tagCount",
+        "capacitySourceKey": "grenz_umgehung",
+        "capacityPerUnit": 480,
+        "cashMultiplier": 1.0
+      }
+    },
+    {
+      "bindingId": "bind_shadow_convert_bank_tower",
+      "triggerNodeId": "inf_mafia_bank_turm",
+      "auditTemplateId": "tpl_pool_backlog_shadow",
+      "binding": {
+        "primitive": "convertPoolToCash",
+        "fromPoolId": "shadow_cash",
+        "capacitySourceKind": "tagCount",
+        "capacitySourceKey": "untergrund_netz",
+        "capacityPerUnit": 950,
+        "cashMultiplier": 1.0
+      }
+    },
+    {
+      "bindingId": "bind_shadow_overflow_exposure",
+      "triggerNodeId": "spc_mafia_kontakt",
+      "auditTemplateId": "tpl_pool_backlog_shadow",
+      "binding": {
+        "primitive": "poolOverflowRule",
+        "poolId": "shadow_cash",
+        "freeAllowance": 1200,
+        "fullScaleExcess": 4800,
+        "targetChannel": "siteExposureAdd",
+        "maxEffect": 26,
+        "origin": "internal_node"
+      }
+    },
+    {
+      "bindingId": "bind_shadow_cost_underworld",
+      "binding": {
+        "primitive": "allowPoolForCost",
+        "poolId": "shadow_cash",
+        "eligibleUpgradeTag": "untergrund_netz",
+        "maxShareOfEurCost": 1.0
+      }
+    },
+    {
+      "bindingId": "bind_shadow_cost_stealth",
+      "binding": {
+        "primitive": "allowPoolForCost",
+        "poolId": "shadow_cash",
+        "eligibleUpgradeTag": "tarnung",
+        "maxShareOfEurCost": 1.0
+      }
+    },
+    {
+      "bindingId": "bind_shadow_cost_border",
+      "binding": {
+        "primitive": "allowPoolForCost",
+        "poolId": "shadow_cash",
+        "eligibleUpgradeTag": "grenz_umgehung",
+        "maxShareOfEurCost": 1.0
+      }
+    },
+    {
+      "bindingId": "bind_shadow_cost_stimulants",
+      "binding": {
+        "primitive": "allowPoolForCost",
+        "poolId": "shadow_cash",
+        "eligibleUpgradeTag": "suchterzeugend",
+        "maxShareOfEurCost": 1.0
+      }
+    },
+    {
+      "bindingId": "bind_swarm_cold_threshold",
+      "triggerNodeId": "inf_bio_ameisenstrassen",
+      "auditTemplateId": "tpl_climate_logistics_slowdown",
+      "binding": {
+        "primitive": "climateThresholdRule",
+        "requiredTag": "schwarm_logistik",
+        "tempComparison": "below",
+        "thresholdC": 5,
+        "targetMetric": "logisticsThroughput",
+        "penaltyOrBonusFactor": 0.2
+      }
+    },
+    {
+      "bindingId": "bind_orbital_slot_budget",
+      "triggerNodeId": "inf_raum_startplatz",
+      "auditTemplateId": "tpl_slot_bottleneck_orbital",
+      "binding": {
+        "primitive": "consumeCapacitySlot",
+        "slotPoolId": "orbital_slots",
+        "providedByRole": "spaceport",
+        "slotsPerProvider": 2,
+        "consumedByRole": "satellite",
+        "baseSlots": 2
+      }
+    },
+    {
+      "bindingId": "bind_state_ration_quota",
+      "triggerNodeId": "spc_mil_ausschreibung",
+      "auditTemplateId": "tpl_quota_contract_shortfall",
+      "binding": {
+        "primitive": "quotaContractRule",
+        "activationTag": "militaer_freigabe",
+        "dailyPortionQuotaPerRegion": 240,
+        "dailyBonusEur": 480,
+        "missedQuotaFineEur": 650,
+        "missedQuotaExposureAdd": 14,
+        "origin": "internal_node"
+      }
+    },
+    {
+      "bindingId": "bind_ore_mining_role",
+      "triggerNodeId": "inf_exp_tagebau",
+      "auditTemplateId": "tpl_resource_chain_active",
+      "binding": {
+        "primitive": "producePool",
+        "poolId": "raw_ore",
+        "sourceKind": "facilityRole",
+        "sourceKey": "mine",
+        "ratePerUnit": 28,
+        "maxDailyInflow": 2400
+      }
+    },
+    {
+      "bindingId": "bind_ore_grid_richness",
+      "triggerNodeId": "inf_exp_tagebau",
+      "auditTemplateId": "tpl_resource_chain_active",
+      "binding": {
+        "primitive": "scaleByGridLayer",
+        "gridLayer": "ore",
+        "minCellValue": 25,
+        "targetEffect": "poolInflow",
+        "poolId": "raw_ore",
+        "factorAtMax": 24
+      }
+    },
+    {
+      "bindingId": "bind_steel_smelter_role",
+      "triggerNodeId": "inf_exp_hochofen",
+      "auditTemplateId": "tpl_resource_chain_active",
+      "binding": {
+        "primitive": "producePool",
+        "poolId": "refined_steel",
+        "sourceKind": "facilityRole",
+        "sourceKey": "smelter",
+        "ratePerUnit": 22,
+        "maxDailyInflow": 1800
+      }
+    },
+    {
+      "bindingId": "bind_steel_exchange_cash",
+      "triggerNodeId": "spc_exp_rohstoff_boerse",
+      "binding": {
+        "primitive": "convertPoolToCash",
+        "fromPoolId": "refined_steel",
+        "capacitySourceKind": "facilityRole",
+        "capacitySourceKey": "smelter",
+        "capacityPerUnit": 16,
+        "cashMultiplier": 1450
+      }
+    },
+    {
+      "bindingId": "bind_device_armory_role",
+      "triggerNodeId": "inf_exp_schmiede",
+      "auditTemplateId": "tpl_pool_pressure_devices",
+      "binding": {
+        "primitive": "producePool",
+        "poolId": "device_stock",
+        "sourceKind": "facilityRole",
+        "sourceKey": "armory",
+        "ratePerUnit": 14,
+        "maxDailyInflow": 900
+      }
+    },
+    {
+      "bindingId": "bind_device_overflow_exposure",
+      "triggerNodeId": "inf_exp_schmiede",
+      "auditTemplateId": "tpl_pool_pressure_devices",
+      "binding": {
+        "primitive": "poolOverflowRule",
+        "poolId": "device_stock",
+        "freeAllowance": 40,
+        "fullScaleExcess": 160,
+        "targetChannel": "siteExposureAdd",
+        "maxEffect": 22,
+        "origin": "internal_node"
+      }
+    },
+    {
+      "bindingId": "bind_fuel_refinery_tag",
+      "triggerNodeId": "inf_pyro_raffinerie",
+      "binding": {
+        "primitive": "producePool",
+        "poolId": "fuel_reserve",
+        "sourceKind": "tagCount",
+        "sourceKey": "pyro_treibstoff",
+        "ratePerUnit": 140,
+        "maxDailyInflow": 2200
+      }
+    },
+    {
+      "bindingId": "bind_follower_inflow_tag",
+      "triggerTag": "kult_hingabe",
+      "auditTemplateId": "tpl_follower_scrutiny",
+      "binding": {
+        "primitive": "producePool",
+        "poolId": "follower_network",
+        "sourceKind": "tagCount",
+        "sourceKey": "kult_hingabe",
+        "ratePerUnit": 45,
+        "maxDailyInflow": 1800
+      }
+    },
+    {
+      "bindingId": "bind_follower_grid_burnout",
+      "triggerTag": "kult_hingabe",
+      "auditTemplateId": "tpl_follower_scrutiny",
+      "binding": {
+        "primitive": "scaleByGridLayer",
+        "gridLayer": "guru",
+        "minCellValue": 35,
+        "targetEffect": "poolInflow",
+        "poolId": "follower_network",
+        "factorAtMax": 38
+      }
+    },
+    {
+      "bindingId": "bind_friction_spoilage_trust",
+      "auditTemplateId": "tpl_spoilage_loss",
+      "binding": {
+        "primitive": "stateFrictionRule",
+        "metricSource": "avgSpoilageRate",
+        "direction": "above",
+        "startThreshold": 0.06,
+        "fullThreshold": 0.32,
+        "shieldTags": ["kuehlkette", "ultra_haltbar"],
+        "shieldReductionPerTag": 0.12,
+        "maxShieldReduction": 0.35,
+        "targetChannel": "trustPenalty",
+        "maxEffect": 0.24,
+        "origin": "operational_network"
+      }
+    },
+    {
+      "bindingId": "bind_friction_naturalness_trust",
+      "auditTemplateId": "tpl_friction_naturalness",
+      "binding": {
+        "primitive": "stateFrictionRule",
+        "metricSource": "naturalness",
+        "direction": "below",
+        "startThreshold": 45,
+        "fullThreshold": 8,
+        "shieldTags": ["medien_kontrolle", "gourmet_status", "kult_hingabe"],
+        "shieldReductionPerTag": 0.18,
+        "maxShieldReduction": 0.6,
+        "targetChannel": "trustPenalty",
+        "maxEffect": 0.16,
+        "origin": "internal_node"
+      }
+    },
+    {
+      "bindingId": "bind_friction_chemie_exposure",
+      "triggerTag": "chemie_zusatz",
+      "auditTemplateId": "tpl_friction_chemie",
+      "binding": {
+        "primitive": "stateFrictionRule",
+        "metricSource": "requiredTagOnly",
+        "direction": "above",
+        "startThreshold": 0,
+        "fullThreshold": 1,
+        "requiredTag": "chemie_zusatz",
+        "shieldTags": ["tarnung", "medien_kontrolle", "staatsgeheimnis"],
+        "shieldReductionPerTag": 0.22,
+        "maxShieldReduction": 0.6,
+        "targetChannel": "siteExposureAdd",
+        "maxEffect": 13,
+        "origin": "internal_node"
+      }
+    },
+    {
+      "bindingId": "bind_friction_addiction_exposure",
+      "auditTemplateId": "tpl_friction_addiction",
+      "binding": {
+        "primitive": "stateFrictionRule",
+        "metricSource": "addiction",
+        "direction": "above",
+        "startThreshold": 24,
+        "fullThreshold": 84,
+        "shieldTags": ["medien_kontrolle", "tarnung", "staatsgeheimnis"],
+        "shieldReductionPerTag": 0.18,
+        "maxShieldReduction": 0.55,
+        "targetChannel": "siteExposureAdd",
+        "maxEffect": 22,
+        "origin": "internal_node"
+      }
+    },
+    {
+      "bindingId": "bind_friction_rats_exposure",
+      "triggerTag": "ratten_kueche",
+      "auditTemplateId": "tpl_rat_sighting_exposure",
+      "binding": {
+        "primitive": "stateFrictionRule",
+        "metricSource": "maxLocalSighting",
+        "direction": "above",
+        "startThreshold": 20,
+        "fullThreshold": 90,
+        "requiredTag": "ratten_kueche",
+        "shieldTags": ["tarnung", "medien_kontrolle"],
+        "shieldReductionPerTag": 0.2,
+        "maxShieldReduction": 0.55,
+        "targetChannel": "siteExposureAdd",
+        "maxEffect": 26,
+        "origin": "internal_node"
+      }
+    },
+    {
+      "bindingId": "bind_friction_dropout_exposure",
+      "triggerTag": "kult_hingabe",
+      "auditTemplateId": "tpl_follower_scrutiny",
+      "binding": {
+        "primitive": "stateFrictionRule",
+        "metricSource": "dropoutPressure",
+        "direction": "above",
+        "startThreshold": 25,
+        "fullThreshold": 85,
+        "requiredTag": "kult_hingabe",
+        "shieldTags": ["religionsschutz", "medien_kontrolle"],
+        "shieldReductionPerTag": 0.24,
+        "maxShieldReduction": 0.65,
+        "targetChannel": "siteExposureAdd",
+        "maxEffect": 18,
+        "origin": "internal_node"
+      }
+    },
+    {
+      "bindingId": "bind_friction_underworld_exposure",
+      "triggerTag": "untergrund_netz",
+      "auditTemplateId": "tpl_friction_underworld",
+      "binding": {
+        "primitive": "stateFrictionRule",
+        "metricSource": "requiredTagOnly",
+        "direction": "above",
+        "startThreshold": 0,
+        "fullThreshold": 1,
+        "requiredTag": "untergrund_netz",
+        "shieldTags": ["tarnung", "grenz_umgehung"],
+        "shieldReductionPerTag": 0.2,
+        "maxShieldReduction": 0.55,
+        "targetChannel": "siteExposureAdd",
+        "maxEffect": 15,
+        "origin": "internal_node"
+      }
+    },
+    {
+      "bindingId": "bind_friction_water_takeover_exposure",
+      "triggerNodeId": "inf_ind_trinkwasser",
+      "auditTemplateId": "tpl_friction_water_takeover",
+      "binding": {
+        "primitive": "stateFrictionRule",
+        "metricSource": "requiredTagOnly",
+        "direction": "above",
+        "startThreshold": 0,
+        "fullThreshold": 1,
+        "shieldTags": ["staatsgeheimnis", "medien_kontrolle", "orbital_immunitaet"],
+        "shieldReductionPerTag": 0.22,
+        "maxShieldReduction": 0.6,
+        "targetChannel": "siteExposureAdd",
+        "maxEffect": 20,
+        "origin": "internal_node"
+      }
+    },
+    {
+      "bindingId": "bind_friction_share_competition",
+      "auditTemplateId": "tpl_competition_headwind",
+      "binding": {
+        "primitive": "stateFrictionRule",
+        "metricSource": "globalMarketShare",
+        "direction": "above",
+        "startThreshold": 4,
+        "fullThreshold": 52,
+        "shieldTags": ["medien_kontrolle", "festkost_sabotage", "showbiz_glamour"],
+        "shieldReductionPerTag": 0.18,
+        "maxShieldReduction": 0.55,
+        "targetChannel": "competitionOffset",
+        "maxEffect": 16,
+        "origin": "external_environment"
+      }
+    },
+    {
+      "bindingId": "bind_friction_highres_competition",
+      "auditTemplateId": "tpl_competition_headwind",
+      "binding": {
+        "primitive": "stateFrictionRule",
+        "metricSource": "highResRegionsAbove30",
+        "direction": "above",
+        "startThreshold": 1,
+        "fullThreshold": 8,
+        "shieldTags": ["medien_kontrolle", "festkost_sabotage"],
+        "shieldReductionPerTag": 0.18,
+        "maxShieldReduction": 0.5,
+        "targetChannel": "competitionOffset",
+        "maxEffect": 11,
+        "origin": "external_environment"
+      }
+    }
+  ],
+  "exclusiveGroups": [
+    {
+      "groupId": "fork_logistics_capstone",
+      "label": "Kontinental-Versorgungsdoktrin",
+      "nodeIds": ["inf_ind_globale_roehre", "inf_ind_trinkwasser"]
+    },
+    {
+      "groupId": "fork_chemistry_capstone",
+      "label": "Synthese-Leitformel",
+      "nodeIds": ["rez_ind_geschmacks_ki", "rez_ind_nanobot_kraeuter", "rez_ind_universal_fluessig"]
+    },
+    {
+      "groupId": "fork_corporate_capstone",
+      "label": "Konzern-Verfassungsstatut",
+      "nodeIds": ["spc_ind_grundrecht", "spc_ind_konzern_staat", "spc_ind_weltnorm"]
+    },
+    {
+      "groupId": "fork_pyro_capstone",
+      "label": "Hochtemperatur-Endausbau",
+      "nodeIds": ["inf_pyro_arktische_strandbar", "rez_pyro_sonnenkern", "spc_pyro_phoenix_doktrin"]
+    },
+    {
+      "groupId": "fork_mining_capstone",
+      "label": "Schwerindustrie-Direktive",
+      "nodeIds": ["inf_exp_eisen_zitadelle", "rez_exp_kern_gulasch", "spc_exp_tiefen_souveraen"]
+    },
+    {
+      "groupId": "fork_military_doctrine",
+      "label": "Strategische Logistik-Doktrin",
+      "nodeIds": ["inf_mil_festungs_netz", "inf_mil_stealth_frachter"]
+    },
+    {
+      "groupId": "fork_military_authority",
+      "label": "Hoheitsrechtliche Sondervollmacht",
+      "nodeIds": ["spc_mil_belagerung", "spc_mil_immunitaet", "spc_mil_notstandsgesetz"]
+    },
+    {
+      "groupId": "fork_space_sovereignty",
+      "label": "Außerirdisches Rechtsmandat",
+      "nodeIds": ["spc_raum_exterritorial", "spc_raum_mars_vision"]
+    },
+    {
+      "groupId": "fork_space_formula",
+      "label": "Vakuum-Rezepturpfad",
+      "nodeIds": ["rez_raum_quanten_suppe", "rez_raum_solar_fond"]
+    },
+    {
+      "groupId": "fork_deepsea_capstone",
+      "label": "Maritimes Schelfmandat",
+      "nodeIds": ["inf_tief_atlantis_hub", "rez_tief_leviathan_reserve", "spc_tief_krone_meere"]
+    },
+    {
+      "groupId": "fork_techbro_capstone",
+      "label": "Plattform-Endarchitektur",
+      "nodeIds": ["inf_tech_campus_ring", "rez_tech_singularitaet_sud", "spc_tech_algorithmus_monopol"]
+    },
+    {
+      "groupId": "fork_showbiz_capstone",
+      "label": "Unterhaltungs-Leitlizenz",
+      "nodeIds": ["inf_med_suppenland_resort", "rez_med_hollywood_elixir", "spc_med_ewiger_blockbuster"]
+    },
+    {
+      "groupId": "fork_guru_mission",
+      "label": "Stiftungs-Verkündigung",
+      "nodeIds": ["spc_guru_heilige_kelle", "spc_guru_welt_erwachen"]
+    },
+    {
+      "groupId": "fork_guru_sanctuary",
+      "label": "Zentralbau der Einkehr",
+      "nodeIds": ["inf_guru_kuppeln_frieden", "inf_guru_pilgerzentrum", "inf_guru_welt_kloster"]
+    },
+    {
+      "groupId": "fork_underworld_regime",
+      "label": "Schatten-Ordnungsstatut",
+      "nodeIds": ["spc_mafia_monopol_kasse", "spc_mafia_schattenstaat"]
+    },
+    {
+      "groupId": "fork_underworld_network",
+      "label": "Verdecktes Hauptnetz",
+      "nodeIds": ["inf_mafia_bank_turm", "inf_mafia_hafen_monopol", "inf_mafia_tunnel_imperium"]
+    },
+    {
+      "groupId": "fork_stimulants_capstone",
+      "label": "Hochkonzentrat-Freigabe",
+      "nodeIds": ["rez_mafia_absolut_sucht", "rez_mafia_don_reserve", "rez_mafia_phantom_stoff"]
+    },
+    {
+      "groupId": "fork_rats_memory",
+      "label": "Keller-Meisterschule",
+      "nodeIds": ["inf_bio_ratten_metropole", "spc_bio_nobel_gourmet"]
+    },
+    {
+      "groupId": "fork_swarm_capstone",
+      "label": "Ökosystem-Verbund",
+      "nodeIds": ["inf_bio_biosphaere", "rez_bio_welt_myzel", "spc_bio_super_organismus"]
+    }
+  ],
+  "blockedGateRules": [
+    {
+      "gateEventId": "evt_militaer_anfrage",
+      "blockedFlag": "blocked_gate_militaer",
+      "legacyDomain": "militaer",
+      "blockedPathIds": ["path_military"]
+    },
+    {
+      "gateEventId": "evt_raumfahrt_interesse",
+      "blockedFlag": "blocked_gate_raumfahrt",
+      "legacyDomain": "raumfahrt",
+      "blockedPathIds": ["path_space"]
+    },
+    {
+      "gateEventId": "evt_unterwelt_angebot",
+      "blockedFlag": "blocked_gate_mafia",
+      "legacyDomain": "mafia",
+      "blockedPathIds": ["path_underworld", "path_stimulants"]
+    },
+    {
+      "gateEventId": "evt_guru_resonanz",
+      "blockedFlag": "blocked_gate_guru",
+      "legacyDomain": "guru",
+      "blockedPathIds": ["path_wellness_cult"]
+    },
+    {
+      "gateEventId": "evt_tipping_pyro",
+      "blockedFlag": "blocked_gate_pyro",
+      "legacyDomain": "pyro",
+      "blockedPathIds": ["path_pyro"]
+    },
+    {
+      "gateEventId": "evt_tipping_explosiv",
+      "blockedFlag": "blocked_gate_explosiv",
+      "legacyDomain": "explosiv",
+      "blockedPathIds": ["path_mining_boom"]
+    },
+    {
+      "gateEventId": "evt_tipping_biologie",
+      "blockedFlag": "blocked_gate_biologie",
+      "legacyDomain": "biologie",
+      "blockedPathIds": ["path_rats", "path_swarm"]
+    },
+    {
+      "gateEventId": "evt_kuechen_rascheln",
+      "blockedFlag": "blocked_gate_rats",
+      "legacyDomain": "biologie",
+      "blockedPathIds": ["path_rats"]
+    },
+    {
+      "gateEventId": "evt_kuesten_sturm",
+      "blockedFlag": "blocked_gate_tiefsee",
+      "legacyDomain": "tiefsee",
+      "blockedPathIds": ["path_deepsea"]
+    },
+    {
+      "gateEventId": "evt_vc_investor",
+      "blockedFlag": "blocked_gate_tech",
+      "legacyDomain": "tech",
+      "blockedPathIds": ["path_techbro"]
+    }
+  ],
+  "auditTemplates": [
+    {
+      "templateId": "tpl_spoilage_loss",
+      "department": "kueche",
+      "defaultOrigin": "operational_network",
+      "headlineTemplate": "Erhöhter Transport-Verderb in der Außenkette",
+      "bodyTemplate": "{lossPct} % der Tagesproduktion ({lossEur} €) verderben vor Ausgabe. Längste Lieferwege betreffen {regionNames} bei aktuell {shelfLifeDays} Tagen Haltbarkeit."
+    },
+    {
+      "templateId": "tpl_hub_undersupply",
+      "department": "logistik",
+      "defaultOrigin": "operational_network",
+      "headlineTemplate": "Versorgungsengpass an {affectedCount} Standorten",
+      "bodyTemplate": "{affectedCount} Filialen in {regionNames} erhalten keine vollständige Zentralküchen-Zuteilung (Hub-Auslastung {hubUtilPct} %)."
+    },
+    {
+      "templateId": "tpl_cannibalization_overlap",
+      "department": "buchhaltung",
+      "defaultOrigin": "operational_network",
+      "headlineTemplate": "Standort-Kannibalisierung im eigenen Filialnetz",
+      "bodyTemplate": "Überlappende Einzugsgebiete kosten im Schnitt {cannibalizationPct} % Auslastung; dichteste Ballung in {regionNames}."
+    },
+    {
+      "templateId": "tpl_coordination_overhead",
+      "department": "verwaltung",
+      "defaultOrigin": "operational_network",
+      "headlineTemplate": "Wachsende Konzern-Verwaltungsreibung ({facilityCount} Anlagen)",
+      "bodyTemplate": "Zentrale Steuerung, Qualitätsprüfung und Regionalstab binden täglich {overheadEur} € ({overheadSharePct} % des Nettoumsatzes)."
+    },
+    {
+      "templateId": "tpl_saturation_friction",
+      "department": "buchhaltung",
+      "defaultOrigin": "external_environment",
+      "headlineTemplate": "Abflachende Grenzerträge in gesättigten Kernmärkten",
+      "bodyTemplate": "{saturatedCount} Ländermärkte ({regionNames}) liegen über 82 % Marktanteil; zusätzliche Standorte erzielen dort gedämpften Neuabsatz bei erhöhter Standortmiete."
+    },
+    {
+      "templateId": "tpl_climate_logistics_slowdown",
+      "department": "logistik",
+      "defaultOrigin": "external_environment",
+      "headlineTemplate": "Temperaturbedingter Durchsatzabfall ({nodeName})",
+      "bodyTemplate": "Unterhalb der Temperaturschwelle arbeitet die Transportkette aus Vorlage „{nodeName}“ nur mit {throughputPct} % Regelleistung (Ø {avgTempC} °C)."
+    },
+    {
+      "templateId": "tpl_pool_backlog_shadow",
+      "department": "buchhaltung",
+      "defaultOrigin": "internal_node",
+      "headlineTemplate": "Unverbuchter Rückstau in der Nebenbuchhaltung ({nodeName})",
+      "bodyTemplate": "{poolAmount} € unverrechnete Barbestände übersteigen die tägliche Abrechnungskapazität ({dailyCap} €/Tag) und erhöhen die Prüfungsauffälligkeit."
+    },
+    {
+      "templateId": "tpl_underworld_drain",
+      "department": "buchhaltung",
+      "defaultOrigin": "external_environment",
+      "headlineTemplate": "Ungeklärte Standortabzüge in {regionNames}",
+      "bodyTemplate": "In {affectedCount} großstädtischen Hafen- und Bahnhofslagen fließen täglich {drainEur} € ohne Gegenbeleg ab."
+    },
+    {
+      "templateId": "tpl_quota_contract_shortfall",
+      "department": "rechtsabteilung",
+      "defaultOrigin": "internal_node",
+      "headlineTemplate": "Unterdeckung laufender Abnahmeverträge ({nodeName})",
+      "bodyTemplate": "Gelieferte {deliveredAmount} Einheiten verfehlen das vereinbarte Tageskontingent von {quotaAmount} Einheiten ({missedDays} Verzugstage)."
+    },
+    {
+      "templateId": "tpl_slot_bottleneck_orbital",
+      "department": "logistik",
+      "defaultOrigin": "internal_node",
+      "headlineTemplate": "Ausgelastete Start- und Leitfenster ({nodeName})",
+      "bodyTemplate": "{usedSlots} von {maxSlots} verfügbaren Leitfenstern sind belegt; weitere Außenstationen benötigen zusätzliche Bodeninfrastruktur."
+    },
+    {
+      "templateId": "tpl_pool_pressure_devices",
+      "department": "rechtsabteilung",
+      "defaultOrigin": "internal_node",
+      "headlineTemplate": "Auffällige Sonderbestände in Werkslagern ({nodeName})",
+      "bodyTemplate": "{poolAmount} eingelagerte Sondergeräte überschreiten die unauffällige Lagermenge und ziehen Aufsichtsbehörden an."
+    },
+    {
+      "templateId": "tpl_rat_sighting_exposure",
+      "department": "kueche",
+      "defaultOrigin": "internal_node",
+      "headlineTemplate": "Hygiene-Sichtungen im Küchenbetrieb ({nodeName})",
+      "bodyTemplate": "{affectedCount} Standorte melden erhöhte Sichtungs-Indikatoren (Spitzenwert {maxSighting}/100 in {regionNames})."
+    },
+    {
+      "templateId": "tpl_follower_scrutiny",
+      "department": "rechtsabteilung",
+      "defaultOrigin": "internal_node",
+      "headlineTemplate": "Behördliche Beobachtung der Stiftungskreise",
+      "bodyTemplate": "{followers} aktive Anhänger erzeugen {donationEur} €/Tag Zuwendungen, erhöhen jedoch die Aussteiger-Reibung ({dropoutPct} %)."
+    },
+    {
+      "templateId": "tpl_probation_active",
+      "department": "rechtsabteilung",
+      "defaultOrigin": "operational_network",
+      "headlineTemplate": "Laufende Bewährungsauflage nach Vollstreckung",
+      "bodyTemplate": "Noch {daysLeft} Tage unter behördlicher Nachprüfung: Standort-Exponiertheit wird aktuell um {dampingPct} % gedämpft."
+    },
+    {
+      "templateId": "tpl_resource_chain_active",
+      "department": "logistik",
+      "defaultOrigin": "internal_node",
+      "headlineTemplate": "Schwerindustrieller Rohstoffdurchsatz ({nodeName})",
+      "bodyTemplate": "Werksanlagen aus Vorlage „{nodeName}“ führen aktuell {poolAmount} Einheiten im Rohstoff- und Hüttenbestand."
+    },
+    {
+      "templateId": "tpl_friction_naturalness",
+      "department": "kueche",
+      "defaultOrigin": "internal_node",
+      "headlineTemplate": "Gäste-Vertrauen gedämpft durch synthetische Rezeptur",
+      "bodyTemplate": "Bei aktuell {naturalness} Natürlichkeit weichen preissensible Gäste aus (−{trustLossPct} % Nachfrage-Faktor)."
+    },
+    {
+      "templateId": "tpl_friction_chemie",
+      "department": "kueche",
+      "defaultOrigin": "internal_node",
+      "headlineTemplate": "Erhöhte Lebensmittel-Prüfdichte wegen Zusatzstoffen ({nodeName})",
+      "bodyTemplate": "Zusatzstoffe aus Vorlage „{nodeName}“ erhöhen die Prüfer-Aufmerksamkeit an allen Standorten (+{exposureAdd} Exponiertheit)."
+    },
+    {
+      "templateId": "tpl_friction_addiction",
+      "department": "rechtsabteilung",
+      "defaultOrigin": "internal_node",
+      "headlineTemplate": "Gesundheitsaufsicht prüft Rezeptur-Abhängigkeit",
+      "bodyTemplate": "Ein Suchtwert von {addiction} lenkt verstärkte Sonderkontrollen auf regulierte Ländermärkte (+{exposureAdd} Exponiertheit)."
+    },
+    {
+      "templateId": "tpl_friction_underworld",
+      "department": "rechtsabteilung",
+      "defaultOrigin": "internal_node",
+      "headlineTemplate": "Steuerfahndung beobachtet informelle Lieferwege ({nodeName})",
+      "bodyTemplate": "Verdeckte Lieferstrukturen aus Vorlage „{nodeName}“ erhöhen die Standort-Exponiertheit um +{exposureAdd} Punkte."
+    },
+    {
+      "templateId": "tpl_friction_water_takeover",
+      "department": "rechtsabteilung",
+      "defaultOrigin": "internal_node",
+      "headlineTemplate": "Kommunale Wasserwerke melden Leitungs-Anomalien ({nodeName})",
+      "bodyTemplate": "Der Leitungszugriff aus Vorlage „{nodeName}“ löst verschärfte Infrastruktur-Prüfungen (+{exposureAdd} Exponiertheit) aus."
+    },
+    {
+      "templateId": "tpl_competition_headwind",
+      "department": "buchhaltung",
+      "defaultOrigin": "external_environment",
+      "headlineTemplate": "Verschärfter Gegenwind der Fast-Food-Verbände",
+      "bodyTemplate": "Bei {sharePct} % Weltmarktanteil drücken Gegenkampagnen den regionalen Widerstand um +{competitionPct} Punkte."
+    },
+    {
+      "templateId": "tpl_seasonal_climate_drag",
+      "department": "kueche",
+      "defaultOrigin": "external_environment",
+      "headlineTemplate": "Saisonale Witterung dämpft Laufkundschaft ({seasonTempC} °C)",
+      "bodyTemplate": "Die aktuelle Jahreszeit verursacht im Mittel {climatePenaltyPct} % Temperatur-Abzug in {regionNames}; witterungsangepasste Rezepturen mildern den Effekt."
+    },
+    {
+      "templateId": "tpl_liquidity_overdraft",
+      "department": "buchhaltung",
+      "defaultOrigin": "operational_network",
+      "headlineTemplate": "Angespannte Kassenlage und laufender Überziehungszins",
+      "bodyTemplate": "Kassenreichweite bei {runwayDays} Tagen ({lossStreakDays} Verlusttage in Folge); laufende Überziehungs- und Dispokosten betragen {overdraftEur} €/Tag."
+    },
+    {
+      "templateId": "tpl_site_citation_active",
+      "department": "rechtsabteilung",
+      "defaultOrigin": "operational_network",
+      "headlineTemplate": "Laufende Ordnungsauflagen an {citedCount} Standorten",
+      "bodyTemplate": "{citedCount} exponierte Standorte in {regionNames} zahlen täglich {dailyFinesEur} € Bußgeld (längste Auflage: Tag {maxCitationDays}/8 vor Einzel-Vollstreckung)."
+    },
+    {
+      "templateId": "tpl_regional_hotspot_quorum",
+      "department": "rechtsabteilung",
+      "defaultOrigin": "operational_network",
+      "headlineTemplate": "Regionaler Aufsichts-Schwerpunkt in {regionNames}",
+      "bodyTemplate": "Gewichtete Standort-Last erreicht {weightedScore}/3,0 (Tag {streakDays}/5). Bei anhaltender Überschreitung ergeht ein gezielter Regional-Vollstreckungsbescheid."
+    }
+  ]
+}

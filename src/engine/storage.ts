@@ -1,5 +1,13 @@
-import { NODE_PATH_MAP, STARTER_PATH_IDS, UPGRADE_PATHS } from '../data';
+import {
+  BLOCKED_GATE_RULES,
+  BLOCKED_PATHS_BY_FLAG,
+  EXCLUSIVE_GROUP_BY_NODE_ID,
+  NODE_PATH_MAP,
+  STARTER_PATH_IDS,
+  UPGRADE_PATHS,
+} from '../data';
 import type { GameState, PersistentMeta, SaveSlotMeta } from '../types/game';
+import { createInitialGovernanceState } from './chaosEngine';
 import {
   HEX_LOD6_COLS,
   HEX_LOD6_ROWS,
@@ -9,6 +17,7 @@ import {
   lonLatToHex,
 } from './hexGrid';
 import { gridToLonLat } from './mapProjection';
+import { createInitialEquilibriumState, createInitialResourcePools } from './primitiveEngine';
 import { GRID_H, GRID_W } from './worldGrid';
 
 const SAVE_SLOTS = ['autosave', 'slot_1', 'slot_2', 'slot_3'] as const;
@@ -75,6 +84,18 @@ export function migrateLoadedState(rawState: GameState): GameState {
         if (Array.isArray(facility.installedModules)) {
           migrated.installedModules = [...facility.installedModules];
         }
+        migrated.exposureScore =
+          typeof facility.exposureScore === 'number' && Number.isFinite(facility.exposureScore)
+            ? facility.exposureScore
+            : 0;
+        migrated.citationDays =
+          typeof facility.citationDays === 'number' && Number.isFinite(facility.citationDays)
+            ? facility.citationDays
+            : 0;
+        migrated.dailyFineEur =
+          typeof facility.dailyFineEur === 'number' && Number.isFinite(facility.dailyFineEur)
+            ? facility.dailyFineEur
+            : 0;
 
         const isSatellite = migrated.role === 'satellite';
         const hasValidHex =
@@ -163,20 +184,43 @@ export function migrateLoadedState(rawState: GameState): GameState {
       }
     : rawTelemetry;
 
-  // Hydrate modular 1-tab path state from legacy discoveredSecrets / unlockedNodes
+  // Hydrate blockedFlags from explicit blockedFlags + legacy declinedSecrets
+  const hydratedBlockedFlags = new Set<string>(
+    Array.isArray(rawState.blockedFlags)
+      ? rawState.blockedFlags.filter((f): f is string => typeof f === 'string')
+      : []
+  );
+  const declinedSet = new Set(rawState.declinedSecrets ?? []);
+  const ownedSet = new Set(rawState.unlockedNodes ?? []);
+  for (const rule of BLOCKED_GATE_RULES) {
+    if (declinedSet.has(rule.legacyDomain)) {
+      hydratedBlockedFlags.add(rule.blockedFlag);
+    }
+  }
+
+  const blockedPaths = new Set<string>();
+  for (const flag of hydratedBlockedFlags) {
+    for (const pid of BLOCKED_PATHS_BY_FLAG[flag] ?? []) {
+      blockedPaths.add(pid);
+    }
+  }
+
+  // Hydrate modular 1-tab path state from legacy discoveredSecrets / unlockedNodes (respecting blocked gates!)
   const hydratedUnlockedPaths = new Set<string>(STARTER_PATH_IDS);
   if (Array.isArray(rawState.unlockedPaths)) {
     for (const pid of rawState.unlockedPaths) {
-      if (typeof pid === 'string') hydratedUnlockedPaths.add(pid);
+      if (typeof pid === 'string' && !blockedPaths.has(pid)) {
+        hydratedUnlockedPaths.add(pid);
+      }
     }
   }
-  for (const nid of rawState.unlockedNodes ?? []) {
+  for (const nid of ownedSet) {
     const p = NODE_PATH_MAP[nid];
     if (p) hydratedUnlockedPaths.add(p.id);
   }
   const legacySecrets = new Set(rawState.discoveredSecrets ?? []);
   for (const p of UPGRADE_PATHS) {
-    if (p.legacyDomain && legacySecrets.has(p.legacyDomain)) {
+    if (p.legacyDomain && legacySecrets.has(p.legacyDomain) && !blockedPaths.has(p.id)) {
       hydratedUnlockedPaths.add(p.id);
     }
   }
@@ -187,6 +231,87 @@ export function migrateLoadedState(rawState: GameState): GameState {
       ...unlockedPathsArr,
     ])
   );
+
+  // Hydrate lockedExclusiveGroups from saved record + any owned node belonging to an exclusiveGroup
+  const hydratedExclusiveGroups: Record<string, string> = {
+    ...(rawState.lockedExclusiveGroups ?? {}),
+  };
+  for (const nid of ownedSet) {
+    const grp = EXCLUSIVE_GROUP_BY_NODE_ID[nid];
+    if (grp && !hydratedExclusiveGroups[grp.groupId]) {
+      hydratedExclusiveGroups[grp.groupId] = nid;
+    }
+  }
+
+  // Hydrate resourcePools from saved state or mirror legacy domainSystems pools
+  const defaultPools = createInitialResourcePools();
+  const hydratedPools = rawState.resourcePools
+    ? { ...defaultPools, ...rawState.resourcePools }
+    : {
+        ...defaultPools,
+        shadow_cash: {
+          ...defaultPools.shadow_cash,
+          amount: rawState.domainSystems?.mafia?.dirtyEur ?? 0,
+          peakAmount: rawState.domainSystems?.mafia?.peakDirtyEur ?? 0,
+        },
+        raw_ore: {
+          ...defaultPools.raw_ore,
+          amount: rawState.domainSystems?.explosiv?.oreTons ?? 0,
+        },
+        refined_steel: {
+          ...defaultPools.refined_steel,
+          amount: rawState.domainSystems?.explosiv?.steelTons ?? 0,
+        },
+        device_stock: {
+          ...defaultPools.device_stock,
+          amount: rawState.domainSystems?.explosiv?.weaponsStock ?? 0,
+        },
+        fuel_reserve: {
+          ...defaultPools.fuel_reserve,
+          amount: rawState.domainSystems?.pyro?.fuelStockLiters ?? 0,
+        },
+        follower_network: {
+          ...defaultPools.follower_network,
+          amount: rawState.domainSystems?.guru?.cultFollowers ?? 0,
+        },
+      };
+
+  const defaultGov = createInitialGovernanceState();
+  const hydratedGovernance = rawState.governance
+    ? {
+        ...defaultGov,
+        ...rawState.governance,
+        activeMeasures: Array.isArray(rawState.governance.activeMeasures)
+          ? rawState.governance.activeMeasures
+          : [],
+        probation: {
+          ...defaultGov.probation,
+          ...(rawState.governance.probation ?? {}),
+          sealedRegionsUntilDay:
+            rawState.governance.probation?.sealedRegionsUntilDay ?? {},
+        },
+      }
+    : defaultGov;
+
+  const defaultEq = createInitialEquilibriumState();
+  const hydratedEquilibrium = rawState.equilibrium
+    ? {
+        ...defaultEq,
+        ...rawState.equilibrium,
+        liquidityStress: {
+          ...defaultEq.liquidityStress,
+          ...(rawState.equilibrium.liquidityStress ?? {}),
+        },
+        oversight: {
+          ...defaultEq.oversight,
+          ...(rawState.equilibrium.oversight ?? {}),
+          hotspotRegions: Array.isArray(rawState.equilibrium.oversight?.hotspotRegions)
+            ? rawState.equilibrium.oversight.hotspotRegions
+            : [],
+          regionStreakDays: rawState.equilibrium.oversight?.regionStreakDays ?? {},
+        },
+      }
+    : defaultEq;
 
   return {
     ...rawState,
@@ -199,6 +324,14 @@ export function migrateLoadedState(rawState: GameState): GameState {
     storyMemory: Array.isArray(rawState.storyMemory) ? rawState.storyMemory : [],
     eventEscalation: rawState.eventEscalation ?? {},
     consecutiveLossDays: typeof rawState.consecutiveLossDays === 'number' ? rawState.consecutiveLossDays : 0,
+    resourcePools: hydratedPools,
+    auditFindings: Array.isArray(rawState.auditFindings) ? rawState.auditFindings : [],
+    governance: hydratedGovernance,
+    equilibrium: hydratedEquilibrium,
+    eventLatches: rawState.eventLatches ?? {},
+    lockedExclusiveGroups: hydratedExclusiveGroups,
+    blockedFlags: Array.from(hydratedBlockedFlags),
+    activeEnforcementNotice: rawState.activeEnforcementNotice ?? null,
     selectedFacilityTierKey:
       rawState.selectedFacilityTierKey === null || rawState.selectedFacilityTierKey === undefined
         ? null
