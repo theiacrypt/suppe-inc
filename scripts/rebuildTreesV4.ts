@@ -212,7 +212,7 @@ function airyExpandTree(tree: TreeData): {
     }
   }
 
-  candidates.sort((a, b) => a.priority - b.priority || b.node.ring - a.node.ring);
+  candidates.sort((a, b) => a.priority - b.priority || (b.node.ring ?? 0) - (a.node.ring ?? 0));
 
   const edges = collectEdges(nodes);
   let stretched = 0;

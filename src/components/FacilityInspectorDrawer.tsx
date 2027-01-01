@@ -77,9 +77,9 @@ const VISUAL_SOURCE_LABELS: Record<
   ReturnType<typeof describeActiveVisualUpgrades>[number]['source'],
   string
 > = {
-  rezept: 'Rezept-Tree',
-  infrastruktur: 'Infrastruktur-Tree',
-  specials: 'Specials-Tree',
+  rezept: 'Rezeptur',
+  infrastruktur: 'Infrastruktur',
+  specials: 'Konzern',
   role: 'Spezialrolle',
   module: 'Modul',
 };
@@ -362,7 +362,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
           <div className="flex items-start gap-3">
             <div
               className="relative shrink-0 overflow-hidden rounded-xl border border-slate-600/75 bg-slate-950 shadow-md ring-1 ring-amber-400/15"
-              title="Live-Ansicht inkl. aktiver Skill-Tree-, Rollen- & Modul-Overlays"
+              title="Live-Ansicht inkl. aktiver Upgrades, Rollen & Module"
             >
               <canvas
                 ref={previewCanvasRef}

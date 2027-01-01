@@ -85,7 +85,7 @@ export function upgradeFacilityTier(
     const nodeName = NODE_MAP[nextTier.unlockNodeId]?.name ?? nextTier.unlockNodeId;
     return {
       ok: false,
-      error: `Benötigt erst das Upgrade „${nodeName}“ im Infrastruktur-Tree.`,
+      error: `Benötigt erst das Upgrade „${nodeName}“.`,
       state,
     };
   }

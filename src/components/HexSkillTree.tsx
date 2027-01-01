@@ -242,39 +242,6 @@ const DOMAIN_ICONS: Record<DomainId, IconComp> = {
   medien: Clapperboard,
 };
 
-const TILE_KIND_LABELS: Record<TileKind, { label: string; color: string; bg: string; border: string }> = {
-  core: {
-    label: 'Kern-Anker',
-    color: '#fde68a',
-    bg: 'rgba(245, 158, 11, 0.16)',
-    border: 'rgba(245, 158, 11, 0.45)',
-  },
-  standard: {
-    label: 'Upgrade',
-    color: '#cbd5e1',
-    bg: 'rgba(148, 163, 184, 0.12)',
-    border: 'rgba(148, 163, 184, 0.3)',
-  },
-  keystone: {
-    label: 'Schlüsselkachel',
-    color: '#fef08a',
-    bg: 'rgba(234, 179, 8, 0.2)',
-    border: 'rgba(250, 204, 21, 0.55)',
-  },
-  bridge: {
-    label: 'Brücke',
-    color: '#67e8f9',
-    bg: 'rgba(6, 182, 212, 0.18)',
-    border: 'rgba(34, 211, 238, 0.5)',
-  },
-  secret: {
-    label: 'Geheimpfad',
-    color: '#d8b4fe',
-    bg: 'rgba(168, 85, 247, 0.16)',
-    border: 'rgba(192, 132, 252, 0.45)',
-  },
-};
-
 function getNodeIcon(node: SkillNodeData): IconComp {
   const key = `${node.id} ${node.name}`.toLowerCase();
 
@@ -1165,27 +1132,17 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     const missingPrereqs = selectedCheck.missingPrereqs ?? [];
     const missingAnyOf = selectedCheck.missingUnlockAnyOf ?? [];
     const effCost = selectedCheck.effectiveCost ?? selectedNode.cost;
-    const discardedById = selectedCheck.lockedByExclusiveNodeId ?? null;
-    const exclusiveSiblings = (selectedCheck.exclusiveSiblingIds ?? [])
-      .map((id) => NODE_MAP[id])
-      .filter((n): n is NonNullable<typeof n> => Boolean(n));
 
     const poolId = selectedCheck.poolPaymentPoolId ?? null;
     const poolAvailable = selectedCheck.poolPaymentAvailable ?? 0;
     const poolLabel = poolId ? POOL_DEF_MAP[poolId]?.label ?? poolId : null;
     const totalAvailableEur = state.eur + poolAvailable;
 
-    const tileKindLabel =
-      selectedNode.tileKind &&
-      selectedNode.tileKind !== 'standard' &&
-      selectedNode.tileKind !== 'secret'
-        ? TILE_KIND_LABELS[selectedNode.tileKind].label
-        : null;
-
-    const parentNodeName =
-      selectedNode.prereq.length > 0
-        ? NODE_MAP[selectedNode.prereq[0]]?.name ?? null
-        : null;
+    const parentNodeNames = selectedNode.prereq
+      .map((pid) => NODE_MAP[pid]?.name)
+      .filter((name): name is string => Boolean(name));
+    const parentNodeLabel =
+      parentNodeNames.length > 0 ? parentNodeNames.join(' + ') : null;
 
     return (
       <>
@@ -1194,25 +1151,11 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           <div className="flex items-start justify-between gap-2 border-b border-[#C7BBA6] pb-3">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[#57534E]">
-                <span>{parentNodeName ? `Nach: ${parentNodeName}` : 'Start-Upgrade'}</span>
-                <span aria-hidden="true">·</span>
-                <span>Stufe {selectedNode.ring}</span>
-                {tileKindLabel && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>{tileKindLabel}</span>
-                  </>
-                )}
+                <span>{parentNodeLabel ? `Nach: ${parentNodeLabel}` : 'Einstieg'}</span>
                 {selectedOwned && (
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="font-semibold text-[#14532D]">Freigeschaltet</span>
-                  </>
-                )}
-                {!selectedOwned && discardedById && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-[#991B1B]">Gesperrt</span>
                   </>
                 )}
               </div>
@@ -1252,56 +1195,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
               <ArrowRight className="h-3 w-3 rotate-180" />
               Zurück zu {NODE_MAP[previousSelectedId].name}
             </button>
-          )}
-
-          {/* Exclusive Fork Notice */}
-          {!selectedOwned && discardedById && (
-            <div className="border border-[#991B1B]/60 bg-[#991B1B]/[0.06] px-3 py-2.5 text-xs leading-relaxed text-[#991B1B]">
-              <div className="font-mono text-[11px] font-semibold tracking-wide">
-                DAUERHAFT GESPERRT
-              </div>
-              <p className="mt-1 font-prose text-[13.5px]">
-                Diese Richtung wurde zugunsten von „
-                {NODE_MAP[discardedById]?.name ?? discardedById}“ dauerhaft gesperrt.
-              </p>
-            </div>
-          )}
-
-          {!selectedOwned && !discardedById && exclusiveSiblings.length > 0 && (
-            <div className="border-y border-[#991B1B]/45 py-2.5 text-xs text-[#991B1B]">
-              <div className="font-mono text-[11px] font-semibold">
-                Entweder-oder-Entscheidung
-                {selectedNode.exclusiveLabel ? ` · ${selectedNode.exclusiveLabel}` : ''}
-              </div>
-              <p className="mt-1 font-prose text-[13.5px] leading-snug text-[#1C1917]">
-                Wenn du dieses Upgrade wählst, werden diese Alternativen dauerhaft gesperrt:
-              </p>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                {exclusiveSiblings.map((sib, idx) => (
-                  <React.Fragment key={sib.id}>
-                    {idx > 0 && (
-                      <span className="text-[#57534E]" aria-hidden="true">
-                        ·
-                      </span>
-                    )}
-                    {visibleIdSet.has(sib.id) ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundEngine.playClick();
-                          jumpToPartnerNode(sib.id);
-                        }}
-                        className="font-medium text-[#991B1B] underline decoration-[#991B1B]/50 underline-offset-2 hover:text-[#1C1917]"
-                      >
-                        {sib.name}
-                      </button>
-                    ) : (
-                      <span className="font-medium text-[#991B1B]">{sib.name}</span>
-                    )}
-                  </React.Fragment>
-                ))}
-              </div>
-            </div>
           )}
 
           {/* Pure Editorial Prose (15px Source Serif 4, no thick left borders, zero effect bullets) */}
@@ -1395,7 +1288,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           )}
 
           {/* Missing Convergence Path (unlockAnyOf) */}
-          {!selectedOwned && !discardedById && missingAnyOf.length > 0 && (
+          {!selectedOwned && missingAnyOf.length > 0 && (
             <div className="border-t border-[#C7BBA6] pt-3 text-xs">
               <div className="font-mono text-[11px] text-[#57534E]">
                 Benötigtes Upgrade (einer der Wege genügt)
@@ -1424,10 +1317,14 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </div>
           )}
 
-          {/* Missing Intra-Path Prerequisites */}
-          {!selectedOwned && !discardedById && missingPrereqs.length > 0 && (
+          {/* Missing Prerequisites */}
+          {!selectedOwned && missingPrereqs.length > 0 && (
             <div className="border-t border-[#C7BBA6] pt-3 text-xs">
-              <div className="font-mono text-[11px] text-[#57534E]">Voraussetzungen</div>
+              <div className="font-mono text-[11px] text-[#57534E]">
+                {selectedNode.prereq.length > 1
+                  ? 'Voraussetzungen (beide erforderlich)'
+                  : 'Voraussetzungen'}
+              </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {missingPrereqs.map((pid) => {
                   const target = NODE_MAP[pid];
@@ -1458,18 +1355,17 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           )}
 
           {/* Soft Physics Advisory */}
-          {!selectedOwned && !discardedById && selectedCheck.physicsWarnings.length > 0 && (
+          {!selectedOwned && selectedCheck.physicsWarnings.length > 0 && (
             <div className="border-t border-[#C7BBA6] pt-3 font-prose text-[13.5px] italic text-[#854D0E]">
               Laborhinweis: {selectedCheck.physicsWarnings[0]}
             </div>
           )}
 
           {/* Asymmetric Effective Cost Ledger */}
-          {!selectedOwned && !discardedById && (
+          {!selectedOwned && (
             <div className="border-t border-[#C7BBA6] pt-3">
               <div className="font-mono text-[11px] text-[#57534E]">
                 Kosten
-                {selectedNode.ring >= 3 ? ' (inkl. Konzernstufe)' : ''}
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-sm font-semibold tabular-nums">
                 {effCost.eur > 0 && (
@@ -1526,11 +1422,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             <div className="flex w-full items-center justify-center gap-2 border border-[#14532D]/50 py-2 font-mono text-xs font-semibold tracking-wide text-[#14532D]">
               <Check className="h-4 w-4" />
               FREIGESCHALTET
-            </div>
-          ) : discardedById ? (
-            <div className="flex w-full items-center justify-center gap-2 border border-[#991B1B]/55 py-2 font-mono text-xs font-semibold tracking-wide text-[#991B1B]">
-              <X className="h-4 w-4" />
-              DAUERHAFT GESPERRT
             </div>
           ) : (
             <button
@@ -1708,7 +1599,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 const isRevealTarget = revealHighlightIds.has(node.id);
                 const interactionKind = interactionPartnerMap.get(node.id) ?? null;
                 const isAffordable = Boolean(!owned && check?.canBuy);
-                const isDiscarded = Boolean(!owned && check?.lockedByExclusiveNodeId);
                 const dimmed =
                   activeReveal
                     ? !isRevealTarget
@@ -1721,8 +1611,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   ? pal.color
                   : isRevealTarget
                   ? pal.color
-                  : isDiscarded
-                  ? '#1A1615'
                   : isAffordable
                   ? '#26221D'
                   : kind === 'bridge'
@@ -1732,8 +1620,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   ? 0.28
                   : isRevealTarget
                   ? 0.22
-                  : isDiscarded
-                  ? 0.85
                   : isAffordable
                   ? 0.96
                   : 0.92;
@@ -1741,8 +1627,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   ? pal.border
                   : isRevealTarget
                   ? pal.color
-                  : isDiscarded
-                  ? '#991B1B'
                   : isAffordable
                   ? '#FDE68A'
                   : kind === 'bridge'
@@ -1772,7 +1656,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   <g
                     key={node.id}
                     transform={`translate(${pos.x}, ${pos.y})`}
-                    opacity={dimmed ? (activeReveal ? 0.28 : 0.16) : isDiscarded ? 0.62 : 1}
+                    opacity={dimmed ? (activeReveal ? 0.28 : 0.16) : 1}
                     className="hex-fog-node cursor-pointer transition-opacity duration-300"
                     onMouseEnter={() => {
                       if (!activeReveal) setHoveredId(node.id);
@@ -1837,9 +1721,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       fillOpacity={fillOpacity}
                       stroke={stroke}
                       strokeWidth={strokeWidth}
-                      strokeDasharray={
-                        isDiscarded ? '4 4' : kind === 'bridge' && !owned ? '6 3' : undefined
-                      }
+                      strokeDasharray={kind === 'bridge' && !owned ? '6 3' : undefined}
                       transform={tileScale !== 1 ? `scale(${tileScale})` : undefined}
                       className={isAffordable && !activeReveal ? 'hex-buyable-pulse' : undefined}
                       filter={owned || isRevealTarget ? 'url(#hex-node-glow)' : undefined}
@@ -1853,8 +1735,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       stroke={
                         owned || isRevealTarget
                           ? '#ffffff'
-                          : isDiscarded
-                          ? '#991B1B'
                           : isAffordable
                           ? '#f59e0b'
                           : kind === 'keystone'
@@ -1866,8 +1746,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       strokeOpacity={
                         owned || isRevealTarget
                           ? 0.28
-                          : isDiscarded
-                          ? 0.45
                           : isAffordable
                           ? 0.45
                           : kind === 'keystone' || kind === 'core'
@@ -1888,8 +1766,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                         color={
                           owned || isRevealTarget
                             ? '#f8fafc'
-                            : isDiscarded
-                            ? '#78716C'
                             : isAffordable
                             ? '#fde68a'
                             : '#A8A29E'
@@ -1925,20 +1801,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                           strokeWidth={1.8}
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                        />
-                      </g>
-                    )}
-
-                    {/* Top-right crimson X mark when permanently discarded by exclusive fork */}
-                    {isDiscarded && (
-                      <g transform="translate(22, -22)" pointerEvents="none">
-                        <circle r={7} fill="#991B1B" stroke="#141311" strokeWidth={2} />
-                        <path
-                          d="M -2.5 -2.5 L 2.5 2.5 M 2.5 -2.5 L -2.5 2.5"
-                          fill="none"
-                          stroke="#FDFBF7"
-                          strokeWidth={1.7}
-                          strokeLinecap="round"
                         />
                       </g>
                     )}

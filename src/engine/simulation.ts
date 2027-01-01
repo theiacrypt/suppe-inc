@@ -584,19 +584,18 @@ export function purchaseNode(
   if (check.alreadyOwned) {
     return { ok: false, error: 'Bereits erforscht.', state, newSynergies: [] };
   }
-  if (check.lockedByExclusiveNodeId) {
-    const rivalName = NODE_MAP[check.lockedByExclusiveNodeId]?.name ?? check.lockedByExclusiveNodeId;
-    return {
-      ok: false,
-      error: `Exklusive Richtungsentscheidung bereits zugunsten von „${rivalName}“ vergeben.`,
-      state,
-      newSynergies: [],
-    };
-  }
   if (check.blockedByFlag) {
     return {
       ok: false,
       error: 'Dieser Zweig wurde durch eine frühere Grundsatzentscheidung verworfen.',
+      state,
+      newSynergies: [],
+    };
+  }
+  if (check.lockedByPathId) {
+    return {
+      ok: false,
+      error: 'Dieser Entwicklungszweig ist noch nicht freigeschaltet.',
       state,
       newSynergies: [],
     };
@@ -658,12 +657,7 @@ export function purchaseNode(
     }
   }
 
-  const nextLockedExclusiveGroups = node.exclusiveGroup
-    ? {
-        ...(state.lockedExclusiveGroups ?? {}),
-        [node.exclusiveGroup]: node.id,
-      }
-    : state.lockedExclusiveGroups ?? {};
+  const nextLockedExclusiveGroups: Record<string, string> = {};
 
   const prevExpansionMode = state.mods.expansionMode;
   const prevSynergyIds = new Set(state.activeSynergies);
@@ -681,7 +675,7 @@ export function purchaseNode(
     });
   }
 
-  if (node.ring >= 3 && node.domain !== 'gastro') {
+  if (node.domain !== 'gastro') {
     const domMeta = DOMAIN_META[node.domain];
     incomingNews.push({
       id: `news_node_${node.id}_${state.day}`,

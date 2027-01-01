@@ -953,7 +953,7 @@ export function triggerAuthorityCrackdown(
   const tpl = CHAOS_ARC_TEMPLATES[0];
   const arc: ChaosArcState = {
     id: tpl.id,
-    title: `${tpl.title} · ${regionName} (${caseNumber})`,
+    title: `${tpl.title} · ${regionName}`,
     summary: `Auslöser: ${triggerLabel} · Versiegelt: ${seizedList.length} Standorte in ${regionName} · Gepfändet: ${confiscatedEur.toLocaleString('de-DE')} € (Sockel ${protectedFloorEur.toLocaleString('de-DE')} € geschützt).`,
     startedDay: state.day,
     daysLeft: probationDays,
@@ -986,7 +986,7 @@ export function triggerAuthorityCrackdown(
             day: state.day,
             category: 'chaos' as const,
             popupId: notice.id,
-            title: `Vollstreckungs-Bescheid ${caseNumber}`,
+            title: 'Vollstreckungs-Bescheid',
             optionsOffered: directives.map((d) => d.id),
           },
         ],
@@ -1021,7 +1021,7 @@ export function triggerAuthorityCrackdown(
   const news: NewsItem = {
     id: `news_enf_${state.day}_${seqNum}`,
     day: state.day,
-    headline: `VOLLSTRECKUNG ${regionName} (${caseNumber}): ${seizedList.length} Standorte versiegelt, ${confiscatedEur.toLocaleString('de-DE')} € gepfändet – 30 Tage Bewährung.`,
+    headline: `VOLLSTRECKUNG ${regionName}: ${seizedList.length} Standorte versiegelt, ${confiscatedEur.toLocaleString('de-DE')} € gepfändet – 30 Tage Bewährung.`,
     category: 'crisis',
     regionId: primaryRegionId,
   };

@@ -1,6 +1,5 @@
 import {
   BLOCKED_PATHS_BY_FLAG,
-  EXCLUSIVE_SIBLINGS_BY_NODE_ID,
   FACILITY_TIER_MAP,
   getFacilityRoleForTierKey,
   NODE_MAP,
@@ -286,16 +285,35 @@ export function aggregateModifiers(
   };
 }
 
-export function getNodeRingCostWeight(
-  node: Pick<SkillNodeData, 'ring' | 'ringCostWeight'>
+export function getNodeCostWeight(
+  node: Pick<SkillNodeData, 'costWeight' | 'ringCostWeight' | 'ring'>
 ): number {
+  if (typeof node.costWeight === 'number' && Number.isFinite(node.costWeight)) {
+    return Math.max(0, node.costWeight);
+  }
   if (typeof node.ringCostWeight === 'number' && Number.isFinite(node.ringCostWeight)) {
     return Math.max(0, node.ringCostWeight);
   }
-  if (node.ring <= 2) return 0;
-  if (node.ring === 3) return 1.0;
-  if (node.ring === 4) return 1.6;
-  return 2.4;
+  // Legacy fallback only if an older node without costWeight is passed
+  if (typeof node.ring === 'number') {
+    if (node.ring <= 2) return 0;
+    if (node.ring === 3) return 1.0;
+    if (node.ring === 4) return 1.6;
+    return 2.4;
+  }
+  return 0;
+}
+
+/** @deprecated Alias kept for backward compatibility; use getNodeCostWeight. */
+export const getNodeRingCostWeight = getNodeCostWeight;
+
+export function shouldNodeScaleWithLateGame(
+  node: Pick<SkillNodeData, 'scalesWithLateGame' | 'costWeight' | 'ringCostWeight' | 'ring'>
+): boolean {
+  if (typeof node.scalesWithLateGame === 'boolean') {
+    return node.scalesWithLateGame;
+  }
+  return getNodeCostWeight(node) > 0;
 }
 
 export function computeWeightedLateSum(unlockedNodes: string[]): number {
@@ -303,21 +321,22 @@ export function computeWeightedLateSum(unlockedNodes: string[]): number {
   for (const id of new Set(unlockedNodes)) {
     const n = NODE_MAP[id];
     if (!n) continue;
-    sum += getNodeRingCostWeight(n);
+    sum += getNodeCostWeight(n);
   }
   return Math.min(40, Math.round(sum * 100) / 100);
 }
 
 /**
- * Asymmetric Late-Game Cost Curve (Ring 3+):
+ * Asymmetric Late-Game Cost Curve (decoupled from visibility & path depth):
+ * - Only nodes marked with `scalesWithLateGame` (or positive `costWeight`) scale.
  * - EUR scales steeply (`1.24^weightedSum`) to match compounding cashflow and force real trade-offs.
- * - R&D and INF scale gently (`1.06^weightedSum`) so bounded secondary currencies never softlock Ring 4-8 nodes.
+ * - R&D and INF scale gently (`1.06^weightedSum`) so bounded secondary currencies never softlock late nodes.
  */
 export function getEffectiveNodeCost(
   state: Pick<GameState, 'unlockedNodes'>,
-  node: Pick<SkillNodeData, 'ring' | 'ringCostWeight' | 'cost'>
+  node: Pick<SkillNodeData, 'scalesWithLateGame' | 'costWeight' | 'ringCostWeight' | 'ring' | 'cost'>
 ): NodeCost {
-  if (node.ring <= 2) {
+  if (!shouldNodeScaleWithLateGame(node)) {
     return {
       eur: node.cost.eur,
       rnd: node.cost.rnd,
@@ -356,6 +375,10 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
   const owned = new Set(state.unlockedNodes);
   const alreadyOwned = owned.has(nodeId);
 
+  const unlockedPaths = getEffectiveUnlockedPaths(state);
+  const lockedByPathId =
+    node.pathId && !unlockedPaths.has(node.pathId) ? node.pathId : null;
+
   const missingPrereqs = (node.prereq ?? []).filter((id) => !owned.has(id));
   const missingCrossTabPrereqs: string[] = [];
 
@@ -371,14 +394,9 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
   const missingEventGate =
     node.eventGate && !gateSet.has(node.eventGate) ? node.eventGate : null;
 
-  // Exclusive fork enforcement (sibling capstone lock)
-  const exclusiveSiblingIds = EXCLUSIVE_SIBLINGS_BY_NODE_ID[nodeId] ?? [];
-  const chosenInGroup = node.exclusiveGroup
-    ? state.lockedExclusiveGroups?.[node.exclusiveGroup]
-    : undefined;
-  const ownedSibling = exclusiveSiblingIds.find((sibId) => owned.has(sibId)) ?? null;
-  const lockedByExclusiveNodeId =
-    chosenInGroup && chosenInGroup !== nodeId ? chosenInGroup : ownedSibling;
+  // Mutually exclusive upgrade locks removed — all branches remain freely researchable
+  const exclusiveSiblingIds: string[] = [];
+  const lockedByExclusiveNodeId: string | null = null;
 
   // Blocked flag enforcement
   const blockedSet = new Set(state.blockedFlags ?? []);
@@ -417,6 +435,7 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
 
   const canBuy =
     !alreadyOwned &&
+    lockedByPathId === null &&
     lockedByExclusiveNodeId === null &&
     blockedByFlag === null &&
     missingPrereqs.length === 0 &&
@@ -447,6 +466,7 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
     poolPaymentPoolId: poolAllowance.poolId,
     poolPaymentAvailable: poolAllowance.usablePoolEur,
     blockedByFlag,
+    lockedByPathId,
   };
 }
 
@@ -570,13 +590,30 @@ export function isPathBlockedByDeclinedGate(
 }
 
 /**
- * Anti-Spoiler Fog of War with Broadened Ring 2+ Decision Frontier:
+ * Returns how many hops ahead a frontier node reveals in the Fog of War.
+ * Completely decoupled from pricing (`costWeight` / `scalesWithLateGame`).
+ */
+export function getNodeFogLookahead(node: {
+  fogLookahead?: 1 | 2;
+  isStarterPath?: boolean;
+  pathDepth?: number;
+}): 1 | 2 {
+  if (node.fogLookahead === 1 || node.fogLookahead === 2) {
+    return node.fogLookahead;
+  }
+  if (!node.isStarterPath) return 2;
+  return (node.pathDepth ?? 0) >= 2 ? 2 : 1;
+}
+
+/**
+ * Anti-Spoiler Fog of War (decoupled from pricing & legacy rings):
  * - Owned nodes: always visible
  * - Nodes belonging to a locked path: NEVER visible
  * - Anchor node (prereq=[]) of an unlocked/starter path: always visible
- * - Discarded exclusiveGroup siblings of an owned node: always visible (shows "Verworfen" stamp)
+ * - Discarded exclusiveGroup siblings of an owned node: always visible
  * - Direct 1-step children of an owned node inside an unlocked path: visible as buyable frontier
- * - 2-step grandchildren inside an unlocked path when the 1-step parent is Ring >= 2: visible for strategic comparison (3-6 simultaneous Vorlagen)
+ * - 2-step grandchildren inside an unlocked path when the 1-step parent has `fogLookahead === 2`:
+ *   visible for strategic planning & comparison
  */
 export function isNodeVisibleInFog(
   state: GameState,
@@ -584,7 +621,7 @@ export function isNodeVisibleInFog(
     id: string;
     domain?: DomainId;
     pathId?: string;
-    ring?: number;
+    fogLookahead?: 1 | 2;
     prereq: string[];
     unlockAnyOf?: string[];
   }
@@ -598,23 +635,31 @@ export function isNodeVisibleInFog(
     return false;
   }
 
-  if ((node.prereq?.length ?? 0) === 0) {
-    return true;
+  // Cross-path convergence upgrades require ALL prerequisite paths to be unlocked
+  // so no locked path is ever spoiled through a shared bridge.
+  if ((node.prereq?.length ?? 0) > 1) {
+    const allPrereqPathsUnlocked = node.prereq.every((pid) => {
+      const pNode = NODE_MAP[pid];
+      const pPathId = pNode?.pathId ?? NODE_PATH_MAP[pid]?.id;
+      return !pPathId || unlockedPaths.has(pPathId);
+    });
+    if (!allPrereqPathsUnlocked) {
+      return false;
+    }
   }
 
-  const siblings = EXCLUSIVE_SIBLINGS_BY_NODE_ID[node.id];
-  if (siblings && siblings.some((sibId) => owned.has(sibId))) {
+  if ((node.prereq?.length ?? 0) === 0) {
     return true;
   }
 
   if (node.prereq.some((id) => owned.has(id))) return true;
   if (node.unlockAnyOf && node.unlockAnyOf.some((id) => owned.has(id))) return true;
 
-  // Broadened Ring 2+ frontier: show 2-hop options when intermediate Ring 2+ parent is 1 hop away
+  // Decoupled 2-hop frontier preview governed solely by parent's fogLookahead
   const candidateParents = [...(node.prereq ?? []), ...(node.unlockAnyOf ?? [])];
   for (const parentId of candidateParents) {
     const parent = NODE_MAP[parentId];
-    if (!parent || parent.ring < 2) continue;
+    if (!parent || getNodeFogLookahead(parent) < 2) continue;
     const parentPathId = parent.pathId ?? NODE_PATH_MAP[parent.id]?.id;
     if (parentPathId && !unlockedPaths.has(parentPathId)) continue;
     const parentIsFrontier =
@@ -769,8 +814,8 @@ export function getDominantDomain(unlockedNodes: string[]): DomainId {
   for (const nodeId of new Set(unlockedNodes)) {
     const node = NODE_MAP[nodeId];
     if (!node) continue;
-    // Higher rings weigh slightly more so late specialization becomes dominant over starter gastro nodes
-    weights[node.domain] += 1 + node.ring * 0.5;
+    // Deeper specialized upgrades weigh more so late specialization becomes dominant over starter gastro nodes
+    weights[node.domain] += 1 + getNodeCostWeight(node) * 0.75 + (node.pathDepth ?? 0) * 0.25;
   }
 
   let best: DomainId = 'gastro';

@@ -1,6 +1,3 @@
-import rezeptRaw from './rezept_tree.json';
-import infrastrukturRaw from './infrastruktur_tree.json';
-import specialsRaw from './specials_tree.json';
 import pathsRaw from './paths_tree.json';
 import metaRaw from './synergies_and_tags.json';
 import countriesSimRaw from './countries_sim.json';
@@ -24,13 +21,9 @@ import {
   type SynergyDef,
   type SystemTagDef,
   type TabId,
-  type TreeData,
   type UpgradePathDef,
 } from '../types/game';
 
-export const REZEPT_TREE = rezeptRaw as unknown as TreeData;
-export const INFRASTRUKTUR_TREE = infrastrukturRaw as unknown as TreeData;
-export const SPECIALS_TREE = specialsRaw as unknown as TreeData;
 export const PATHS_TREE = pathsRaw as unknown as PathTreeFileData;
 export const GAME_META = metaRaw as unknown as SynergiesAndTagsData;
 export const PRIMITIVE_RULES = primitiveRulesRaw as unknown as PrimitiveRulesFileData;
@@ -73,25 +66,46 @@ export const BLOCKED_PATHS_BY_FLAG: Record<string, string[]> = Object.fromEntrie
   BLOCKED_GATE_RULES.map((r) => [r.blockedFlag, r.blockedPathIds])
 );
 
-export const TREES_BY_TAB: Record<TabId, TreeData> = {
-  rezept: REZEPT_TREE,
-  infrastruktur: INFRASTRUKTUR_TREE,
-  specials: SPECIALS_TREE,
-};
-
 export const UPGRADE_PATHS: UpgradePathDef[] = PATHS_TREE.paths;
 export const PATH_MAP: Record<string, UpgradePathDef> = Object.fromEntries(
   UPGRADE_PATHS.map((p) => [p.id, p])
 );
 export const STARTER_PATH_IDS: string[] = UPGRADE_PATHS.filter((p) => p.starter).map((p) => p.id);
 
-// Build legacy tab lookup so IndexedSkillNode.tab stays populated for compatibility
-const LEGACY_TAB_BY_NODE_ID = new Map<string, TabId>();
-for (const n of REZEPT_TREE.nodes) LEGACY_TAB_BY_NODE_ID.set(n.id, 'rezept');
-for (const n of INFRASTRUKTUR_TREE.nodes) LEGACY_TAB_BY_NODE_ID.set(n.id, 'infrastruktur');
-for (const n of SPECIALS_TREE.nodes) LEGACY_TAB_BY_NODE_ID.set(n.id, 'specials');
+function inferLegacyTab(nodeId: string): TabId {
+  if (nodeId.startsWith('inf_')) return 'infrastruktur';
+  if (nodeId.startsWith('spc_')) return 'specials';
+  return 'rezept';
+}
 
-export const BASE_PHYSICS: BasePhysics = PATHS_TREE.basePhysics ?? REZEPT_TREE.basePhysics ?? {
+function computePathDepthMap(path: UpgradePathDef): Map<string, number> {
+  const children = new Map<string, string[]>();
+  const anchors: string[] = [];
+  for (const n of path.nodes) {
+    if ((n.prereq?.length ?? 0) === 0) {
+      anchors.push(n.id);
+    } else {
+      for (const pid of n.prereq) {
+        const list = children.get(pid) ?? [];
+        list.push(n.id);
+        children.set(pid, list);
+      }
+    }
+  }
+  const depth = new Map<string, number>();
+  const queue: Array<[string, number]> = anchors.map((id) => [id, 0]);
+  while (queue.length > 0) {
+    const [id, d] = queue.shift()!;
+    if (depth.has(id)) continue;
+    depth.set(id, d);
+    for (const cid of children.get(id) ?? []) {
+      if (!depth.has(cid)) queue.push([cid, d + 1]);
+    }
+  }
+  return depth;
+}
+
+export const BASE_PHYSICS: BasePhysics = PATHS_TREE.basePhysics ?? {
   shelfLifeDays: 2,
   temp: 'hot',
   stability: 10,
@@ -101,8 +115,10 @@ export const BASE_PHYSICS: BasePhysics = PATHS_TREE.basePhysics ?? REZEPT_TREE.b
   flammability: 0,
 };
 
-export const ALL_NODES: IndexedSkillNode[] = UPGRADE_PATHS.flatMap((p) =>
-  p.nodes.map((n) => {
+export const ALL_NODES: IndexedSkillNode[] = UPGRADE_PATHS.flatMap((p) => {
+  const depthMap = computePathDepthMap(p);
+  const isStarterPath = Boolean(p.starter);
+  return p.nodes.map((n) => {
     const grp = EXCLUSIVE_GROUP_BY_NODE_ID[n.id];
     return {
       ...n,
@@ -110,10 +126,12 @@ export const ALL_NODES: IndexedSkillNode[] = UPGRADE_PATHS.flatMap((p) =>
         ? { exclusiveGroup: grp.groupId, exclusiveLabel: grp.label }
         : {}),
       pathId: p.id,
-      tab: LEGACY_TAB_BY_NODE_ID.get(n.id) ?? ('rezept' as TabId),
+      pathDepth: depthMap.get(n.id) ?? 0,
+      isStarterPath,
+      tab: inferLegacyTab(n.id),
     };
-  })
-);
+  });
+});
 
 export const NODE_MAP: Record<string, IndexedSkillNode> = Object.fromEntries(
   ALL_NODES.map((node) => [node.id, node])

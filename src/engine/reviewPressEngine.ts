@@ -91,7 +91,7 @@ export const TROPHY_DEFS: TrophyDef[] = [
   { id: 'trophy_first_combo', title: 'Alchemie des Zufalls', desc: 'Erste aktive Synergie ausgelöst.', flavor: 'Der Anfang jeder wunderbaren Katastrophe.', category: 'combo' },
   { id: 'trophy_combo_5', title: 'Kombo-Meister', desc: '5 aktive Synergien gleichzeitig.', flavor: 'Die Küche summt in einer Frequenz, die Löffel verbiegt.', category: 'combo' },
   { id: 'trophy_friction_master', title: 'Kreativer Widerspruch', desc: 'Erste weiche Reibung aktiviert.', flavor: 'Verbote sind etwas für trockene Brötchen.', category: 'combo' },
-  { id: 'trophy_bridge', title: 'Brückenbauer', desc: 'Erste bridge-Kachel erforscht.', flavor: 'Zwei Welten, eine heiße Kelle.', category: 'combo' },
+  { id: 'trophy_bridge', title: 'Brückenbauer', desc: 'Erstes Verbund-Upgrade erforscht.', flavor: 'Zwei Welten, eine heiße Kelle.', category: 'combo' },
   { id: 'trophy_fail_forward', title: 'Unkaputtbar', desc: 'Erste Chaos-Episode statt Game Over überstanden.', flavor: 'Wenn es brennt, nennen wir es Flambieren.', category: 'chaos' },
   { id: 'trophy_chaos_vet', title: 'Krisen-Künstler', desc: 'Als Fail-Forward-Veteran ausgezeichnet.', flavor: 'Dr. Bedenklich hat inzwischen einen eigenen Stressball.', category: 'chaos' },
   { id: 'trophy_sterne_ratte', title: 'Operation Sterne-Ratte', desc: 'Platin-Schöpfer mit Remington IV. gewonnen.', flavor: '12 cm pures kulinarisches Genie.', category: 'npc' },
@@ -107,7 +107,7 @@ export const TROPHY_DEFS: TrophyDef[] = [
   { id: 'trophy_millionaire', title: 'Brühen-Millionär', desc: '1.000.000 € Umsatz geknackt.', flavor: 'Erste goldene Suppenkelle bestellt.', category: 'empire' },
   { id: 'trophy_quarter_world', title: 'Viertel der Menschheit', desc: '25 % globalen Marktanteil erreicht.', flavor: 'Pizzaketten beraten über ein Friedensabkommen.', category: 'empire' },
   { id: 'trophy_global_100', title: 'Goldener Welt-Eintrag', desc: '100 % Marktanteil erreicht – und weitergespielt!', flavor: 'Die Welt isst Suppe. Was kommt als Nächstes?', category: 'empire' },
-  { id: 'trophy_nodes_50', title: 'Enzyklopädie der Brühe', desc: '50 aktive Upgrade-Knoten.', flavor: 'Die Hex-Karte leuchtet wie ein Weihnachtsbaum.', category: 'empire' },
+  { id: 'trophy_nodes_50', title: 'Enzyklopädie der Brühe', desc: '50 Upgrades freigeschaltet.', flavor: 'Die Entwicklungskarte leuchtet wie ein Weihnachtsbaum.', category: 'empire' },
   { id: 'trophy_day_100', title: 'Hundert Tage Dampf', desc: 'Tag 100 erreicht.', flavor: 'Jubiläum mit Extra-Croutons.', category: 'gastro' },
   { id: 'trophy_kein_chris', title: 'Kein Chris, keine Suppe', desc: 'Ein echtes Suppenstudios-Original.', flavor: 'Ehren-Eintrag im Großen Buch der Suppe.', category: 'secret' },
 ];

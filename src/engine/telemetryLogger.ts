@@ -1,5 +1,6 @@
 import { FACILITY_TIER_LABELS, FACILITY_TIER_MAP, NODE_MAP, PRESSURE_MAP, REGION_MAP, REGIONS } from '../data';
 import { getActiveSpecialDomains } from './domainSystems';
+import { getEffectiveUnlockedPaths, getNodeCostWeight } from './gearEngine';
 import { getSeasonInfo } from './worldGrid';
 import {
   AGB_VERSION,
@@ -390,17 +391,14 @@ export function recordTelemetrySnapshotIfDue(
 
 function getNextExpensiveAvailableUpgradeEur(state: GameState): number {
   const owned = new Set(state.unlockedNodes);
+  const unlockedPaths = getEffectiveUnlockedPaths(state);
   let maxCost = 0;
 
   for (const node of Object.values(NODE_MAP)) {
     if (owned.has(node.id)) continue;
-    if (SECRET_DOMAIN_IDS.has(node.domain) && !(state.discoveredSecrets ?? []).includes(node.domain)) {
-      continue;
-    }
+    if (node.pathId && !unlockedPaths.has(node.pathId)) continue;
     const prereqsMet = (node.prereq ?? []).every((p) => owned.has(p));
-    const crossMet = (node.crossTabPrereq ?? []).every((p) => owned.has(p));
-    const gateMet = !node.eventGate || state.unlockedEventGates.includes(node.eventGate);
-    if (prereqsMet && crossMet && gateMet && node.cost.eur > maxCost) {
+    if (prereqsMet && node.cost.eur > maxCost) {
       maxCost = node.cost.eur;
     }
   }
@@ -525,16 +523,16 @@ function computeBalanceFlags(
     });
   }
 
-  // UPGRADE_TOO_CHEAP: ring >= 4 upgrade costs < 15% of daily profit
+  // UPGRADE_TOO_CHEAP: high-tier upgrade (costWeight >= 1.6) costs < 15% of daily profit
   const cheapUpgrades = (tel.unlockTimeline ?? []).filter((u) => {
     const node = NODE_MAP[u.nodeId];
-    return node && node.ring >= 4 && u.dailyProfitBefore > 1000 && u.costEur < u.dailyProfitBefore * 0.15;
+    return node && getNodeCostWeight(node) >= 1.6 && u.dailyProfitBefore > 1000 && u.costEur < u.dailyProfitBefore * 0.15;
   });
   if (cheapUpgrades.length > 0) {
     flags.push({
       code: 'UPGRADE_TOO_CHEAP',
       severity: 'warn',
-      message: `${cheapUpgrades.length} Ring-4+-Upgrade(s) kosteten weniger als 15 % eines Tagesgewinns.`,
+      message: `${cheapUpgrades.length} Spätspiel-Upgrade(s) kosteten weniger als 15 % eines Tagesgewinns.`,
     });
   }
 

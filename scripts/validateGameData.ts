@@ -10,7 +10,6 @@ import {
   BLOCKED_GATE_RULES,
   EXCLUSIVE_FORK_GROUPS,
   GAME_META,
-  INFRASTRUKTUR_TREE,
   NODE_MAP,
   POOL_DEF_MAP,
   PRESSURES,
@@ -18,13 +17,10 @@ import {
   REGION_MAP,
   REGIONS,
   RESOURCE_POOL_DEFS,
-  REZEPT_TREE,
-  SPECIALS_TREE,
   STARTER_PATH_IDS,
   SYNERGIES,
   SYSTEM_TAG_MAP,
   SYSTEM_TAGS,
-  TREES_BY_TAB,
   UPGRADE_PATHS,
 } from '../src/data/index';
 import { formatAuditFindingForUi } from '../src/engine/auditFormatter';
@@ -33,7 +29,13 @@ import { getIsoCodesForRegion } from '../src/data/regionIsoMap';
 import { composeDynamicEvent, CROSS_BRANCH_RIPPLES } from '../src/engine/eventComposer';
 import { ACHIEVEMENTS, evaluatePressuresAndEvents, EVENT_TEMPLATES, NEWS_TEMPLATES } from '../src/engine/eventEngine';
 import { buildFacilityInRegion } from '../src/engine/expansion';
-import { checkAndUnlockPaths, checkNodePurchase, getEffectiveNodeCost } from '../src/engine/gearEngine';
+import {
+  checkAndUnlockPaths,
+  checkNodePurchase,
+  getEffectiveNodeCost,
+  getNodeCostWeight,
+  isNodeVisibleInFog,
+} from '../src/engine/gearEngine';
 import {
   buildClusterSvgPoints,
   decodeRegionLod6Rle,
@@ -119,7 +121,7 @@ function validateStaticData() {
       starterPaths.length === 4 &&
       unlockablePaths.length === 14 &&
       STARTER_PATH_IDS.length === 4 &&
-      ALL_NODES.length === 459,
+      ALL_NODES.length >= 500,
     `paths=${UPGRADE_PATHS.length} (starter=${starterPaths.length}, unlockable=${unlockablePaths.length}), nodes=${ALL_NODES.length}`
   );
 
@@ -239,16 +241,22 @@ function validateStaticData() {
   assertCheck(
     'Globale Koordinaten-Kollisionen (q, r)',
     collisions.length === 0,
-    collisions.length === 0 ? '0 Kollisionen über alle 459 Nodes' : collisions.slice(0, 5).join('; ')
+    collisions.length === 0 ? `0 Kollisionen über alle ${ALL_NODES.length} Nodes` : collisions.slice(0, 5).join('; ')
   );
 
   const badPrereqs: string[] = [];
   const badTags: string[] = [];
   let legacyCrossTabCount = 0;
+  let convergenceCount = 0;
   for (const node of ALL_NODES) {
+    const isDualConvergence = node.prereq.length >= 2;
+    if (isDualConvergence) convergenceCount++;
     for (const p of node.prereq) {
-      if (!NODE_MAP[p]) badPrereqs.push(`${node.id}.prereq -> ${p}`);
-      else if (NODE_MAP[p].pathId !== node.pathId) badPrereqs.push(`${node.id}.prereq cross-path -> ${p}`);
+      const parent = NODE_MAP[p];
+      if (!parent) badPrereqs.push(`${node.id}.prereq -> ${p}`);
+      else if (parent.pathId !== node.pathId && !isDualConvergence) {
+        badPrereqs.push(`${node.id}.prereq single-cross-path -> ${p}`);
+      }
     }
     for (const up of node.unlockAnyOf ?? []) {
       if (!NODE_MAP[up]) badPrereqs.push(`${node.id}.unlockAnyOf -> ${up}`);
@@ -264,11 +272,84 @@ function validateStaticData() {
     }
   }
   assertCheck(
-    'Intra-Path Prereqs & 0 crossTabPrereq',
-    badPrereqs.length === 0 && legacyCrossTabCount === 0,
+    'Prereq-Integrität, Dual-Schnittstellen & 0 crossTabPrereq',
+    badPrereqs.length === 0 && legacyCrossTabCount === 0 && convergenceCount >= 10,
     badPrereqs.length === 0 && legacyCrossTabCount === 0
-      ? '100 % intra-path prereqs, 0 crossTabPrereq'
-      : `bad=${badPrereqs.slice(0, 5).join('; ')}, crossTab=${legacyCrossTabCount}`
+      ? `0 ungültige Prereqs, ${convergenceCount} Dual-Schnittstellen, 0 crossTabPrereq`
+      : `bad=${badPrereqs.slice(0, 5).join('; ')}, crossTab=${legacyCrossTabCount}, conv=${convergenceCount}`
+  );
+
+  // Strict Non-Touching Inter-Path Geometry & Compact Gaps + Max Linear Chain <= 3
+  const hexDistLocal = (a: { q: number; r: number }, b: { q: number; r: number }) => {
+    const dq = a.q - b.q;
+    const dr = a.r - b.r;
+    return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+  };
+  const illegalInterPathTouches: string[] = [];
+  const badConvergenceSockets: string[] = [];
+  let minNonConvInterPathGap = Infinity;
+  for (let i = 0; i < ALL_NODES.length; i++) {
+    const a = ALL_NODES[i];
+    for (let j = i + 1; j < ALL_NODES.length; j++) {
+      const b = ALL_NODES[j];
+      const d = hexDistLocal(a, b);
+      if (a.pathId !== b.pathId && a.prereq.length <= 1 && b.prereq.length <= 1) {
+        if (d < minNonConvInterPathGap) minNonConvInterPathGap = d;
+      }
+      if (d !== 1) continue;
+      const linked = a.prereq.includes(b.id) || b.prereq.includes(a.id);
+      if (a.pathId !== b.pathId && !linked) {
+        illegalInterPathTouches.push(`${a.id}(${a.pathId})<->${b.id}(${b.pathId})`);
+      }
+    }
+    if (a.prereq.length >= 2) {
+      const nbrs = ALL_NODES.filter((o) => o.id !== a.id && hexDistLocal(a, o) === 1);
+      const exactMatch =
+        nbrs.length === a.prereq.length && nbrs.every((o) => a.prereq.includes(o.id));
+      if (!exactMatch) {
+        badConvergenceSockets.push(`${a.id}(nbrs=${nbrs.map((x) => x.id).join(',')})`);
+      }
+    }
+  }
+  const kidsByNode = new Map<string, string[]>();
+  for (const n of ALL_NODES) {
+    if (n.prereq.length !== 1) continue;
+    const list = kidsByNode.get(n.prereq[0]) ?? [];
+    list.push(n.id);
+    kidsByNode.set(n.prereq[0], list);
+  }
+  let maxLinearChain = 0;
+  for (const p of UPGRADE_PATHS) {
+    const pSet = new Set(p.nodes.map((n) => n.id));
+    for (const n of p.nodes) {
+      if (n.prereq.length > 1) continue;
+      const parentId = n.prereq[0];
+      const parentKids = parentId
+        ? (kidsByNode.get(parentId) ?? []).filter((k) => pSet.has(k))
+        : [];
+      if (!parentId || parentKids.length !== 1) {
+        let cur = n.id;
+        let len = 1;
+        while (true) {
+          const ks = (kidsByNode.get(cur) ?? []).filter((k) => pSet.has(k));
+          if (ks.length === 1) {
+            cur = ks[0];
+            len++;
+          } else {
+            break;
+          }
+        }
+        if (len > maxLinearChain) maxLinearChain = len;
+      }
+    }
+  }
+  assertCheck(
+    'v5.5 Pfad-Abstände (1-Hex-Lücke, 0 Fremd-Berührungen, 2-Nachbar-Brücken & Verzweigung)',
+    illegalInterPathTouches.length === 0 &&
+      badConvergenceSockets.length === 0 &&
+      minNonConvInterPathGap === 2 &&
+      maxLinearChain <= 3,
+    `illegalTouches=${illegalInterPathTouches.length}, badConv=${badConvergenceSockets.length}, minGap=${minNonConvInterPathGap}, maxLinear=${maxLinearChain}`
   );
   assertCheck(
     'System-Tag Referenzen',
@@ -367,13 +448,19 @@ function validateStaticData() {
       unreachablePerPath.push(`${p.id}:anchors=${anchors.length}`);
       continue;
     }
+    const pNodeIds = new Set(p.nodes.map((n) => n.id));
     const reach = new Set<string>(anchors.map((a) => a.id));
     let changed = true;
     while (changed) {
       changed = false;
       for (const n of p.nodes) {
         if (reach.has(n.id)) continue;
-        if (n.prereq.every((id) => reach.has(id))) {
+        const isCrossPathConv =
+          n.prereq.length >= 2 && n.prereq.some((id) => !pNodeIds.has(id));
+        const ok = isCrossPathConv
+          ? n.prereq.some((id) => reach.has(id))
+          : n.prereq.every((id) => reach.has(id));
+        if (ok) {
           reach.add(n.id);
           changed = true;
         }
@@ -689,7 +776,7 @@ function runStrategy(
     ).sort((a, b) => {
       const aAuto = a.expansionMode === 'full_auto' ? -1000 : a.expansionMode === 'semi_auto' ? -500 : 0;
       const bAuto = b.expansionMode === 'full_auto' ? -1000 : b.expansionMode === 'semi_auto' ? -500 : 0;
-      return (aAuto + a.ring * 100 + a.cost.eur * 0.04) - (bAuto + b.ring * 100 + b.cost.eur * 0.04);
+      return (aAuto + a.pathDepth * 100 + a.cost.eur * 0.04) - (bAuto + b.pathDepth * 100 + b.cost.eur * 0.04);
     });
 
     for (const node of candidates) {
@@ -1580,89 +1667,125 @@ async function main() {
     }
   }
   assertCheck(
-    'v5.4 Deklarative Primitive-Regeln (9 Primitiven, 0 Druckspeicher-Emitter, Pools, Rampen & Herkunfts-Templates valide)',
+    'v5.5 Deklarative Primitive-Regeln (9 Primitiven, 0 Druckspeicher-Emitter, 0 Exklusiv-Sperren)',
     ruleErrors.length === 0 &&
       RESOURCE_POOL_DEFS.length >= 7 &&
       AUDIT_TEMPLATES.length >= 16 &&
-      EXCLUSIVE_FORK_GROUPS.length >= 15 &&
+      EXCLUSIVE_FORK_GROUPS.length === 0 &&
       BLOCKED_GATE_RULES.length >= 10,
     ruleErrors.length === 0
-      ? `bindings=${PRIMITIVE_RULES.bindings.length}, primitives=${usedPrimitives.size}/9, pools=${RESOURCE_POOL_DEFS.length}, forks=${EXCLUSIVE_FORK_GROUPS.length}, templates=${AUDIT_TEMPLATES.length}`
+      ? `bindings=${PRIMITIVE_RULES.bindings.length}, primitives=${usedPrimitives.size}/9, pools=${RESOURCE_POOL_DEFS.length}, exclusiveLocks=${EXCLUSIVE_FORK_GROUPS.length}, templates=${AUDIT_TEMPLATES.length}`
       : ruleErrors.join('; ')
   );
 
-  // 2. Exclusive Forks: leaf-capstone safety (0 downstream lockouts) & permanent sibling locking
-  const forkErrors: string[] = [];
-  for (const grp of EXCLUSIVE_FORK_GROUPS) {
-    if (grp.nodeIds.length < 2) forkErrors.push(`${grp.groupId}:<2nodes`);
-    for (const nid of grp.nodeIds) {
-      const node = NODE_MAP[nid];
-      if (!node) {
-        forkErrors.push(`${grp.groupId}:missing=${nid}`);
-        continue;
-      }
-      const dependents = ALL_NODES.filter((other) => other.prereq.includes(nid));
-      if (dependents.length > 0) {
-        forkErrors.push(`${grp.groupId}:${nid} blocks ${dependents.map((d) => d.id).join(',')}`);
-      }
-    }
-  }
-  const sampleFork = EXCLUSIVE_FORK_GROUPS[0];
-  const forkNodeA = NODE_MAP[sampleFork.nodeIds[0]];
-  const forkNodeB = NODE_MAP[sampleFork.nodeIds[1]];
-  let forkTestState = selectHqRegion(createNewGameState('ForkTest'), 'reg_de');
-  forkTestState = {
-    ...forkTestState,
+  // 2. Zero Mutual Exclusivity + Dual-Prerequisite Cross-Path Convergence Gate Check
+  const sibA = NODE_MAP['inf_ind_globale_roehre'];
+  const sibB = NODE_MAP['inf_ind_trinkwasser'];
+  let freeBranchState = selectHqRegion(createNewGameState('FreeBranchTest'), 'reg_de');
+  freeBranchState = {
+    ...freeBranchState,
     eur: 500_000_000,
     rnd: 500_000,
     inf: 500_000,
     unlockedPaths: UPGRADE_PATHS.map((p) => p.id),
     unlockedNodes: Array.from(
       new Set([
-        ...forkTestState.unlockedNodes,
-        ...(forkNodeA?.prereq ?? []),
-        ...(forkNodeB?.prereq ?? []),
+        ...freeBranchState.unlockedNodes,
+        ...(sibA?.prereq ?? []),
+        ...(sibB?.prereq ?? []),
       ])
     ),
   };
-  const buyForkA = purchaseNode(forkTestState, forkNodeA.id);
-  const checkForkBAfter = checkNodePurchase(buyForkA.state, forkNodeB.id);
-  const tryBuyForkB = purchaseNode(buyForkA.state, forkNodeB.id);
+  const buySibA = purchaseNode(freeBranchState, sibA.id);
+  const checkSibBAfter = checkNodePurchase(buySibA.state, sibB.id);
+  const buySibB = purchaseNode(buySibA.state, sibB.id);
+
+  // Dual-prereq convergence upgrade requires BOTH adjacent prerequisites and hides until both paths unlock
+  const convStarter = ALL_NODES.find(
+    (n) =>
+      n.prereq.length === 2 &&
+      n.prereq.every((pid) => NODE_MAP[pid]?.isStarterPath)
+  )!;
+  const convSecret = ALL_NODES.find(
+    (n) =>
+      n.prereq.length === 2 &&
+      n.prereq.some((pid) => NODE_MAP[pid]?.isStarterPath) &&
+      n.prereq.some((pid) => !NODE_MAP[pid]?.isStarterPath)
+  )!;
+  const baseConvState = selectHqRegion(createNewGameState('ConvTest'), 'reg_de');
+  const secretHiddenBeforeUnlock = !isNodeVisibleInFog(
+    {
+      ...baseConvState,
+      unlockedNodes: [...baseConvState.unlockedNodes, ...convSecret.prereq.filter((id) => NODE_MAP[id].isStarterPath)],
+    },
+    convSecret
+  );
+  const onlyOnePrereqState = {
+    ...baseConvState,
+    eur: 500_000_000,
+    rnd: 500_000,
+    inf: 500_000,
+    unlockedNodes: Array.from(new Set([...baseConvState.unlockedNodes, convStarter.prereq[0]])),
+  };
+  const blockedWithOne = !checkNodePurchase(onlyOnePrereqState, convStarter.id).canBuy;
+  const bothPrereqState = {
+    ...onlyOnePrereqState,
+    unlockedNodes: Array.from(new Set([...onlyOnePrereqState.unlockedNodes, convStarter.prereq[1]])),
+  };
+  const buyConvBoth = purchaseNode(bothPrereqState, convStarter.id);
+
   assertCheck(
-    'v5.3 Exklusive Gabelungen (Blatt-Sicherheit & dauerhafte Geschwister-Sperre)',
-    forkErrors.length === 0 &&
-      buyForkA.ok &&
-      !checkForkBAfter.canBuy &&
-      checkForkBAfter.lockedByExclusiveNodeId === forkNodeA.id &&
-      !tryBuyForkB.ok,
-    forkErrors.length === 0
-      ? `${EXCLUSIVE_FORK_GROUPS.length} Gruppen blattsicher; Kauf ${forkNodeA.id} sperrt ${forkNodeB.id} (${checkForkBAfter.lockedByExclusiveNodeId})`
-      : forkErrors.join('; ')
+    'v5.5 Keine gegenseitigen Sperren & Dual-Voraussetzungs-Schnittstellen',
+    buySibA.ok &&
+      checkSibBAfter.canBuy &&
+      checkSibBAfter.lockedByExclusiveNodeId === null &&
+      buySibB.ok &&
+      secretHiddenBeforeUnlock &&
+      blockedWithOne &&
+      buyConvBoth.ok,
+    `bothSiblingsBuyable=${buySibA.ok && buySibB.ok}, secretConvHidden=${secretHiddenBeforeUnlock}, convRequiresBoth=${blockedWithOne && buyConvBoth.ok} (${convStarter.id})`
   );
 
-  // 3. Asymmetric Exponential Cost Scaling (Ring 3+: € at 1.24^w, F&E & INF at 1.06^w)
-  const ring4Sample = ALL_NODES.find(
-    (n) => n.ring >= 4 && n.cost.eur > 0 && n.cost.rnd > 0 && n.cost.inf > 0
+  // 3. Asymmetric Exponential Cost Scaling (decoupled costWeight: € at 1.24^w, F&E & INF at 1.06^w)
+  const lateGameSample = ALL_NODES.find(
+    (n) => getNodeCostWeight(n) >= 1.6 && n.cost.eur > 0 && n.cost.rnd > 0 && n.cost.inf > 0
   )!;
-  const ring3PlusTen = ALL_NODES.filter((n) => n.ring === 3).slice(0, 10).map((n) => n.id);
+  const weight1Nodes = ALL_NODES.filter((n) => getNodeCostWeight(n) === 1.0)
+    .slice(0, 10)
+    .map((n) => n.id);
   let costBaseState = selectHqRegion(createNewGameState('CostScaleTest'), 'reg_de');
-  const baseEff = getEffectiveNodeCost(costBaseState, ring4Sample);
+  const baseEff = getEffectiveNodeCost(costBaseState, lateGameSample);
   costBaseState = {
     ...costBaseState,
-    unlockedNodes: Array.from(new Set([...costBaseState.unlockedNodes, ...ring3PlusTen])),
+    unlockedNodes: Array.from(new Set([...costBaseState.unlockedNodes, ...weight1Nodes])),
   };
-  const scaledEff = getEffectiveNodeCost(costBaseState, ring4Sample);
-  const eurRatio = scaledEff.eur / Math.max(1, ring4Sample.cost.eur);
-  const rndRatio = scaledEff.rnd / Math.max(1, ring4Sample.cost.rnd);
-  const infRatio = scaledEff.inf / Math.max(1, ring4Sample.cost.inf);
+  const scaledEff = getEffectiveNodeCost(costBaseState, lateGameSample);
+  const eurRatio = scaledEff.eur / Math.max(1, lateGameSample.cost.eur);
+  const rndRatio = scaledEff.rnd / Math.max(1, lateGameSample.cost.rnd);
+  const infRatio = scaledEff.inf / Math.max(1, lateGameSample.cost.inf);
   assertCheck(
-    'v5.3 Asymmetrische Spätspiel-Kostenkurve (€ ~1.24^w vs. F&E/INF ~1.06^w)',
-    baseEff.eur === ring4Sample.cost.eur &&
+    'v5.4 Entkoppelte Spätspiel-Kostenkurve (€ ~1.24^w vs. F&E/INF ~1.06^w)',
+    baseEff.eur === lateGameSample.cost.eur &&
       Math.abs(eurRatio - Math.pow(1.24, 10)) < 0.15 &&
       Math.abs(rndRatio - Math.pow(1.06, 10)) < 0.12 &&
       Math.abs(infRatio - Math.pow(1.06, 10)) < 0.12 &&
       eurRatio > rndRatio * 4,
-    `w=10: €×${eurRatio.toFixed(2)} (${ring4Sample.cost.eur}->${scaledEff.eur}), F&E×${rndRatio.toFixed(2)} (${ring4Sample.cost.rnd}->${scaledEff.rnd}), INF×${infRatio.toFixed(2)}`
+    `w=10: €×${eurRatio.toFixed(2)} (${lateGameSample.cost.eur}->${scaledEff.eur}), F&E×${rndRatio.toFixed(2)} (${lateGameSample.cost.rnd}->${scaledEff.rnd}), INF×${infRatio.toFixed(2)}`
+  );
+
+  // 3b. Ring-free data integrity, bridge count & decoupled fog visibility
+  const nodesWithLegacyRing = ALL_NODES.filter((n) => typeof n.ring === 'number');
+  const bridgeNodes = ALL_NODES.filter((n) => n.tileKind === 'bridge');
+  const freshVisState = selectHqRegion(createNewGameState('FogVisTest'), 'reg_de');
+  const starterAnchorVisible = isNodeVisibleInFog(freshVisState, NODE_MAP['inf_thermos_container']);
+  const lockedPathAnchorHidden = !isNodeVisibleInFog(freshVisState, NODE_MAP['rez_tief_plankton_sud']);
+  assertCheck(
+    'v5.4 Ring-Entkopplung, Verbund-Upgrades & Fog-of-War-Sichtbarkeit',
+    nodesWithLegacyRing.length === 0 &&
+      bridgeNodes.length >= 28 &&
+      starterAnchorVisible &&
+      lockedPathAnchorHidden,
+    `legacyRing=${nodesWithLegacyRing.length}, bridges=${bridgeNodes.length}, starterAnchorVisible=${starterAnchorVisible}, lockedPathHidden=${lockedPathAnchorHidden}`
   );
 
   // 4. Declined Gate Integrity: declining evt_kuechen_rascheln permanently blocks path_rats & path_swarm

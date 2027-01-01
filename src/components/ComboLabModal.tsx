@@ -98,7 +98,7 @@ export const ComboLabModal: React.FC<ComboLabModalProps> = ({
           {/* Active Side Effects */}
           <div className="space-y-2">
             <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Aktive Nebenwirkungs-Tags ({lab?.activeSideEffects.length ?? 0})
+              Aktive Nebenwirkungen ({lab?.activeSideEffects.length ?? 0})
             </div>
             {(lab?.activeSideEffects.length ?? 0) === 0 ? (
               <p className="text-xs italic text-slate-500">

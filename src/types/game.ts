@@ -250,7 +250,8 @@ export interface SkillNodeData {
   id: string;
   domain: DomainId;
   pathId?: string;
-  ring: number;
+  /** @deprecated Legacy 3-tab ring field; decoupled into costWeight, scalesWithLateGame, and fogLookahead. */
+  ring?: number;
   q: number;
   r: number;
   name: string;
@@ -278,6 +279,13 @@ export interface SkillNodeData {
   desc: string;
   exclusiveGroup?: string;
   exclusiveLabel?: string;
+  /** Contribution to global late-game cost scaling (0 = fixed early cost). */
+  costWeight?: number;
+  /** Whether this node's own price scales with the global late-game multiplier. */
+  scalesWithLateGame?: boolean;
+  /** How many graph hops ahead this frontier node reveals in the Fog of War (decoupled from pricing). */
+  fogLookahead?: 1 | 2;
+  /** @deprecated Alias for costWeight kept for backward compatibility. */
   ringCostWeight?: number;
   requiresNoFlags?: string[];
   primitiveBindings?: BehaviorPrimitiveBinding[];
@@ -286,6 +294,8 @@ export interface SkillNodeData {
 export interface IndexedSkillNode extends SkillNodeData {
   tab: TabId;
   pathId: string;
+  pathDepth: number;
+  isStarterPath: boolean;
 }
 
 export interface BasePhysics {
@@ -1298,6 +1308,7 @@ export interface NodePurchaseCheck {
   poolPaymentPoolId?: string | null;
   poolPaymentAvailable?: number;
   blockedByFlag?: string | null;
+  lockedByPathId?: string | null;
 }
 
 export interface HeatmapMeta {

@@ -420,6 +420,6 @@ export function isModuleUnlocked(
   }
   return {
     unlocked: false,
-    reason: 'Schalte zuerst das zugehörige Upgrade im Skill-Tree frei.',
+    reason: 'Schalte zuerst das zugehörige Upgrade frei.',
   };
 }

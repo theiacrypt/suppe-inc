@@ -569,14 +569,14 @@ const EXPLICIT_PREREQ_OVERRIDES: Record<string, string> = {
   inf_drivethru: 'inf_foodtruck',
   inf_kalt_theke: 'inf_foodtruck',
   inf_bistro: 'inf_stand',
+  inf_garten_terrasse: 'inf_bistro',
   inf_tee_bar: 'inf_bistro',
   inf_diner: 'inf_bistro',
   inf_franchise_handbuch: 'inf_diner',
   inf_flagship: 'inf_diner',
-  inf_garten_terrasse: 'inf_flagship',
   inf_mega_kuppel: 'inf_flagship',
 
-  // ── 3. Logistik & Kühlkette (path_logistics) ──────────────────────────
+  // ── 3. Logistik & Kühlkette (path_logistics — branched, no 7-node line) ─
   inf_hinterhof_lager: 'inf_thermos_container',
   inf_vakuum_pack: 'inf_thermos_container',
   inf_bio_kompost: 'inf_thermos_container',
@@ -585,7 +585,7 @@ const EXPLICIT_PREREQ_OVERRIDES: Record<string, string> = {
   inf_ind_kuehlhafen: 'inf_kuehl_lkw',
   inf_ind_frachtschiff: 'inf_ind_kuehlhafen',
   inf_ind_flugzeug: 'inf_ind_frachtschiff',
-  inf_ind_trinkwasser: 'inf_ind_flugzeug',
+  inf_ind_trinkwasser: 'inf_ind_frachtschiff',
   inf_zentralkueche: 'inf_vakuum_pack',
   inf_ind_grosskueche: 'inf_zentralkueche',
   inf_ind_tankzuege: 'inf_ind_grosskueche',
@@ -637,9 +637,9 @@ const EXPLICIT_PREREQ_OVERRIDES: Record<string, string> = {
   spc_ind_guetesiegel: 'spc_ind_lobby',
   spc_ind_anwalt_armee: 'spc_ind_guetesiegel',
   spc_ind_subvention: 'spc_ind_anwalt_armee',
-  spc_ind_deklaration: 'spc_ind_lobby',
-  spc_ind_zahnarzt: 'spc_ind_deklaration',
-  spc_ind_kauen_studie: 'spc_ind_zahnarzt',
+  spc_ind_zahnarzt: 'spc_ind_lobby',
+  spc_ind_deklaration: 'spc_ind_zahnarzt',
+  spc_ind_kauen_studie: 'spc_ind_deklaration',
   spc_ind_kartell_trick: 'spc_ind_kauen_studie',
   spc_ind_konzern_staat: 'spc_ind_kartell_trick',
   spc_ind_suopdeutsche: 'spc_ind_lobby',
@@ -648,19 +648,31 @@ const EXPLICIT_PREREQ_OVERRIDES: Record<string, string> = {
   spc_ind_wurstketten: 'spc_ind_suopdeutsche',
   spc_ind_weltnorm: 'spc_ind_wurstketten',
 
-  // ── 7. Pyro-Thermik (path_pyro) ───────────────────────────────────────
+  // ── 7. Pyro-Thermik (path_pyro — branched wings, no 4-node lines) ─────
   rez_pyro_chili_oel: 'rez_pyro_flambier',
   inf_pyro_brennkessel: 'rez_pyro_flambier',
   spc_pyro_feuerschau: 'rez_pyro_flambier',
-  rez_br_pyro_ind: 'rez_pyro_katalysator',
-  rez_br_pyro_raum: 'rez_pyro_raketentreibstoff',
-  inf_br_pyro_raum: 'inf_pyro_kryo_tanklager',
+  inf_pyro_heiss_pipeline: 'inf_pyro_brennkessel',
+  rez_pyro_thermit_bruhe: 'rez_pyro_chili_oel',
+  spc_pyro_brand_patent: 'spc_pyro_feuerschau',
+  spc_pyro_ruestungs_fuel: 'spc_pyro_arktispakt',
+  rez_br_pyro_ind: 'rez_pyro_chili_oel',
+  rez_br_pyro_raum: 'rez_pyro_brand_gulasch',
+  inf_br_pyro_raum: 'inf_pyro_polar_hafen',
   spc_br_ind_pyro: 'spc_pyro_versicherung',
 
-  // ── 8. Bergbau & Schwerindustrie (path_mining_boom) ───────────────────
-  rez_exp_nitrat_reduktion: 'rez_exp_ueberdruck',
+  // ── 8. Bergbau & Schwerindustrie (path_mining_boom — branched wings) ──
+  rez_exp_spreng_bouillon: 'rez_exp_ueberdruck',
+  rez_exp_nitrat_reduktion: 'rez_exp_spreng_bouillon',
+  rez_exp_form_ladung: 'rez_exp_nitrat_reduktion',
+  rez_exp_stahl_kapsel: 'rez_exp_form_ladung',
   inf_exp_tagebau: 'rez_exp_ueberdruck',
   spc_exp_schuerfrechte: 'rez_exp_ueberdruck',
+  inf_exp_schacht_express: 'inf_exp_tagebau',
+  inf_exp_eisen_zitadelle: 'inf_exp_bohr_filiale',
+  spc_exp_spreng_norm: 'spc_exp_schuerfrechte',
+  spc_exp_tiefen_souveraen: 'spc_exp_erz_kartell',
+  rez_exp_granit_bruehe: 'rez_exp_spreng_bouillon',
   rez_br_exp_ind: 'rez_exp_spreng_bouillon',
   inf_br_exp_pyro: 'inf_exp_hochofen',
 
@@ -668,30 +680,63 @@ const EXPLICIT_PREREQ_OVERRIDES: Record<string, string> = {
   inf_mil_feldkueche: 'spc_mil_ausschreibung',
   rez_mil_eisen_fond: 'spc_mil_ausschreibung',
   spc_mil_sicherheit: 'spc_mil_ausschreibung',
-  inf_br_bio_mil: 'inf_mil_drohnen_schwarm',
-  spc_br_mafia_mil: 'spc_mil_soeldner',
+  inf_br_bio_mil: 'inf_mil_sicherheits_hub',
+  spc_br_mafia_mil: 'spc_mil_krisen_doktrin',
 
   // ── 10. Raumfahrt & Orbit (path_space) ────────────────────────────────
   rez_raum_hydro_tomaten: 'rez_raum_gefrier',
   inf_raum_drohnen_port: 'rez_raum_gefrier',
   spc_raum_agentur: 'rez_raum_gefrier',
-  rez_br_guru_raum: 'rez_raum_mond_hefe',
-  spc_br_guru_raum: 'spc_raum_orbit_werbung',
+  inf_raum_wetterballon: 'inf_raum_zulieferer',
+  rez_br_guru_raum: 'rez_raum_hydro_tomaten',
+  spc_br_guru_raum: 'spc_raum_agentur',
 
-  // ── 11. Tiefsee & Hochsee (path_deepsea) ──────────────────────────────
+  // ── 11. Tiefsee & Hochsee (path_deepsea — branching wings, max 2-3) ───
   rez_tief_salz_kruste: 'rez_tief_plankton_sud',
   inf_tief_fischer_kahn: 'rez_tief_plankton_sud',
   spc_tief_kaperbrief: 'rez_tief_plankton_sud',
+  inf_tief_uboot_kessel: 'inf_tief_kaper_kombuese',
+  inf_tief_glaskuppel_riff: 'inf_tief_bohrinsel_bistro',
+  inf_tief_geisterschiff: 'inf_tief_bermuda_hub',
+  inf_tief_atlantis_hub: 'inf_tief_bermuda_hub',
+  spc_tief_piraten_bank: 'spc_tief_seerecht_trick',
+  spc_tief_neptun_ablass: 'spc_tief_shanty_pr',
+  spc_tief_schmuggel_index: 'spc_tief_piraten_bank',
+  spc_tief_krone_meere: 'spc_tief_schmuggel_index',
+  rez_tief_hydrothermal: 'rez_tief_tinte_ramen',
+  rez_tief_kraken_bisque: 'rez_tief_rum_flambe',
+  rez_tief_leucht_meduse: 'rez_tief_hydrothermal',
 
-  // ── 12. Food-Tech & Disruption (path_techbro) ─────────────────────────
+  // ── 12. Food-Tech & Disruption (path_techbro — branching wings) ───────
   rez_tech_elektrolyt_bruehe: 'rez_tech_soylent_basis',
   inf_tech_cloud_kueche: 'rez_tech_soylent_basis',
   spc_tech_pitchdeck: 'rez_tech_soylent_basis',
+  inf_tech_server_waerme: 'inf_tech_qr_kelle',
+  inf_tech_auto_kiosk: 'inf_tech_drohnen_schacht',
+  inf_tech_daten_keller: 'inf_tech_app_lockin',
+  inf_tech_campus_ring: 'inf_tech_app_lockin',
+  spc_tech_algo_preis: 'spc_tech_suppen_coin',
+  spc_tech_agb_wand: 'spc_tech_keynote_hype',
+  spc_tech_dao_vorstand: 'spc_tech_algo_preis',
+  spc_tech_algorithmus_monopol: 'spc_tech_dao_vorstand',
+  rez_tech_nootropika_ramen: 'rez_tech_ki_rezeptur',
+  rez_tech_3d_kloesse: 'rez_tech_blockchain_truffel',
+  rez_tech_metaverse_fond: 'rez_tech_nootropika_ramen',
 
-  // ── 13. Medien & Freizeitparks (path_showbiz) ─────────────────────────
+  // ── 13. Medien & Freizeitparks (path_showbiz — branching wings) ───────
   rez_med_popcorn_consomme: 'spc_med_casting_show',
   inf_med_merch_stand: 'spc_med_casting_show',
   spc_med_lizenz_imperium: 'spc_med_casting_show',
+  rez_med_stunt_chili: 'rez_med_zuckerwatte_ramen',
+  rez_med_merch_becher: 'rez_med_glitzer_bouillon',
+  rez_med_hollywood_elixir: 'rez_med_oscar_truffel',
+  inf_med_achterbahn_kessel: 'inf_med_kessel_kino',
+  inf_med_wachs_museum: 'inf_med_studio_kueche',
+  inf_med_hollywood_studio: 'inf_med_stunt_tournee',
+  inf_med_suppenland_resort: 'inf_med_stunt_tournee',
+  spc_med_themepark_pass: 'spc_med_product_placement',
+  spc_med_award_show: 'spc_med_fan_convention',
+  spc_med_theme_world: 'spc_med_themepark_pass',
 
   // ── 14. Wellness & Suppen-Bewegung (path_wellness_cult) ───────────────
   rez_guru_heilfasten: 'spc_guru_start',
@@ -701,10 +746,14 @@ const EXPLICIT_PREREQ_OVERRIDES: Record<string, string> = {
   spc_guru_spenden: 'spc_guru_gemeinschaft',
   spc_guru_religion: 'spc_guru_gemeinschaft',
   spc_guru_missionare: 'spc_guru_religion',
+  spc_guru_festkost_tabu: 'spc_guru_promi_bekehrung',
   rez_br_bio_guru: 'rez_guru_kraeuter_tee',
 
   // ── 15. Schattenwirtschaft (path_underworld) ──────────────────────────
   inf_mafia_hinterzimmer: 'spc_mafia_kontakt',
+  inf_mafia_waschsalon: 'inf_mafia_hinterzimmer',
+  inf_mafia_schatten_zellen: 'inf_mafia_waschsalon',
+  inf_mafia_uboote: 'inf_mafia_schatten_zellen',
   spc_mafia_importeur: 'spc_mafia_kontakt',
   spc_mafia_pruefer_kauf: 'spc_mafia_kontakt',
   spc_mafia_zoll_blind: 'spc_mafia_kontakt',
@@ -714,13 +763,17 @@ const EXPLICIT_PREREQ_OVERRIDES: Record<string, string> = {
   rez_bio_truffel_fond: 'spc_bio_laborratten',
   spc_bio_kochmuetzen: 'spc_bio_laborratten',
   spc_bio_kritiker_vip: 'spc_bio_laborratten',
-  inf_bio_ratten_kanal: 'spc_bio_ratten_koeche',
+  inf_bio_ratten_kanal: 'spc_bio_kochmuetzen',
   inf_bio_ratten_metropole: 'inf_bio_ratten_kanal',
   rez_bio_ratatouille_krone: 'rez_bio_gedaechtnis',
   spc_bio_artenschutz: 'spc_bio_gourmet_orden',
   spc_bio_nobel_gourmet: 'spc_bio_gourmet_orden',
 
-  // ── 17. Bio-Schwarm & Natur (path_swarm) ──────────────────────────────
+  // ── 17. Stimulanzien (path_stimulants — open branching at anchor) ─────
+  rez_mafia_zucker_sirup: 'rez_mafia_espresso',
+  rez_mafia_taurin: 'rez_mafia_espresso',
+
+  // ── 18. Bio-Schwarm & Natur (path_swarm) ──────────────────────────────
   inf_bio_dach_garten: 'inf_bio_kompost_farm',
   inf_bio_brieftauben: 'inf_bio_kompost_farm',
   rez_bio_ferment: 'inf_bio_kompost_farm',
@@ -731,6 +784,920 @@ const EXPLICIT_PREREQ_OVERRIDES: Record<string, string> = {
   spc_bio_tauben_verein: 'spc_bio_insekt_pr',
   spc_bio_super_organismus: 'spc_bio_schwarm_ki',
 };
+
+/**
+ * Diegetic copy cleanups removing legacy 3-tab / internal system wording.
+ */
+const DESC_OVERRIDES: Record<string, string> = {
+  rez_gemuesebruehe: 'Das solide Grundrezept jeder Suppenküche.',
+  inf_stand: 'Ein kompakter Straßenstand für den direkten Einstieg in der Fußgängerzone.',
+  spc_start_flyer: 'Bodenständige Nachbarschaftswerbung mit handgeschriebener Tageskarte.',
+  spc_ind_deklaration: 'Erlaubt langfristige Konservierung ohne Image-Verlust im Handel.',
+  spc_mil_ausschreibung: 'Staatliche Rahmenverträge öffnen den Zugang zu Feldverpflegung und Armee-Logistik.',
+  spc_raum_agentur: 'Gemeinsame Forschungsprogramme mit Raumfahrtagenturen eröffnen orbitale Lieferketten.',
+  spc_guru_start: 'Eine charismatische Stimme macht deine Brühe zum täglichen Ritual für Sinnsuchende.',
+  spc_mafia_kontakt: 'Diskrete Mittelsmänner bieten inoffizielle Lieferrouten und verschwiegene Abnehmer.',
+  spc_bio_laborratten: 'Ungewöhnlich begabte Nager verfeinern jede Brühe mit feinster Nasenarbeit.',
+  spc_bio_pheromon_forschung: 'Gezielte Duftspuren koordinieren ganze Schwärme entlang deiner Lieferwege.',
+  rez_br_exp_ind: 'Verbindet industrielle Zusatzstoffe mit hochreaktiver Bergbau-Rezeptur.',
+};
+
+/**
+ * Cost curve fixes eliminating legacy v3/v4 price cliffs and broken bridge pricing.
+ */
+const COST_OVERRIDES: Record<string, Partial<{ eur: number; rnd: number; inf: number }>> = {
+  // Starter logistics entry accessible early on
+  inf_thermos_container: { eur: 1200, rnd: 6, inf: 0 },
+  inf_hinterhof_lager: { eur: 3200 },
+  inf_bio_kompost: { eur: 3200 },
+  inf_vakuum_pack: { eur: 4800 },
+  inf_keller_lager: { eur: 4800 },
+  // Corporate order & anchor cost fix
+  spc_ind_lobby: { eur: 90000 },
+  spc_ind_zahnarzt: { eur: 160000 },
+  // Pyro v4 sub-wings aligned with path_pyro economy
+  inf_pyro_heiss_pipeline: { eur: 750000 },
+  inf_pyro_heiz_kessel_mobil: { eur: 2400000 },
+  inf_pyro_thermo_turm: { eur: 8500000 },
+  inf_pyro_arktische_strandbar: { eur: 20000000 },
+  rez_pyro_thermit_bruhe: { eur: 950000 },
+  rez_pyro_lava_fondu: { eur: 2800000 },
+  rez_pyro_plasma_chili: { eur: 8500000 },
+  rez_pyro_sonnenkern: { eur: 19000000 },
+  spc_pyro_brand_patent: { eur: 520000 },
+  spc_pyro_eis_tourismus: { eur: 1800000 },
+  spc_pyro_heiz_subvention: { eur: 6800000 },
+  spc_pyro_phoenix_doktrin: { eur: 19000000 },
+  // Mining v4 sub-wings aligned with path_mining_boom economy
+  inf_exp_schacht_express: { eur: 1100000 },
+  inf_exp_bohr_filiale: { eur: 3600000 },
+  inf_exp_mech_hangar: { eur: 11500000 },
+  inf_exp_eisen_zitadelle: { eur: 23500000 },
+  spc_exp_spreng_norm: { eur: 880000 },
+  spc_exp_erz_kartell: { eur: 3200000 },
+  spc_exp_mech_parade: { eur: 10500000 },
+  spc_exp_tiefen_souveraen: { eur: 23000000 },
+  rez_exp_granit_bruehe: { eur: 1400000 },
+  rez_exp_spreng_knoblauch: { eur: 3800000 },
+  rez_exp_titan_bruehwuerfel: { eur: 11000000 },
+  rez_exp_kern_gulasch: { eur: 22500000 },
+  // Bridge upgrades scaled smoothly to their parent progression
+  rez_br_pyro_ind: { eur: 680000 },
+  spc_br_ind_pyro: { eur: 720000 },
+  inf_br_pyro_raum: { eur: 3200000 },
+  rez_br_pyro_raum: { eur: 3800000 },
+  rez_br_exp_ind: { eur: 850000 },
+  inf_br_exp_pyro: { eur: 4200000 },
+  inf_br_bio_mil: { eur: 3200000 },
+  spc_br_mafia_mil: { eur: 3200000 },
+  rez_br_guru_raum: { eur: 7500000 },
+  spc_br_guru_raum: { eur: 7500000 },
+  rez_br_bio_guru: { eur: 95000 },
+  inf_br_guru_raum: { eur: 420000 },
+  spc_br_bio_guru: { eur: 420000 },
+  spc_br_exp_mafia: { eur: 950000 },
+  inf_br_exp_mafia: { eur: 950000 },
+  spc_br_bio_mil: { eur: 95000 },
+  inf_br_bio_ind: { eur: 380000 },
+  rez_br_bio_mil: { eur: 380000 },
+};
+
+const EARLY_LOGISTICS_IDS = new Set([
+  'inf_thermos_container',
+  'inf_bio_kompost',
+  'inf_hinterhof_lager',
+  'inf_keller_lager',
+  'inf_kuehl_lkw',
+  'inf_vakuum_pack',
+  'inf_zentralkueche',
+  'inf_log_pfand_flotte',
+  'inf_log_nacht_depots',
+  'inf_log_waermerueck',
+]);
+
+/**
+ * Brand-new intra-path upgrades enriching smaller paths and turning linear chains into lively forks.
+ */
+interface ExtraNodeSpec {
+  pathId: string;
+  node: SkillNodeData;
+}
+
+const EXTRA_INTRA_PATH_NODES: ExtraNodeSpec[] = [
+  // ── path_facilities (+6 -> 18) ────────────────────────────────────────
+  {
+    pathId: 'path_facilities',
+    node: {
+      id: 'inf_fac_dampf_bar',
+      name: 'Steh-Dampfbar',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 1400, rnd: 6, inf: 0 },
+      prereq: ['inf_stand'],
+      desc: 'Ein schmaler Stehtresen neben dem Hauptkessel verdoppelt das Tempo in der Mittagspause.',
+      mods: { demand: 0.08, prestige: 2 },
+    },
+  },
+  {
+    pathId: 'path_facilities',
+    node: {
+      id: 'inf_fac_suppen_automat',
+      name: 'Heißsuppen-Automat',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 5500, rnd: 14, inf: 0 },
+      prereq: ['inf_foodtruck'],
+      desc: 'Beheizte Edelstahl-Automaten versorgen Bahnhöfe und Kliniken rund um die Uhr ohne Personal.',
+      mods: { revenueMult: 0.09, opCostMult: -0.04 },
+    },
+  },
+  {
+    pathId: 'path_facilities',
+    node: {
+      id: 'inf_fac_kinder_kelle',
+      name: 'Familien-Löffel-Ecke',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 7200, rnd: 12, inf: 4 },
+      prereq: ['inf_bistro'],
+      desc: 'Standfeste Schüsseln, kleine Holzlöffel und warme Bänke machen das Bistro zum Familientreffpunkt.',
+      mods: { demand: 0.1, prestige: 4 },
+    },
+  },
+  {
+    pathId: 'path_facilities',
+    node: {
+      id: 'inf_fac_kochkurs_studio',
+      name: 'Offene Schauküche',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 28000, rnd: 18, inf: 8 },
+      prereq: ['inf_diner'],
+      desc: 'Gäste verfolgen das Abschmecken direkt am großen Kupferkessel und schätzen das sichtbare Handwerk.',
+      mods: { prestige: 8, revenueMult: 0.08 },
+    },
+  },
+  {
+    pathId: 'path_facilities',
+    node: {
+      id: 'inf_fac_suppen_halle',
+      name: 'Markthallen-Kesselhof',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 68000, rnd: 26, inf: 10 },
+      prereq: ['inf_franchise_handbuch'],
+      desc: 'Mehrere Themenkessel unter einem Dach verwandeln belebte Markthallen in zentrale Anlaufstellen.',
+      mods: { demand: 0.14, expansionSpeed: 0.1 },
+    },
+  },
+  {
+    pathId: 'path_facilities',
+    node: {
+      id: 'inf_fac_dach_bistro',
+      name: 'Dachterrassen-Pavillon',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 95000, rnd: 24, inf: 10 },
+      prereq: ['inf_flagship'],
+      desc: 'Beheizte Glas-Pavillons auf Innenstadtdächern machen heiße Brühe bei jedem Wetter zum Erlebnis.',
+      mods: { prestige: 10, demand: 0.12 },
+    },
+  },
+
+  // ── path_logistics (+5 -> 21) ─────────────────────────────────────────
+  {
+    pathId: 'path_logistics',
+    node: {
+      id: 'inf_log_waermerueck',
+      name: 'Fernwärme-Kopplung',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 14000, rnd: 24, inf: 6 },
+      prereq: ['inf_bio_kompost'],
+      desc: 'Abwärme aus den Großkesseln beheizt Nachbargebäude und drückt die laufenden Energiekosten.',
+      mods: { opCostMult: -0.08, prestige: 6 },
+    },
+  },
+  {
+    pathId: 'path_logistics',
+    node: {
+      id: 'inf_log_pfand_flotte',
+      name: 'Mehrweg-Thermos-Kreislauf',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 9500, rnd: 20, inf: 4 },
+      prereq: ['inf_vakuum_pack'],
+      desc: 'Genormte Edelstahl-Kannen im Pfandsystem senken Verpackungskosten und halten länger heiß.',
+      mods: { opCostMult: -0.07, prestige: 5 },
+    },
+  },
+  {
+    pathId: 'path_logistics',
+    node: {
+      id: 'inf_log_nacht_depots',
+      name: 'Innenstadt-Nachtdepots',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 12000, rnd: 22, inf: 4 },
+      prereq: ['inf_keller_lager'],
+      desc: 'Kleine Zwischenlager am Stadtrand sichern pünktliche Erstbefüllung vor dem Berufsverkehr.',
+      mods: { demand: 0.08, expansionSpeed: 0.08 },
+    },
+  },
+  {
+    pathId: 'path_logistics',
+    node: {
+      id: 'inf_log_thermo_silo',
+      name: 'Beheizte Brühen-Silos',
+      domain: 'industrie',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 45000, rnd: 26, inf: 4 },
+      prereq: ['inf_kuehl_lkw'],
+      desc: 'Isolierte Großtanks halten tausende Liter ohne Aromaverlust exakt auf Serviertemperatur.',
+      mods: { revenueMult: 0.08, opCostMult: -0.06 },
+      physics: { stability: 6 },
+    },
+  },
+  {
+    pathId: 'path_logistics',
+    node: {
+      id: 'inf_log_schnell_umschlag',
+      name: 'Automatik-Verladebahnhof',
+      domain: 'industrie',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 1100000, rnd: 78, inf: 12 },
+      prereq: ['inf_ind_tankzuege'],
+      desc: 'Direkte Schienen-Pumpstationen befüllen ganze Kesselzüge vollautomatisch binnen zwanzig Minuten.',
+      mods: { expansionSpeed: 0.14, opCostMult: -0.08 },
+    },
+  },
+
+  // ── path_ingredients (+3 -> 22) ───────────────────────────────────────
+  {
+    pathId: 'path_ingredients',
+    node: {
+      id: 'rez_ing_sauerteig_croutons',
+      name: 'Sauerteig-Croutons',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 4800, rnd: 18, inf: 0 },
+      prereq: ['rez_zwiebeln'],
+      desc: 'In Kräuterbutter geröstete Brotwürfel verleihen jeder klaren Brühe begehrten knusprigen Biss.',
+      mods: { demand: 0.09, prestige: 4 },
+    },
+  },
+  {
+    pathId: 'path_ingredients',
+    node: {
+      id: 'rez_ing_miso_ferment',
+      name: 'Handwerks-Miso-Paste',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 9200, rnd: 30, inf: 2 },
+      prereq: ['rez_pilze'],
+      desc: 'Langsam gereifte Soja- und Gerstenpasten vertiefen das Aroma ganz ohne künstliche Hilfsmittel.',
+      mods: { prestige: 7, revenueMult: 0.07 },
+      physics: { nutrition: 5 },
+    },
+  },
+  {
+    pathId: 'path_ingredients',
+    node: {
+      id: 'rez_ing_safran_faden',
+      name: 'Safran- & Zitronenabrieb',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 11000, rnd: 32, inf: 4 },
+      prereq: ['rez_tomaten'],
+      desc: 'Hauchfeine Fäden und frische Zitrusschale heben klassische Suppen auf Feinkost-Niveau.',
+      mods: { prestige: 9, revenueMult: 0.09 },
+    },
+  },
+
+  // ── path_marketing (+2 -> 21) ─────────────────────────────────────────
+  {
+    pathId: 'path_marketing',
+    node: {
+      id: 'spc_mkt_suppen_abo',
+      name: 'Büro-Mittags-Abo',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 8500, rnd: 6, inf: 16 },
+      prereq: ['spc_lieferapps'],
+      desc: 'Feste Wochenkontingente für Kanzleien und Agenturen sichern eine planbare Grundauslastung.',
+      mods: { demand: 0.1, revenueMult: 0.06 },
+    },
+  },
+  {
+    pathId: 'path_marketing',
+    node: {
+      id: 'spc_mkt_geschmacks_club',
+      name: 'Stammkunden-Verkostung',
+      domain: 'gastro',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 9500, rnd: 8, inf: 18 },
+      prereq: ['spc_stempelkarte'],
+      desc: 'Probierabende für treue Gäste verwandeln zufriedene Esser in begeisterte Fürsprecher.',
+      mods: { prestige: 7, infRate: 0.12 },
+    },
+  },
+
+  // ── path_chemistry (+4 -> 18) ─────────────────────────────────────────
+  {
+    pathId: 'path_chemistry',
+    node: {
+      id: 'rez_chem_schaum_krone',
+      name: 'Stabiler Mikro-Schaum',
+      domain: 'industrie',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 320000, rnd: 68, inf: 4 },
+      prereq: ['rez_ind_verdicker'],
+      desc: 'Feinporige Eiweißschäume halten den Dampf im Becher und wirken optisch wie gehobene Küche.',
+      mods: { prestige: 7, revenueMult: 0.08 },
+      physics: { stability: 5 },
+    },
+  },
+  {
+    pathId: 'path_chemistry',
+    node: {
+      id: 'rez_chem_kalt_loeslich',
+      name: 'Sofort-Kaltlöslichkeit',
+      domain: 'industrie',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 1400000, rnd: 120, inf: 8 },
+      prereq: ['rez_ind_pulver_konz'],
+      desc: 'Mikrogranulat löst sich selbst in eiskaltem Leitungswasser innerhalb von Sekunden klumpenfrei auf.',
+      mods: { demand: 0.12, expansionSpeed: 0.1 },
+      physics: { shelfLifeDays: 120 },
+    },
+  },
+  {
+    pathId: 'path_chemistry',
+    node: {
+      id: 'rez_chem_duft_kapsel',
+      name: 'Aroma-Mikrokapseln',
+      domain: 'industrie',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 1500000, rnd: 115, inf: 10 },
+      prereq: ['rez_ind_roestaroma'],
+      desc: 'Erst beim Umrühren platzen winzige Duftkugeln und erfüllen den ganzen Raum mit Bratenaroma.',
+      mods: { demand: 0.15, revenueMult: 0.09 },
+    },
+  },
+  {
+    pathId: 'path_chemistry',
+    node: {
+      id: 'rez_chem_mineral_matrix',
+      name: 'Elektrolyt-Vollmatrix',
+      domain: 'industrie',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 1200000, rnd: 125, inf: 8 },
+      prereq: ['rez_ind_ultrahoch'],
+      desc: 'Präzise abgestimmte Mineralstoffe machen jede Portion zu einem vollwertigen Tagesersatz.',
+      mods: { demand: 0.1, prestige: 5 },
+      physics: { nutrition: 14 },
+    },
+  },
+
+  // ── path_corporate (+3 -> 22, breaks 5-node chain!) ───────────────────
+  {
+    pathId: 'path_corporate',
+    node: {
+      id: 'spc_corp_steuer_oase',
+      name: 'Holding-Sitz im Steuerhafen',
+      domain: 'industrie',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 850000, rnd: 25, inf: 42 },
+      prereq: ['spc_ind_deklaration'],
+      desc: 'Eine verschachtelte Lizenz-Holding lenkt Markenabgaben geräuschlos an lokalen Fiskalämtern vorbei.',
+      mods: { revenueMult: 0.14, opCostMult: -0.09 },
+    },
+  },
+  {
+    pathId: 'path_corporate',
+    node: {
+      id: 'spc_corp_kantine_monopol',
+      name: 'Werkskantinen-Rahmenverträge',
+      domain: 'industrie',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 1600000, rnd: 35, inf: 58 },
+      prereq: ['spc_ind_kauen_studie'],
+      desc: 'Großkonzerne stellen ihre Werkskantinen per langfristigem Rahmenvertrag komplett auf Löffelkost um.',
+      mods: { demand: 0.16, revenueMult: 0.1 },
+    },
+  },
+  {
+    pathId: 'path_corporate',
+    node: {
+      id: 'inf_corp_automat_turm',
+      name: 'Konzern-Ausgabeturm',
+      domain: 'industrie',
+      q: 0,
+      r: 0,
+      tileKind: 'standard',
+      cost: { eur: 4200000, rnd: 145, inf: 28 },
+      prereq: ['inf_ind_roboter_kelle'],
+      desc: 'Personalfreie Ausgabetürme versorgen ganze Büroviertel in der Mittagspause im Sekundentakt.',
+      mods: { opCostMult: -0.12, expansionSpeed: 0.14 },
+    },
+  },
+
+  // ── path_stimulants (+4 -> 18, breaks 4-node chain!) ──────────────────
+  {
+    pathId: 'path_stimulants',
+    node: {
+      id: 'rez_stim_schwarzkaffee_fond',
+      name: 'Röstkaffee-Bratenfond',
+      domain: 'mafia',
+      q: 0,
+      r: 0,
+      tileKind: 'secret',
+      cost: { eur: 320000, rnd: 64, inf: 14 },
+      prereq: ['rez_mafia_espresso'],
+      desc: 'Tiefdunkle Röstnoten tarnen das Koffein perfekt unter kräftiger Bratensoße.',
+      mods: { demand: 0.1, prestige: 5 },
+      physics: { addiction: 5 },
+    },
+  },
+  {
+    pathId: 'path_stimulants',
+    node: {
+      id: 'rez_stim_guarana_shot',
+      name: 'Guarana-Nachtschicht-Shot',
+      domain: 'mafia',
+      q: 0,
+      r: 0,
+      tileKind: 'secret',
+      cost: { eur: 2200000, rnd: 140, inf: 28 },
+      prereq: ['rez_mafia_spezialgewuerz'],
+      desc: 'Ein bitter-süßer Aufguss hält Fernfahrer und Nachtarbeiter bis zum Morgengrauen hellwach.',
+      mods: { demand: 0.14, revenueMult: 0.11 },
+      physics: { addiction: 8 },
+    },
+  },
+  {
+    pathId: 'path_stimulants',
+    node: {
+      id: 'rez_stim_kapsel_abo',
+      name: 'Diskretes Nachschub-Abo',
+      domain: 'mafia',
+      q: 0,
+      r: 0,
+      tileKind: 'secret',
+      cost: { eur: 2400000, rnd: 125, inf: 26 },
+      prereq: ['rez_mafia_verschnitt'],
+      desc: 'Neutrale Braunpakete liefern wöchentliche Hochkonzentrate ohne Absender direkt ins Büro.',
+      mods: { revenueMult: 0.14, opCostMult: -0.06 },
+    },
+  },
+  {
+    pathId: 'path_stimulants',
+    node: {
+      id: 'rez_stim_wach_elixier',
+      name: 'Dauerwach-Konzentrat',
+      domain: 'mafia',
+      q: 0,
+      r: 0,
+      tileKind: 'secret',
+      cost: { eur: 9500000, rnd: 230, inf: 52 },
+      prereq: ['rez_mafia_gold_extrakt'],
+      desc: 'Ein einziger Löffel ersetzt drei Kannen Filterkaffee und sorgt für verlässliche Stammkundschaft.',
+      mods: { demand: 0.18, revenueMult: 0.15 },
+      physics: { addiction: 12 },
+    },
+  },
+
+  // ── path_rats (+4 -> 18, breaks 4-node chain!) ────────────────────────
+  {
+    pathId: 'path_rats',
+    node: {
+      id: 'rez_rat_truffel_extrakt',
+      name: 'Nacht-Trüffel-Essenz',
+      domain: 'biologie',
+      q: 0,
+      r: 0,
+      tileKind: 'secret',
+      cost: { eur: 240000, rnd: 78, inf: 10 },
+      prereq: ['rez_bio_truffel_fond'],
+      desc: 'Flinke Spürnasen finden reife Knollen in Stadtparks, bevor ein einziger Händler wach ist.',
+      mods: { revenueMult: 0.1, prestige: 8 },
+    },
+  },
+  {
+    pathId: 'path_rats',
+    node: {
+      id: 'rez_rat_kaese_fondue',
+      name: 'Gereifte Keller-Käsebrühe',
+      domain: 'biologie',
+      q: 0,
+      r: 0,
+      tileKind: 'secret',
+      cost: { eur: 780000, rnd: 120, inf: 18 },
+      prereq: ['rez_bio_ratten_abschmeck'],
+      desc: 'Die kleinen Feinschmecker sortieren seltene Rohmilchkäse nach Reifegrad auf die Stunde genau.',
+      mods: { prestige: 12, revenueMult: 0.11 },
+    },
+  },
+  {
+    pathId: 'path_rats',
+    node: {
+      id: 'spc_rat_hauben_guide',
+      name: 'Anonymer Keller-Restaurantführer',
+      domain: 'biologie',
+      q: 0,
+      r: 0,
+      tileKind: 'secret',
+      cost: { eur: 480000, rnd: 40, inf: 48 },
+      prereq: ['spc_bio_kritiker_vip'],
+      desc: 'Ein begehrter Geheimtipp-Führer vergibt goldene Kellen und löst monatelange Wartelisten aus.',
+      mods: { prestige: 14, infRate: 0.16 },
+    },
+  },
+  {
+    pathId: 'path_rats',
+    node: {
+      id: 'inf_rat_gewuerz_speicher',
+      name: 'Untergrund-Gewürzgewölbe',
+      domain: 'biologie',
+      q: 0,
+      r: 0,
+      tileKind: 'secret',
+      cost: { eur: 1800000, rnd: 115, inf: 24 },
+      prereq: ['inf_bio_ratten_kanal'],
+      desc: 'Trockene Gewölbekeller lagern kostbare Gewürzballen perfekt klimatisiert und vor fremden Blicken geschützt.',
+      mods: { opCostMult: -0.1, prestige: 8 },
+    },
+  },
+
+  // ── path_pyro (+3 -> 37, breaks all remaining 4-node lines!) ──────────
+  {
+    pathId: 'path_pyro',
+    node: {
+      id: 'inf_pyro_sauna_bistro',
+      name: 'Dampfsauna-Suppenhaus',
+      domain: 'pyro',
+      q: 0,
+      r: 0,
+      tileKind: 'secret',
+      cost: { eur: 5200000, rnd: 110, inf: 24 },
+      prereq: ['inf_pyro_heiz_kessel_mobil'],
+      desc: 'Aufguss mit Lorbeer-Sud verbindet Wellness-Hitze mit dampfenden Schüsseln in einem Gebäude.',
+      mods: { demand: 0.14, prestige: 10 },
+    },
+  },
+  {
+    pathId: 'path_pyro',
+    node: {
+      id: 'rez_pyro_gluthitze_fond',
+      name: 'Glutofen-Rauchfond',
+      domain: 'pyro',
+      q: 0,
+      r: 0,
+      tileKind: 'secret',
+      cost: { eur: 6200000, rnd: 145, inf: 22 },
+      prereq: ['rez_pyro_lava_fondu'],
+      desc: 'Über offener Buchenholzglut eingekochter Fond liefert rauchige Tiefe bei extremer Schärfe.',
+      mods: { prestige: 11, revenueMult: 0.12 },
+      physics: { flammability: 8 },
+    },
+  },
+  {
+    pathId: 'path_pyro',
+    node: {
+      id: 'spc_pyro_grill_verband',
+      name: 'Pyro-Gastronomie-Verband',
+      domain: 'pyro',
+      q: 0,
+      r: 0,
+      tileKind: 'secret',
+      cost: { eur: 4800000, rnd: 42, inf: 64 },
+      prereq: ['spc_pyro_eis_tourismus'],
+      desc: 'Ein eigener Branchenverband erklärt offenes Flambieren am Tisch zum schützenswerten Kulturgut.',
+      mods: { prestige: 10, infRate: 0.18 },
+    },
+  },
+
+  // ── path_mining_boom (+1 -> 33, breaks remaining 4-node line!) ────────
+  {
+    pathId: 'path_mining_boom',
+    node: {
+      id: 'rez_exp_basalt_salz',
+      name: 'Tiefen-Basaltsalz-Sud',
+      domain: 'explosiv',
+      q: 0,
+      r: 0,
+      tileKind: 'secret',
+      cost: { eur: 7200000, rnd: 165, inf: 24 },
+      prereq: ['rez_exp_spreng_knoblauch'],
+      desc: 'Aus tiefen Stollen gefördertes Ur-Steinsalz gibt jeder Kessel-Charge eine markante Mineralnote.',
+      mods: { prestige: 12, revenueMult: 0.13 },
+    },
+  },
+];
+
+/**
+ * Handcrafted Dual-Prerequisite Cross-Path Convergence Upgrades.
+ * Each sits in a strict 1-hex gap socket touching ONLY its two prerequisite upgrades
+ * (one from each neighboring path) and ZERO other nodes anywhere on the map.
+ */
+interface ConvergenceTemplate {
+  pairKey: string; // sorted `${pathA}|${pathB}`
+  id: string;
+  name: string;
+  desc: string;
+  preferredDomain?: DomainId;
+  mods: SkillNodeData['mods'];
+  physics?: SkillNodeData['physics'];
+}
+
+function pairKeyOf(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+const CONVERGENCE_TEMPLATES: ConvergenceTemplate[] = [
+  // Starter <-> Starter (100% wholesome gastro/industrie copy, zero spoilers)
+  {
+    pairKey: pairKeyOf('path_ingredients', 'path_facilities'),
+    id: 'rez_conv_ing_fac',
+    name: 'Tageskessel-Speisekarte',
+    desc: 'Frische Zutaten werden direkt auf die Kesselgröße deiner Standorte abgestimmt und ohne Reste ausgegeben.',
+    preferredDomain: 'gastro',
+    mods: { demand: 0.14, revenueMult: 0.1, prestige: 6 },
+  },
+  {
+    pairKey: pairKeyOf('path_facilities', 'path_logistics'),
+    id: 'inf_conv_fac_log',
+    name: 'Direkt-Andock-Kessel',
+    desc: 'Genormte Anschlüsse an Standorten und Transportern machen das Umfüllen sauber, heiß und minutenschnell.',
+    preferredDomain: 'gastro',
+    mods: { opCostMult: -0.1, expansionSpeed: 0.14 },
+  },
+  {
+    pairKey: pairKeyOf('path_logistics', 'path_marketing'),
+    id: 'spc_conv_log_mkt',
+    name: 'Heiß-Garantie-Versprechen',
+    desc: 'Pünktliche Lieferketten erlauben eine öffentliche Temperatur-Garantie, die neue Stammkunden überzeugt.',
+    preferredDomain: 'gastro',
+    mods: { demand: 0.12, prestige: 8, infRate: 0.1 },
+  },
+  {
+    pairKey: pairKeyOf('path_ingredients', 'path_marketing'),
+    id: 'spc_conv_ing_mkt',
+    name: 'Herkunfts-Geschichten',
+    desc: 'Jede Zutat bekommt eine eigene kleine Geschichte auf der Tageskarte und steigert Zahlungsbereitschaft spürbar.',
+    preferredDomain: 'gastro',
+    mods: { prestige: 10, revenueMult: 0.11 },
+  },
+  // Starter <-> Specialized (always stored in the specialized path & domain -> zero spoilers!)
+  {
+    pairKey: pairKeyOf('path_ingredients', 'path_chemistry'),
+    id: 'rez_conv_ing_chem',
+    name: 'Natur-Synthese-Abgleich',
+    desc: 'Klassische Grundbrühen werden im Labor so fein nachjustiert, dass jede Charge exakt wie frisch gekocht schmeckt.',
+    preferredDomain: 'industrie',
+    mods: { demand: 0.15, revenueMult: 0.12, prestige: 6 },
+  },
+  {
+    pairKey: pairKeyOf('path_facilities', 'path_pyro'),
+    id: 'inf_conv_fac_pyro',
+    name: 'Offene Flamm-Theken',
+    desc: 'Feuerfeste Ausschanktheken verbinden Straßen-Gastronomie mit spektakulärer Hochtemperatur-Zubereitung.',
+    preferredDomain: 'pyro',
+    mods: { demand: 0.16, prestige: 10, revenueMult: 0.12 },
+  },
+  {
+    pairKey: pairKeyOf('path_logistics', 'path_deepsea'),
+    id: 'inf_conv_log_deep',
+    name: 'Gezeiten-Kühlterminals',
+    desc: 'Hafenlogistik und Hochsee-Kutter greifen nahtlos ineinander und drücken Frachtkosten über alle Küsten hinweg.',
+    preferredDomain: 'tiefsee',
+    mods: { opCostMult: -0.11, expansionSpeed: 0.16, revenueMult: 0.1 },
+  },
+  {
+    pairKey: pairKeyOf('path_logistics', 'path_techbro'),
+    id: 'inf_conv_log_tech',
+    name: 'Prädiktive Kessel-Steuerung',
+    desc: 'Echtzeit-Bestandsdaten steuern Lieferwagen und Abfüllstationen, bevor überhaupt eine Warteschlange entsteht.',
+    preferredDomain: 'tech',
+    mods: { opCostMult: -0.12, demand: 0.12, rndRate: 0.14 },
+  },
+  {
+    pairKey: pairKeyOf('path_marketing', 'path_wellness_cult'),
+    id: 'spc_conv_mkt_guru',
+    name: 'Achtsame Marken-Jünger',
+    desc: 'Klassische Kundenbindung verschmilzt mit täglichen Suppen-Ritualen zu einer außergewöhnlich treuen Anhängerschaft.',
+    preferredDomain: 'guru',
+    mods: { demand: 0.16, prestige: 12, infRate: 0.16 },
+  },
+  {
+    pairKey: pairKeyOf('path_marketing', 'path_stimulants'),
+    id: 'spc_conv_mkt_stim',
+    name: 'Wachmacher-Mundpropaganda',
+    desc: 'Gezielte Gratis-Kostproben am frühen Morgen sorgen dafür, dass ganze Büros nach mehr verlangen.',
+    preferredDomain: 'mafia',
+    mods: { demand: 0.18, revenueMult: 0.13 },
+  },
+  {
+    pairKey: pairKeyOf('path_ingredients', 'path_rats'),
+    id: 'rez_conv_ing_rats',
+    name: 'Feinnasen-Vorauswahl',
+    desc: 'Die wählerischen Nager prüfen jede Gemüsekiste vor dem Schneiden und sortieren nur die besten Aromaträger aus.',
+    preferredDomain: 'biologie',
+    mods: { prestige: 14, revenueMult: 0.14 },
+  },
+  {
+    pairKey: pairKeyOf('path_facilities', 'path_military'),
+    id: 'inf_conv_fac_mil',
+    name: 'Zivil-Taktische Schnellkantinen',
+    desc: 'Robuste Modul-Stände lassen sich binnen einer Stunde aufbauen und versorgen Großveranstaltungen wie ganze Garnisonen.',
+    preferredDomain: 'militaer',
+    mods: { expansionSpeed: 0.18, opCostMult: -0.1, demand: 0.12 },
+  },
+  // Specialized <-> Specialized
+  {
+    pairKey: pairKeyOf('path_chemistry', 'path_pyro'),
+    id: 'rez_conv_chem_pyro',
+    name: 'Thermo-Stabile Emulsion',
+    desc: 'Spezial-Stabilisatoren verhindern das Ausflocken selbst bei extremen Flambier- und Kesseltemperaturen.',
+    preferredDomain: 'pyro',
+    mods: { revenueMult: 0.15, demand: 0.14 },
+    physics: { stability: 8 },
+  },
+  {
+    pairKey: pairKeyOf('path_chemistry', 'path_rats'),
+    id: 'rez_conv_chem_rats',
+    name: 'Sensorik-Labor-Abgleich',
+    desc: 'Feine Nagernasen kalibrieren die Labor-Aromen präziser als jedes elektronische Messgerät.',
+    preferredDomain: 'biologie',
+    mods: { prestige: 14, rndRate: 0.16, revenueMult: 0.12 },
+  },
+  {
+    pairKey: pairKeyOf('path_pyro', 'path_mining_boom'),
+    id: 'inf_conv_pyro_mine',
+    name: 'Hochofen-Wärmetauscher',
+    desc: 'Schmelzwärme aus dem Tagebau hält riesige Suppenkessel fast zum Nulltarif dauerhaft am Sieden.',
+    preferredDomain: 'explosiv',
+    mods: { opCostMult: -0.14, revenueMult: 0.16 },
+  },
+  {
+    pairKey: pairKeyOf('path_pyro', 'path_military'),
+    id: 'spc_conv_pyro_mil',
+    name: 'Allwetter-Heißrationen',
+    desc: 'Selbstheizende Hochtemperatur-Brühen machen Wintermanöver erträglich und sichern langfristige Staatsaufträge.',
+    preferredDomain: 'militaer',
+    mods: { revenueMult: 0.16, demand: 0.14, infRate: 0.14 },
+  },
+  {
+    pairKey: pairKeyOf('path_mining_boom', 'path_military'),
+    id: 'inf_conv_mine_mil',
+    name: 'Gepanzerte Kessel-Kolonnen',
+    desc: 'Schwere Stollen-Technik und Feldlogistik verschmelzen zu unaufhaltsamen Versorgungszügen.',
+    preferredDomain: 'militaer',
+    mods: { expansionSpeed: 0.18, revenueMult: 0.15 },
+  },
+  {
+    pairKey: pairKeyOf('path_military', 'path_space'),
+    id: 'inf_conv_mil_space',
+    name: 'Stratosphären-Versorgungskapseln',
+    desc: 'Präzise Abwurfkapseln liefern kochend heiße Großportionen aus großer Höhe punktgenau ans Ziel.',
+    preferredDomain: 'raumfahrt',
+    mods: { expansionSpeed: 0.2, prestige: 14, revenueMult: 0.16 },
+  },
+  {
+    pairKey: pairKeyOf('path_deepsea', 'path_military'),
+    id: 'inf_conv_deep_mil',
+    name: 'Hochsee-Versorgungsflotte',
+    desc: 'Seetaugliche Kessel-Schiffe verbinden zivile Hafenrouten mit strategischer Fernversorgung.',
+    preferredDomain: 'tiefsee',
+    mods: { expansionSpeed: 0.18, revenueMult: 0.14, opCostMult: -0.09 },
+  },
+  {
+    pairKey: pairKeyOf('path_deepsea', 'path_corporate'),
+    id: 'spc_conv_deep_corp',
+    name: 'Freihafen-Konzerncharta',
+    desc: 'Internationale Seehandels-Sonderzonen verschaffen dem Konzern dauerhafte Zollvorteile auf allen Weltmeeren.',
+    preferredDomain: 'tiefsee',
+    mods: { revenueMult: 0.16, opCostMult: -0.12, infRate: 0.14 },
+  },
+  {
+    pairKey: pairKeyOf('path_corporate', 'path_techbro'),
+    id: 'spc_conv_corp_tech',
+    name: 'Plattform-Lizenz-Monopol',
+    desc: 'Konzernverträge und App-Ökosystem greifen ineinander und lenken jede Bestellung über deine eigene Kasse.',
+    preferredDomain: 'tech',
+    mods: { revenueMult: 0.18, infRate: 0.15, rndRate: 0.12 },
+  },
+  {
+    pairKey: pairKeyOf('path_techbro', 'path_showbiz'),
+    id: 'spc_conv_tech_show',
+    name: 'Interaktive Livestream-Kessel',
+    desc: 'Zuschauer stimmen per App in Echtzeit über Gewürze ab und verwandeln jede Mahlzeit in eine Show.',
+    preferredDomain: 'medien',
+    mods: { demand: 0.18, prestige: 12, infRate: 0.16 },
+  },
+  {
+    pairKey: pairKeyOf('path_showbiz', 'path_wellness_cult'),
+    id: 'spc_conv_show_guru',
+    name: 'Erleuchtungs-Bühnentour',
+    desc: 'Ausverkaufte Hallen verbinden Show-Inszenierung mit gemeinschaftlichem Löffel-Ritual.',
+    preferredDomain: 'medien',
+    mods: { demand: 0.18, prestige: 14, revenueMult: 0.14 },
+  },
+  {
+    pairKey: pairKeyOf('path_wellness_cult', 'path_underworld'),
+    id: 'spc_conv_guru_mafia',
+    name: 'Diskrete Stiftungs-Kassen',
+    desc: 'Gemeinnützige Stiftungsstrukturen und verschwiegene Finanzkanäle sichern erstaunlich ruhige Bilanzen.',
+    preferredDomain: 'mafia',
+    mods: { revenueMult: 0.18, opCostMult: -0.11 },
+  },
+  {
+    pairKey: pairKeyOf('path_underworld', 'path_stimulants'),
+    id: 'rez_conv_mafia_stim',
+    name: 'Nachtclub-Sonderabfüllung',
+    desc: 'Verschwiegene Hinterzimmer-Routen liefern hochkonzentrierte Wachmacher direkt an exklusive Nachtadressen.',
+    preferredDomain: 'mafia',
+    mods: { revenueMult: 0.2, demand: 0.16 },
+  },
+  {
+    pairKey: pairKeyOf('path_stimulants', 'path_swarm'),
+    id: 'rez_conv_stim_swarm',
+    name: 'Nektar-Kurier-Schwarm',
+    desc: 'Aromatische Konzentrate locken emsige Schwärme an, die jede Lieferung noch schneller ans Ziel tragen.',
+    preferredDomain: 'biologie',
+    mods: { expansionSpeed: 0.18, demand: 0.15, revenueMult: 0.14 },
+  },
+  {
+    pairKey: pairKeyOf('path_rats', 'path_swarm'),
+    id: 'inf_conv_rats_swarm',
+    name: 'Untergrund-Bienenstock-Küche',
+    desc: 'Ratten-Köche und fliegende Kuriere teilen sich perfekt eingespielte Übergabeschächte unter der Stadt.',
+    preferredDomain: 'biologie',
+    mods: { opCostMult: -0.13, prestige: 14, expansionSpeed: 0.16 },
+  },
+  {
+    pairKey: pairKeyOf('path_underworld', 'path_swarm'),
+    id: 'inf_conv_mafia_swarm',
+    name: 'Lautlose Schwarm-Kuriere',
+    desc: 'Statt auffälliger Lieferwagen transportieren unauffällige Natur-Kuriere sensible Ladungen über die Dächer.',
+    preferredDomain: 'mafia',
+    mods: { opCostMult: -0.12, expansionSpeed: 0.18, revenueMult: 0.15 },
+  },
+];
+
+function roundNiceCost(val: number): number {
+  if (val <= 0) return 0;
+  if (val < 100) return Math.round(val / 5) * 5;
+  if (val < 1000) return Math.round(val / 50) * 50;
+  if (val < 10000) return Math.round(val / 500) * 500;
+  if (val < 100000) return Math.round(val / 2500) * 2500;
+  if (val < 1000000) return Math.round(val / 25000) * 25000;
+  return Math.round(val / 250000) * 250000;
+}
 
 function trackPrefix(id: string): string {
   return id.slice(0, 4);
@@ -744,13 +1711,16 @@ function trackPrefix(id: string): string {
 function buildCleanIntraPathTree(
   rawNodes: SkillNodeData[],
   anchorNodeId: string,
-  pathId: string
+  pathId: string,
+  isStarterPath: boolean
 ): SkillNodeData[] {
   const idSet = new Set(rawNodes.map((n) => n.id));
   const sorted = [...rawNodes].sort((a, b) => {
     if (a.id === anchorNodeId) return -1;
     if (b.id === anchorNodeId) return 1;
-    if (a.ring !== b.ring) return a.ring - b.ring;
+    const ra = a.ring ?? 0;
+    const rb = b.ring ?? 0;
+    if (ra !== rb) return ra - rb;
     return a.id.localeCompare(b.id);
   });
 
@@ -763,11 +1733,29 @@ function buildCleanIntraPathTree(
         : overrideParent && idSet.has(overrideParent) && overrideParent !== n.id
         ? [overrideParent]
         : n.prereq.filter((p) => idSet.has(p) && p !== n.id);
+    const costOverride = COST_OVERRIDES[n.id];
+    const isBridge = n.id.includes('_br_') || n.tileKind === 'bridge';
+    const cleanTileKind =
+      n.id === anchorNodeId
+        ? 'core'
+        : isBridge
+        ? 'bridge'
+        : n.tileKind === 'core'
+        ? 'standard'
+        : n.tileKind ?? 'standard';
     const clean: SkillNodeData = {
       ...n,
       pathId,
+      cost: costOverride
+        ? {
+            eur: costOverride.eur ?? n.cost.eur,
+            rnd: costOverride.rnd ?? n.cost.rnd,
+            inf: costOverride.inf ?? n.cost.inf,
+          }
+        : { ...n.cost },
+      desc: DESC_OVERRIDES[n.id] ?? n.desc,
       prereq: initialPrereq,
-      tileKind: n.id === anchorNodeId ? 'core' : n.tileKind === 'bridge' ? 'standard' : n.tileKind ?? 'standard',
+      tileKind: cleanTileKind,
     };
     delete clean.crossTabPrereq;
     delete clean.unlockAnyOf;
@@ -804,7 +1792,6 @@ function buildCleanIntraPathTree(
   }
 
   // Re-attach any unreachable/orphan nodes onto a sensible node inside the SAME path
-  // preferring same track prefix (rez_/inf_/spc_), low child count, and close ring.
   const childCounts = new Map<string, number>();
   for (const n of nodes) {
     if (reachable.has(n.id)) {
@@ -834,8 +1821,8 @@ function buildCleanIntraPathTree(
           const capA = degA >= 3 ? 1 : 0;
           const capB = degB >= 3 ? 1 : 0;
           if (capA !== capB) return capA - capB;
-          const ringDiffA = Math.abs(a.ring - Math.max(0, n.ring - 1));
-          const ringDiffB = Math.abs(b.ring - Math.max(0, n.ring - 1));
+          const ringDiffA = Math.abs((a.ring ?? 0) - Math.max(0, (n.ring ?? 0) - 1));
+          const ringDiffB = Math.abs((b.ring ?? 0) - Math.max(0, (n.ring ?? 0) - 1));
           if (ringDiffA !== ringDiffB) return ringDiffA - ringDiffB;
           if (degA !== degB) return degA - degB;
           return a.id.localeCompare(b.id);
@@ -873,6 +1860,55 @@ function buildCleanIntraPathTree(
     }
   }
 
+  // Compute exact tree depth from anchor for decoupled costWeight & fogLookahead assignment
+  const kidsMap = new Map<string, string[]>();
+  for (const n of nodes) {
+    for (const p of n.prereq) {
+      const arr = kidsMap.get(p) ?? [];
+      arr.push(n.id);
+      kidsMap.set(p, arr);
+    }
+  }
+  const depthMap = new Map<string, number>();
+  const bfs: Array<[string, number]> = [[anchorNodeId, 0]];
+  while (bfs.length > 0) {
+    const [id, d] = bfs.shift()!;
+    depthMap.set(id, d);
+    for (const cid of kidsMap.get(id) ?? []) {
+      bfs.push([cid, d + 1]);
+    }
+  }
+
+  // Assign completely decoupled pricing (`costWeight`, `scalesWithLateGame`) and visibility (`fogLookahead`),
+  // and remove the legacy `ring` field entirely.
+  for (const n of nodes) {
+    const depth = depthMap.get(n.id) ?? 0;
+    const isEarlyStarter =
+      isStarterPath && (pathId !== 'path_logistics' || EARLY_LOGISTICS_IDS.has(n.id));
+
+    if (isEarlyStarter) {
+      n.costWeight = 0;
+      n.scalesWithLateGame = false;
+      n.fogLookahead = depth >= 2 ? 2 : 1;
+    } else if (pathId === 'path_logistics') {
+      // Industrial logistics sub-branch inside starter logistics path
+      const indDepth = Math.max(0, depth - 3);
+      n.scalesWithLateGame = true;
+      n.costWeight =
+        n.tileKind === 'keystone' || indDepth >= 2 ? 2.4 : indDepth >= 1 ? 1.6 : 1.0;
+      n.fogLookahead = 2;
+    } else {
+      // Specialized unlockable path: smooth progression weight by actual path depth (never legacy ring 7/8!)
+      n.scalesWithLateGame = true;
+      n.costWeight =
+        n.tileKind === 'keystone' || depth >= 4 ? 2.4 : depth >= 2 ? 1.6 : 1.0;
+      n.fogLookahead = 2;
+    }
+
+    delete n.ring;
+    delete n.ringCostWeight;
+  }
+
   return nodes;
 }
 
@@ -892,7 +1928,7 @@ function layoutLocalHexTree(nodes: SkillNodeData[], anchorNodeId: string): void 
     }
   }
   for (const arr of children.values()) {
-    arr.sort((a, b) => a.ring - b.ring || a.id.localeCompare(b.id));
+    arr.sort((a, b) => a.cost.eur - b.cost.eur || a.id.localeCompare(b.id));
   }
 
   // Compute subtree weights (number of leaves) for proportional angular allocation
@@ -1172,6 +2208,13 @@ function main() {
     grouped.get(pid)!.push(entry.node);
   }
 
+  // Inject brand-new intra-path upgrades enriching smaller paths and breaking linear chains
+  for (const extra of EXTRA_INTRA_PATH_NODES) {
+    const list = grouped.get(extra.pathId);
+    if (!list) throw new Error(`Unknown pathId for extra node ${extra.node.id}: ${extra.pathId}`);
+    list.push({ ...extra.node, cost: { ...extra.node.cost }, prereq: [...extra.node.prereq] });
+  }
+
   // Build clean local trees & compute local hex layouts
   const builtPaths: UpgradePathDef[] = [];
   for (const bp of PATH_BLUEPRINTS) {
@@ -1181,7 +2224,12 @@ function main() {
       throw new Error(`Anchor ${bp.anchorNodeId} not found in path ${bp.id}`);
     }
 
-    const cleanNodes = buildCleanIntraPathTree(rawNodes, bp.anchorNodeId, bp.id);
+    const cleanNodes = buildCleanIntraPathTree(
+      rawNodes,
+      bp.anchorNodeId,
+      bp.id,
+      Boolean(bp.starter)
+    );
     layoutLocalHexTree(cleanNodes, bp.anchorNodeId);
 
     // Center local coords around (0, 0) slightly before packing
@@ -1208,7 +2256,7 @@ function main() {
     });
   }
 
-  // Pack the 4 starter paths cleanly into 4 quadrants around (0, 0)
+  // Pack the 4 starter paths tightly into 4 quadrants around (0, 0) with strict 1-hex gap (minHexGap = 2)
   const placedNodes: SkillNodeData[] = [];
   const starterAngles: Record<string, number> = {
     path_ingredients: -135,
@@ -1221,33 +2269,36 @@ function main() {
     const deg = starterAngles[p.id] ?? 0;
     const rad = (deg * Math.PI) / 180;
     let placed = false;
-    for (let dist = 4; dist <= 24 && !placed; dist += 0.5) {
-      const [sq, sr] = xyToNearestAxial(Math.cos(rad) * dist, Math.sin(rad) * dist);
-      if (hasIslandClearance(placedNodes, p.nodes, sq, sr, 4)) {
-        for (const n of p.nodes) {
-          n.q += sq;
-          n.r += sr;
+    for (let dist = 1.5; dist <= 22 && !placed; dist += 0.5) {
+      for (const jitterDeg of [0, 5, -5, 10, -10, 15, -15]) {
+        const a = rad + (jitterDeg * Math.PI) / 180;
+        const [sq, sr] = xyToNearestAxial(Math.cos(a) * dist, Math.sin(a) * dist);
+        if (hasIslandClearance(placedNodes, p.nodes, sq, sr, 2)) {
+          for (const n of p.nodes) {
+            n.q += sq;
+            n.r += sr;
+          }
+          placedNodes.push(...p.nodes);
+          placed = true;
+          break;
         }
-        placedNodes.push(...p.nodes);
-        placed = true;
       }
     }
     if (!placed) throw new Error(`Failed to pack starter path ${p.id}`);
   }
 
-  // Pack the 14 unlockable paths in an airy outer ring around the starter core
+  // Pack the 14 unlockable paths tightly around the starter core with strict 1-hex gap (minHexGap = 2)
   for (const p of builtPaths.filter((x) => !x.starter)) {
     const bp = PATH_BLUEPRINTS.find((x) => x.id === p.id)!;
     const deg = bp.angleDeg ?? 0;
     const rad = (deg * Math.PI) / 180;
     let placed = false;
 
-    for (let dist = 12; dist <= 48 && !placed; dist += 0.5) {
-      // Also allow tiny angular jitter if needed for tight packing
-      for (const jitterDeg of [0, 4, -4, 8, -8, 12, -12]) {
+    for (let dist = 5.5; dist <= 44 && !placed; dist += 0.5) {
+      for (const jitterDeg of [0, 4, -4, 8, -8, 12, -12, 16, -16]) {
         const a = rad + (jitterDeg * Math.PI) / 180;
         const [sq, sr] = xyToNearestAxial(Math.cos(a) * dist, Math.sin(a) * dist);
-        if (hasIslandClearance(placedNodes, p.nodes, sq, sr, 4)) {
+        if (hasIslandClearance(placedNodes, p.nodes, sq, sr, 2)) {
           for (const n of p.nodes) {
             n.q += sq;
             n.r += sr;
@@ -1261,18 +2312,177 @@ function main() {
     if (!placed) throw new Error(`Failed to pack outer path ${p.id}`);
   }
 
+  // Inward compaction pass: pull each path as close to center as possible while preserving strict minHexGap = 2
+  // so gaps between neighboring paths stay crisp and compact without EVER touching.
+  for (let pass = 0; pass < 6; pass++) {
+    let movedAny = false;
+    for (const p of builtPaths) {
+      const otherNodes = builtPaths.filter((o) => o.id !== p.id).flatMap((o) => o.nodes);
+      const b = getBounds(p.nodes);
+      const curDist = Math.hypot(b.cx, b.cy);
+      if (curDist < 1.0) continue;
+
+      let bestShift: [number, number] | null = null;
+      let bestDist = curDist - 0.15;
+      for (const [dq, dr] of HEX_DIRS) {
+        if (!hasIslandClearance(otherNodes, p.nodes, dq, dr, 2)) continue;
+        const [dx, dy] = axialToXY(dq, dr);
+        const nd = Math.hypot(b.cx + dx, b.cy + dy);
+        if (nd < bestDist) {
+          bestDist = nd;
+          bestShift = [dq, dr];
+        }
+      }
+      if (bestShift) {
+        for (const n of p.nodes) {
+          n.q += bestShift[0];
+          n.r += bestShift[1];
+        }
+        movedAny = true;
+      }
+    }
+    if (!movedAny) break;
+  }
+
+  // ---- STRICT 2-NEIGHBOR CROSS-PATH CONVERGENCE UPGRADES ----
+  // Place handcrafted dual-prerequisite upgrades ONLY in empty 1-hex gap cells (q, r)
+  // whose ENTIRE set of adjacent occupied hexes (hexDist === 1) across the whole canvas
+  // is EXACTLY two nodes [nodeA, nodeB] from two different paths!
+  const pathById = new Map(builtPaths.map((p) => [p.id, p]));
+  const templateByPair = new Map(CONVERGENCE_TEMPLATES.map((t) => [t.pairKey, t]));
+  const convergenceNodes: SkillNodeData[] = [];
+  const usedPairs = new Set<string>();
+
+  const getAllCurrentNodes = (): SkillNodeData[] => builtPaths.flatMap((p) => p.nodes);
+
+  // Build candidate map of empty cells adjacent to occupied nodes
+  const allBaseNodes = getAllCurrentNodes();
+  const baseCoordMap = new Map<string, SkillNodeData>();
+  for (const n of allBaseNodes) baseCoordMap.set(`${n.q},${n.r}`, n);
+
+  const emptyCandidates = new Map<string, { q: number; r: number }>();
+  for (const n of allBaseNodes) {
+    for (const [dq, dr] of HEX_DIRS) {
+      const cq = n.q + dq;
+      const cr = n.r + dr;
+      const key = `${cq},${cr}`;
+      if (!baseCoordMap.has(key) && !emptyCandidates.has(key)) {
+        emptyCandidates.set(key, { q: cq, r: cr });
+      }
+    }
+  }
+
+  interface SocketCandidate {
+    q: number;
+    r: number;
+    nodeA: SkillNodeData;
+    nodeB: SkillNodeData;
+    pairKey: string;
+    score: number;
+  }
+
+  const socketsByPair = new Map<string, SocketCandidate[]>();
+  for (const { q, r } of emptyCandidates.values()) {
+    const neighbors: SkillNodeData[] = [];
+    for (const [dq, dr] of HEX_DIRS) {
+      const hit = baseCoordMap.get(`${q + dq},${r + dr}`);
+      if (hit) neighbors.push(hit);
+    }
+    if (neighbors.length !== 2) continue;
+    const [a, b] = neighbors;
+    if (!a.pathId || !b.pathId || a.pathId === b.pathId) continue;
+    // Prefer non-anchor nodes when possible, and ensure a template exists
+    const pk = pairKeyOf(a.pathId, b.pathId);
+    if (!templateByPair.has(pk)) continue;
+    // Score sockets: prefer non-anchors, similar cost tiers, and mid-tier progression
+    const anchorPenalty = (a.prereq.length === 0 ? 50 : 0) + (b.prereq.length === 0 ? 50 : 0);
+    const costRatio =
+      Math.max(a.cost.eur, b.cost.eur, 1) / Math.max(Math.min(a.cost.eur, b.cost.eur), 1);
+    const score = anchorPenalty + Math.log10(costRatio) * 10 + Math.abs(q) * 0.01 + Math.abs(r) * 0.01;
+    const arr = socketsByPair.get(pk) ?? [];
+    arr.push({ q, r, nodeA: a, nodeB: b, pairKey: pk, score });
+    socketsByPair.set(pk, arr);
+  }
+
+  // Sort pair placement order deterministically (starter-starter first, then specialized)
+  const orderedPairs = Array.from(socketsByPair.keys()).sort((pkA, pkB) => {
+    const tA = templateByPair.get(pkA)!;
+    const tB = templateByPair.get(pkB)!;
+    return CONVERGENCE_TEMPLATES.indexOf(tA) - CONVERGENCE_TEMPLATES.indexOf(tB);
+  });
+
+  for (const pk of orderedPairs) {
+    if (usedPairs.has(pk)) continue;
+    const tpl = templateByPair.get(pk)!;
+    const cands = (socketsByPair.get(pk) ?? []).sort((x, y) => x.score - y.score);
+
+    for (const sock of cands) {
+      // Ensure this convergence hex does NOT touch any previously placed convergence hex
+      const touchesConv = convergenceNodes.some((cn) => hexDist(cn.q, cn.r, sock.q, sock.r) < 2);
+      if (touchesConv) continue;
+      // Double-check exact 2 neighbors against ALL currently placed nodes
+      const allNow = getAllCurrentNodes();
+      const exactNeighbors = allNow.filter((n) => hexDist(n.q, n.r, sock.q, sock.r) === 1);
+      if (exactNeighbors.length !== 2) continue;
+
+      const pA = pathById.get(sock.nodeA.pathId!)!;
+      const pB = pathById.get(sock.nodeB.pathId!)!;
+      // Always attach starter<->unlockable convergence to the UNLOCKABLE path (zero spoilers!)
+      const hostPath =
+        pA.starter && !pB.starter
+          ? pB
+          : !pA.starter && pB.starter
+          ? pA
+          : pA.id < pB.id
+          ? pA
+          : pB;
+
+      const eur = roundNiceCost(Math.max(sock.nodeA.cost.eur, sock.nodeB.cost.eur) * 1.25);
+      const rnd = Math.max(
+        6,
+        roundNiceCost(Math.max(sock.nodeA.cost.rnd, sock.nodeB.cost.rnd) * 1.15)
+      );
+      const inf = roundNiceCost(Math.max(sock.nodeA.cost.inf, sock.nodeB.cost.inf) * 1.1);
+      const maxWeight = Math.max(sock.nodeA.costWeight ?? 0, sock.nodeB.costWeight ?? 0);
+      const bothStarter = Boolean(pA.starter && pB.starter);
+
+      const convNode: SkillNodeData = {
+        id: tpl.id,
+        name: tpl.name,
+        domain: tpl.preferredDomain ?? hostPath.legacyDomain ?? sock.nodeA.domain,
+        pathId: hostPath.id,
+        q: sock.q,
+        r: sock.r,
+        tileKind: 'bridge',
+        cost: { eur, rnd, inf },
+        prereq: [sock.nodeA.id, sock.nodeB.id],
+        desc: tpl.desc,
+        mods: tpl.mods,
+        ...(tpl.physics ? { physics: tpl.physics } : {}),
+        costWeight: bothStarter ? 0 : Math.max(1.0, maxWeight),
+        scalesWithLateGame: !bothStarter,
+        fogLookahead: 2,
+      };
+
+      hostPath.nodes.push(convNode);
+      convergenceNodes.push(convNode);
+      usedPairs.add(pk);
+      break;
+    }
+  }
+
   // ---- FINAL GLOBAL VERIFICATION ----
   const allNodes = builtPaths.flatMap((p) => p.nodes);
   const idSet = new Set<string>();
-  const posMap = new Map<string, string>();
+  const posMap = new Map<string, SkillNodeData>();
   const byId = new Map(allNodes.map((n) => [n.id, n]));
 
   for (const n of allNodes) {
     if (idSet.has(n.id)) throw new Error(`Duplicate node ID: ${n.id}`);
     idSet.add(n.id);
     const key = `${n.q},${n.r}`;
-    if (posMap.has(key)) throw new Error(`Hex collision at ${key}: ${posMap.get(key)} vs ${n.id}`);
-    posMap.set(key, n.id);
+    if (posMap.has(key)) throw new Error(`Hex collision at ${key}: ${posMap.get(key)!.id} vs ${n.id}`);
+    posMap.set(key, n);
   }
 
   const allEdges: Array<{ from: SkillNodeData; to: SkillNodeData }> = [];
@@ -1281,11 +2491,36 @@ function main() {
     for (const pid of n.prereq) {
       const parent = byId.get(pid);
       if (!parent) throw new Error(`Missing prereq ${pid} for ${n.id}`);
-      if (parent.pathId !== n.pathId) throw new Error(`Cross-path prereq ${n.id} -> ${pid}`);
+      const isCrossPath = parent.pathId !== n.pathId;
+      if (isCrossPath && n.prereq.length < 2) {
+        throw new Error(`Single-prereq cross-path edge not allowed: ${n.id} -> ${pid}`);
+      }
       const d = hexDist(parent.q, parent.r, n.q, n.r);
       if (d > maxDist) maxDist = d;
       if (d > 2) throw new Error(`Edge too long (${d}): ${parent.id} -> ${n.id}`);
+      if (isCrossPath && d !== 1) {
+        throw new Error(`Convergence edge must be hexDist === 1 (${d}): ${parent.id} -> ${n.id}`);
+      }
       allEdges.push({ from: parent, to: n });
+    }
+  }
+
+  // STRICT NON-TOUCHING INVARIANT:
+  // 1) No two nodes from different paths may touch (hexDist === 1) UNLESS one is in the other's prereq!
+  // 2) Any dual-prereq convergence node may ONLY touch nodes that are in its prereq!
+  const convIdSet = new Set(convergenceNodes.map((c) => c.id));
+  for (let i = 0; i < allNodes.length; i++) {
+    const a = allNodes[i];
+    for (let j = i + 1; j < allNodes.length; j++) {
+      const b = allNodes[j];
+      if (hexDist(a.q, a.r, b.q, b.r) !== 1) continue;
+      const linked = a.prereq.includes(b.id) || b.prereq.includes(a.id);
+      if (a.pathId !== b.pathId && !linked) {
+        throw new Error(`Illegal inter-path touch: ${a.id} (${a.pathId}) touches ${b.id} (${b.pathId})`);
+      }
+      if ((convIdSet.has(a.id) || convIdSet.has(b.id)) && !linked) {
+        throw new Error(`Convergence node touches non-prereq neighbor: ${a.id} <-> ${b.id}`);
+      }
     }
   }
 
@@ -1321,7 +2556,7 @@ function main() {
   }
 
   const out: PathTreeFileData = {
-    version: '5.1',
+    version: '5.5',
     coordinateSystem: 'axial_hex_1tab',
     totalNodes: allNodes.length,
     totalPaths: builtPaths.length,
@@ -1333,7 +2568,10 @@ function main() {
 
   console.log(`SUCCESS: Generated src/data/paths_tree.json`);
   console.log(`  Paths: ${builtPaths.length} (${builtPaths.filter((p) => p.starter).length} starter, ${builtPaths.filter((p) => !p.starter).length} unlockable)`);
-  console.log(`  Nodes: ${allNodes.length} | Edges: ${allEdges.length} | Max edge dist: ${maxDist} | Crossings: ${crossings}`);
+  console.log(`  Nodes: ${allNodes.length} (+${EXTRA_INTRA_PATH_NODES.length} intra-path, +${convergenceNodes.length} dual-prereq convergence) | Edges: ${allEdges.length} | Max edge dist: ${maxDist} | Crossings: ${crossings}`);
+  for (const cn of convergenceNodes) {
+    console.log(`  [CONV] ${cn.id} (${cn.name}) @ (${cn.q},${cn.r}) <= ${cn.prereq.join(' + ')}`);
+  }
   for (const p of builtPaths) {
     const anchor = p.nodes.find((n) => n.prereq.length === 0)!;
     console.log(`  - ${p.id.padEnd(20)} ${String(p.nodes.length).padStart(2)} nodes | starter=${Boolean(p.starter)} | anchor=${anchor.id} @ (${anchor.q},${anchor.r})`);

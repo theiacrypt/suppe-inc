@@ -1,7 +1,6 @@
 import {
   BLOCKED_GATE_RULES,
   BLOCKED_PATHS_BY_FLAG,
-  EXCLUSIVE_GROUP_BY_NODE_ID,
   NODE_PATH_MAP,
   STARTER_PATH_IDS,
   UPGRADE_PATHS,
@@ -232,16 +231,8 @@ export function migrateLoadedState(rawState: GameState): GameState {
     ])
   );
 
-  // Hydrate lockedExclusiveGroups from saved record + any owned node belonging to an exclusiveGroup
-  const hydratedExclusiveGroups: Record<string, string> = {
-    ...(rawState.lockedExclusiveGroups ?? {}),
-  };
-  for (const nid of ownedSet) {
-    const grp = EXCLUSIVE_GROUP_BY_NODE_ID[nid];
-    if (grp && !hydratedExclusiveGroups[grp.groupId]) {
-      hydratedExclusiveGroups[grp.groupId] = nid;
-    }
-  }
+  // Mutually exclusive upgrade locks removed — clear any legacy lockedExclusiveGroups from older saves
+  const hydratedExclusiveGroups: Record<string, string> = {};
 
   // Hydrate resourcePools from saved state or mirror legacy domainSystems pools
   const defaultPools = createInitialResourcePools();
