@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Crosshair,
   Euro,
   ShieldAlert,
@@ -9,21 +12,13 @@ import {
   X,
 } from 'lucide-react';
 import {
-  FACILITY_TIER_LABELS,
   REGION_MAP,
   RESOURCE_POOL_DEFS,
 } from '../data';
-import { formatAuditFindingForUi } from '../engine/auditFormatter';
-import {
-  createInitialGovernanceState,
-  getGovernanceMeasureQuote,
-  getSkepticismEffectiveness,
-  getSkepticismLabel,
-  GOVERNANCE_MEASURE_DEFS,
-} from '../engine/chaosEngine';
 import { createInitialEquilibriumState } from '../engine/primitiveEngine';
 import { soundEngine } from '../engine/sound';
 import type { GameState, GovernanceMeasureId } from '../types/game';
+import type { InstitutionId } from '../types/sandbox';
 
 function fmtEur(n: number): string {
   return `${Math.round(n).toLocaleString('de-DE')} €`;
@@ -33,12 +28,6 @@ function fmtSignedEur(n: number): string {
   const prefix = n > 0 ? '+' : '';
   return `${prefix}${Math.round(n).toLocaleString('de-DE')} €`;
 }
-
-const MEASURE_ORDER: GovernanceMeasureId[] = [
-  'chargen_rueckruf',
-  'compliance_etat',
-  'standort_umbau',
-];
 
 export interface FinanceQuickPopoverProps {
   state: GameState;
@@ -82,7 +71,7 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-start justify-center bg-[#0F0E0C]/55 px-3 pt-14 backdrop-blur-[2px] sm:justify-start sm:pl-4"
+      className="fixed inset-0 z-[60] isolate flex items-start justify-center bg-[#0F0E0C]/55 px-3 pt-14 backdrop-blur-[2px] sm:justify-start sm:pl-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -424,31 +413,82 @@ export interface OversightQuickPopoverProps {
   onOpenUpgrades?: () => void;
 }
 
-const STAGE_LABEL_DE: Record<string, { label: string; tone: string }> = {
-  watching: { label: 'beobachtet', tone: 'text-[#854D0E]' },
-  active: { label: 'ermittelt', tone: 'text-[#991B1B]' },
-  conflict: { label: 'im Zuständigkeitsstreit', tone: 'text-[#0E7490]' },
-  countered: { label: 'ausgekontert', tone: 'text-[#14532D]' },
+const INSTITUTION_INWORLD_FLAVOR: Record<InstitutionId, string> = {
+  bernd: 'Dr. Bernd trägt ein Klemmbrett, ein Laserthermometer und eine auffällig feste Meinung zur Raumtemperatur.',
+  finanzamt: 'Die Betriebsprüfung zählt Belege, Kassenbons und verdächtig runde Abschreibungen nach.',
+  wissenschaft: 'Mehrere Institute haben eigene Messkoffer aufgebaut und diskutieren lautstark über deine Proben.',
+  versicherer: 'Der Sachverständige blättert nervös in der Brandschutz- und Produkthaftungsklausel.',
+  who: 'Ein internationales Gremium fragt höflich, warum ganze Landstriche dieselbe Brühe verlangen.',
+  geheimdienst: 'Referat VII-B hört mit, sammelt Funkprotokolle und parkt Lieferwagen ohne Firmenlogo vor dem Werk.',
+  kartellamt: 'Die Wettbewerbshüter messen deinen Marktanteil mit einem bemerkenswert scharfen Lineal.',
+  umwelt: 'Das Umweltamt entnimmt regelmäßig Proben aus dem Abfluss und schüttelt dabei stumm den Kopf.',
+  eu: 'In Brüssel arbeitet ein Unterausschuss an einer 400-seitigen Durchführungsverordnung für Suppenkellen.',
+  un: 'Der Sonderberichterstatter sucht noch nach einem diplomatischen Wort für deine Suppen-Dominanz.',
 };
+
+const CONFLICT_FLAVOR_LINES = [
+  'Beide Stellen streiten seit Tagen darüber, wer zuerst stempeln darf.',
+  'Die Ordner wandern unentschieden zwischen zwei Dienststellen hin und her.',
+  'Man hat eine gemeinsame Arbeitsgruppe gegründet — die Akte liegt vorerst still.',
+  'Beide Häuser berufen sich auf sich gegenseitig ausschließende Zuständigkeiten.',
+];
+
+function getConflictFlavor(conflictId: string, idx: number): string {
+  let hash = idx;
+  for (let i = 0; i < conflictId.length; i++) {
+    hash = (hash * 31 + conflictId.charCodeAt(i)) >>> 0;
+  }
+  return CONFLICT_FLAVOR_LINES[hash % CONFLICT_FLAVOR_LINES.length];
+}
 
 export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
   state,
   onClose,
   onOpenUpgrades,
 }) => {
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+
+  const toggleExpanded = (id: string) => {
+    soundEngine.playClick();
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
   const institutions = state.sandboxEngines?.institutions;
   const gdInst = institutions?.geheimdienst;
   const gdAttention = gdInst?.attention ?? 0;
   const intelLevel = gdAttention >= 65 ? 3 : gdAttention >= 35 ? 2 : gdAttention >= 15 ? 1 : 0;
   const intelRevealed = Boolean(state.sandboxEngines?.intel?.intelRevealed);
 
-  const visibleInstitutions = institutions
+  const visibleAll = institutions
     ? Object.values(institutions).filter((inst) => {
         if (inst.stage === 'dormant') return false;
         if (inst.id === 'geheimdienst' && !intelRevealed) return false;
         return true;
       })
     : [];
+
+  const visibleConflicts = (state.sandboxEngines?.conflicts ?? []).filter((c) => {
+    if (intelRevealed) return true;
+    return c.pair[0] !== 'geheimdienst' && c.pair[1] !== 'geheimdienst';
+  });
+
+  // Deduplicate: institutions already shown in Kompetenzstreits do not repeat as standalone cards
+  const conflictInstitutionIds = new Set<InstitutionId>();
+  for (const c of visibleConflicts) {
+    conflictInstitutionIds.add(c.pair[0]);
+    conflictInstitutionIds.add(c.pair[1]);
+  }
+
+  const acuteInstitutions = visibleAll.filter((i) => i.stage === 'active');
+  const watchingInstitutions = visibleAll.filter(
+    (i) => i.stage === 'watching' && !conflictInstitutionIds.has(i.id)
+  );
+  const counteredInstitutions = visibleAll.filter((i) => i.stage === 'countered');
+
+  // Honest count matching the top-bar Shield badge (active + conflict, excluding countered/watching)
+  const activeCount = visibleAll.filter(
+    (i) => i.stage === 'active' || i.stage === 'conflict'
+  ).length;
 
   const sealedRegionEntries = Object.entries(
     state.governance?.probation?.sealedRegionsUntilDay ?? {}
@@ -460,14 +500,15 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
       daysLeft: Math.max(1, untilDay - state.day),
     }));
 
-  const hasVisibleConflicts = (state.sandboxEngines?.conflicts ?? []).filter((c) => {
-    if (intelRevealed) return true;
-    return c.pair[0] !== 'geheimdienst' && c.pair[1] !== 'geheimdienst';
-  });
+  const isEmpty =
+    acuteInstitutions.length === 0 &&
+    visibleConflicts.length === 0 &&
+    watchingInstitutions.length === 0 &&
+    counteredInstitutions.length === 0;
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-start justify-center bg-[#0F0E0C]/55 px-3 pt-14 backdrop-blur-[2px] sm:justify-start sm:pl-16"
+      className="fixed inset-0 z-[60] isolate flex items-start justify-center bg-[#0F0E0C]/55 px-3 pt-14 backdrop-blur-[2px] sm:justify-start sm:pl-16"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -485,9 +526,9 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
             </div>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
               <span className="font-display text-base font-bold text-[#1C1917]">
-                {visibleInstitutions.length > 0
-                  ? `${visibleInstitutions.length} ${visibleInstitutions.length === 1 ? 'aktive Stelle' : 'aktive Stellen'}`
-                  : 'Keine offenen Vorgänge'}
+                {activeCount > 0
+                  ? `${activeCount} ${activeCount === 1 ? 'aktive Stelle' : 'aktive Stellen'}`
+                  : 'Keine akuten Ermittlungen'}
               </span>
               {sealedRegionEntries.length > 0 && (
                 <span className="text-xs font-medium text-[#991B1B]">
@@ -509,12 +550,12 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
           </button>
         </div>
 
-        <div className="flex-1 space-y-3.5 overflow-y-auto px-4 py-3.5 text-xs">
+        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3.5 text-xs">
           {/* Sealed regions */}
           {sealedRegionEntries.length > 0 && (
             <div className="dossier-recessed border border-[#991B1B]/30 px-3 py-2">
               <div className="font-mono text-[10px] font-semibold text-[#991B1B]">
-                Aktuelle Sperrgebiete
+                Sperrgebiete
               </div>
               <div className="mt-0.5 text-[11.5px] font-semibold text-[#1C1917]">
                 {sealedRegionEntries.map((s) => `${s.name} (${s.daysLeft} T.)`).join(', ')}
@@ -522,48 +563,43 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
             </div>
           )}
 
-          {/* Active institutions list */}
-          {visibleInstitutions.length === 0 ? (
+          {isEmpty && (
             <div className="dossier-recessed px-3.5 py-4 text-center text-[#57534E]">
               <p className="font-prose text-[12.5px] leading-relaxed">
                 Auf dem Schreibtisch liegt aktuell keine offene Akte. Die zuständigen Stellen
-                haben offenbar noch keinen Anlass für ein eigenes Aktenzeichen gefunden.
+                haben bislang keinen Anlass für ein eigenes Aktenzeichen gefunden.
               </p>
             </div>
-          ) : (
-            <div className="space-y-2">
-              {visibleInstitutions.map((inst) => {
-                const st = STAGE_LABEL_DE[inst.stage] ?? {
-                  label: inst.stage,
-                  tone: 'text-[#57534E]',
-                };
-                const isGeheimdienst = inst.id === 'geheimdienst';
-                return (
+          )}
+
+          {/* 1. Akute Ermittlungen (always open, actionable) */}
+          {acuteInstitutions.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[#991B1B]">
+                Akute Ermittlungen
+              </div>
+              <div className="space-y-1.5">
+                {acuteInstitutions.map((inst) => (
                   <div
                     key={inst.id}
                     className={`border px-3 py-2.5 ${
-                      isGeheimdienst
-                        ? 'border-[#854D0E]/60 bg-[#EAE0CE]'
-                        : 'border-[#C7BBA6] bg-[#EAE2D3]/60'
+                      inst.id === 'geheimdienst'
+                        ? 'border-[#854D0E]/65 bg-[#EAE0CE]'
+                        : 'border-[#991B1B]/35 bg-[#EAE2D3]/75'
                     }`}
                   >
-                    <div className="flex items-baseline justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="font-display text-[13.5px] font-bold text-[#1C1917]">
                         {inst.name}
                       </span>
-                      <span className={`shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wide ${st.tone}`}>
-                        {st.label}
+                      <span className="shrink-0 font-mono text-[9.5px] font-semibold uppercase tracking-wide text-[#991B1B]">
+                        Ermittelt
                       </span>
                     </div>
                     <p className="mt-1 font-prose text-[11.5px] leading-snug text-[#3F3A34]">
-                      Zuständigkeit: {inst.jurisdictionScope}. Anlass: {inst.primaryDriver}.
+                      {INSTITUTION_INWORLD_FLAVOR[inst.id]}
                     </p>
-                    {inst.counteredByLabel && (
-                      <p className="mt-1 text-[10.5px] font-semibold text-[#14532D]">
-                        Ausgekontert durch: {inst.counteredByLabel}
-                      </p>
-                    )}
-                    {inst.stage === 'active' && onOpenUpgrades && (
+                    {onOpenUpgrades && (
                       <button
                         type="button"
                         onClick={() => {
@@ -571,39 +607,126 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
                           onClose();
                           onOpenUpgrades();
                         }}
-                        className="mt-1.5 inline-flex items-center gap-1 border border-[#854D0E]/50 bg-[#DDD2BE] px-2 py-1 text-[10.5px] font-semibold text-[#1C1917] transition hover:border-[#854D0E]"
+                        className="mt-2 inline-flex items-center gap-1 border border-[#854D0E]/55 bg-[#DDD2BE] px-2.5 py-1 text-[10.5px] font-semibold text-[#1C1917] transition hover:border-[#854D0E]"
                       >
                         <Crosshair className="h-3 w-3 text-[#854D0E]" />
                         Konter im Upgrade-Baum prüfen
                       </button>
                     )}
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
           )}
 
-          {/* Visible jurisdiction conflicts */}
-          {hasVisibleConflicts.length > 0 && (
-            <div className="space-y-1.5 border-t border-[#C7BBA6] pt-2.5">
-              <div className="font-mono text-[10px] font-semibold text-[#57534E]">
-                Laufende Zuständigkeitsstreits ({hasVisibleConflicts.length})
+          {/* 2. Kompetenzstreits (deduplicated, shown once with varied dry reason) */}
+          {visibleConflicts.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[#0E7490]">
+                Kompetenzstreits ({visibleConflicts.length})
               </div>
+              <div className="divide-y divide-[#C7BBA6]/80 border border-[#C7BBA6] bg-[#EAE2D3]/60">
+                {visibleConflicts.map((c, idx) => {
+                  const key = `conflict_${c.id}`;
+                  const isOpen = Boolean(expandedIds[key]);
+                  const leftName = institutions?.[c.pair[0]]?.shortLabel ?? c.pair[0];
+                  const rightName = institutions?.[c.pair[1]]?.shortLabel ?? c.pair[1];
+                  return (
+                    <div key={c.id}>
+                      <button
+                        type="button"
+                        onClick={() => toggleExpanded(key)}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition hover:bg-[#DDD2BE]/60"
+                      >
+                        <span className="truncate font-semibold text-[#1C1917]">
+                          {leftName} vs. {rightName}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1.5">
+                          <span className="font-mono text-[9.5px] font-semibold uppercase tracking-wide text-[#0E7490]">
+                            Blockiert sich
+                          </span>
+                          {isOpen ? (
+                            <ChevronUp className="h-3.5 w-3.5 text-[#57534E]" />
+                          ) : (
+                            <ChevronDown className="h-3.5 w-3.5 text-[#57534E]" />
+                          )}
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <div className="border-t border-[#C7BBA6]/50 bg-[#E3DAC9]/70 px-3 py-2 font-prose text-[11.5px] leading-snug text-[#3F3A34]">
+                          {getConflictFlavor(c.id, idx)}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* 3. Unter Beobachtung (compact 1-line accordion) */}
+          {watchingInstitutions.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[#57534E]">
+                Unter Beobachtung ({watchingInstitutions.length})
+              </div>
+              <div className="divide-y divide-[#C7BBA6]/80 border border-[#C7BBA6] bg-[#EAE2D3]/50">
+                {watchingInstitutions.map((inst) => {
+                  const isOpen = Boolean(expandedIds[inst.id]);
+                  return (
+                    <div key={inst.id}>
+                      <button
+                        type="button"
+                        onClick={() => toggleExpanded(inst.id)}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition hover:bg-[#DDD2BE]/60"
+                      >
+                        <span className="truncate font-semibold text-[#1C1917]">
+                          {inst.name}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1.5">
+                          <span className="font-mono text-[9.5px] font-semibold uppercase tracking-wide text-[#854D0E]">
+                            Beobachtet
+                          </span>
+                          {isOpen ? (
+                            <ChevronUp className="h-3.5 w-3.5 text-[#57534E]" />
+                          ) : (
+                            <ChevronDown className="h-3.5 w-3.5 text-[#57534E]" />
+                          )}
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <div className="border-t border-[#C7BBA6]/50 bg-[#E3DAC9]/70 px-3 py-2 font-prose text-[11.5px] leading-snug text-[#3F3A34]">
+                          {INSTITUTION_INWORLD_FLAVOR[inst.id]}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* 4. Erledigt / Ausgekontert (compact checked-off footer) */}
+          {counteredInstitutions.length > 0 && (
+            <div className="border-t border-[#C7BBA6] pt-2.5">
               <div className="space-y-1">
-                {hasVisibleConflicts.map((c) => (
+                {counteredInstitutions.map((inst) => (
                   <div
-                    key={c.id}
-                    className="border border-[#0E7490]/35 bg-[#E0F2FE]/25 px-3 py-1.5 text-[11px] text-[#1C1917]"
+                    key={inst.id}
+                    className="flex items-center gap-1.5 text-[11px] text-[#14532D]"
                   >
-                    <span className="font-semibold">{c.topic}</span>
-                    <span className="text-[#57534E]"> · {c.dampingLabel}</span>
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">
+                      <span className="font-semibold">Ausgekontert:</span> {inst.shortLabel}
+                      {inst.counteredByLabel ? ` · ${inst.counteredByLabel}` : ''}
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Mysterious redacted footnote only at intelLevel >= 2 before reveal */}
+          {/* 5. Geschwärzte Fußnote (ab intelLevel >= 2 vor Enttarnung) */}
           {!intelRevealed && intelLevel >= 2 && (
             <div className="border-t border-dashed border-[#C7BBA6] pt-2.5">
               <div className="font-mono text-[10px] text-[#78716C]">

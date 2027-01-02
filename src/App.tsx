@@ -2274,7 +2274,7 @@ export function App() {
       {/* Slide-Over Menü Drawer */}
       {menuOpen && (
         <div
-          className="fixed inset-0 z-[60] flex justify-end bg-slate-950/65 backdrop-blur-xs"
+          className="fixed inset-0 z-[60] isolate flex justify-end bg-slate-950/65 backdrop-blur-xs"
           onClick={() => setMenuOpen(false)}
           role="dialog"
           aria-modal="true"
