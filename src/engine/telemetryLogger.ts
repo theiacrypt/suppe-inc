@@ -634,8 +634,12 @@ export function updateTelemetryDiagnostics(
     d.peakCannibalizationPct,
     round1(state.finance.cannibalizationPct)
   );
+  const hasOverloadedHub = state.placedFacilities.some(
+    (f) => f.role === 'hub' && f.utilization > 1.02
+  );
   const overloadedHubDays =
-    d.overloadedHubDays + (!spendDelta && state.finance.undersuppliedCount > 0 ? 1 : 0);
+    d.overloadedHubDays +
+    (!spendDelta && hasOverloadedHub && state.finance.undersuppliedCount > 0 ? 1 : 0);
 
   const worstRouteLabel =
     state.finance.totalFacilities > 0 ? computeWorstRouteLabel(state) : d.worstRouteLabel;

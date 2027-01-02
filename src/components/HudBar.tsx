@@ -33,18 +33,24 @@ export interface HudBarProps {
   onTogglePause: () => void;
   onSetUserSpeed: (speed: 1 | 2 | 4) => void;
   onOpenMenu: () => void;
-  onOpenAnalytics?: () => void;
+  onOpenFinance?: () => void;
+  onOpenOversight?: () => void;
   onOpenComboLab?: () => void;
   onOpenAlmanac?: () => void;
   onToggleAutoExpansion?: () => void;
   onExecuteLobbying?: () => void;
   onOpenTours?: () => void;
   onOpenRegionPriceHint?: () => void;
+  onJumpToProblemHub?: (facilityId: string, regionId: string) => void;
+  onJumpToLaunderCandidate?: () => void;
+  onAutoBuildLaundering?: () => void;
+  onQuickBuildTier?: (tierKey: string) => void;
 }
 
 export interface BottomStatusBarProps {
   state: GameState;
   onOpenNewsArchive?: (tab: 'press' | 'reviews') => void;
+  onOpenFinance?: () => void;
 }
 
 const LOBBY_COST_INF = 120;
@@ -67,13 +73,18 @@ export const HudBar: React.FC<HudBarProps> = ({
   onTogglePause,
   onSetUserSpeed,
   onOpenMenu,
-  onOpenAnalytics,
+  onOpenFinance,
+  onOpenOversight,
   onOpenComboLab,
   onOpenAlmanac,
   onToggleAutoExpansion,
   onExecuteLobbying,
   onOpenTours,
   onOpenRegionPriceHint,
+  onJumpToProblemHub,
+  onJumpToLaunderCandidate,
+  onAutoBuildLaundering,
+  onQuickBuildTier,
 }) => {
   const isInUpgrades = activeView === 'upgrades';
   const totalBuyable = buyableCount;
@@ -110,6 +121,31 @@ export const HudBar: React.FC<HudBarProps> = ({
     state.finance.totalFacilities >= 5 &&
     state.finance.profitMarginPct < 10;
 
+  // Live pre-fail-forward supply-chain alerts with concrete player actions
+  const undersuppliedCount = state.finance.undersuppliedCount ?? 0;
+  const overloadedHub = (state.placedFacilities ?? [])
+    .filter((f) => (f.role === 'hub' || f.role === 'carrier' || f.role === 'spaceport') && (f.utilization ?? 0) > 0.92)
+    .sort((a, b) => (b.utilization ?? 0) - (a.utilization ?? 0))[0];
+  const hasHubTierUnlocked = state.unlockedNodes.includes('inf_zentralkueche');
+  const hasMafiaDiscovered = (state.discoveredSecrets ?? []).includes('mafia');
+  const mafiaSys = state.domainSystems?.mafia;
+  const showDirtyCashAlert =
+    !isInUpgrades &&
+    Boolean(
+      mafiaSys &&
+        mafiaSys.dirtyEur >= 500 &&
+        mafiaSys.dailyDirtyIncomeEur > 0 &&
+        mafiaSys.launderingCapacityPerDay < mafiaSys.dailyDirtyIncomeEur * 0.85
+    );
+  const avgSpoilageRate = state.finance.avgSpoilageRate ?? 0;
+  const showSpoilageAlert =
+    !isInUpgrades &&
+    state.finance.totalFacilities >= 2 &&
+    avgSpoilageRate >= 0.14;
+  const showChainAlerts =
+    !isInUpgrades &&
+    (undersuppliedCount > 0 || showDirtyCashAlert || showSpoilageAlert);
+
   const probationDays = state.governance?.probation?.daysRemaining ?? 0;
 
   const revisionTone =
@@ -121,10 +157,10 @@ export const HudBar: React.FC<HudBarProps> = ({
 
   const revisionLabel =
     citedCount > 0
-      ? `Bericht · ${citedCount} ${citedCount === 1 ? 'Auflage' : 'Auflagen'}`
+      ? `Aufsicht · ${citedCount} ${citedCount === 1 ? 'Auflage' : 'Auflagen'}`
       : findingsCount > 0
-      ? `Bericht · ${findingsCount} ${findingsCount === 1 ? 'Hinweis' : 'Hinweise'}`
-      : 'Bericht';
+      ? `Aufsicht · ${findingsCount} ${findingsCount === 1 ? 'Hinweis' : 'Hinweise'}`
+      : 'Aufsicht';
 
   const handleFastClick = () => {
     soundEngine.playClick();
@@ -136,7 +172,8 @@ export const HudBar: React.FC<HudBarProps> = ({
   };
 
   return (
-    <header className="relative z-30 flex h-12 max-h-12 w-full shrink-0 items-center justify-between gap-2 border-b border-[#2E2A25] bg-[#141311]/95 px-2.5 backdrop-blur-md sm:px-3.5">
+    <div className="relative z-30 flex w-full shrink-0 flex-col">
+    <header className="flex h-12 max-h-12 w-full shrink-0 items-center justify-between gap-2 border-b border-[#2E2A25] bg-[#141311]/95 px-2.5 backdrop-blur-md sm:px-3.5">
       {/* Left: Company Name + Dynamic Title, Day/Season, Speed Controls */}
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
         <div className="hidden min-w-0 flex-col leading-tight 2xl:flex">
@@ -220,11 +257,16 @@ export const HudBar: React.FC<HudBarProps> = ({
           </button>
         </div>
 
-        {/* Compact Resources & Market Share Bar */}
-        <div
+        {/* Compact Resources & Market Share Bar (clickable for Kasse & Tagesbilanz) */}
+        <button
+          type="button"
           data-tour="hud-resources"
-          className="hidden h-8 shrink-0 items-center gap-2 rounded border border-[#2E2A25] bg-[#1C1A17] px-2.5 lg:flex"
-          title="Kasse (€), Forschung (F&E), Einfluss (INF) & globaler Marktanteil"
+          onClick={() => {
+            soundEngine.playClick();
+            onOpenFinance?.();
+          }}
+          className="hidden h-8 shrink-0 items-center gap-2 rounded border border-[#2E2A25] bg-[#1C1A17] px-2.5 transition hover:border-[#C8963E] lg:flex"
+          title="Kasse & Tagesbilanz öffnen"
         >
           <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold tabular-nums text-[#E5C98B]">
             <Euro className="h-3 w-3 text-[#C8963E]" />
@@ -244,18 +286,18 @@ export const HudBar: React.FC<HudBarProps> = ({
             <TrendingUp className="h-3 w-3 text-[#4ADE80]" />
             {state.globalMarketShare.toFixed(1)}%
           </span>
-        </div>
+        </button>
 
-        {/* Interactive Revision & Spatial Oversight Button (1-Click to Internal Audit Section 01) */}
+        {/* Interactive Oversight & Prevention Popover Button */}
         <button
           type="button"
           data-tour="hud-authorities"
           onClick={() => {
             soundEngine.playClick();
-            onOpenAnalytics?.();
+            onOpenOversight?.();
           }}
           className={`hidden h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded border px-2 font-mono text-[11px] font-semibold tabular-nums transition md:inline-flex ${revisionTone}`}
-          title={`Finanz- & Betriebsbericht öffnen · Spitzen-Exponiertheit ${maxExposure.toFixed(0)}/100 · ${citedCount} aktive Auflagen`}
+          title={`Standort-Aufsicht & Prävention öffnen · Exponiertheit ${maxExposure.toFixed(0)}/100 · ${citedCount} aktive Auflagen`}
         >
           <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
           <span>{revisionLabel}</span>
@@ -429,37 +471,178 @@ export const HudBar: React.FC<HudBarProps> = ({
           <Menu className="h-4 w-4" />
         </button>
       </div>
-
-      {/* Non-blocking contextual nudge banner */}
-      {showCapacityNudge && (
-        <div className="pointer-events-none absolute left-1/2 top-[54px] z-30 -translate-x-1/2">
-          <div className="inline-flex items-center gap-1.5 whitespace-nowrap border border-[#C7BBA6] bg-[#E3DAC9] px-3 py-1 text-[11px] font-semibold text-[#1C1917] shadow-md">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#854D0E]" />
-            <span>Kapazitätsgrenze erreicht: Eröffne eine zweite Filiale auf der Karte.</span>
-          </div>
-        </div>
-      )}
-
-      {showLowMarginNudge && (
-        <div className="absolute left-1/2 top-[54px] z-30 -translate-x-1/2">
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playClick();
-              onOpenRegionPriceHint?.();
-            }}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap border border-[#C7BBA6] bg-[#E3DAC9] px-3 py-1 text-[11px] font-semibold text-[#1C1917] shadow-md transition hover:bg-[#EAE2D3]"
-          >
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#854D0E]" />
-            <span>Marge unter 10 % — Preisregler oder Revisionsbericht prüfen</span>
-          </button>
-        </div>
-      )}
     </header>
+
+      {/* Non-blocking contextual nudge / chain-alert bar docked cleanly below header (never overlaps map controls) */}
+      {(showCapacityNudge || (showLowMarginNudge && !showChainAlerts) || showChainAlerts) && (
+        <div
+          aria-label="Aktuelle Hinweise"
+          className="flex w-full shrink-0 flex-wrap items-center justify-center gap-1.5 border-b border-[#2E2A25] bg-[#141311]/92 px-2.5 py-1.5 backdrop-blur-sm"
+        >
+          {showCapacityNudge && (
+            <div className="inline-flex items-center gap-1.5 border border-[#C7BBA6] bg-[#E3DAC9] px-2.5 py-1 text-[11px] font-semibold text-[#1C1917]">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#854D0E]" />
+              <span>Kapazitätsgrenze erreicht: Eröffne eine zweite Filiale auf der Karte.</span>
+            </div>
+          )}
+
+          {showLowMarginNudge && !showChainAlerts && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                onOpenRegionPriceHint?.();
+              }}
+              className="inline-flex items-center gap-1.5 border border-[#C7BBA6] bg-[#E3DAC9] px-2.5 py-1 text-[11px] font-semibold text-[#1C1917] transition hover:bg-[#EAE2D3]"
+            >
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#854D0E]" />
+              <span>Marge unter 10 % — Preisregler oder Tagesbilanz prüfen</span>
+            </button>
+          )}
+
+          {showChainAlerts && undersuppliedCount > 0 && (
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded border border-[#991B1B]/80 bg-[#2A1414]/95 px-2.5 py-1 text-[11px] font-semibold text-[#FCA5A5]">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#F87171]" />
+              <span>
+                {overloadedHub
+                  ? `Hub überlastet (${Math.round((overloadedHub.utilization ?? 1) * 100)}%) · ${undersuppliedCount} unterv.`
+                  : `${undersuppliedCount} Filialen ohne Hub-Versorgung`}
+              </span>
+              {overloadedHub && onJumpToProblemHub && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    onJumpToProblemHub(overloadedHub.id, overloadedHub.regionId);
+                  }}
+                  className="rounded-xs border border-[#FCA5A5]/45 bg-[#3F1D1D] px-1.5 py-0.5 text-[10px] font-semibold text-[#FEE2E2] hover:bg-[#5B2525]"
+                >
+                  Zum Hub
+                </button>
+              )}
+              {hasHubTierUnlocked && onQuickBuildTier ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    onQuickBuildTier('zentralkueche');
+                  }}
+                  className="rounded-xs border border-[#FCD34D]/60 bg-[#78350F] px-1.5 py-0.5 text-[10px] font-semibold text-[#FEF3C7] hover:bg-[#92400E]"
+                >
+                  Hub bauen
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    onToggleUpgradesView();
+                  }}
+                  className="rounded-xs border border-[#FCA5A5]/45 bg-[#3F1D1D] px-1.5 py-0.5 text-[10px] font-semibold text-[#FEE2E2] hover:bg-[#5B2525]"
+                >
+                  Logistik
+                </button>
+              )}
+              {showAutoExpToggle && !autoPaused && onToggleAutoExpansion && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    onToggleAutoExpansion();
+                  }}
+                  className="rounded-xs border border-[#FCA5A5]/45 bg-[#1C1A17] px-1.5 py-0.5 text-[10px] font-semibold text-[#FDE68A] hover:bg-[#2A2622]"
+                >
+                  Auto-Pause
+                </button>
+              )}
+            </div>
+          )}
+
+          {showChainAlerts && showDirtyCashAlert && mafiaSys && (
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded border border-[#854D0E]/85 bg-[#261D12]/95 px-2.5 py-1 text-[11px] font-semibold text-[#FDE68A]">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" />
+              <span>
+                Schwarzgeld-Stau {fmtCompact(mafiaSys.dirtyEur)} € (
+                {Math.round(mafiaSys.launderingCapacityPerDay)}/
+                {Math.round(mafiaSys.dailyDirtyIncomeEur)} €/T)
+              </span>
+              {hasMafiaDiscovered && onAutoBuildLaundering && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    onAutoBuildLaundering();
+                  }}
+                  className="rounded-xs border border-[#FDE68A]/70 bg-[#D97706] px-1.5 py-0.5 text-[10px] font-bold text-[#1C1917] hover:bg-[#F59E0B] cursor-pointer"
+                  title="Baut automatisch Schatten-Waschküchen & Hinterzimmer-Safes über deine Regionen, bis der tägliche Zufluss gedeckt ist"
+                >
+                  Stau auto-lösen
+                </button>
+              )}
+              {hasMafiaDiscovered && onJumpToLaunderCandidate ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    onJumpToLaunderCandidate();
+                  }}
+                  className="rounded-xs border border-[#FDE68A]/50 bg-[#713F12] px-1.5 py-0.5 text-[10px] font-semibold text-[#FEF9C3] hover:bg-[#854D0E]"
+                  title="Springt zu einer Filiale, in der du Schatten-Waschküche (+380 €/T.) oder Hinterzimmer-Safe (+180 €/T.) aktivieren kannst"
+                >
+                  Filiale
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    onToggleUpgradesView();
+                  }}
+                  className="rounded-xs border border-[#FDE68A]/50 bg-[#713F12] px-1.5 py-0.5 text-[10px] font-semibold text-[#FEF9C3] hover:bg-[#854D0E]"
+                >
+                  Tarnung
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  onOpenFinance?.();
+                }}
+                className="rounded-xs border border-[#FDE68A]/40 bg-[#3B2A14] px-1.5 py-0.5 text-[10px] font-semibold text-[#FEF3C7] hover:bg-[#4F391C]"
+              >
+                Erklärung
+              </button>
+            </div>
+          )}
+
+          {showChainAlerts && showSpoilageAlert && (
+            <div className="inline-flex items-center gap-1.5 rounded border border-[#854D0E]/85 bg-[#261D12]/95 px-2.5 py-1 text-[11px] font-semibold text-[#FDE68A]">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#FB923C]" />
+              <span>Hoher Verderb: {(avgSpoilageRate * 100).toFixed(1)} %</span>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  onOpenComboLab?.();
+                }}
+                className="rounded-xs border border-[#FDE68A]/40 bg-[#3B2A14] px-1.5 py-0.5 text-[10px] font-semibold text-[#FEF3C7] hover:bg-[#4F391C]"
+              >
+                Rezeptur
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 };
 
-export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({ state, onOpenNewsArchive }) => {
+export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({
+  state,
+  onOpenNewsArchive,
+  onOpenFinance,
+}) => {
   const [storyMode, setStoryMode] = useState<'press' | 'reviews'>('press');
 
   const profitPositive = state.finance.netProfitEur >= 0;
@@ -475,9 +658,14 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({ state, onOpenN
     <footer className="relative z-20 flex h-10 max-h-10 w-full shrink-0 items-center justify-between gap-2 border-t border-[#2E2A25] bg-[#141311]/95 px-2.5 backdrop-blur-md sm:gap-4 sm:px-4">
       {/* Left: Pure Operational Resources + Generic Unboxed Secondary Pools */}
       <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
-        <div
-          className="flex items-center gap-1"
-          title={`Tagesergebnis: ${profitPositive ? '+' : ''}${fmtCompact(
+        <button
+          type="button"
+          onClick={() => {
+            soundEngine.playClick();
+            onOpenFinance?.();
+          }}
+          className="flex items-center gap-1 rounded px-1 py-0.5 transition hover:bg-[#24211D]"
+          title={`Tagesbilanz öffnen · Ergebnis: ${profitPositive ? '+' : ''}${fmtCompact(
             state.finance.netProfitEur
           )} €`}
         >
@@ -493,7 +681,7 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({ state, onOpenN
             {profitPositive ? '+' : ''}
             {fmtCompact(state.finance.netProfitEur)}/T
           </span>
-        </div>
+        </button>
 
         <div className="flex items-center gap-1" title="Forschung & Entwicklung">
           <FlaskConical className="h-3.5 w-3.5 shrink-0 text-[#7DD3FC]" />

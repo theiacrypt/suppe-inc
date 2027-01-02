@@ -118,9 +118,9 @@ function validateStaticData() {
   assertCheck(
     'Modulare 1-Tab-Pfade & Node-Anzahl',
     UPGRADE_PATHS.length === 18 &&
-      starterPaths.length === 4 &&
-      unlockablePaths.length === 14 &&
-      STARTER_PATH_IDS.length === 4 &&
+      starterPaths.length === 2 &&
+      unlockablePaths.length === 16 &&
+      STARTER_PATH_IDS.length === 2 &&
       ALL_NODES.length >= 500,
     `paths=${UPGRADE_PATHS.length} (starter=${starterPaths.length}, unlockable=${unlockablePaths.length}), nodes=${ALL_NODES.length}`
   );
@@ -215,7 +215,7 @@ function validateStaticData() {
   const megaTier = ALL_NODES.find((n) => n.facilityTier?.key === 'megakuppel')?.facilityTier;
   assertCheck(
     'Realistische Baukosten',
-    standTier?.buildCostEur === 2200 &&
+    standTier?.buildCostEur === 2800 &&
       bistroTier?.buildCostEur === 22000 &&
       flagshipTier?.buildCostEur === 115000 &&
       megaTier?.buildCostEur === 680000,
@@ -1777,8 +1777,10 @@ async function main() {
   const nodesWithLegacyRing = ALL_NODES.filter((n) => typeof n.ring === 'number');
   const bridgeNodes = ALL_NODES.filter((n) => n.tileKind === 'bridge');
   const freshVisState = selectHqRegion(createNewGameState('FogVisTest'), 'reg_de');
-  const starterAnchorVisible = isNodeVisibleInFog(freshVisState, NODE_MAP['inf_thermos_container']);
-  const lockedPathAnchorHidden = !isNodeVisibleInFog(freshVisState, NODE_MAP['rez_tief_plankton_sud']);
+  const starterAnchorVisible = isNodeVisibleInFog(freshVisState, NODE_MAP['inf_stand']);
+  const lockedPathAnchorHidden =
+    !isNodeVisibleInFog(freshVisState, NODE_MAP['rez_tief_plankton_sud']) &&
+    !isNodeVisibleInFog(freshVisState, NODE_MAP['inf_thermos_container']);
   assertCheck(
     'v5.4 Ring-Entkopplung, Verbund-Upgrades & Fog-of-War-Sichtbarkeit',
     nodesWithLegacyRing.length === 0 &&
@@ -1926,12 +1928,12 @@ async function main() {
   const hexTreeSrc = fs.readFileSync(path.resolve('src/components/HexSkillTree.tsx'), 'utf8');
   const storyModalSrc = fs.readFileSync(path.resolve('src/components/StoryModal.tsx'), 'utf8');
   const eventModalSrc = fs.readFileSync(path.resolve('src/components/EventModal.tsx'), 'utf8');
-  const analyticsSrc = fs.readFileSync(path.resolve('src/components/AnalyticsPanel.tsx'), 'utf8');
+  const hudPopoversSrc = fs.readFileSync(path.resolve('src/components/HudPopovers.tsx'), 'utf8');
   const noEffectTagsInUi =
     !hexTreeSrc.includes('getHumanEffectBullets') &&
     !storyModalSrc.includes('getEffectChips') &&
     !eventModalSrc.includes('renderEffectChips') &&
-    !analyticsSrc.includes('renderPressureRow');
+    !hudPopoversSrc.includes('renderPressureRow');
 
   assertCheck(
     'v5.4 Domänenfreier Audit-Puffer mit Herkunftstrennung & 0 Druckbalken/Effekt-Tags in UI',

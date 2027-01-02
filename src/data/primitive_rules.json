@@ -137,7 +137,6 @@
     },
     {
       "bindingId": "bind_shadow_convert_spec",
-      "triggerNodeId": "spc_mafia_geldwaesche",
       "auditTemplateId": "tpl_pool_backlog_shadow",
       "binding": {
         "primitive": "convertPoolToCash",
@@ -150,7 +149,6 @@
     },
     {
       "bindingId": "bind_shadow_convert_safe_mod",
-      "triggerNodeId": "spc_mafia_kassen",
       "auditTemplateId": "tpl_pool_backlog_shadow",
       "binding": {
         "primitive": "convertPoolToCash",

@@ -52,6 +52,7 @@ export interface FacilityInspectorDrawerProps {
   onClose: () => void;
   onJumpToFacility?: (facilityId: string) => void;
   onUpgradeFacility?: (facilityId: string) => void;
+  onBulkUpgradeFacilities?: (regionId: string, tierKey: string) => void;
   onDemolishFacility?: (facilityId: string) => void;
   onRenameFacility?: (facilityId: string, name: string) => void;
   onAssignSpecialization?: (facilityId: string, specId: FacilitySpecializationId) => void;
@@ -116,12 +117,15 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
   onClose,
   onJumpToFacility,
   onUpgradeFacility,
+  onBulkUpgradeFacilities,
   onDemolishFacility,
   onRenameFacility,
   onAssignSpecialization,
   onInstallModule,
   onRemoveModule,
 }) => {
+  const [showLockedSpecs, setShowLockedSpecs] = useState(false);
+  const [showLockedMods, setShowLockedMods] = useState(false);
   const customName = state.facilityNames?.[facility.id] ?? '';
   const tierLabel = FACILITY_TIER_LABELS[facility.tierKey] ?? facility.tierKey;
   const displayName = customName || tierLabel;
@@ -206,24 +210,75 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
     !nextTier?.unlockNodeId || state.unlockedNodes.includes(nextTier.unlockNodeId);
   const canAffordUpgrade = state.eur >= upgradeCostEur;
   const canUpgrade = Boolean(nextTierKey && nextTier && upgradeUnlocked && canAffordUpgrade && onUpgradeFacility);
+  const sameTierCountInRegion = useMemo(
+    () =>
+      state.placedFacilities.filter(
+        (f) => f.regionId === facility.regionId && f.tierKey === facility.tierKey
+      ).length,
+    [state.placedFacilities, facility.regionId, facility.tierKey]
+  );
+  const maxBulkUpgradeCount =
+    upgradeCostEur > 0 ? Math.min(sameTierCountInRegion, Math.floor(state.eur / upgradeCostEur)) : 0;
 
-  // Specializations allowed for this role
+  // Specializations allowed for this role (never expose undiscovered secret domains!)
+  const discoveredSecretSet = useMemo(
+    () => new Set(state.discoveredSecrets ?? []),
+    [state.discoveredSecrets]
+  );
   const roleSpecializations = useMemo(
     () =>
-      FACILITY_SPECIALIZATIONS.filter(
-        (spec) => spec.id !== 'none' && spec.allowedRoles.includes(facility.role)
-      ),
-    [facility.role]
+      FACILITY_SPECIALIZATIONS.filter((spec) => {
+        if (spec.id === 'none' || !spec.allowedRoles.includes(facility.role)) return false;
+        if (spec.id === currentSpecId) return true;
+        if (spec.unlockDomain && !discoveredSecretSet.has(spec.unlockDomain)) return false;
+        return true;
+      }),
+    [facility.role, currentSpecId, discoveredSecretSet]
   );
+  const visibleSpecializations = useMemo(() => {
+    const unlocked: typeof roleSpecializations = [];
+    const locked: typeof roleSpecializations = [];
+    for (const spec of roleSpecializations) {
+      const isActive = currentSpecId === spec.id;
+      const unlock = isSpecializationUnlocked(
+        spec,
+        state.unlockedNodes,
+        state.mods.activeTags,
+        state.discoveredSecrets ?? []
+      );
+      if (isActive || unlock.unlocked) unlocked.push(spec);
+      else locked.push(spec);
+    }
+    return { unlocked, locked };
+  }, [roleSpecializations, currentSpecId, state.unlockedNodes, state.mods.activeTags, state.discoveredSecrets]);
 
-  // Modules compatible with this role
+  // Modules compatible with this role (never expose undiscovered secret domains!)
   const roleModules = useMemo(
     () =>
-      FACILITY_MODULES.filter(
-        (mod) => mod.allowedRoles.includes(facility.role) && !installedModules.includes(mod.id)
-      ),
-    [facility.role, installedModules]
+      FACILITY_MODULES.filter((mod) => {
+        if (!mod.allowedRoles.includes(facility.role) || installedModules.includes(mod.id)) {
+          return false;
+        }
+        if (mod.unlockDomain && !discoveredSecretSet.has(mod.unlockDomain)) return false;
+        return true;
+      }),
+    [facility.role, installedModules, discoveredSecretSet]
   );
+  const visibleModules = useMemo(() => {
+    const unlocked: typeof roleModules = [];
+    const locked: typeof roleModules = [];
+    for (const mod of roleModules) {
+      const unlock = isModuleUnlocked(
+        mod,
+        state.unlockedNodes,
+        state.mods.activeTags,
+        state.discoveredSecrets ?? []
+      );
+      if (unlock.unlocked) unlocked.push(mod);
+      else locked.push(mod);
+    }
+    return { unlocked, locked };
+  }, [roleModules, state.unlockedNodes, state.mods.activeTags, state.discoveredSecrets]);
 
   const demolishRefundEur = getDemolishRefundEur(facility);
   const canDemolish = state.placedFacilities.length > 1 && Boolean(onDemolishFacility);
@@ -231,6 +286,13 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
   const utilizationPct = Math.round((facility.utilization ?? 0) * 100);
   const spoilagePct = Math.round((facility.dailySpoilageRate ?? 0) * 100);
   const cannibPct = Math.round(facility.cannibalizationPct ?? 0);
+  const mafiaSys = state.domainSystems?.mafia;
+  const dirtyCashStalled = Boolean(
+    mafiaSys &&
+      mafiaSys.dirtyEur >= 500 &&
+      mafiaSys.dailyDirtyIncomeEur > 0 &&
+      mafiaSys.launderingCapacityPerDay < mafiaSys.dailyDirtyIncomeEur * 0.9
+  );
 
   return (
     <aside
@@ -617,6 +679,24 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                 <ArrowUpCircle className="h-3.5 w-3.5" />
                 Aufwerten
               </button>
+
+              {sameTierCountInRegion > 1 && upgradeUnlocked && onBulkUpgradeFacilities && (
+                <button
+                  type="button"
+                  disabled={maxBulkUpgradeCount <= 1}
+                  onClick={() => onBulkUpgradeFacilities(facility.regionId, facility.tierKey)}
+                  className={`flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
+                    maxBulkUpgradeCount > 1
+                      ? 'cursor-pointer border border-amber-400/60 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                      : 'cursor-not-allowed border border-slate-800 bg-slate-900 text-slate-500'
+                  }`}
+                >
+                  <ArrowUpCircle className="h-3 w-3" />
+                  {maxBulkUpgradeCount > 1
+                    ? `${maxBulkUpgradeCount}× im Land aufwerten (${formatEur(maxBulkUpgradeCount * upgradeCostEur)})`
+                    : `Alle im Land aufwerten (${sameTierCountInRegion}×)`}
+                </button>
+              )}
             </div>
           ) : (
             <p className="mt-1.5 text-[10px] text-slate-400">
@@ -645,7 +725,10 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
             </div>
 
             <div className="space-y-1.5">
-              {roleSpecializations.map((spec) => {
+              {(showLockedSpecs
+                ? [...visibleSpecializations.unlocked, ...visibleSpecializations.locked]
+                : visibleSpecializations.unlocked
+              ).map((spec) => {
                 const isActive = currentSpecId === spec.id;
                 const unlock = isSpecializationUnlocked(
                   spec,
@@ -705,6 +788,11 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                           {isActive && (
                             <span className="rounded bg-emerald-500/20 px-1 py-px text-[9px] font-bold text-emerald-300">
                               Aktiv
+                            </span>
+                          )}
+                          {!isActive && dirtyCashStalled && spec.id === 'schatten_waschkueche' && (
+                            <span className="rounded border border-amber-400/60 bg-amber-500/20 px-1 py-px text-[9px] font-bold text-amber-200">
+                              Löst Stau
                             </span>
                           )}
                         </div>
@@ -767,6 +855,22 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                   </div>
                 );
               })}
+              {visibleSpecializations.unlocked.length === 0 && !showLockedSpecs && (
+                <p className="text-[10px] text-slate-400">
+                  Noch keine Spezialrolle freigeschaltet.
+                </p>
+              )}
+              {visibleSpecializations.locked.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowLockedSpecs((v) => !v)}
+                  className="w-full rounded-lg border border-slate-800 bg-slate-950/60 px-2 py-1 text-[10px] font-semibold text-slate-400 transition hover:border-slate-700 hover:text-slate-200 cursor-pointer"
+                >
+                  {showLockedSpecs
+                    ? 'Gesperrte ausblenden'
+                    : `${visibleSpecializations.locked.length} gesperrte Vorschau anzeigen`}
+                </button>
+              )}
             </div>
           </section>
         )}
@@ -836,7 +940,10 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                 <div className="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">
                   Verfügbare Module
                 </div>
-                {roleModules.map((mod) => {
+                {(showLockedMods
+                  ? [...visibleModules.unlocked, ...visibleModules.locked]
+                  : visibleModules.unlocked
+                ).map((mod) => {
                   const unlock = isModuleUnlocked(
                     mod,
                     state.unlockedNodes,
@@ -864,6 +971,11 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                               style={{ backgroundColor: mod.color }}
                             />
                             <span className="truncate">{mod.name}</span>
+                            {dirtyCashStalled && mod.id === 'hinterzimmer_safe' && (
+                              <span className="shrink-0 rounded border border-amber-400/60 bg-amber-500/20 px-1 py-px text-[9px] font-bold text-amber-200">
+                                Löst Stau
+                              </span>
+                            )}
                           </div>
                           <p className="mt-0.5 text-[9.5px] leading-snug text-slate-400">
                             {mod.description}
@@ -908,6 +1020,22 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                     </div>
                   );
                 })}
+                {visibleModules.unlocked.length === 0 && !showLockedMods && (
+                  <p className="text-[10px] text-slate-400">
+                    Noch keine Module freigeschaltet.
+                  </p>
+                )}
+                {visibleModules.locked.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowLockedMods((v) => !v)}
+                    className="w-full rounded-lg border border-slate-800 bg-slate-950/60 px-2 py-1 text-[10px] font-semibold text-slate-400 transition hover:border-slate-700 hover:text-slate-200 cursor-pointer"
+                  >
+                    {showLockedMods
+                      ? 'Gesperrte ausblenden'
+                      : `${visibleModules.locked.length} gesperrte Vorschau anzeigen`}
+                  </button>
+                )}
               </div>
             )}
           </section>

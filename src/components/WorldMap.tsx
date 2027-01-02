@@ -225,6 +225,7 @@ export interface WorldMapProps {
   selectedFacilityId?: string | null;
   onSelectFacility?: (facilityId: string | null) => void;
   onUpgradeFacility?: (facilityId: string) => void;
+  onBulkUpgradeFacilities?: (regionId: string, tierKey: string) => void;
   onDemolishFacility?: (facilityId: string) => void;
   onRenameFacility?: (facilityId: string, name: string) => void;
   onAssignSpecialization?: (facilityId: string, specId: FacilitySpecializationId) => void;
@@ -464,8 +465,8 @@ function decodeHexRegionLoopsLod6(bytes: Uint8Array): Map<number, HexRegionPathE
       if (lMaxX > maxX) maxX = lMaxX;
       if (lMinY < minY) minY = lMinY;
       if (lMaxY > maxY) maxY = lMaxY;
-      if (lMaxX - lMinX >= 0.35 || lMaxY - lMinY >= 0.35) {
-        const simp = simplifyClosedLoop(loopCoords, 0.38);
+      if (lMaxX - lMinX >= 0.1 || lMaxY - lMinY >= 0.1) {
+        const simp = simplifyClosedLoop(loopCoords, 0.08);
         if (simp.length >= 6) {
           simplePath.moveTo(simp[0], simp[1]);
           for (let j = 2; j < simp.length; j += 2) {
@@ -1370,6 +1371,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   selectedFacilityId,
   onSelectFacility,
   onUpgradeFacility,
+  onBulkUpgradeFacilities,
   onDemolishFacility,
   onRenameFacility,
   onAssignSpecialization,
@@ -1774,6 +1776,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         onSelectTier(null);
       } else if (effectiveSelectedFacilityId) {
         setSelectedFacility(null);
+        onSelectRegion(null);
+        setSelectedCell(null);
+        setMobileSheetExpanded(false);
+      } else if (selectedRegionId || selectedCell) {
+        onSelectRegion(null);
+        setSelectedCell(null);
+        setMobileSheetExpanded(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -1785,6 +1794,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     onSelectTier,
     effectiveSelectedFacilityId,
     setSelectedFacility,
+    onSelectRegion,
+    selectedRegionId,
+    selectedCell,
   ]);
 
   // Measure viewport via ResizeObserver
@@ -3061,8 +3073,28 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     const drawRegionMarketOverlay = (clipRect?: { x: number; y: number; w: number; h: number }) => {
       if (curHeatmap !== 'clean' || !hasRegionHexPaths) return;
       const curRegions = curState.regions;
+      const activeShareEntries: Array<{ entry: HexRegionPathEntry; alpha: number }> = [];
+      for (let ri = 0; ri < REGIONS.length; ri++) {
+        const rs = curRegions[REGIONS[ri].id];
+        const share = rs ? rs.marketShare : 0;
+        if (share <= 1) continue;
+        const entry = mapBundle.regionHexPaths.get(ri);
+        if (!entry) continue;
+        const alpha = clamp((share / 100) * 0.34 + 0.06, 0.06, 0.38);
+        activeShareEntries.push({ entry, alpha });
+      }
+      if (activeShareEntries.length === 0) return;
+
       const visMinWy = Math.max(0, (-panBleedY - worldTopPx) / pxPerWorld);
       const visMaxWy = Math.min(WORLD_H, (viewportSize.h + panBleedY - worldTopPx) / pxPerWorld);
+      const overlayCoastLoops =
+        curHexLod === 0
+          ? mapBundle.hexCoastLoopsLod0
+          : curHexLod === 1
+          ? mapBundle.hexCoastLoopsLod1
+          : mapBundle.hexCoastLoops;
+      const shouldClipToCoast = curHexLod < HEX_MAX_LOD && hasLod6Coast;
+
       ctx.save();
       if (clipRect) {
         ctx.beginPath();
@@ -3076,12 +3108,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         ctx.save();
         ctx.translate(worldLeftPx + kOffsetPx, worldTopPx);
         ctx.scale(pxPerWorld, pxPerWorld);
-        for (let ri = 0; ri < REGIONS.length; ri++) {
-          const rs = curRegions[REGIONS[ri].id];
-          const share = rs ? rs.marketShare : 0;
-          if (share <= 1) continue;
-          const entry = mapBundle.regionHexPaths.get(ri);
-          if (!entry) continue;
+        if (shouldClipToCoast) {
+          const coastClipPath =
+            useWorldMode && mapBundle.hexCoastFullPath2D
+              ? mapBundle.hexCoastFullPath2D
+              : buildClippedHexCoastPath2D(
+                  overlayCoastLoops,
+                  copyMinWx - 2,
+                  copyMaxWx + 2,
+                  visMinWy - 2,
+                  visMaxWy + 2
+                );
+          ctx.clip(coastClipPath, 'evenodd');
+        }
+        for (let i = 0; i < activeShareEntries.length; i++) {
+          const { entry, alpha } = activeShareEntries[i];
           if (
             entry.maxX < copyMinWx ||
             entry.minX > copyMaxWx ||
@@ -3090,9 +3131,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           ) {
             continue;
           }
-          const alpha = clamp((share / 100) * 0.34 + 0.06, 0.06, 0.38);
           ctx.fillStyle = `rgba(245, 158, 11, ${alpha.toFixed(3)})`;
-          ctx.fill(curHexLod < HEX_MAX_LOD ? entry.simplePath : entry.path, 'evenodd');
+          // Always use exact LOD-6 region contour so overlay aligns cleanly with rendered borders & coastlines
+          ctx.fill(entry.path, 'evenodd');
         }
         ctx.restore();
       }
@@ -3417,8 +3458,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   ]);
 
   const supplyLinesSig = useMemo(() => {
-    if (precomputedFacilities.length === 0) return '';
-    const parts: string[] = [];
+    if (precomputedFacilities.length === 0) return `lod${hexLod}`;
+    const parts: string[] = [`lod${hexLod}`];
     for (let i = 0; i < precomputedFacilities.length; i++) {
       const f = precomputedFacilities[i].fac;
       if (f.hubId) {
@@ -3426,17 +3467,20 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       }
     }
     return parts.join('|');
-  }, [precomputedFacilities]);
-  const supplyInputsRef = useRef({ precomputedFacilities, precomputedFacilityById });
-  supplyInputsRef.current = { precomputedFacilities, precomputedFacilityById };
+  }, [precomputedFacilities, hexLod]);
+  const supplyInputsRef = useRef({ precomputedFacilities, precomputedFacilityById, hexLod });
+  supplyInputsRef.current = { precomputedFacilities, precomputedFacilityById, hexLod };
 
-  // Precomputed world-space Hub-to-Retail supply polylines + O(1) entity lookup index (stable across daily ticks!)
+  // Precomputed hex-to-hex Hub-to-Retail supply polylines with LOD deduplication (1 line per unique hex pair per LOD!)
   const { facilitySupplyLines, supplyLinesByEntityId } = useMemo(() => {
-    const { precomputedFacilities: curFacs, precomputedFacilityById: curById } =
-      supplyInputsRef.current;
+    const {
+      precomputedFacilities: curFacs,
+      precomputedFacilityById: curById,
+      hexLod: curHexLod,
+    } = supplyInputsRef.current;
     type SupplyLineEntry = {
-      facId: string;
-      hubId: string;
+      facIds: Set<string>;
+      hubIds: Set<string>;
       pts: Float32Array;
       minWx: number;
       maxWx: number;
@@ -3445,12 +3489,16 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       undersupplied: boolean;
     };
     const lines: SupplyLineEntry[] = [];
+    const byHexEdge = new Map<string, SupplyLineEntry>();
     const byEntity = new Map<string, SupplyLineEntry[]>();
 
     const indexLine = (entityId: string, entry: SupplyLineEntry) => {
       const arr = byEntity.get(entityId);
-      if (arr) arr.push(entry);
-      else byEntity.set(entityId, [entry]);
+      if (!arr) {
+        byEntity.set(entityId, [entry]);
+      } else if (!arr.includes(entry)) {
+        arr.push(entry);
+      }
     };
 
     for (let fIdx = 0; fIdx < curFacs.length; fIdx++) {
@@ -3460,9 +3508,28 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       const hubPf = curById.get(fac.hubId);
       if (!hubPf) continue;
 
-      const wrappedFacWx = computeWrappedRouteTargetX(hubPf.wx, pf.wx, WORLD_W);
-      const dx = wrappedFacWx - hubPf.wx;
-      const dy = pf.wy - hubPf.wy;
+      const hubHex = worldPxToHex(wrapWorldX(hubPf.wx, WORLD_W), hubPf.wy, curHexLod);
+      const facHex = worldPxToHex(wrapWorldX(pf.wx, WORLD_W), pf.wy, curHexLod);
+      // Skip self-loops inside the same coarse hex tile
+      if (hubHex.col === facHex.col && hubHex.row === facHex.row) continue;
+
+      const edgeKey = `${hubHex.col},${hubHex.row}->${facHex.col},${facHex.row}`;
+      const isUndersupplied = fac.supplyRatio < 0.9;
+      const existing = byHexEdge.get(edgeKey);
+      if (existing) {
+        existing.facIds.add(fac.id);
+        existing.hubIds.add(hubPf.fac.id);
+        if (isUndersupplied) existing.undersupplied = true;
+        indexLine(fac.id, existing);
+        indexLine(hubPf.fac.id, existing);
+        continue;
+      }
+
+      const hubCenter = hexToWorldPx(hubHex.col, hubHex.row, curHexLod);
+      const facCenter = hexToWorldPx(facHex.col, facHex.row, curHexLod);
+      const wrappedFacWx = computeWrappedRouteTargetX(hubCenter.wx, facCenter.wx, WORLD_W);
+      const dx = wrappedFacWx - hubCenter.wx;
+      const dy = facCenter.wy - hubCenter.wy;
 
       let pts: Float32Array;
       let minWx: number;
@@ -3470,19 +3537,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       let minWy: number;
       let maxWy: number;
 
-      // Fast 2-point straight segment for local hub-to-retail connections (< 40 world px)
+      // Fast 2-point straight segment between hex centers for local connections (< 40 world px)
       if (dx * dx + dy * dy < 1600) {
         pts = new Float32Array(4);
-        pts[0] = hubPf.wx;
-        pts[1] = hubPf.wy;
+        pts[0] = hubCenter.wx;
+        pts[1] = hubCenter.wy;
         pts[2] = wrappedFacWx;
-        pts[3] = pf.wy;
-        minWx = hubPf.wx < wrappedFacWx ? hubPf.wx : wrappedFacWx;
-        maxWx = hubPf.wx > wrappedFacWx ? hubPf.wx : wrappedFacWx;
-        minWy = hubPf.wy < pf.wy ? hubPf.wy : pf.wy;
-        maxWy = hubPf.wy > pf.wy ? hubPf.wy : pf.wy;
+        pts[3] = facCenter.wy;
+        minWx = hubCenter.wx < wrappedFacWx ? hubCenter.wx : wrappedFacWx;
+        maxWx = hubCenter.wx > wrappedFacWx ? hubCenter.wx : wrappedFacWx;
+        minWy = hubCenter.wy < facCenter.wy ? hubCenter.wy : facCenter.wy;
+        maxWy = hubCenter.wy > facCenter.wy ? hubCenter.wy : facCenter.wy;
       } else {
-        const segs = greatCircleSegments(hubPf.lon, hubPf.lat, pf.lon, pf.lat, 8);
+        const hubLL = worldPxToLonLat(hubCenter.wx, hubCenter.wy, WORLD_W, WORLD_H);
+        const facLL = worldPxToLonLat(facCenter.wx, facCenter.wy, WORLD_W, WORLD_H);
+        const segs = greatCircleSegments(hubLL.lon, hubLL.lat, facLL.lon, facLL.lat, 8);
         const flat: Array<{ lon: number; lat: number }> = [];
         for (const seg of segs) {
           for (const pt of seg) flat.push(pt);
@@ -3495,9 +3564,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         maxWx = first.wx;
         minWy = first.wy;
         maxWy = first.wy;
-        pts[0] = first.wx;
-        pts[1] = first.wy;
-        for (let i = 1; i < flat.length; i++) {
+        pts[0] = hubCenter.wx;
+        pts[1] = hubCenter.wy;
+        for (let i = 1; i < flat.length - 1; i++) {
           const raw = lonLatToWorldPx(flat[i].lon, flat[i].lat, WORLD_W, WORLD_H);
           const wx = computeWrappedRouteTargetX(prevWx, raw.wx, WORLD_W);
           prevWx = wx;
@@ -3508,18 +3577,26 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           if (raw.wy < minWy) minWy = raw.wy;
           if (raw.wy > maxWy) maxWy = raw.wy;
         }
+        const lastIdx = flat.length - 1;
+        pts[lastIdx * 2] = wrappedFacWx;
+        pts[lastIdx * 2 + 1] = facCenter.wy;
+        if (wrappedFacWx < minWx) minWx = wrappedFacWx;
+        if (wrappedFacWx > maxWx) maxWx = wrappedFacWx;
+        if (facCenter.wy < minWy) minWy = facCenter.wy;
+        if (facCenter.wy > maxWy) maxWy = facCenter.wy;
       }
 
       const entry: SupplyLineEntry = {
-        facId: fac.id,
-        hubId: hubPf.fac.id,
+        facIds: new Set([fac.id]),
+        hubIds: new Set([hubPf.fac.id]),
         pts,
         minWx,
         maxWx,
         minWy,
         maxWy,
-        undersupplied: fac.supplyRatio < 0.9,
+        undersupplied: isUndersupplied,
       };
+      byHexEdge.set(edgeKey, entry);
       lines.push(entry);
       indexLine(fac.id, entry);
       indexLine(hubPf.fac.id, entry);
@@ -3678,7 +3755,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               continue;
             }
             const isFocusedLine =
-              focusId !== null && (line.facId === focusId || line.hubId === focusId);
+              focusId !== null && (line.facIds.has(focusId) || line.hubIds.has(focusId));
             if (
               denseNetwork &&
               isCompactDevice &&
@@ -3928,41 +4005,87 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           }
         }
 
-        // Pass D: glowing cluster pill badges ×N (cached text widths, zero per-badge save/restore)
+        // Pass D: compact, screen-space-merged cluster pill badges ×N (zero pill-on-pill overlap!)
         if (badges.length > 0) {
-          ctx.font = 'bold 11px ui-sans-serif, system-ui, -apple-system, sans-serif';
+          const isMacroBadge = lod === 'macro' || hexLod < HEX_MAX_LOD;
+          ctx.font = isMacroBadge
+            ? 'bold 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif'
+            : 'bold 11px ui-sans-serif, system-ui, -apple-system, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          const hasRoundRect = typeof ctx.roundRect === 'function';
-          for (let i = 0; i < badges.length; i++) {
-            const b = badges[i];
-            const label = `×${b.count}`;
-            let tw = BADGE_WIDTH_CACHE.get(label);
+          const ph = isMacroBadge ? 14 : 18;
+          const minPadW = isMacroBadge ? 18 : 28;
+          const padX = isMacroBadge ? 7 : 12;
+          const radius = ph / 2;
+
+          // Merge colliding cluster badges into the largest cluster so pills never pile up
+          const sortedBadges = [...badges].sort((a, b) => b.count - a.count);
+          const mergedBadges: Array<{
+            sx: number;
+            sy: number;
+            count: number;
+            badgeColor: string;
+            pw: number;
+          }> = [];
+          for (let i = 0; i < sortedBadges.length; i++) {
+            const b = sortedBadges[i];
+            const probeLabel = `×${b.count}`;
+            let tw = BADGE_WIDTH_CACHE.get(probeLabel);
             if (tw === undefined) {
-              tw = ctx.measureText(label).width;
+              tw = ctx.measureText(probeLabel).width;
               if (BADGE_WIDTH_CACHE.size > 512) BADGE_WIDTH_CACHE.clear();
-              BADGE_WIDTH_CACHE.set(label, tw);
+              BADGE_WIDTH_CACHE.set(probeLabel, tw);
             }
-            const pw = Math.max(28, tw + 12);
-            const ph = 18;
+            const pw = Math.max(minPadW, tw + padX);
+            let target: (typeof mergedBadges)[number] | null = null;
+            for (let j = 0; j < mergedBadges.length; j++) {
+              const m = mergedBadges[j];
+              const gapX = (pw + m.pw) / 2 + 2;
+              const gapY = ph + 2;
+              if (Math.abs(b.sx - m.sx) < gapX && Math.abs(b.sy - m.sy) < gapY) {
+                target = m;
+                break;
+              }
+            }
+            if (target) {
+              target.count += b.count;
+              const nextLabel = `×${target.count}`;
+              let ntw = BADGE_WIDTH_CACHE.get(nextLabel);
+              if (ntw === undefined) {
+                ntw = ctx.measureText(nextLabel).width;
+                if (BADGE_WIDTH_CACHE.size > 512) BADGE_WIDTH_CACHE.clear();
+                BADGE_WIDTH_CACHE.set(nextLabel, ntw);
+              }
+              target.pw = Math.max(minPadW, ntw + padX);
+              if (b.badgeColor === '#ef4444') target.badgeColor = '#ef4444';
+            } else {
+              mergedBadges.push({ sx: b.sx, sy: b.sy, count: b.count, badgeColor: b.badgeColor, pw });
+            }
+          }
+
+          const hasRoundRect = typeof ctx.roundRect === 'function';
+          for (let i = 0; i < mergedBadges.length; i++) {
+            const b = mergedBadges[i];
+            const label = `×${b.count}`;
+            const pw = b.pw;
             const px = b.sx - pw / 2;
             const py = b.sy - ph / 2;
 
             ctx.beginPath();
             if (hasRoundRect) {
-              ctx.roundRect(px, py, pw, ph, 9);
+              ctx.roundRect(px, py, pw, ph, radius);
             } else {
               ctx.rect(px, py, pw, ph);
             }
-            ctx.globalAlpha = 0.28;
+            ctx.globalAlpha = isMacroBadge ? 0.16 : 0.28;
             ctx.strokeStyle = b.badgeColor;
-            ctx.lineWidth = 4.5;
+            ctx.lineWidth = isMacroBadge ? 2.5 : 4.5;
             ctx.stroke();
             ctx.globalAlpha = 1;
 
             ctx.fillStyle = 'rgba(11, 16, 25, 0.92)';
             ctx.fill();
-            ctx.lineWidth = 1.45;
+            ctx.lineWidth = isMacroBadge ? 1.05 : 1.45;
             ctx.strokeStyle = b.badgeColor;
             ctx.stroke();
 
@@ -5247,10 +5370,34 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedRegionId, state.hqRegionId, regionShareSig]);
 
-  // Memoized collision-culled macro region labels (never recomputed on mouse hover!)
+  // Memoized collision-culled macro region labels (avoids cluster badges & never overlaps!)
   const visibleMacroLabels = useMemo(() => {
     if (!mapBundle || lod !== 'macro') return [];
     const placedBoxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+    const clusterBoxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+    for (const k of visibleCopies) {
+      const kOffsetPx = k * WORLD_W * pxPerWorld;
+      for (const group of hexFacilityGroups.values()) {
+        if (group.facilities.length < 2) continue;
+        const bx = worldLeftPx + kOffsetPx + group.wx * pxPerWorld;
+        const by = worldTopPx + group.wy * pxPerWorld;
+        if (bx < -40 || bx > viewportSize.w + 40 || by < -30 || by > viewportSize.h + 30) continue;
+        clusterBoxes.push({ x1: bx - 12, y1: by - 9, x2: bx + 12, y2: by + 9 });
+      }
+    }
+    const hitsAny = (
+      boxes: Array<{ x1: number; y1: number; x2: number; y2: number }>,
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number
+    ) => {
+      for (let i = 0; i < boxes.length; i++) {
+        const b = boxes[i];
+        if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) return b;
+      }
+      return null;
+    };
     const out: Array<{
       key: string;
       regionId: string;
@@ -5280,24 +5427,28 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         const shortName = getRegionShortLabel(region.id, region.name);
         const labelW = Math.max(36, shortName.length * 5.8 + 8);
         const labelH = showShare ? 22 : 12;
-        const topY = sy - (showShare ? 11 : 2);
-        const x1 = sx - labelW / 2 - 2;
-        const x2 = sx + labelW / 2 + 2;
-        const y1 = topY - labelH / 2 - 1;
-        const y2 = topY + labelH / 2 + 1;
+        let topY = sy - (showShare ? 11 : 2);
+        let x1 = sx - labelW / 2 - 2;
+        let x2 = sx + labelW / 2 + 2;
+        let y1 = topY - labelH / 2 - 1;
+        let y2 = topY + labelH / 2 + 1;
+
+        // If a label lands on a ×N cluster pill, nudge it cleanly above the pill
+        const hitCluster = hitsAny(clusterBoxes, x1, y1, x2, y2);
+        if (hitCluster) {
+          topY = hitCluster.y1 - labelH / 2 - 2;
+          y1 = topY - labelH / 2 - 1;
+          y2 = topY + labelH / 2 + 1;
+        }
 
         const isPriority = isSel || isHq;
-        let collides = false;
-        if (!isPriority) {
-          for (let i = 0; i < placedBoxes.length; i++) {
-            const b = placedBoxes[i];
-            if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) {
-              collides = true;
-              break;
-            }
-          }
+        if (
+          !isPriority &&
+          (hitsAny(placedBoxes, x1, y1, x2, y2) !== null ||
+            hitsAny(clusterBoxes, x1, y1, x2, y2) !== null)
+        ) {
+          continue;
         }
-        if (collides) continue;
         placedBoxes.push({ x1, y1, x2, y2 });
         out.push({
           key: `mlbl-${k}-${region.id}`,
@@ -5319,6 +5470,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     lod,
     visibleCopies,
     orderedRegions,
+    hexFacilityGroups,
     pxPerWorld,
     worldLeftPx,
     worldTopPx,
@@ -6287,12 +6439,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         <FacilityInspectorDrawer
           state={state}
           facility={selectedFacility}
-          onClose={() => setSelectedFacility(null)}
+          onClose={() => {
+            setSelectedFacility(null);
+            onSelectRegion(null);
+            setSelectedCell(null);
+            setMobileSheetExpanded(false);
+          }}
           onJumpToFacility={jumpToFacility}
           onUpgradeFacility={onUpgradeFacility}
+          onBulkUpgradeFacilities={onBulkUpgradeFacilities}
           onDemolishFacility={(id) => {
             onDemolishFacility?.(id);
             setSelectedFacility(null);
+            onSelectRegion(null);
+            setSelectedCell(null);
+            setMobileSheetExpanded(false);
           }}
           onRenameFacility={onRenameFacility}
           onAssignSpecialization={onAssignSpecialization}
@@ -6734,6 +6895,38 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       )}
                     </div>
                   </div>
+
+                  {(() => {
+                    const sealedUntil =
+                      state.governance?.probation?.sealedRegionsUntilDay?.[selectedRegion.id] ?? 0;
+                    const sealDaysLeft = sealedUntil > state.day ? sealedUntil - state.day : 0;
+                    const hotspot = (state.equilibrium?.oversight?.hotspotRegions ?? []).find(
+                      (h) => h.regionId === selectedRegion.id && (h.weightedScore >= 1.0 || h.streakDays > 0)
+                    );
+                    if (sealDaysLeft === 0 && !hotspot) return null;
+                    return (
+                      <div className="space-y-1">
+                        {sealDaysLeft > 0 && (
+                          <div className="rounded-lg border border-red-500/55 bg-red-950/45 px-2.5 py-1.5 text-[10px] font-semibold text-red-200">
+                            Behördlich versiegelt · noch {sealDaysLeft} T.
+                          </div>
+                        )}
+                        {hotspot && (
+                          <div
+                            className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-semibold ${
+                              hotspot.weightedScore >= 3.0
+                                ? 'border-red-500/50 bg-red-950/40 text-red-200'
+                                : 'border-amber-500/45 bg-amber-950/35 text-amber-200'
+                            }`}
+                          >
+                            Prüfungs-Schwerpunkt: Last{' '}
+                            {hotspot.weightedScore.toFixed(1).replace('.', ',')}/3,0 · Quorum{' '}
+                            {hotspot.streakDays}/5 T. ({hotspot.citedCount} Standorte)
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {/* Market Share Progress */}
                   <div>

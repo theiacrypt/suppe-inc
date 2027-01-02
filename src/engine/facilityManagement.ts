@@ -142,6 +142,277 @@ export function upgradeFacilityTier(
   };
 }
 
+export function upgradeFacilitiesBulkInRegion(
+  state: GameState,
+  regionId: string,
+  tierKey: string
+): FacilityOpResult & { upgradedCount: number; totalCostEur: number } {
+  const nextTierKey = getNextUpgradeTierKey(tierKey);
+  if (!nextTierKey) {
+    return {
+      ok: false,
+      error: 'Diese Ausbaustufe ist bereits maximal.',
+      state,
+      upgradedCount: 0,
+      totalCostEur: 0,
+    };
+  }
+  const nextTier = FACILITY_TIER_MAP[nextTierKey];
+  if (!nextTier) {
+    return { ok: false, error: 'Ziel-Ausbaustufe nicht gefunden.', state, upgradedCount: 0, totalCostEur: 0 };
+  }
+  if (nextTier.unlockNodeId && !state.unlockedNodes.includes(nextTier.unlockNodeId)) {
+    const nodeName = NODE_MAP[nextTier.unlockNodeId]?.name ?? nextTier.unlockNodeId;
+    return {
+      ok: false,
+      error: `Benötigt erst das Upgrade „${nodeName}“.`,
+      state,
+      upgradedCount: 0,
+      totalCostEur: 0,
+    };
+  }
+
+  const unitCost = getUpgradeCostEur(tierKey, nextTierKey);
+  const candidates = state.placedFacilities.filter(
+    (f) => f.regionId === regionId && f.tierKey === tierKey
+  );
+  if (candidates.length === 0) {
+    return { ok: false, error: 'Keine passenden Filialen gefunden.', state, upgradedCount: 0, totalCostEur: 0 };
+  }
+  const maxAffordable = unitCost > 0 ? Math.floor(state.eur / unitCost) : candidates.length;
+  const upgradeCount = Math.min(candidates.length, maxAffordable);
+  if (upgradeCount <= 0) {
+    return {
+      ok: false,
+      error: `Zu wenig sauberes Budget (${Math.floor(state.eur)} € / ${unitCost} € je Filiale).`,
+      state,
+      upgradedCount: 0,
+      totalCostEur: 0,
+    };
+  }
+
+  const targetIds = new Set(candidates.slice(0, upgradeCount).map((f) => f.id));
+  const nextRole = nextTier.role ?? getFacilityRoleForTierKey(nextTierKey);
+  const totalCostEur = unitCost * upgradeCount;
+  const nextPlaced = state.placedFacilities.map((f) =>
+    targetIds.has(f.id)
+      ? {
+          ...f,
+          tierKey: nextTierKey,
+          role: nextRole,
+          ...(f.hexCol !== undefined ? { hexCol: f.hexCol } : {}),
+          ...(f.hexRow !== undefined ? { hexRow: f.hexRow } : {}),
+        }
+      : f
+  );
+
+  const draft: GameState = {
+    ...state,
+    eur: round2(state.eur - totalCostEur),
+    placedFacilities: nextPlaced,
+    regions: syncRegionFacilitiesFromPlaced(state.regions, nextPlaced),
+  };
+
+  const econ = computeRegionAndGlobalEconomy(draft, false);
+  const prevLabel = FACILITY_TIER_LABELS[tierKey] ?? tierKey;
+  const nextLabel = FACILITY_TIER_LABELS[nextTierKey] ?? nextTierKey;
+  const regionName = REGION_MAP[regionId]?.name ?? regionId;
+  const telemetry = recordTelemetryAction(
+    draft,
+    'UPGRADE',
+    `Bulk ${upgradeCount}× ${prevLabel} -> ${nextLabel} in ${regionName} für ${totalCostEur} €`
+  );
+
+  return {
+    ok: true,
+    upgradedCount: upgradeCount,
+    totalCostEur,
+    state: {
+      ...draft,
+      regions: econ.regions,
+      placedFacilities: econ.placedFacilities,
+      finance: econ.finance,
+      globalMarketShare: econ.globalMarketShare,
+      telemetry,
+    },
+  };
+}
+
+export function rollOutLaunderingNetwork(
+  state: GameState
+): FacilityOpResult & {
+  specsAdded: number;
+  safesAdded: number;
+  addedCapacityPerDay: number;
+  totalCostEur: number;
+  totalCostRnd: number;
+  totalCostInf: number;
+  covered: boolean;
+} {
+  const empty = {
+    specsAdded: 0,
+    safesAdded: 0,
+    addedCapacityPerDay: 0,
+    totalCostEur: 0,
+    totalCostRnd: 0,
+    totalCostInf: 0,
+    covered: false,
+  };
+  if (!(state.discoveredSecrets ?? []).includes('mafia')) {
+    return { ok: false, error: 'Schalte zuerst die Unterwelt-Entwicklung frei.', state, ...empty };
+  }
+
+  const specDef = FACILITY_SPEC_MAP['schatten_waschkueche'];
+  const modDef = FACILITY_MODULE_MAP['hinterzimmer_safe'];
+  const specCap = specDef?.effects.launderPerDay ?? 380;
+  const modCap = modDef?.effects.launderPerDay ?? 180;
+  const mafia = state.domainSystems.mafia;
+  const inflow = Math.max(0, mafia.dailyDirtyIncomeEur);
+  const targetCap = Math.max(specCap, Math.ceil(inflow * 1.15));
+  let curCap = Math.max(0, mafia.launderingCapacityPerDay);
+
+  if (inflow > 0 && curCap >= inflow) {
+    return {
+      ok: false,
+      error: 'Waschkapazität deckt den täglichen Zufluss bereits ab.',
+      state,
+      ...empty,
+      covered: true,
+    };
+  }
+
+  let eur = state.eur;
+  let rnd = state.rnd;
+  let inf = state.inf;
+  let specsAdded = 0;
+  let safesAdded = 0;
+  let addedCap = 0;
+
+  const workingPlaced = state.placedFacilities.map((f) => ({
+    ...f,
+    installedModules: f.installedModules ? [...f.installedModules] : undefined,
+  }));
+  const regionHasSpec = new Set(
+    workingPlaced
+      .filter((f) => f.specialization === 'schatten_waschkueche')
+      .map((f) => f.regionId)
+  );
+
+  // Sort highest-earning eligible facilities first
+  const candidates = workingPlaced
+    .filter((f) => f.role === 'retail' || f.role === 'hub' || f.role === 'launder')
+    .sort((a, b) => b.dailyProfitEur - a.dailyProfitEur);
+
+  // Pass 1: Assign Schatten-Waschküche (best capacity/cost, max 1 per region, don't overwrite active roles)
+  if (specDef) {
+    for (const fac of candidates) {
+      if (curCap >= targetCap) break;
+      if (regionHasSpec.has(fac.regionId)) continue;
+      if (fac.specialization && fac.specialization !== 'none') continue;
+      if (!specDef.allowedRoles.includes(fac.role)) continue;
+      if (eur < specDef.costEur || rnd < specDef.costRnd || inf < specDef.costInf) break;
+      fac.specialization = 'schatten_waschkueche';
+      regionHasSpec.add(fac.regionId);
+      eur = round2(eur - specDef.costEur);
+      rnd = round2(rnd - specDef.costRnd);
+      inf = round2(inf - specDef.costInf);
+      specsAdded += 1;
+      curCap += specCap;
+      addedCap += specCap;
+    }
+  }
+
+  // Pass 2: Install Hinterzimmer-Safe modules into free slots if still below target capacity
+  if (modDef && curCap < targetCap) {
+    for (const fac of candidates) {
+      if (curCap >= targetCap) break;
+      if (!modDef.allowedRoles.includes(fac.role)) continue;
+      const curMods = fac.installedModules ?? [];
+      if (curMods.includes('hinterzimmer_safe')) continue;
+      if (curMods.length >= getModuleSlotCount(fac.tierKey, fac.role)) continue;
+      if (eur < modDef.costEur || rnd < modDef.costRnd || inf < modDef.costInf) break;
+      fac.installedModules = [...curMods, 'hinterzimmer_safe'];
+      eur = round2(eur - modDef.costEur);
+      rnd = round2(rnd - modDef.costRnd);
+      inf = round2(inf - modDef.costInf);
+      safesAdded += 1;
+      curCap += modCap;
+      addedCap += modCap;
+    }
+  }
+
+  if (specsAdded === 0 && safesAdded === 0) {
+    const minEur = Math.min(specDef?.costEur ?? Infinity, modDef?.costEur ?? Infinity);
+    const minRnd = Math.min(specDef?.costRnd ?? Infinity, modDef?.costRnd ?? Infinity);
+    const minInf = Math.min(specDef?.costInf ?? Infinity, modDef?.costInf ?? Infinity);
+    return {
+      ok: false,
+      error: `Zu wenig Budget oder kein freier Platz (ab ${Math.round(minEur)} € · ${minRnd} F&E · ${minInf} INF).`,
+      state,
+      ...empty,
+    };
+  }
+
+  const totalCostEur = round2(state.eur - eur);
+  const totalCostRnd = round2(state.rnd - rnd);
+  const totalCostInf = round2(state.inf - inf);
+  const nextShadowPool = state.resourcePools?.['shadow_cash']
+    ? {
+        ...state.resourcePools['shadow_cash'],
+        dailyCapacity: round2(curCap),
+      }
+    : undefined;
+
+  const draft: GameState = {
+    ...state,
+    eur,
+    rnd,
+    inf,
+    placedFacilities: workingPlaced,
+    domainSystems: {
+      ...state.domainSystems,
+      mafia: {
+        ...state.domainSystems.mafia,
+        launderingCapacityPerDay: round2(curCap),
+      },
+    },
+    ...(nextShadowPool
+      ? {
+          resourcePools: {
+            ...state.resourcePools,
+            shadow_cash: nextShadowPool,
+          },
+        }
+      : {}),
+  };
+
+  const econ = computeRegionAndGlobalEconomy(draft, false);
+  const telemetry = recordTelemetryAction(
+    draft,
+    'UPGRADE',
+    `Auto-Wasch-Netz: ${specsAdded}× Waschküche + ${safesAdded}× Safe (+${addedCap} €/T.) für ${totalCostEur} €`
+  );
+
+  return {
+    ok: true,
+    specsAdded,
+    safesAdded,
+    addedCapacityPerDay: addedCap,
+    totalCostEur,
+    totalCostRnd,
+    totalCostInf,
+    covered: inflow <= 0 || curCap >= inflow,
+    state: {
+      ...draft,
+      regions: econ.regions,
+      placedFacilities: econ.placedFacilities,
+      finance: econ.finance,
+      globalMarketShare: econ.globalMarketShare,
+      telemetry,
+    },
+  };
+}
+
 export function demolishFacility(
   state: GameState,
   facilityId: string

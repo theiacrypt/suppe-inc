@@ -309,9 +309,9 @@ class PixelCanvas {
     }
   }
 
-  /** Ground shadow oval placed cleanly beneath buildings */
-  shadow(cx = 32, cy = 53, rx = 18, ry = 6): void {
-    this.ellipse(cx, cy, rx, ry, P.ink, 95);
+  /** Ground shadow disabled to keep crisp flat hex aesthetic */
+  shadow(_cx = 32, _cy = 53, _rx = 18, _ry = 6): void {
+    // intentionally omitted
   }
 
   /** Adds a crisp 1px dark-ink outline around all opaque pixels */
@@ -358,9 +358,8 @@ class PixelCanvas {
 
 function drawBaseBuildings(outDir: string): string[] {
   const created: string[] = [];
-  const make = (name: string, fn: (c: PixelCanvas) => void, addShadow = true, rx = 18, ry = 6) => {
+  const make = (name: string, fn: (c: PixelCanvas) => void, _addShadow = false, _rx = 18, _ry = 6) => {
     const c = new PixelCanvas();
-    if (addShadow) c.shadow(32, 53, rx, ry);
     fn(c);
     c.applyOutline(P.ink);
     c.save(path.join(outDir, `${name}.png`));

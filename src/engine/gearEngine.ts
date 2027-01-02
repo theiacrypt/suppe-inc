@@ -601,7 +601,6 @@ export function getNodeFogLookahead(node: {
   if (node.fogLookahead === 1 || node.fogLookahead === 2) {
     return node.fogLookahead;
   }
-  if (!node.isStarterPath) return 2;
   return (node.pathDepth ?? 0) >= 2 ? 2 : 1;
 }
 
@@ -655,15 +654,16 @@ export function isNodeVisibleInFog(
   if (node.prereq.some((id) => owned.has(id))) return true;
   if (node.unlockAnyOf && node.unlockAnyOf.some((id) => owned.has(id))) return true;
 
-  // Decoupled 2-hop frontier preview governed solely by parent's fogLookahead
+  // Decoupled 2-hop frontier preview: NEVER spoil children of an unowned anchor node!
+  // Only reveal grandchildren once the parent is itself unlocked by at least one owned prerequisite.
   const candidateParents = [...(node.prereq ?? []), ...(node.unlockAnyOf ?? [])];
   for (const parentId of candidateParents) {
     const parent = NODE_MAP[parentId];
     if (!parent || getNodeFogLookahead(parent) < 2) continue;
+    if ((parent.prereq?.length ?? 0) === 0 && !owned.has(parent.id)) continue;
     const parentPathId = parent.pathId ?? NODE_PATH_MAP[parent.id]?.id;
     if (parentPathId && !unlockedPaths.has(parentPathId)) continue;
     const parentIsFrontier =
-      (parent.prereq?.length ?? 0) === 0 ||
       parent.prereq.some((gp) => owned.has(gp)) ||
       Boolean(parent.unlockAnyOf?.some((gp) => owned.has(gp)));
     if (parentIsFrontier) {
@@ -735,14 +735,8 @@ export function checkAndUnlockPaths(
         path.revealCopy?.body ||
         anchor.desc;
 
-      // Include the anchor plus up to 3 nearby path nodes for ideal spotlight camera framing
-      const previewNodeIds = [
-        anchor.id,
-        ...path.nodes
-          .filter((n) => n.id !== anchor.id && n.prereq.includes(anchor.id))
-          .slice(0, 4)
-          .map((n) => n.id),
-      ];
+      // Anchor-only reveal: never spoil child nodes before the player upgrades the anchor
+      const previewNodeIds = [anchor.id];
 
       newReveals.push({
         id: `reveal_${path.id}`,

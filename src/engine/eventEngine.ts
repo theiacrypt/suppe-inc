@@ -356,8 +356,9 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
         effects: {
           eurDelta: -650,
           authoritiesDelta: -4,
+          startPreventionMeasure: 'chargen_rueckruf',
           pressureDeltas: { hygieneDruck: -25 },
-          newsText: 'Konzern zahlt Verwarnung und präsentiert glänzende Edelstahlkessel für die Lokalpresse.',
+          newsText: 'Konzern zahlt Verwarnung, zieht betroffene Chargen zurück und präsentiert glänzende Edelstahlkessel.',
         },
       },
       {
@@ -422,6 +423,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
         effects: {
           eurDelta: -1100,
           authoritiesDelta: -6,
+          startPreventionMeasure: 'compliance_etat',
           pressureDeltas: { fahndungsDruck: -25 },
           newsText: 'Wirtschaftskanzlei bremst internationale Ermittlung mit 420-seitiger Geschäftsordnungsrüge.',
         },
@@ -535,6 +537,80 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
           authoritiesDelta: -6,
           pressureDeltas: { konkurrenzDruck: -32 },
           newsText: 'Ausschreibung bevorzugt normierte Flüssignahrung – Festkost-Allianz verliert Rückhalt.',
+        },
+      },
+    ],
+  },
+
+  evt_ops_auflage_warnung: {
+    id: 'evt_ops_auflage_warnung',
+    title: 'Ordnungsauflage auf Betriebsstätte',
+    category: 'crisis',
+    pressureId: 'hygieneDruck',
+    triggerReason: 'Mindestens ein Standort überschreitet die Aufsichtsschwelle und sammelt Verzugstage.',
+    body: 'Das örtliche Ordnungsamt hat eine laufende Auflage verhängt. Ohne Gegenmaßnahme laufen Bußgelder auf und nach 8 Verzugstagen droht eine gezielte Vollstreckung.',
+    options: [
+      {
+        id: 'opt_auflage_recall',
+        label: 'Freiwilliger Chargen-Rückruf',
+        desc: 'Zieht auffällige Ware aus dem Umlauf und senkt die Exponiertheit nach 3 Tagen Vorlauf.',
+        effects: {
+          startPreventionMeasure: 'chargen_rueckruf',
+          newsText: 'Freiwilliger Chargen-Rückruf gestartet – die Aufsicht registriert Kooperation.',
+        },
+      },
+      {
+        id: 'opt_auflage_compliance',
+        label: 'Externes Prüf- & Rechtsmandat',
+        desc: 'Unabhängige Prüfer begleiten die Akte und dämpfen neue Auflagen über 10 Tage.',
+        effects: {
+          startPreventionMeasure: 'compliance_etat',
+          newsText: 'Externes Prüf- & Rechtsmandat übernimmt die formelle Begleitung der Auflagen.',
+        },
+      },
+      {
+        id: 'opt_auflage_rebuild',
+        label: 'Diskrete Standort-Nachrüstung',
+        desc: 'Schleusen, Schallschutz und getrennte Entsorgung reduzieren lokale Sichtungsbefunde.',
+        effects: {
+          startPreventionMeasure: 'standort_umbau',
+          newsText: 'Standort-Nachrüstung beauftragt – der Umbau läuft in 2 Tagen an.',
+        },
+      },
+      {
+        id: 'opt_auflage_wait',
+        label: 'Vorerst beobachten',
+        desc: 'Keine sofortige Maßnahme. Alle Auflagen bleiben oben unter „Aufsicht“ einsehbar.',
+        effects: {
+          newsText: 'Auflagen bleiben unter Beobachtung; die Rechtsabteilung hält Akten bereit.',
+        },
+      },
+    ],
+  },
+
+  evt_ops_schwarzgeld_stau: {
+    id: 'evt_ops_schwarzgeld_stau',
+    title: 'Schwarzgeld-Stau im Hinterzimmer',
+    category: 'crisis',
+    pressureId: 'fahndungsDruck',
+    triggerReason: 'Der Nebenbestand wächst schneller, als er verbucht werden kann.',
+    body: 'Die Kassetten im Nebenraum schließen kaum noch. Unverbuchte Bestände sind bei einer Vollstreckung vollständig pfändbar. Um den Stau abzubauen, weise einer Filiale die Spezialrolle „Schatten-Waschküche“ (+380 €/T.) zu oder baue das Modul „Hinterzimmer-Safe“ (+180 €/T.) ein.',
+    options: [
+      {
+        id: 'opt_sg_compliance',
+        label: 'Rechtsmandat hinzuziehen',
+        desc: 'Sichert laufende Prüfungen formell ab, während du Waschküchen oder Safes einrichtest.',
+        effects: {
+          startPreventionMeasure: 'compliance_etat',
+          newsText: 'Wirtschaftsprüfer entlasten die Bilanzspuren, während Nebenbestände abgebaut werden.',
+        },
+      },
+      {
+        id: 'opt_sg_wait',
+        label: 'Selbst in einer Filiale einrichten',
+        desc: 'Keine sofortige Gebühr. Klicke oben im Warnhinweis auf „Filiale umrüsten“.',
+        effects: {
+          newsText: 'Der Kassenwart wartet auf die nächste Schatten-Waschküche oder einen Hinterzimmer-Safe.',
         },
       },
     ],
@@ -2931,11 +3007,11 @@ interface StateCrisisRule {
 
 const STATE_CRISIS_RULES: StateCrisisRule[] = [
   {
-    eventId: 'evt_hygiene_skandal',
+    eventId: 'evt_hygiene_razzia',
     trigger: (s, totalFac) =>
-      s.day >= 12 &&
-      totalFac >= 1 &&
-      (s.finance.avgSpoilageRate >= 0.22 ||
+      s.day >= 18 &&
+      totalFac >= 2 &&
+      (s.finance.avgSpoilageRate >= 0.2 ||
         (s.domainSystems?.biology?.maxLocalSighting ?? 0) >= 78 ||
         ((s.equilibrium?.trustFactor ?? 1) <= 0.78 && s.finance.avgSpoilageRate >= 0.14)),
     clear: (s) =>
@@ -2944,16 +3020,47 @@ const STATE_CRISIS_RULES: StateCrisisRule[] = [
       (s.equilibrium?.trustFactor ?? 1) >= 0.88,
   },
   {
-    eventId: 'evt_razzia_fahndung',
+    eventId: 'evt_interpol_ermittlung',
     trigger: (s, totalFac) =>
-      s.day >= 16 &&
-      totalFac >= 1 &&
-      (((s.equilibrium?.oversight?.citedFacilityCount ?? 0) >= 1 &&
-        (s.equilibrium?.oversight?.maxCitationDays ?? 0) >= 3) ||
-        (s.equilibrium?.oversight?.maxSiteExposure ?? 0) >= 82),
+      s.day >= 20 &&
+      totalFac >= 2 &&
+      (s.equilibrium?.oversight?.maxSiteExposure ?? 0) >= 84,
     clear: (s) =>
       (s.equilibrium?.oversight?.citedFacilityCount ?? 0) === 0 &&
       (s.equilibrium?.oversight?.maxSiteExposure ?? 0) < 65,
+  },
+  {
+    eventId: 'evt_ops_auflage_warnung',
+    trigger: (s, totalFac) =>
+      s.day >= 14 &&
+      totalFac >= 1 &&
+      (s.equilibrium?.oversight?.citedFacilityCount ?? 0) >= 1 &&
+      (s.equilibrium?.oversight?.maxCitationDays ?? 0) >= 2 &&
+      (s.governance?.activeMeasures?.length ?? 0) === 0,
+    clear: (s) => (s.equilibrium?.oversight?.citedFacilityCount ?? 0) === 0,
+  },
+  {
+    eventId: 'evt_ops_schwarzgeld_stau',
+    trigger: (s) => {
+      const mafia = s.domainSystems?.mafia;
+      return (
+        s.day >= 20 &&
+        Boolean(
+          mafia &&
+            mafia.dirtyEur >= 1500 &&
+            mafia.dailyDirtyIncomeEur > 0 &&
+            mafia.launderingCapacityPerDay < mafia.dailyDirtyIncomeEur * 0.8
+        )
+      );
+    },
+    clear: (s) => {
+      const mafia = s.domainSystems?.mafia;
+      return (
+        !mafia ||
+        mafia.dirtyEur < 500 ||
+        mafia.launderingCapacityPerDay >= mafia.dailyDirtyIncomeEur
+      );
+    },
   },
   {
     eventId: 'evt_fastfood_krieg',
@@ -2975,6 +3082,45 @@ const STATE_CRISIS_RULES: StateCrisisRule[] = [
       !s.equilibrium?.liquidityStress?.active && (s.finance?.netProfitEur ?? 0) >= 0,
   },
 ];
+
+function enrichOperationalEvent(ev: GameEvent, state: GameState): GameEvent {
+  const f = state.finance;
+  const ov = state.equilibrium?.oversight;
+  if (ev.id === 'evt_hygiene_razzia') {
+    const spoilPct = (f.avgSpoilageRate * 100).toFixed(1).replace('.', ',');
+    const loss = Math.round(f.spoilageLossEur).toLocaleString('de-DE');
+    return {
+      ...ev,
+      body: `${ev.body} Aktuell verlierst du ${loss} €/Tag durch Verderb (${spoilPct} %) bei ${state.physics.shelfLifeDays >= 999 ? 'unbegrenzter' : `${state.physics.shelfLifeDays} Tagen`} Haltbarkeit.`,
+    };
+  }
+  if (ev.id === 'evt_liquiditaets_krise') {
+    const net = Math.round(f.netProfitEur).toLocaleString('de-DE');
+    const rent = Math.round(f.rentEur).toLocaleString('de-DE');
+    const staff = Math.round(f.staffEur).toLocaleString('de-DE');
+    const spoil = Math.round(f.spoilageLossEur).toLocaleString('de-DE');
+    const run = (state.equilibrium?.liquidityStress?.runwayDays ?? 0).toFixed(1).replace('.', ',');
+    return {
+      ...ev,
+      body: `${ev.body} Aktuelle Bilanz: Netto ${f.netProfitEur >= 0 ? '+' : ''}${net} €/T. (Miete −${rent} €, Personal −${staff} €, Verderb −${spoil} €, Reichweite ${run} T.).`,
+    };
+  }
+  if (ev.id === 'evt_ops_auflage_warnung' && ov) {
+    const fines = Math.round(ov.dailyFinesEur).toLocaleString('de-DE');
+    return {
+      ...ev,
+      body: `${ov.citedFacilityCount} ${ov.citedFacilityCount === 1 ? 'Standort steht' : 'Standorte stehen'} unter Ordnungsauflage (max. ${ov.maxCitationDays}/8 Verzugstage, Bußgelder −${fines} €/T.). Wähle jetzt eine Präventions-Maßnahme, bevor es zur Vollstreckung kommt.`,
+    };
+  }
+  if (ev.id === 'evt_ops_schwarzgeld_stau' && state.domainSystems?.mafia) {
+    const m = state.domainSystems.mafia;
+    return {
+      ...ev,
+      body: `Aktuell liegen ${Math.round(m.dirtyEur).toLocaleString('de-DE')} € unverbucht bereit (Waschkapazität ${Math.round(m.launderingCapacityPerDay)} €/T. vs. Zufluss ${Math.round(m.dailyDirtyIncomeEur)} €/T.). Unverbuchte Bestände sind bei Vollstreckung pfändbar.`,
+    };
+  }
+  return ev;
+}
 
 export function evaluateStateDrivenEvents(state: GameState): EvaluateStateEventsResult {
   const triggeredEvents: GameEvent[] = [];
@@ -3018,7 +3164,7 @@ export function evaluateStateDrivenEvents(state: GameState): EvaluateStateEvents
     if (cooledDown && rule.trigger(state, totalFacilities)) {
       const tpl = EVENT_TEMPLATES[rule.eventId];
       if (tpl && !triggeredEvents.some((e) => e.id === rule.eventId)) {
-        triggeredEvents.push(cloneEvent(tpl));
+        triggeredEvents.push(enrichOperationalEvent(cloneEvent(tpl), state));
         newNews.push(
           makeNews(state.day, `crisis_state_${rule.eventId}_${state.day}`, `EILMELDUNG: ${tpl.title}!`, 'crisis')
         );

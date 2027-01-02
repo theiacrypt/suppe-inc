@@ -29,6 +29,8 @@ import {
   renameFacility,
   toggleAutoExpansionPaused,
   upgradeFacilityTier,
+  upgradeFacilitiesBulkInRegion,
+  rollOutLaunderingNetwork,
 } from './facilityManagement';
 import {
   aggregateModifiers,
@@ -106,6 +108,8 @@ export {
   setRegionPriceMultiplier,
   toggleAutoExpansionPaused,
   upgradeFacilityTier,
+  upgradeFacilitiesBulkInRegion,
+  rollOutLaunderingNetwork,
 };
 export const setRegionPrice = setRegionPriceMultiplier;
 
@@ -140,7 +144,7 @@ export function resolveEnforcementNotice(
   };
 }
 
-const STARTER_NODES = ['rez_gemuesebruehe', 'inf_stand', 'spc_start_flyer'];
+const STARTER_NODES = ['rez_gemuesebruehe', 'inf_stand'];
 const MAX_NEWS_ITEMS = 120;
 
 function clamp(value: number, min: number, max: number): number {
@@ -1287,7 +1291,13 @@ export function resolveActiveEvent(state: GameState, optionId: string): GameStat
 
   const eventToResolve = state.activeEvent;
   const chosenOpt = eventToResolve.options.find((o) => o.id === optionId);
-  const afterOption = applyEventOption(state, eventToResolve, optionId);
+  let afterOption = applyEventOption(state, eventToResolve, optionId);
+  if (chosenOpt?.effects.startPreventionMeasure) {
+    const govRes = startGovernanceMeasure(afterOption, chosenOpt.effects.startPreventionMeasure);
+    if (govRes.ok) {
+      afterOption = govRes.state;
+    }
+  }
 
   const nextStoryQueue = (afterOption.storyQueue ?? []).filter(
     (item) => item.event?.id !== eventToResolve.id

@@ -80,8 +80,8 @@ export function computeOpCostFactor(
   allowExtremeSecret = false
 ): number {
   if (opCostMult <= 0) {
-    // Hard v3 floor: max -45% operating cost reduction (0.55x) unless extreme secret labor/robots apply
-    const floor = allowExtremeSecret ? 0.3 : 0.55;
+    // Hard v4.4 floor: max -28% normal operating cost reduction (0.72x); extreme secret labor down to 0.48x
+    const floor = allowExtremeSecret ? 0.48 : 0.72;
     const raw = 1 - Math.abs(opCostMult) / 100;
     return Math.max(floor, Math.max(raw, 1 / (1 + Math.abs(opCostMult) / 100)));
   }
@@ -1361,10 +1361,10 @@ export function computeRegionAndGlobalEconomy(
     const wealthPriceAdj = clamp(0.85 + (wealthIdx - 0.6) * 0.28, 0.72, 1.38);
     const revenueFactor =
       state.mods.revenueMult >= 0
-        ? 1 + Math.log1p(state.mods.revenueMult / 100) * 0.28
+        ? 1 + Math.log1p(state.mods.revenueMult / 100) * 0.22
         : Math.max(0.65, 1 + state.mods.revenueMult / 200);
-    const prestigeBonus = 1 + Math.log1p(Math.max(0, state.mods.prestige) / 120) * 0.14;
-    const addictionPriceBonus = 1 + state.physics.addiction * 0.0018;
+    const prestigeBonus = 1 + Math.log1p(Math.max(0, state.mods.prestige) / 120) * 0.1;
+    const addictionPriceBonus = 1 + state.physics.addiction * 0.0014;
     const gourmetPriceMult =
       specId === 'gourmet_flaggschiff'
         ? 1 + (specDef?.effects.priceCapBonusPct ?? 18) / 100
@@ -1380,7 +1380,7 @@ export function computeRegionAndGlobalEconomy(
     const maxWillingnessPrice =
       basePrice *
       wealthPriceAdj *
-      (state.physics.addiction >= 75 || isCoup ? 2.85 : 2.15) *
+      (state.physics.addiction >= 75 || isCoup ? 2.15 : 1.75) *
       gourmetPriceMult;
     const pricePerPortion = Math.min(rawPrice * gourmetPriceMult, maxWillingnessPrice);
 
@@ -1388,35 +1388,42 @@ export function computeRegionAndGlobalEconomy(
     const spLoss = grossRev * spoilageRate;
     const netRev = grossRev - spLoss;
 
-    // v4.3 Balanced Gastronomy P&L Cost Split (aligned with advertised upkeepEur & sustainable early game)
+    // v4.5 Balanced Gastronomy P&L: smooth 12–36% net margins across early, mid, and late game
     const ingredientRatio = clamp(
-      0.35 + Math.max(0, revenueFactor - 1) * 0.08,
-      0.30,
-      0.44
+      0.40 + Math.max(0, revenueFactor - 1) * 0.38 + Math.max(0, rawUtil - 0.72) * 0.14,
+      0.39,
+      0.59
     );
-    const ingredientsEur = grossRev * ingredientRatio * (hasRobots ? 0.92 : 1.0);
+    const ingredientsEur = grossRev * ingredientRatio * (hasRobots ? 0.94 : 1.0);
 
-    const cellRentFactor = clamp(0.78 + wealthIdx * 0.36, 0.6, 1.65);
+    const serviceLoadMult = 1 + Math.max(0, rawUtil - 0.68) * 0.6;
+    const revScaleMult = 1 + Math.max(0, revenueFactor - 1) * 0.62;
+    const cellRentFactor = clamp(0.68 + wealthIdx * 0.36, 0.52, 1.54);
     const rentEur = isCoup
       ? 0
-      : Math.max(34, tier.upkeepEur * 0.50) *
+      : Math.max(18, tier.upkeepEur * 0.36) *
         cellRentFactor *
         localInflationMult *
+        revScaleMult *
         opCostFactorV3 *
         diff.costMult *
         rentStaffMult;
-    const wageDiscount = hasRobots ? 0.45 : hasRatKitchen ? 0.68 : hasTempleVol ? 0.58 : 1.0;
+    const wageDiscount = hasRobots ? 0.66 : hasRatKitchen ? 0.8 : hasTempleVol ? 0.74 : 1.0;
     const staffEur =
-      Math.max(32, tier.upkeepEur * 0.56) *
+      Math.max(16, tier.upkeepEur * 0.41) *
       cellRentFactor *
       localInflationMult *
+      serviceLoadMult *
       wageDiscount *
       opCostFactorV3 *
       diff.costMult *
       rentStaffMult;
-    const fuelDiscount = hasPyroFuel ? 0.6 : 1.0;
+    const fuelDiscount = hasPyroFuel ? 0.72 : 1.0;
+    // Includes variable packaging, utilities & hub handling proportional to revenue
     const logisticsEur =
-      (tier.upkeepEur * 0.16 + deliveryDays * (2.5 + tier.capacity * 0.015)) *
+      (tier.upkeepEur * 0.12 +
+        deliveryDays * (2.2 + tier.capacity * 0.012) +
+        grossRev * 0.15) *
       fuelDiscount *
       opCostFactorV3 *
       diff.costMult;
@@ -1626,24 +1633,21 @@ export function computeRegionAndGlobalEconomy(
     };
   }
 
-  // Progressive corporate management, compliance & coordination overhead (anti-infinite-exponential scaling)
+  // Smooth progressive corporate management overhead (no step-cliff at 160/350 branches)
   let overheadEur = 0;
-  if (retailCount > 25) {
-    overheadEur += (retailCount - 25) * 38;
+  if (retailCount > 30) {
+    overheadEur += (retailCount - 30) * 32;
   }
-  if (smallStandCount > 25) {
-    overheadEur += (smallStandCount - 25) * 58 + grossRevenueEur * 0.015;
+  if (smallStandCount > 40) {
+    overheadEur += (smallStandCount - 40) * 28;
   }
-  if (retailCount > 60) {
-    overheadEur += (retailCount - 60) * 75;
+  if (retailCount > 120) {
+    overheadEur += (retailCount - 120) * 42;
   }
-  if (retailCount > 160) {
-    overheadEur += (retailCount - 160) * 145 + grossRevenueEur * 0.035;
+  if (retailCount > 280) {
+    overheadEur += (retailCount - 280) * 55;
   }
-  if (retailCount > 350) {
-    overheadEur += (retailCount - 350) * 240 + grossRevenueEur * 0.055;
-  }
-  overheadEur = Math.min(overheadEur, grossRevenueEur * 0.22);
+  overheadEur = Math.min(overheadEur, grossRevenueEur * 0.1);
   if (hasRobots) overheadEur *= 0.65;
 
   const totalCostsEur =

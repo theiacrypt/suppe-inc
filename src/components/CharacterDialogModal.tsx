@@ -10,11 +10,22 @@ import type {
   GameState,
 } from '../types/game';
 
-/** Crisp stylized SVG portraits for recurring Suppe Inc. personalities */
+/** Crisp stylized portraits for recurring Suppe Inc. personalities */
 export const CharacterPortrait: React.FC<{ id: CharacterId; size?: number }> = ({
   id,
   size = 84,
 }) => {
+  if (id === 'bedenklich') {
+    return (
+      <img
+        src="/sprites/bedenklich.png"
+        width={size}
+        height={size}
+        alt="Dr. Bernd Bedenklich"
+        className="pixel-art shrink-0 border border-[#C7BBA6] bg-[#1D1B18] object-contain"
+      />
+    );
+  }
   const accent = CHARACTER_DEFS[id].accent;
   return (
     <svg
@@ -24,17 +35,6 @@ export const CharacterPortrait: React.FC<{ id: CharacterId; size?: number }> = (
       className="shrink-0 border border-[#C7BBA6] bg-[#1D1B18]"
     >
       <circle cx="40" cy="40" r="36" fill={`${accent}22`} />
-      {id === 'bedenklich' && (
-        <>
-          <circle cx="40" cy="36" r="16" fill="#fde68a" />
-          <rect x="26" y="31" width="12" height="8" rx="2" fill="none" stroke="#1e293b" strokeWidth="2.5" />
-          <rect x="42" y="31" width="12" height="8" rx="2" fill="none" stroke="#1e293b" strokeWidth="2.5" />
-          <line x1="38" y1="35" x2="42" y2="35" stroke="#1e293b" strokeWidth="2.5" />
-          <path d="M 33 45 Q 40 42 47 45" fill="none" stroke="#1e293b" strokeWidth="2.2" />
-          <rect x="22" y="54" width="36" height="22" rx="6" fill="#475569" />
-          <rect x="46" y="50" width="18" height="22" rx="2" fill="#cbd5e1" stroke="#334155" strokeWidth="1.5" />
-        </>
-      )}
       {id === 'alfredo' && (
         <>
           <circle cx="40" cy="36" r="16" fill="#f5d0b0" />

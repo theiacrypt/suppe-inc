@@ -314,11 +314,6 @@ export function drawReactiveBuildingOnHex(
       ? FACILITY_SPEC_MAP[fac.specialization]?.color
       : undefined;
 
-  // Ground contact shadow
-  ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
-  drawGroundEllipse(ctx, baseCenterX, baseCenterY + 1, Math.round(size * 0.34), Math.round(size * 0.13));
-  ctx.fill();
-
   // Subtle hex-floor specialization aura ellipse
   if (specColor) {
     ctx.save();

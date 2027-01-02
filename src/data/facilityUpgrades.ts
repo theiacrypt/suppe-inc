@@ -183,6 +183,7 @@ export const FACILITY_SPECIALIZATIONS: FacilitySpecializationDef[] = [
     color: '#f472b6',
     accentBg: 'rgba(236, 72, 153, 0.22)',
     iconKey: 'megaphone',
+    unlockDomain: 'medien',
     unlockTags: ['medien_kontrolle'],
     costEur: 22000,
     costRnd: 30,
@@ -408,10 +409,16 @@ export function isModuleUnlocked(
   activeTags: Record<string, number>,
   discoveredSecrets: DomainId[]
 ): { unlocked: boolean; reason?: string } {
-  const owned = new Set(unlockedNodes);
-  if (mod.unlockDomain && discoveredSecrets.includes(mod.unlockDomain)) {
+  if (mod.unlockDomain) {
+    if (!discoveredSecrets.includes(mod.unlockDomain)) {
+      return {
+        unlocked: false,
+        reason: 'Entdecke zuerst die passende Entwicklung.',
+      };
+    }
     return { unlocked: true };
   }
+  const owned = new Set(unlockedNodes);
   if (mod.unlockTags && mod.unlockTags.some((t) => (activeTags[t] ?? 0) > 0)) {
     return { unlocked: true };
   }

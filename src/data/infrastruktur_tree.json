@@ -18,7 +18,7 @@
       "prereq": [],
       "facilityTier": {
         "key": "stand",
-        "buildCostEur": 2200,
+        "buildCostEur": 2800,
         "capacity": 120,
         "upkeepEur": 62,
         "reachRadius": 0.35
@@ -246,15 +246,11 @@
       "prereq": [
         "inf_dreirad"
       ],
-      "expansionMode": "semi_auto",
       "mods": {
         "opCostMult": -8,
         "rndRate": 2
       },
-      "tags": [
-        "auto_expansion"
-      ],
-      "desc": "Aktiviert Halbautomatik: eröffnet Satelliten in Nachbarstädten.",
+      "desc": "Baut regionale Großküchen (Hubs) zur manuellen Versorgung umliegender Filialen.",
       "tileKind": "standard",
       "clusterId": "infrastruktur_gastro"
     },
@@ -266,12 +262,12 @@
       "r": -1,
       "name": "Franchise-Handbuch",
       "cost": {
-        "eur": 24000,
-        "rnd": 22,
-        "inf": 5
+        "eur": 220000,
+        "rnd": 65,
+        "inf": 25
       },
       "prereq": [
-        "inf_dreirad"
+        "inf_fac_kochkurs_studio"
       ],
       "expansionMode": "semi_auto",
       "mods": {
@@ -281,7 +277,7 @@
       "tags": [
         "auto_expansion"
       ],
-      "desc": "Standardisiert Abläufe für halbautomatisches Wachstum.",
+      "desc": "Standardisiert späte Filialketten für halbautomatisches Wachstum.",
       "tileKind": "standard",
       "clusterId": "infrastruktur_gastro"
     },
@@ -675,9 +671,9 @@
       "r": -1,
       "name": "Autonomes Franchise-Protokoll",
       "cost": {
-        "eur": 520000,
-        "rnd": 70,
-        "inf": 15
+        "eur": 1450000,
+        "rnd": 140,
+        "inf": 40
       },
       "prereq": [
         "inf_ind_container_modul"

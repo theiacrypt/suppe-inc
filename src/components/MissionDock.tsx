@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  Clock,
   Flame,
   Pause,
   Play,
@@ -12,6 +13,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { SYSTEM_TAG_MAP } from '../data';
 import { MISSION_MAP } from '../engine/missionEngine';
 import { DOMAIN_META, type ActiveMissionState, type GameState, type MissionDef } from '../types/game';
 
@@ -268,6 +270,53 @@ export const MissionDock: React.FC<MissionDockProps> = ({
         <Plus className="h-3.5 w-3.5" />
         Neues Projekt / Schnapsidee
       </button>
+
+      {/* Pending consequences moved from deprecated Finanzen & Betriebsbericht */}
+      {state.causalQueue.length > 0 && (
+        <div className="space-y-1.5 rounded-xl border border-amber-500/35 bg-slate-900/92 p-2.5 shadow-xl backdrop-blur-md">
+          <div className="flex items-center justify-between text-[10.5px] font-bold text-amber-200">
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3 w-3 text-amber-400" />
+              Anstehende Folgen
+            </span>
+            <span className="font-mono tabular-nums text-amber-300/90">
+              {state.causalQueue.length}
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {state.causalQueue.slice(0, 3).map((item) => {
+              const prevented = Boolean(
+                item.preventedByTag && (state.mods.activeTags[item.preventedByTag] ?? 0) > 0
+              );
+              const tagLabel = item.preventedByTag
+                ? SYSTEM_TAG_MAP[item.preventedByTag]?.name ?? item.preventedByTag
+                : null;
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-lg border border-slate-800 bg-slate-950/75 px-2 py-1.5 text-[10px]"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate font-semibold text-slate-100">{item.title}</span>
+                    <span className="shrink-0 font-mono font-bold tabular-nums text-amber-300">
+                      {item.daysLeft}T
+                    </span>
+                  </div>
+                  {tagLabel && (
+                    <div
+                      className={`mt-0.5 truncate text-[9.5px] ${
+                        prevented ? 'text-emerald-300' : 'text-slate-400'
+                      }`}
+                    >
+                      {prevented ? `Abgesichert: ${tagLabel}` : `Abwendbar: ${tagLabel}`}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </aside>
   );
 };

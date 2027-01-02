@@ -781,7 +781,7 @@
           "prereq": [],
           "facilityTier": {
             "key": "stand",
-            "buildCostEur": 2200,
+            "buildCostEur": 2800,
             "capacity": 120,
             "upkeepEur": 62,
             "reachRadius": 0.35
@@ -1173,12 +1173,12 @@
           "r": -2,
           "name": "Franchise-Handbuch",
           "cost": {
-            "eur": 24000,
-            "rnd": 22,
-            "inf": 5
+            "eur": 220000,
+            "rnd": 65,
+            "inf": 25
           },
           "prereq": [
-            "inf_diner"
+            "inf_fac_kochkurs_studio"
           ],
           "expansionMode": "semi_auto",
           "mods": {
@@ -1188,7 +1188,7 @@
           "tags": [
             "auto_expansion"
           ],
-          "desc": "Standardisiert Abläufe für halbautomatisches Wachstum.",
+          "desc": "Standardisiert späte Filialketten für halbautomatisches Wachstum.",
           "tileKind": "standard",
           "clusterId": "infrastruktur_gastro",
           "pathId": "path_facilities",
@@ -1383,7 +1383,20 @@
       "bg": "rgba(56, 189, 248, 0.16)",
       "text": "#bae6fd",
       "icon": "truck",
-      "starter": true,
+      "unlockRule": {
+        "anyOf": [
+          {
+            "minFacilities": 2
+          },
+          {
+            "anyNodes": [
+              "inf_dreirad",
+              "inf_bistro",
+              "inf_foodtruck"
+            ]
+          }
+        ]
+      },
       "legacyDomain": "gastro",
       "nodes": [
         {
@@ -1697,15 +1710,11 @@
           "prereq": [
             "inf_vakuum_pack"
           ],
-          "expansionMode": "semi_auto",
           "mods": {
             "opCostMult": -8,
             "rndRate": 2
           },
-          "tags": [
-            "auto_expansion"
-          ],
-          "desc": "Aktiviert Halbautomatik: eröffnet Satelliten in Nachbarstädten.",
+          "desc": "Baut regionale Großküchen (Hubs) zur manuellen Versorgung umliegender Filialen.",
           "tileKind": "standard",
           "clusterId": "infrastruktur_gastro",
           "pathId": "path_logistics",
@@ -2039,7 +2048,22 @@
       "bg": "rgba(192, 132, 252, 0.16)",
       "text": "#e9d5ff",
       "icon": "megaphone",
-      "starter": true,
+      "unlockRule": {
+        "anyOf": [
+          {
+            "minFacilities": 3
+          },
+          {
+            "minGlobalShare": 0.5
+          },
+          {
+            "anyNodes": [
+              "inf_bistro",
+              "inf_foodtruck"
+            ]
+          }
+        ]
+      },
       "legacyDomain": "gastro",
       "nodes": [
         {
@@ -9925,9 +9949,9 @@
           "r": 9,
           "name": "Autonomes Franchise-Protokoll",
           "cost": {
-            "eur": 520000,
-            "rnd": 70,
-            "inf": 15
+            "eur": 1450000,
+            "rnd": 140,
+            "inf": 40
           },
           "prereq": [
             "inf_ind_container_modul"

@@ -1468,15 +1468,13 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           to { opacity: 1; }
         }
         @keyframes hexRevealPulse {
-          0%, 100% { transform: scale(1.12); opacity: 0.72; }
-          50% { transform: scale(1.24); opacity: 1; }
+          0%, 100% { opacity: 0.6; }
+          50% { opacity: 1; }
         }
         .hex-fog-node {
           animation: hexFogReveal 380ms ease-out both;
         }
         .hex-reveal-halo {
-          transform-box: fill-box;
-          transform-origin: center;
           animation: hexRevealPulse 1.6s ease-in-out infinite;
         }
       `}</style>
@@ -1657,8 +1655,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   ? 2.0
                   : 1.7;
 
-                const labelLines = showLabels || isRevealTarget ? shortenLabel(node.name) : [];
-
                 return (
                   <g
                     key={node.id}
@@ -1680,21 +1676,26 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       setSearchOpen(false);
                     }}
                   >
-                    {/* Spotlight Reveal Pulsing Halo */}
+                    {/* Spotlight Reveal Pulsing Halo (native SVG scale centered at 0,0 to avoid WebKit fill-box offset bug) */}
                     {isRevealTarget && (
-                      <g
-                        transform={tileScale !== 1 ? `scale(${tileScale})` : undefined}
+                      <polygon
+                        points={HEX_POINTS}
+                        fill="none"
+                        stroke={activeReveal?.accentColor ?? pal.color}
+                        strokeWidth={3.6}
+                        transform={`scale(${(tileScale * 1.1).toFixed(3)})`}
                         filter="url(#hex-node-glow)"
                         pointerEvents="none"
+                        className="hex-reveal-halo"
                       >
-                        <polygon
-                          points={HEX_POINTS}
-                          fill="none"
-                          stroke={activeReveal?.accentColor ?? pal.color}
-                          strokeWidth={4.2}
-                          className="hex-reveal-halo"
+                        <animateTransform
+                          attributeName="transform"
+                          type="scale"
+                          values={`${(tileScale * 1.07).toFixed(3)};${(tileScale * 1.15).toFixed(3)};${(tileScale * 1.07).toFixed(3)}`}
+                          dur="1.6s"
+                          repeatCount="indefinite"
                         />
-                      </g>
+                      </polygon>
                     )}
 
                     {/* Crisp selection halo */}
@@ -1872,35 +1873,56 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       );
                     })()}
 
-                    {/* Text Label when zoomed in OR highlighted by PathRevealSpotlight */}
-                    {(showLabels || isRevealTarget) && (
-                      <g pointerEvents="none">
-                        {labelLines.map((line, idx) => (
-                          <text
-                            key={idx}
-                            y={HEX_SIZE + 13 + idx * 11.5}
-                            textAnchor="middle"
-                            fill={
-                              isRevealTarget
-                                ? '#ffffff'
-                                : owned
-                                ? '#f8fafc'
-                                : isAffordable
-                                ? '#fef3c7'
-                                : '#cbd5e1'
-                            }
-                            fontSize={10.5}
-                            fontWeight={isRevealTarget ? 700 : 600}
-                            stroke="#0b111c"
-                            strokeWidth={3.5}
-                            paintOrder="stroke"
-                            strokeLinejoin="round"
-                          >
-                            {line}
-                          </text>
-                        ))}
-                      </g>
-                    )}
+                  </g>
+                );
+              })}
+            </g>
+
+            {/* Top Label Pass so node text is never clipped behind neighboring hex tiles */}
+            <g pointerEvents="none">
+              {visibleNodes.map((node) => {
+                const pos = nodePosMap[node.id];
+                if (!pos) return null;
+                const isRevealTarget = revealHighlightIds.has(node.id);
+                if (!(showLabels || isRevealTarget)) return null;
+                const owned = ownedSet.has(node.id);
+                const check = nodeCheckMap[node.id];
+                const isAffordable = Boolean(!owned && check?.canBuy);
+                const dimmed =
+                  activeReveal
+                    ? !isRevealTarget
+                    : hasActiveFilter && !matchesFilter(node);
+                const labelLines = shortenLabel(node.name);
+                return (
+                  <g
+                    key={`lbl-${node.id}`}
+                    transform={`translate(${pos.x}, ${pos.y})`}
+                    opacity={dimmed ? (activeReveal ? 0.28 : 0.16) : 1}
+                  >
+                    {labelLines.map((line, idx) => (
+                      <text
+                        key={idx}
+                        y={HEX_SIZE + (isRevealTarget ? 10 : 12) + idx * (isRevealTarget ? 10.5 : 11.5)}
+                        textAnchor="middle"
+                        fill={
+                          isRevealTarget
+                            ? '#ffffff'
+                            : owned
+                            ? '#f8fafc'
+                            : isAffordable
+                            ? '#fef3c7'
+                            : '#cbd5e1'
+                        }
+                        fontSize={isRevealTarget ? 9.5 : 10.5}
+                        fontWeight={isRevealTarget ? 700 : 600}
+                        stroke="#0b111c"
+                        strokeWidth={3.5}
+                        paintOrder="stroke"
+                        strokeLinejoin="round"
+                      >
+                        {line}
+                      </text>
+                    ))}
                   </g>
                 );
               })}

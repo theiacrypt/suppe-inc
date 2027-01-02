@@ -620,10 +620,10 @@ export function computeBuildPreviewAtCell(
     const wealthPriceAdj = clamp(0.85 + (wealthIdx - 0.6) * 0.28, 0.72, 1.38);
     const revFactor =
       state.mods.revenueMult >= 0
-        ? 1 + Math.log1p(state.mods.revenueMult / 100) * 0.28
+        ? 1 + Math.log1p(state.mods.revenueMult / 100) * 0.22
         : Math.max(0.65, 1 + state.mods.revenueMult / 200);
-    const prestigeBonus = 1 + Math.log1p(Math.max(0, state.mods.prestige) / 120) * 0.14;
-    const addictionPriceBonus = 1 + state.physics.addiction * 0.0018;
+    const prestigeBonus = 1 + Math.log1p(Math.max(0, state.mods.prestige) / 120) * 0.1;
+    const addictionPriceBonus = 1 + state.physics.addiction * 0.0014;
     const rawPrice =
       basePrice *
       wealthPriceAdj *
@@ -633,29 +633,40 @@ export function computeBuildPreviewAtCell(
       addictionPriceBonus *
       diff.revenueMult;
     const maxWillingnessPrice =
-      basePrice * wealthPriceAdj * (state.physics.addiction >= 75 ? 2.85 : 2.15);
+      basePrice * wealthPriceAdj * (state.physics.addiction >= 75 ? 2.15 : 1.75);
     const price = Math.min(rawPrice, maxWillingnessPrice);
 
     const grossRev = estimatedDailyPortions * price;
     const netRev = grossRev * (1 - spRate);
-    const ingredientRatio = clamp(0.35 + Math.max(0, revFactor - 1) * 0.08, 0.30, 0.44);
+    const estUtil = estimatedDailyPortions / Math.max(1, tier.capacity);
+    const ingredientRatio = clamp(
+      0.40 + Math.max(0, revFactor - 1) * 0.28 + Math.max(0, estUtil - 0.72) * 0.14,
+      0.39,
+      0.59
+    );
     const ingCost = grossRev * ingredientRatio;
-    const cellRentFactor = clamp(0.78 + wealthIdx * 0.36, 0.6, 1.65);
+    const serviceLoadMult = 1 + Math.max(0, estUtil - 0.68) * 0.6;
+    const revScaleMult = 1 + Math.max(0, revFactor - 1) * 0.42;
+    const cellRentFactor = clamp(0.68 + wealthIdx * 0.36, 0.52, 1.54);
     const rentCost =
-      Math.max(34, tier.upkeepEur * 0.50) *
+      Math.max(18, tier.upkeepEur * 0.36) *
       cellRentFactor *
       localInflationMult *
+      revScaleMult *
       opCostFactor *
       diff.costMult;
     const staffCost =
-      Math.max(32, tier.upkeepEur * 0.56) *
+      Math.max(16, tier.upkeepEur * 0.41) *
       cellRentFactor *
       localInflationMult *
-      ((state.mods.activeTags['ratten_kueche'] ?? 0) > 0 ? 0.68 : 1.0) *
+      serviceLoadMult *
+      ((state.mods.activeTags['ratten_kueche'] ?? 0) > 0 ? 0.8 : 1.0) *
       opCostFactor *
       diff.costMult;
     const logCost =
-      (tier.upkeepEur * 0.16 + deliveryDays * (2.5 + tier.capacity * 0.015)) *
+      (tier.upkeepEur * 0.12 +
+        deliveryDays * (2.2 + tier.capacity * 0.012) +
+        grossRev * 0.15) *
       opCostFactor *
       diff.costMult;
 
@@ -1337,8 +1348,8 @@ export function runAutoExpansion(state: GameState): {
 
   const hubTierKey =
     owned.has('inf_ind_grosskueche') &&
-    totalHubOverloadDeficit > 5000 &&
-    workingEur >= 750000
+    totalHubOverloadDeficit > 1800 &&
+    workingEur >= 450000
       ? 'grosskueche'
       : owned.has('inf_zentralkueche')
       ? 'zentralkueche'
@@ -1349,11 +1360,14 @@ export function runAutoExpansion(state: GameState): {
     if (hubTier) {
       let targetHubRegionId: string | null = null;
 
-      // Condition 1: existing hub > 90% utilization AND global avg hub utilization > 85%
-      if (state.finance.avgHubUtilizationPct > 85) {
+      // Condition 1: proactive relief hub when avg hub utilization > 72% OR undersupplied branches exist
+      if (
+        state.finance.avgHubUtilizationPct > 72 ||
+        (state.finance.undersuppliedCount > 0 && existingHubs.length > 0)
+      ) {
         let worstHub: PlacedFacility | null = null;
         for (const h of existingHubs) {
-          if (h.utilization > 0.9 && (!worstHub || h.utilization > worstHub.utilization)) {
+          if (h.utilization > 0.85 && (!worstHub || h.utilization > worstHub.utilization)) {
             worstHub = h;
           }
         }
@@ -1524,7 +1538,12 @@ export function runAutoExpansion(state: GameState): {
       owned.has('inf_bio_schwarm_drohnen') ||
       owned.has('inf_raum_raketen'));
 
-  const pickSmartRetailTier = (availableEur: number): string => {
+  const bistroTierDef = FACILITY_TIER_MAP['bistro'];
+  const bistroUnlocked = Boolean(
+    bistroTierDef && (!bistroTierDef.unlockNodeId || owned.has(bistroTierDef.unlockNodeId))
+  );
+  const pickSmartRetailTier = (availableEur: number, hasSpareHub: boolean): string => {
+    if (hasSpareHub && bistroUnlocked && availableEur >= 120000) return 'bistro';
     if (owned.has('inf_foodtruck') && availableEur >= 35000) return 'foodtruck';
     if (owned.has('inf_dreirad') && availableEur >= 14000) return 'dreirad';
     return 'stand';
@@ -1541,6 +1560,23 @@ export function runAutoExpansion(state: GameState): {
     if ((state.governance?.probation?.sealedRegionsUntilDay?.[region.id] ?? 0) > state.day) continue;
     if (rs.isBlocked && !bypass) continue;
     if (totalCount >= maxPerRegion) continue;
+
+    // Avoid spawning a 4th+ starving small retail stand in a region without a reachable spare hub
+    const regionSmallCount = workingPlaced.filter(
+      (f) => f.regionId === region.id && SMALL_RETAIL_KEYS.has(f.tierKey)
+    ).length;
+    const regionSample = workingPlaced.find((f) => f.regionId === region.id);
+    const hasSpareReachableHub = Boolean(
+      regionSample &&
+        workingPlaced.some(
+          (h) =>
+            isHubRole(h.role) &&
+            h.utilization < 0.96 &&
+            canConnectCells(h.gx, h.gy, regionSample.gx, regionSample.gy, region.id, state, transportCap)
+              .ok
+        )
+    );
+    if (regionSmallCount >= 3 && !hasSpareReachableHub) continue;
 
     let gain = 0;
     if (mode === 'semi_auto') {
@@ -1559,7 +1595,7 @@ export function runAutoExpansion(state: GameState): {
 
     const updatedProgress = rs.autoProgress + gain;
     if (updatedProgress >= 100) {
-      const tierToSpawn = isActive ? pickSmartRetailTier(workingEur) : 'stand';
+      const tierToSpawn = isActive ? pickSmartRetailTier(workingEur, hasSpareReachableHub) : 'stand';
       const tierObj = FACILITY_TIER_MAP[tierToSpawn] ?? FACILITY_TIER_MAP['stand'];
       const workingRetailState = { ...state, placedFacilities: workingPlaced };
       const cell = findBestBuildCellInRegion(

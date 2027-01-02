@@ -50,7 +50,7 @@ export type DomainId =
 
 export type TabId = 'rezept' | 'infrastruktur' | 'specials';
 
-export type ViewTab = 'map' | TabId | 'analytics';
+export type ViewTab = 'map' | TabId;
 
 export type TempProfile = 'hot' | 'cold' | 'dual';
 
@@ -602,6 +602,7 @@ export interface EventOptionEffect {
   setsBlockedFlags?: string[];
   unlockPathId?: string;
   memorySummary?: string;
+  startPreventionMeasure?: GovernanceMeasureId;
 }
 
 export interface EventOption {
