@@ -7278,6 +7278,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               <DraggableBottomSheet
                 compactRatio={0.4}
                 expandedRatio={0.85}
+                alwaysExpandable
                 resetKey={regionSheetResetKey}
                 expanded={mobileSheetExpanded}
                 onExpandedChange={(next) => {

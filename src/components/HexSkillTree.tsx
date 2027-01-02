@@ -345,6 +345,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   const preRevealCameraRef = useRef<CameraState | null>(null);
   const preRevealSelectedRef = useRef<string | null>(null);
   const wasRevealingRef = useRef<boolean>(false);
+  const preSynergyCameraRef = useRef<CameraState | null>(null);
+  const wasSynergySpotlightRef = useRef<boolean>(false);
   const lastReturnTokenRef = useRef<number>(revealReturnToken);
   const revealHighlightIds = useMemo(
     () => new Set<string>(activeReveal?.nodeIds ?? []),
@@ -1138,7 +1140,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   const ownedCount = visibleNodes.filter((n) => ownedSet.has(n.id)).length;
   const buyableCount = visibleNodes.filter((n) => !ownedSet.has(n.id) && nodeCheckMap[n.id]?.canBuy).length;
 
-  // Isolated Synergy Spotlight layout (2 or 3+ involved nodes centered in free viewport above bottom sheet)
+  // In-place Synergy Spotlight (real coordinates; uninvolved nodes/edges dim while camera frames involved pair/triple)
   const synergySpotlight = useMemo(() => {
     if (!activeSynergy || !activeSynergy.synergyId) return null;
     const def = SYNERGY_MAP[activeSynergy.synergyId];
@@ -1151,115 +1153,113 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     if (involvedNodes.length === 0) return null;
 
     const isFriction = def.kind === 'friction';
-    const rawPts = involvedNodes.map((n) => nodePosMap[n.id] ?? { x: 0, y: 0 });
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (const p of rawPts) {
-      if (p.x < minX) minX = p.x;
-      if (p.x > maxX) maxX = p.x;
-      if (p.y < minY) minY = p.y;
-      if (p.y > maxY) maxY = p.y;
-    }
-    const rawCx = (minX + maxX) / 2;
-    const rawCy = (minY + maxY) / 2;
-    const rawSpan = Math.hypot(maxX - minX, maxY - minY);
+    const placedNodes = involvedNodes
+      .map((node) => {
+        const pos = nodePosMap[node.id];
+        return pos ? { node, x: pos.x, y: pos.y } : null;
+      })
+      .filter((item): item is { node: V3SkillNode; x: number; y: number } => item !== null);
 
-    let layoutPositions: Array<{ node: V3SkillNode; x: number; y: number }>;
-    if (involvedNodes.length === 1) {
-      layoutPositions = [{ node: involvedNodes[0], x: 0, y: 0 }];
-    } else if (involvedNodes.length === 2) {
-      // Bring far-apart or overlapping nodes comfortably close so both + connecting line are crisp on mobile
-      if (rawSpan > 240 || rawSpan < 130) {
-        layoutPositions = [
-          { node: involvedNodes[0], x: -102, y: 0 },
-          { node: involvedNodes[1], x: 102, y: 0 },
-        ];
-      } else {
-        layoutPositions = involvedNodes.map((n, i) => ({
-          node: n,
-          x: rawPts[i].x - rawCx,
-          y: rawPts[i].y - rawCy,
-        }));
-      }
-    } else {
-      // 3+ nodes: use balanced polygon when real tree positions are too wide or cramped
-      if (rawSpan > 280 || rawSpan < 150) {
-        const radius = involvedNodes.length === 3 ? 102 : 114;
-        layoutPositions = involvedNodes.map((n, i) => {
-          const angle = -Math.PI / 2 + (i * 2 * Math.PI) / involvedNodes.length;
-          return {
-            node: n,
-            x: Math.cos(angle) * radius,
-            y: Math.sin(angle) * radius,
-          };
-        });
-      } else {
-        layoutPositions = involvedNodes.map((n, i) => ({
-          node: n,
-          x: rawPts[i].x - rawCx,
-          y: rawPts[i].y - rawCy,
-        }));
-      }
-    }
+    if (placedNodes.length === 0) return null;
 
-    // Bounding box of placed spotlight nodes (including labels below)
-    let bxMin = Infinity;
-    let bxMax = -Infinity;
-    let byMin = Infinity;
-    let byMax = -Infinity;
-    for (const item of layoutPositions) {
-      if (item.x < bxMin) bxMin = item.x;
-      if (item.x > bxMax) bxMax = item.x;
-      if (item.y < byMin) byMin = item.y;
-      if (item.y > byMax) byMax = item.y;
-    }
+    const involvedIdSet = new Set<string>(placedNodes.map((item) => item.node.id));
 
-    const padX = HEX_SIZE * 2.1;
-    const padTop = HEX_SIZE * 1.5;
-    const padBottom = HEX_SIZE * 2.35; // leave room for crisp 2-line node labels
-    const boxW = Math.max(220, bxMax - bxMin + padX * 2);
-    const boxH = Math.max(150, byMax - byMin + padTop + padBottom);
-    const boxCx = (bxMin + bxMax) / 2;
-    const boxCy = (byMin - padTop + byMax + padBottom) / 2;
-
-    const w = Math.max(300, containerSize.w);
-    const h = Math.max(240, containerSize.h);
-    const reserved = synergyReservedBottomPx > 0 ? synergyReservedBottomPx : Math.round(h * 0.38);
-    const freeTop = 16;
-    const freeH = Math.max(140, h - reserved - freeTop - 12);
-    const freeW = Math.max(240, w - 28);
-
-    const scale = clamp(Math.min(freeW / boxW, freeH / boxH), 0.62, 1.32);
-    const freeCenterYFromTop = freeTop + freeH / 2;
-    const offsetY = freeCenterYFromTop - h / 2;
-
-    // Connect all involved nodes cleanly (pair = single line, triple = triangle)
+    // Connect all involved nodes border-to-border without overlapping icons
     const connections: Array<{ id: string; x1: number; y1: number; x2: number; y2: number }> = [];
-    for (let i = 0; i < layoutPositions.length; i++) {
-      for (let j = i + 1; j < layoutPositions.length; j++) {
-        connections.push({
-          id: `${layoutPositions[i].node.id}--${layoutPositions[j].node.id}`,
-          x1: layoutPositions[i].x,
-          y1: layoutPositions[i].y,
-          x2: layoutPositions[j].x,
-          y2: layoutPositions[j].y,
-        });
+    const inset = HEX_SIZE * 1.15;
+    for (let i = 0; i < placedNodes.length; i++) {
+      for (let j = i + 1; j < placedNodes.length; j++) {
+        const a = placedNodes[i];
+        const b = placedNodes[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > HEX_SIZE * 2.4 && dist > 0) {
+          const ux = dx / dist;
+          const uy = dy / dist;
+          connections.push({
+            id: `${a.node.id}--${b.node.id}`,
+            x1: a.x + ux * inset,
+            y1: a.y + uy * inset,
+            x2: b.x - ux * inset,
+            y2: b.y - uy * inset,
+          });
+        } else {
+          connections.push({
+            id: `${a.node.id}--${b.node.id}`,
+            x1: a.x,
+            y1: a.y,
+            x2: b.x,
+            y2: b.y,
+          });
+        }
       }
     }
 
     return {
       isFriction,
-      nodes: layoutPositions,
+      involvedIdSet,
+      nodes: placedNodes,
       connections,
-      camera: {
-        scale,
-        tx: -boxCx * scale,
-        ty: offsetY - boxCy * scale,
-      },
     };
-  }, [activeSynergy, nodePosMap, containerSize.w, containerSize.h, synergyReservedBottomPx]);
+  }, [activeSynergy, nodePosMap]);
+
+  // Smoothly frame real-coordinate synergy nodes above SynergyBottomSheet, then restore previous camera on close
+  useEffect(() => {
+    if (synergySpotlight) {
+      const isInitialEntry = !wasSynergySpotlightRef.current;
+      if (isInitialEntry) {
+        wasSynergySpotlightRef.current = true;
+        preSynergyCameraRef.current = cameraRef.current;
+        setSearchOpen(false);
+      }
+
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const item of synergySpotlight.nodes) {
+        if (item.x < minX) minX = item.x;
+        if (item.x > maxX) maxX = item.x;
+        if (item.y < minY) minY = item.y;
+        if (item.y > maxY) maxY = item.y;
+      }
+
+      const padX = HEX_SIZE * 2.2;
+      const padTop = HEX_SIZE * 1.6;
+      const padBottom = HEX_SIZE * 2.4;
+      const boxW = Math.max(220, maxX - minX + padX * 2);
+      const boxH = Math.max(160, maxY - minY + padTop + padBottom);
+      const cx = (minX + maxX) / 2;
+      const cy = (minY - padTop + maxY + padBottom) / 2;
+
+      const w = Math.max(300, containerSize.w);
+      const h = Math.max(240, containerSize.h);
+      const reserved = synergyReservedBottomPx > 0 ? synergyReservedBottomPx : Math.round(h * 0.38);
+      const freeTop = 16;
+      const freeH = Math.max(150, h - reserved - freeTop - 16);
+      const freeW = Math.max(240, w - 32);
+
+      const targetScale = clamp(Math.min(freeW / boxW, freeH / boxH), MIN_ZOOM, 1.28);
+      const offsetY = freeTop + freeH / 2 - h / 2;
+
+      animateCameraTo(
+        {
+          scale: targetScale,
+          tx: -cx * targetScale,
+          ty: offsetY - cy * targetScale,
+        },
+        isInitialEntry ? 620 : 180
+      );
+    } else if (wasSynergySpotlightRef.current) {
+      wasSynergySpotlightRef.current = false;
+      const savedCam = preSynergyCameraRef.current;
+      preSynergyCameraRef.current = null;
+      if (savedCam) {
+        animateCameraTo(savedCam, 540);
+      }
+    }
+  }, [synergySpotlight, containerSize.w, containerSize.h, synergyReservedBottomPx, animateCameraTo]);
 
   // Render Editorial Upgrade Detail Sheet (starts directly with icon + title, NO "Nach ..." or category label)
   const renderDetailBody = () => {
@@ -1635,17 +1635,21 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </filter>
           </defs>
 
-          {/* Normal Hex-Tree Graph (hidden completely while Synergy Spotlight is active) */}
+          {/* Main Hex-Tree Graph (uninvolved elements smoothly dim during Synergy Spotlight) */}
           <g
             transform={`translate(${camera.tx}, ${camera.ty}) scale(${camera.scale})`}
             style={{
-              opacity: synergySpotlight ? 0 : 1,
-              pointerEvents: synergySpotlight ? 'none' : 'auto',
-              transition: 'opacity 220ms ease',
+              pointerEvents: isSpotlightLocked ? 'none' : 'auto',
             }}
           >
             {/* Nameless soft radial halos grouping related path clusters without any labels */}
-            <g pointerEvents="none">
+            <g
+              pointerEvents="none"
+              style={{
+                opacity: synergySpotlight ? 0.16 : 1,
+                transition: 'opacity 300ms ease',
+              }}
+            >
               {pathHalos.map((halo) => (
                 <circle
                   key={`halo_${halo.id}`}
@@ -1686,6 +1690,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                     ? 'var(--hex-edge-available)'
                     : 'var(--hex-edge-locked)';
                 const width = edge.state === 'owned' ? 2.8 : edge.state === 'available' ? 2.0 : 1.4;
+                const normalOpacity =
+                  edge.state === 'owned' ? 0.92 : edge.state === 'available' ? 0.78 : 0.45;
                 return (
                   <line
                     key={edge.id}
@@ -1697,7 +1703,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                     strokeWidth={width}
                     strokeLinecap="round"
                     strokeDasharray={isAnyOf ? '6 5' : edge.state === 'available' ? '4 4' : undefined}
-                    strokeOpacity={edge.state === 'owned' ? 0.92 : edge.state === 'available' ? 0.78 : 0.45}
+                    strokeOpacity={synergySpotlight ? 0.14 : normalOpacity}
+                    style={{ transition: 'stroke-opacity 300ms ease' }}
                   />
                 );
               })}
@@ -1713,17 +1720,24 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 const pal = getNodePalette(node.id);
                 const isSelected = node.id === selectedId;
                 const isRevealTarget = revealHighlightIds.has(node.id);
+                const isSynergyTarget = Boolean(synergySpotlight?.involvedIdSet.has(node.id));
+                const synergyAccent = synergySpotlight?.isFriction
+                  ? 'var(--status-danger)'
+                  : 'var(--accent-brass)';
                 const interactionKind = interactionPartnerMap.get(node.id) ?? null;
                 const isAffordable = Boolean(!owned && check?.canBuy);
-                const dimmed =
-                  activeReveal
-                    ? !isRevealTarget
-                    : hasActiveFilter && !matchesFilter(node);
+                const dimmed = synergySpotlight
+                  ? !isSynergyTarget
+                  : activeReveal
+                  ? !isRevealTarget
+                  : hasActiveFilter && !matchesFilter(node);
                 const Icon = getNodeIcon(node);
                 const kind: TileKind = node.tileKind ?? 'standard';
                 const tileScale = 1.0;
 
-                const fill = owned
+                const fill = isSynergyTarget
+                  ? 'var(--bg-surface)'
+                  : owned
                   ? pal.color
                   : isRevealTarget
                   ? pal.color
@@ -1732,8 +1746,16 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   : kind === 'bridge'
                   ? 'var(--hex-node-bridge-bg)'
                   : 'var(--hex-node-bg)';
-                const fillOpacity = owned ? 0.28 : isRevealTarget ? 0.24 : 0.96;
-                const stroke = owned
+                const fillOpacity = isSynergyTarget
+                  ? 0.98
+                  : owned
+                  ? 0.28
+                  : isRevealTarget
+                  ? 0.24
+                  : 0.96;
+                const stroke = isSynergyTarget
+                  ? synergyAccent
+                  : owned
                   ? pal.border
                   : isRevealTarget
                   ? pal.color
@@ -1742,13 +1764,21 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   : kind === 'bridge'
                   ? 'var(--status-info)'
                   : 'var(--hex-node-stroke)';
-                const strokeWidth = isRevealTarget ? 3.4 : owned ? 2.4 : isAffordable ? 2.8 : 1.5;
+                const strokeWidth = isSynergyTarget
+                  ? 3.2
+                  : isRevealTarget
+                  ? 3.4
+                  : owned
+                  ? 2.4
+                  : isAffordable
+                  ? 2.8
+                  : 1.5;
 
                 return (
                   <g
                     key={node.id}
                     transform={`translate(${pos.x}, ${pos.y})`}
-                    opacity={dimmed ? (activeReveal ? 0.25 : 0.16) : 1}
+                    opacity={dimmed ? (synergySpotlight ? 0.16 : activeReveal ? 0.25 : 0.16) : 1}
                     className="hex-fog-node cursor-pointer transition-opacity duration-300"
                     onMouseEnter={() => {
                       if (!isSpotlightLocked) setHoveredId(node.id);
@@ -1787,8 +1817,21 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       </polygon>
                     )}
 
+                    {/* Synergy Spotlight pulsing halo */}
+                    {isSynergyTarget && (
+                      <polygon
+                        points={HEX_POINTS}
+                        fill="none"
+                        stroke={synergyAccent}
+                        strokeWidth={3}
+                        strokeOpacity={0.75}
+                        transform="scale(1.16)"
+                        className="hex-reveal-halo"
+                      />
+                    )}
+
                     {/* Crisp selection halo */}
-                    {isSelected && !isRevealTarget && (
+                    {isSelected && !isRevealTarget && !synergySpotlight && (
                       <polygon
                         points={HEX_POINTS}
                         fill="none"
@@ -1820,10 +1863,10 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       fillOpacity={fillOpacity}
                       stroke={stroke}
                       strokeWidth={strokeWidth}
-                      strokeDasharray={kind === 'bridge' && !owned ? '6 3' : undefined}
+                      strokeDasharray={kind === 'bridge' && !owned && !isSynergyTarget ? '6 3' : undefined}
                       transform={tileScale !== 1 ? `scale(${tileScale})` : undefined}
                       className={isAffordable && !isSpotlightLocked ? 'hex-buyable-pulse' : undefined}
-                      filter={isAffordable && !isSpotlightLocked ? 'url(#hex-node-glow)' : undefined}
+                      filter={isSynergyTarget || (isAffordable && !isSpotlightLocked) ? 'url(#hex-node-glow)' : undefined}
                     />
 
                     {/* Subtle inner rim */}
@@ -1931,41 +1974,83 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
               })}
             </g>
 
+            {/* Synergy Spotlight connecting lines in-place at real coordinates */}
+            {synergySpotlight && (
+              <g pointerEvents="none">
+                {synergySpotlight.connections.map((conn) => (
+                  <g key={conn.id}>
+                    <line
+                      x1={conn.x1}
+                      y1={conn.y1}
+                      x2={conn.x2}
+                      y2={conn.y2}
+                      stroke={
+                        synergySpotlight.isFriction
+                          ? 'var(--status-danger)'
+                          : 'var(--accent-brass)'
+                      }
+                      strokeWidth={6}
+                      strokeOpacity={0.22}
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1={conn.x1}
+                      y1={conn.y1}
+                      x2={conn.x2}
+                      y2={conn.y2}
+                      stroke={
+                        synergySpotlight.isFriction
+                          ? 'var(--status-danger)'
+                          : 'var(--accent-brass)'
+                      }
+                      strokeWidth={2.6}
+                      strokeDasharray={synergySpotlight.isFriction ? '8 6' : undefined}
+                      strokeLinecap="round"
+                      className="synergy-spotlight-line"
+                    />
+                  </g>
+                ))}
+              </g>
+            )}
+
             {/* Top Label Pass so node text is never clipped behind neighboring hex tiles */}
             <g pointerEvents="none">
               {visibleNodes.map((node) => {
                 const pos = nodePosMap[node.id];
                 if (!pos) return null;
                 const isRevealTarget = revealHighlightIds.has(node.id);
-                if (!(showLabels || isRevealTarget)) return null;
+                const isSynergyTarget = Boolean(synergySpotlight?.involvedIdSet.has(node.id));
+                if (!(showLabels || isRevealTarget || isSynergyTarget)) return null;
                 const owned = ownedSet.has(node.id);
                 const check = nodeCheckMap[node.id];
                 const isAffordable = Boolean(!owned && check?.canBuy);
-                const dimmed =
-                  activeReveal
-                    ? !isRevealTarget
-                    : hasActiveFilter && !matchesFilter(node);
+                const dimmed = synergySpotlight
+                  ? !isSynergyTarget
+                  : activeReveal
+                  ? !isRevealTarget
+                  : hasActiveFilter && !matchesFilter(node);
                 const labelLines = shortenLabel(node.name);
                 return (
                   <g
                     key={`lbl-${node.id}`}
                     transform={`translate(${pos.x}, ${pos.y})`}
-                    opacity={dimmed ? (activeReveal ? 0.25 : 0.16) : 1}
+                    opacity={dimmed ? (synergySpotlight ? 0.16 : activeReveal ? 0.25 : 0.16) : 1}
+                    className="transition-opacity duration-300"
                   >
                     {labelLines.map((line, idx) => (
                       <text
                         key={idx}
-                        y={HEX_SIZE + (isRevealTarget ? 10 : 12) + idx * (isRevealTarget ? 10.5 : 11.5)}
+                        y={HEX_SIZE + (isRevealTarget || isSynergyTarget ? 10 : 12) + idx * (isRevealTarget || isSynergyTarget ? 10.5 : 11.5)}
                         textAnchor="middle"
                         fill={
-                          isRevealTarget || owned
+                          isSynergyTarget || isRevealTarget || owned
                             ? 'var(--hex-label-fill)'
                             : isAffordable
                             ? 'var(--accent-brass)'
                             : 'var(--hex-label-muted)'
                         }
-                        fontSize={isRevealTarget ? 9.5 : 10.5}
-                        fontWeight={isRevealTarget || isAffordable ? 700 : 600}
+                        fontSize={isSynergyTarget ? 11 : isRevealTarget ? 9.5 : 10.5}
+                        fontWeight={isSynergyTarget || isRevealTarget || isAffordable ? 700 : 600}
                         stroke="var(--hex-label-stroke)"
                         strokeWidth={3.5}
                         paintOrder="stroke"
@@ -1979,115 +2064,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
               })}
             </g>
           </g>
-
-          {/* ISOLATED SYNERGY SPOTLIGHT — renders ONLY involved nodes and direct connecting line(s) */}
-          {synergySpotlight && (
-            <g
-              transform={`translate(${synergySpotlight.camera.tx}, ${synergySpotlight.camera.ty}) scale(${synergySpotlight.camera.scale})`}
-              className="hex-fog-node"
-              pointerEvents="none"
-            >
-              {/* Connecting lines between involved nodes */}
-              {synergySpotlight.connections.map((conn) => (
-                <g key={conn.id}>
-                  <line
-                    x1={conn.x1}
-                    y1={conn.y1}
-                    x2={conn.x2}
-                    y2={conn.y2}
-                    stroke={
-                      synergySpotlight.isFriction
-                        ? 'var(--status-danger)'
-                        : 'var(--accent-brass)'
-                    }
-                    strokeWidth={6}
-                    strokeOpacity={0.2}
-                    strokeLinecap="round"
-                  />
-                  <line
-                    x1={conn.x1}
-                    y1={conn.y1}
-                    x2={conn.x2}
-                    y2={conn.y2}
-                    stroke={
-                      synergySpotlight.isFriction
-                        ? 'var(--status-danger)'
-                        : 'var(--accent-brass)'
-                    }
-                    strokeWidth={2.6}
-                    strokeDasharray={synergySpotlight.isFriction ? '8 6' : undefined}
-                    strokeLinecap="round"
-                    className="synergy-spotlight-line"
-                  />
-                </g>
-              ))}
-
-              {/* Involved Hex Nodes */}
-              {synergySpotlight.nodes.map(({ node, x, y }) => {
-                const pal = getNodePalette(node.id);
-                const Icon = getNodeIcon(node);
-                const labelLines = shortenLabel(node.name);
-                const accentStroke = synergySpotlight.isFriction
-                  ? 'var(--status-danger)'
-                  : 'var(--accent-brass)';
-                return (
-                  <g key={`syn-spot-${node.id}`} transform={`translate(${x}, ${y})`}>
-                    <polygon
-                      points={HEX_POINTS}
-                      fill="none"
-                      stroke={accentStroke}
-                      strokeWidth={3}
-                      strokeOpacity={0.7}
-                      transform="scale(1.16)"
-                      className="hex-reveal-halo"
-                    />
-                    <polygon
-                      points={HEX_POINTS}
-                      fill="var(--bg-surface)"
-                      fillOpacity={0.98}
-                      stroke={accentStroke}
-                      strokeWidth={2.8}
-                      filter="url(#hex-node-glow)"
-                    />
-                    <polygon
-                      points={HEX_POINTS_INNER}
-                      fill={pal.color}
-                      fillOpacity={0.18}
-                      stroke={accentStroke}
-                      strokeOpacity={0.5}
-                      strokeWidth={1}
-                    />
-                    <g transform="translate(-13, -13)">
-                      <Icon
-                        className="h-[26px] w-[26px]"
-                        width={26}
-                        height={26}
-                        color="var(--text-primary)"
-                        strokeWidth={2.1}
-                      />
-                    </g>
-                    {labelLines.map((line, idx) => (
-                      <text
-                        key={idx}
-                        y={HEX_SIZE + 16 + idx * 13}
-                        textAnchor="middle"
-                        fill="var(--hex-label-fill)"
-                        fontSize={11.5}
-                        fontWeight={700}
-                        fontFamily="var(--font-display)"
-                        stroke="var(--hex-label-stroke)"
-                        strokeWidth={4}
-                        paintOrder="stroke"
-                        strokeLinejoin="round"
-                      >
-                        {line}
-                      </text>
-                    ))}
-                  </g>
-                );
-              })}
-            </g>
-          )}
         </svg>
 
         {/* Minimal Floating Search Button & Status-Filter Popover (Top-Left, hidden during spotlight) */}

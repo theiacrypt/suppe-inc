@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export interface DraggableBottomSheetProps {
   /** Children rendered inside the flex-col sheet beneath the drag handle */
@@ -7,6 +7,8 @@ export interface DraggableBottomSheetProps {
   compactRatio?: number;
   /** Expanded snapped ratio of container height (0..1), default 0.82 */
   expandedRatio?: number;
+  /** Force sheet to stay expandable even when current content fits compact view (e.g. WorldMap Details opens on expand) */
+  alwaysExpandable?: boolean;
   /** Optional key that resets the sheet back to compact height when changed */
   resetKey?: string | number;
   /** Optional controlled expanded state (keeps external Details/Kompakt buttons in sync) */
@@ -29,15 +31,50 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
+function measureNaturalSheetHeight(sheetEl: HTMLDivElement): number {
+  let total = 2; // top border allowance
+  const children = Array.from(sheetEl.children) as HTMLElement[];
+  for (const el of children) {
+    const cs = getComputedStyle(el);
+    if (cs.position === 'absolute' || cs.position === 'fixed' || cs.display === 'none') {
+      continue;
+    }
+    if (cs.overflowY === 'auto' || cs.overflowY === 'scroll') {
+      const padTop = parseFloat(cs.paddingTop) || 0;
+      const padBottom = parseFloat(cs.paddingBottom) || 0;
+      const first = el.firstElementChild as HTMLElement | null;
+      const last = el.lastElementChild as HTMLElement | null;
+      let innerSpan = 0;
+      if (first && last) {
+        const firstMarginTop = parseFloat(getComputedStyle(first).marginTop) || 0;
+        const lastMarginBottom = parseFloat(getComputedStyle(last).marginBottom) || 0;
+        innerSpan =
+          Math.max(0, last.getBoundingClientRect().bottom - first.getBoundingClientRect().top) +
+          firstMarginTop +
+          lastMarginBottom;
+      }
+      let intrinsic = Math.ceil(innerSpan + padTop + padBottom);
+      if (el.scrollHeight > el.clientHeight + 1) {
+        intrinsic = Math.max(intrinsic, el.scrollHeight);
+      }
+      total += intrinsic;
+    } else {
+      total += Math.ceil(el.getBoundingClientRect().height);
+    }
+  }
+  return Math.ceil(total);
+}
+
 /**
  * Reusable Editorial bottom sheet with a flat top handle draggable by BOTH touch and mouse.
- * Snaps cleanly between compact (~38-42%) and expanded (~82%) heights.
+ * Snaps cleanly between compact (~38-42%) and expanded (~82-85%) heights capped to content height.
  * Never dismisses accidentally when pulled downward (gentle elastic floor).
  */
 export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
   children,
   compactRatio = 0.38,
   expandedRatio = 0.82,
+  alwaysExpandable = false,
   resetKey,
   expanded,
   onExpandedChange,
@@ -55,6 +92,7 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
   const [parentHeight, setParentHeight] = useState<number>(() =>
     typeof window !== 'undefined' ? Math.max(320, window.innerHeight - 80) : 640
   );
+  const [naturalHeightPx, setNaturalHeightPx] = useState<number | null>(null);
 
   const commitSnap = useCallback(
     (next: 'compact' | 'expanded') => {
@@ -122,6 +160,57 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
     return () => observer.disconnect();
   }, []);
 
+  // Measure natural content height so short sheets never stretch into empty space
+  const updateNaturalHeight = useCallback(() => {
+    if (alwaysExpandable) return;
+    const el = sheetRef.current;
+    if (!el) return;
+    const measured = measureNaturalSheetHeight(el);
+    if (measured > 0) {
+      setNaturalHeightPx((prev) => (prev !== null && Math.abs(prev - measured) <= 2 ? prev : measured));
+    }
+  }, [alwaysExpandable]);
+
+  useLayoutEffect(() => {
+    updateNaturalHeight();
+  }, [children, resetKey, parentHeight, expanded, snap, updateNaturalHeight]);
+
+  useEffect(() => {
+    if (alwaysExpandable) return undefined;
+    const sheetEl = sheetRef.current;
+    if (!sheetEl) return undefined;
+
+    let rafId: number | null = null;
+    const scheduleMeasure = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        updateNaturalHeight();
+      });
+    };
+
+    const mutationObserver = new MutationObserver(scheduleMeasure);
+    mutationObserver.observe(sheetEl, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(scheduleMeasure);
+      Array.from(sheetEl.children).forEach((child) => {
+        resizeObserver?.observe(child);
+      });
+    }
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      mutationObserver.disconnect();
+      resizeObserver?.disconnect();
+    };
+  }, [alwaysExpandable, updateNaturalHeight, children, resetKey]);
+
   // Reset to compact when switching items (e.g. selecting a new upgrade, facility, or region)
   const prevResetKeyRef = useRef<string | number | undefined>(resetKey);
   useEffect(() => {
@@ -129,12 +218,45 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
     prevResetKeyRef.current = resetKey;
     commitSnap('compact');
     setDragHeightPx(null);
-  }, [resetKey, commitSnap]);
+    if (!alwaysExpandable) {
+      setNaturalHeightPx(null);
+    }
+  }, [resetKey, commitSnap, alwaysExpandable]);
 
   const safeParentH = Math.max(300, parentHeight);
-  const compactPx = Math.round(clamp(safeParentH * compactRatio, 180, safeParentH * 0.52));
-  const expandedPx = Math.round(clamp(safeParentH * expandedRatio, compactPx + 120, safeParentH - 12));
-  const targetHeightPx = dragHeightPx !== null ? dragHeightPx : snap === 'expanded' ? expandedPx : compactPx;
+  const compactMaxPx = Math.round(clamp(safeParentH * compactRatio, 180, safeParentH * 0.52));
+  const expandedMaxPx = Math.round(clamp(safeParentH * expandedRatio, compactMaxPx + 120, safeParentH - 12));
+
+  let compactPx: number;
+  let expandedPx: number;
+  let canExpand: boolean;
+  if (alwaysExpandable) {
+    compactPx = compactMaxPx;
+    expandedPx = expandedMaxPx;
+    canExpand = true;
+  } else {
+    const contentH =
+      naturalHeightPx !== null && naturalHeightPx > 0 ? naturalHeightPx : expandedMaxPx;
+    compactPx = Math.round(Math.min(compactMaxPx, Math.max(120, contentH)));
+    expandedPx = Math.round(Math.min(expandedMaxPx, Math.max(compactPx, contentH)));
+    canExpand = expandedPx > compactPx + 24;
+  }
+
+  useEffect(() => {
+    if (!canExpand && (snap !== 'compact' || dragHeightPx !== null)) {
+      setSnap('compact');
+      setDragHeightPx(null);
+      onExpandedChange?.(false);
+    }
+  }, [canExpand, snap, dragHeightPx, onExpandedChange]);
+
+  const effectiveSnap = canExpand ? snap : 'compact';
+  const targetHeightPx =
+    dragHeightPx !== null && canExpand
+      ? dragHeightPx
+      : effectiveSnap === 'expanded'
+      ? expandedPx
+      : compactPx;
 
   useEffect(() => {
     onHeightChange?.(Math.round(targetHeightPx));
@@ -142,10 +264,11 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!canExpand) return;
       e.stopPropagation();
       const currentH =
         sheetRef.current?.getBoundingClientRect().height ??
-        (snap === 'expanded' ? expandedPx : compactPx);
+        (effectiveSnap === 'expanded' ? expandedPx : compactPx);
 
       dragRef.current = {
         active: true,
@@ -161,7 +284,7 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
       setDragHeightPx(currentH);
       e.currentTarget.setPointerCapture(e.pointerId);
     },
-    [snap, expandedPx, compactPx]
+    [canExpand, effectiveSnap, expandedPx, compactPx]
   );
 
   const handlePointerMove = useCallback(
@@ -205,7 +328,7 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
 
       if (!d.moved) {
         // Simple tap on the handle toggles between compact and expanded
-        commitSnap(snap === 'compact' ? 'expanded' : 'compact');
+        commitSnap(effectiveSnap === 'compact' ? 'expanded' : 'compact');
         setDragHeightPx(null);
         return;
       }
@@ -214,16 +337,16 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
       const deltaFromStart = finalHeight - d.startHeight;
       const midpoint = (compactPx + expandedPx) / 2;
 
-      if (d.velocityY > 0.25 || (snap === 'compact' && deltaFromStart > 45)) {
+      if (d.velocityY > 0.25 || (effectiveSnap === 'compact' && deltaFromStart > 45)) {
         commitSnap('expanded');
-      } else if (d.velocityY < -0.25 || (snap === 'expanded' && deltaFromStart < -45)) {
+      } else if (d.velocityY < -0.25 || (effectiveSnap === 'expanded' && deltaFromStart < -45)) {
         commitSnap('compact');
       } else {
         commitSnap(finalHeight >= midpoint ? 'expanded' : 'compact');
       }
       setDragHeightPx(null);
     },
-    [compactPx, expandedPx, snap, commitSnap]
+    [compactPx, expandedPx, effectiveSnap, commitSnap]
   );
 
   return (
@@ -245,31 +368,33 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
       }}
       className={`flex flex-col overflow-hidden border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] ${className}`}
     >
-      {/* Interactive flat drag handle — generous hit target for touch & mouse */}
-      <div
-        role="slider"
-        tabIndex={0}
-        aria-label="Fensterhöhe anpassen"
-        aria-valuemin={Math.round(compactRatio * 100)}
-        aria-valuemax={Math.round(expandedRatio * 100)}
-        aria-valuenow={Math.round((snap === 'expanded' ? expandedRatio : compactRatio) * 100)}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={finishDrag}
-        onPointerCancel={finishDrag}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            commitSnap('expanded');
-          } else if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            commitSnap('compact');
-          }
-        }}
-        className="flex shrink-0 cursor-grab touch-none select-none items-center justify-center bg-[var(--bg-surface-recessed)] py-2.5 active:cursor-grabbing"
-      >
-        <span className="h-1 w-10 bg-[var(--border-strong)]" />
-      </div>
+      {/* Interactive flat drag handle — only shown when content exceeds compact height */}
+      {canExpand && (
+        <div
+          role="slider"
+          tabIndex={0}
+          aria-label="Fensterhöhe anpassen"
+          aria-valuemin={Math.round(compactRatio * 100)}
+          aria-valuemax={Math.round(expandedRatio * 100)}
+          aria-valuenow={Math.round((effectiveSnap === 'expanded' ? expandedRatio : compactRatio) * 100)}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={finishDrag}
+          onPointerCancel={finishDrag}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              commitSnap('expanded');
+            } else if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              commitSnap('compact');
+            }
+          }}
+          className="flex shrink-0 cursor-grab touch-none select-none items-center justify-center bg-[var(--bg-surface-recessed)] py-2.5 active:cursor-grabbing"
+        >
+          <span className="h-1 w-10 bg-[var(--border-strong)]" />
+        </div>
+      )}
 
       {children}
     </div>
