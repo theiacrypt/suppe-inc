@@ -412,7 +412,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
       </div>
 
       {/* Scrollable Content */}
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y p-3.5 pb-6">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y p-3.5 pb-14 md:pb-6">
         {/* Live 64×64 Pixel-Art Building Preview & Active Visual Upgrades */}
         <section className=" border border-[var(--border-subtle)] bg-gradient-to-br from-[var(--bg-surface-recessed)] via-[var(--bg-surface-recessed)] to-[var(--bg-surface)] p-2.5 shadow-inner">
           <div className="flex items-start gap-3">

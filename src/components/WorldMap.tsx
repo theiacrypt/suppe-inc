@@ -6520,7 +6520,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 onClick={() => {
                   setLocationDetailsOpen((prev) => {
                     const next = !prev;
-                    if (next) setMobileSheetExpanded(true);
+                    setMobileSheetExpanded(next);
                     return next;
                   });
                 }}
@@ -6561,7 +6561,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y p-3.5 pb-6">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y p-3.5 pb-14 md:pb-6">
             {/* Empty state guard */}
             {!activeCell && !selectedRegion && (
               <div className=" border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] p-5 text-center">
@@ -7277,10 +7277,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 md:hidden">
               <DraggableBottomSheet
                 compactRatio={0.4}
-                expandedRatio={0.82}
+                expandedRatio={0.85}
                 resetKey={regionSheetResetKey}
                 expanded={mobileSheetExpanded}
-                onExpandedChange={setMobileSheetExpanded}
+                onExpandedChange={(next) => {
+                  setMobileSheetExpanded(next);
+                  setLocationDetailsOpen(next);
+                }}
                 className="pointer-events-auto"
               >
                 {regionSheetContent}

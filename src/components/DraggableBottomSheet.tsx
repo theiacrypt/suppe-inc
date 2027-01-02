@@ -76,6 +76,7 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
     pointerId: number;
     startY: number;
     startHeight: number;
+    currentHeight: number;
     lastY: number;
     lastTime: number;
     velocityY: number;
@@ -85,19 +86,28 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
     pointerId: -1,
     startY: 0,
     startHeight: 0,
+    currentHeight: 0,
     lastY: 0,
     lastTime: 0,
     velocityY: 0,
     moved: false,
   });
 
-  // Track parent container height so ratios always match the live viewport above/below bars
+  // Track the real stage container height (avoid observing auto-height absolute wrappers)
   useEffect(() => {
-    const parent = sheetRef.current?.parentElement;
-    if (!parent) return undefined;
+    const directParent = sheetRef.current?.parentElement ?? null;
+    if (!directParent) return undefined;
+    const directPos = getComputedStyle(directParent).position;
+    const stageEl =
+      directPos === 'absolute' || directPos === 'fixed'
+        ? directParent.offsetParent instanceof HTMLElement
+          ? directParent.offsetParent
+          : directParent.parentElement
+        : directParent;
+    if (!stageEl) return undefined;
 
     const update = () => {
-      const h = parent.getBoundingClientRect().height;
+      const h = stageEl.getBoundingClientRect().height;
       if (h > 0) setParentHeight(h);
     };
 
@@ -108,7 +118,7 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
     }
 
     const observer = new ResizeObserver(update);
-    observer.observe(parent);
+    observer.observe(stageEl);
     return () => observer.disconnect();
   }, []);
 
@@ -121,8 +131,9 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
     setDragHeightPx(null);
   }, [resetKey, commitSnap]);
 
-  const compactPx = Math.round(clamp(parentHeight * compactRatio, 210, parentHeight * 0.56));
-  const expandedPx = Math.round(clamp(parentHeight * expandedRatio, compactPx + 100, parentHeight - 16));
+  const safeParentH = Math.max(300, parentHeight);
+  const compactPx = Math.round(clamp(safeParentH * compactRatio, 180, safeParentH * 0.52));
+  const expandedPx = Math.round(clamp(safeParentH * expandedRatio, compactPx + 120, safeParentH - 12));
   const targetHeightPx = dragHeightPx !== null ? dragHeightPx : snap === 'expanded' ? expandedPx : compactPx;
 
   useEffect(() => {
@@ -141,6 +152,7 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
         pointerId: e.pointerId,
         startY: e.clientY,
         startHeight: currentH,
+        currentHeight: currentH,
         lastY: e.clientY,
         lastTime: performance.now(),
         velocityY: 0,
@@ -175,6 +187,7 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
       } else if (rawHeight > expandedPx) {
         nextHeight = expandedPx + Math.min(28, (rawHeight - expandedPx) * 0.2);
       }
+      d.currentHeight = nextHeight;
       setDragHeightPx(nextHeight);
     },
     [compactPx, expandedPx]
@@ -197,19 +210,20 @@ export const DraggableBottomSheet: React.FC<DraggableBottomSheetProps> = ({
         return;
       }
 
-      const finalHeight = dragHeightPx ?? d.startHeight;
+      const finalHeight = d.currentHeight;
+      const deltaFromStart = finalHeight - d.startHeight;
       const midpoint = (compactPx + expandedPx) / 2;
 
-      if (d.velocityY > 0.35) {
+      if (d.velocityY > 0.25 || (snap === 'compact' && deltaFromStart > 45)) {
         commitSnap('expanded');
-      } else if (d.velocityY < -0.35) {
+      } else if (d.velocityY < -0.25 || (snap === 'expanded' && deltaFromStart < -45)) {
         commitSnap('compact');
       } else {
         commitSnap(finalHeight >= midpoint ? 'expanded' : 'compact');
       }
       setDragHeightPx(null);
     },
-    [dragHeightPx, compactPx, expandedPx, snap, commitSnap]
+    [compactPx, expandedPx, snap, commitSnap]
   );
 
   return (
