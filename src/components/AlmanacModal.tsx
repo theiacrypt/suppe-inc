@@ -55,7 +55,7 @@ export const AlmanacModal: React.FC<AlmanacModalProps> = ({
               ['combos', 'Rezept- & Kombo-Archiv', Sparkles],
               ['npcs', 'Charaktere (6)', Users],
               ['records', 'Skandal- & Rekord-Chronik', Flame],
-              ['trophies', `Trophäen (${discoveredTrophies.size}/${TROPHY_DEFS.length})`, Award],
+              ['trophies', `Trophäen (${discoveredTrophies.size})`, Award],
             ] as const
           ).map(([id, label, Icon]) => (
             <button

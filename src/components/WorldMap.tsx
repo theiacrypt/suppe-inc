@@ -21,6 +21,7 @@ import {
   Crown,
   Gauge,
   Globe2,
+  Hammer,
   Layers,
   Loader2,
   MapPin,
@@ -1488,6 +1489,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   } | null>(null);
   const [selectedCell, setSelectedCell] = useState<GridCoord | null>(null);
   const [internalSelectedFacilityId, setInternalSelectedFacilityId] = useState<string | null>(null);
+  const [buildBarOpen, setBuildBarOpen] = useState<boolean>(false);
+  const [locationDetailsOpen, setLocationDetailsOpen] = useState<boolean>(false);
 
   const effectiveSelectedFacilityId =
     selectedFacilityId !== undefined ? selectedFacilityId : internalSelectedFacilityId;
@@ -6345,93 +6348,122 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           </div>
         )}
 
-        {/* Bottom-Left Horizontal Build Bar (Hidden in HQ Selection Mode or when inactive) */}
-        {isActive && !isHqSelection && unlockedTiers.length > 0 && (
-          <div
-            data-tour="build-bar"
-            className="absolute bottom-3 left-3 z-20 flex max-w-[calc(100%-24px)] items-stretch gap-1.5 overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0c111b]/96 p-1.5 md:max-w-[calc(100%-206px)]"
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            {/* Prominent Select / Inspect Mode Button */}
-            <button
-              type="button"
-              data-tour="build-bar-select"
-              onClick={() => onSelectTier(null)}
-              className={`flex min-w-[92px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-center transition cursor-pointer ${
-                isSelectMode
-                  ? 'border-amber-400/85 bg-amber-500/22 text-amber-100'
-                  : 'border-slate-700/90 bg-slate-900/80 text-slate-300 hover:border-slate-500 hover:text-white'
-              }`}
-              title="Auswählen & Inspizieren (Esc oder Rechtsklick)"
-            >
-              <MousePointer
-                className={`h-4 w-4 ${isSelectMode ? 'text-amber-300' : 'text-slate-400'}`}
-              />
-              <span className="text-[11px] font-bold leading-none">Auswählen</span>
-              <span className="text-[9px] text-slate-400 leading-none">Inspizieren</span>
-            </button>
-
-            <div className="my-1 w-px shrink-0 bg-slate-800" />
-
-            {unlockedTiers.map((tier) => {
-              const role: FacilityRole = tier.role ?? getFacilityRoleForTierKey(tier.key);
-              const roleMeta = ROLE_META[role] ?? ROLE_META.retail;
-              const selected = !isSelectMode && tier.key === activeTierKey;
-              const isDirty = role === 'launder';
-              const canAfford = isDirty
-                ? (state.domainSystems?.mafia?.dirtyEur ?? 0) >= tier.buildCostEur ||
-                  state.eur >= tier.buildCostEur
-                : state.eur >= tier.buildCostEur;
-              return (
+        {/* Bottom-Left Collapsible Build Bar (Hidden in HQ Selection Mode or when inactive) */}
+        {isActive && !isHqSelection && unlockedTiers.length > 0 && (() => {
+          const isBuildExpanded = buildBarOpen || !isSelectMode;
+          if (!isBuildExpanded) {
+            return (
+              <div
+                data-tour="build-bar"
+                className="absolute bottom-3 left-3 z-20"
+                onPointerDown={(e) => e.stopPropagation()}
+              >
                 <button
-                  key={tier.key}
                   type="button"
-                  onClick={() => onSelectTier(selected ? null : tier.key)}
-                  className={`flex min-w-[122px] shrink-0 flex-col justify-between rounded-lg border px-2.5 py-1.5 text-left transition cursor-pointer ${
-                    selected
-                      ? 'border-amber-400/80 bg-amber-500/20'
-                      : 'border-slate-800 bg-slate-900/75 hover:border-slate-600'
-                  }`}
+                  onClick={() => setBuildBarOpen(true)}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-amber-500/60 bg-[#0c111b]/95 px-3.5 text-xs font-bold text-amber-100 shadow-lg shadow-black/45 backdrop-blur-md transition hover:border-amber-400 hover:bg-[#151d2d] cursor-pointer"
+                  title="Bauleiste öffnen"
                 >
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="flex items-center gap-1 text-[11px] font-bold text-slate-100">
-                      <span className={selected ? 'text-amber-300' : 'text-slate-400'}>
-                        {getTierIcon(role)}
-                      </span>
-                      <span className="max-w-[92px] truncate">
-                        {FACILITY_TIER_LABELS[tier.key] ?? tier.key}
-                      </span>
-                    </span>
-                  </div>
-                  <div className="mt-1 flex items-center gap-1">
-                    <span
-                      className={`rounded border px-1 py-px text-[9px] font-semibold ${roleMeta.badgeClass}`}
-                    >
-                      {roleMeta.short}
-                    </span>
-                    <span className="text-[9px] text-slate-400">
-                      Kap. {NUM_INT.format(tier.capacity)}
-                    </span>
-                  </div>
-                  <div className="mt-1 flex items-center justify-between gap-2 text-[10px]">
-                    <span
-                      className={`font-bold ${
-                        !canAfford
-                          ? 'text-red-400'
-                          : isDirty
-                          ? 'text-rose-300'
-                          : 'text-amber-300'
-                      }`}
-                    >
-                      {EUR_FMT.format(tier.buildCostEur)} {isDirty ? 'Schatten-€' : '€'}
-                    </span>
-                    <span className="text-[9px] text-slate-500">-{tier.upkeepEur} €/T</span>
-                  </div>
+                  <Hammer className="h-4 w-4 text-amber-300" />
+                  <span>Bauen</span>
                 </button>
-              );
-            })}
-          </div>
-        )}
+              </div>
+            );
+          }
+
+          return (
+            <div
+              data-tour="build-bar"
+              className="absolute bottom-3 left-3 z-20 flex max-w-[calc(100%-24px)] items-stretch gap-1.5 overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0c111b]/96 p-1.5 shadow-xl shadow-black/45 md:max-w-[calc(100%-206px)]"
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              {/* Collapse / Select Mode Button */}
+              <button
+                type="button"
+                data-tour="build-bar-select"
+                onClick={() => {
+                  onSelectTier(null);
+                  setBuildBarOpen(false);
+                }}
+                className={`flex min-w-[76px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-center transition cursor-pointer ${
+                  isSelectMode
+                    ? 'border-amber-400/85 bg-amber-500/22 text-amber-100'
+                    : 'border-slate-700/90 bg-slate-900/80 text-slate-300 hover:border-slate-500 hover:text-white'
+                }`}
+                title="Bauleiste schließen (Auswählen & Inspizieren)"
+              >
+                {isSelectMode ? (
+                  <X className="h-4 w-4 text-amber-300" />
+                ) : (
+                  <MousePointer className="h-4 w-4 text-slate-400" />
+                )}
+                <span className="text-[10.5px] font-bold leading-none">
+                  {isSelectMode ? 'Schließen' : 'Auswählen'}
+                </span>
+              </button>
+
+              <div className="my-1 w-px shrink-0 bg-slate-800" />
+
+              {unlockedTiers.map((tier) => {
+                const role: FacilityRole = tier.role ?? getFacilityRoleForTierKey(tier.key);
+                const roleMeta = ROLE_META[role] ?? ROLE_META.retail;
+                const selected = !isSelectMode && tier.key === activeTierKey;
+                const isDirty = role === 'launder';
+                const canAfford = isDirty
+                  ? (state.domainSystems?.mafia?.dirtyEur ?? 0) >= tier.buildCostEur ||
+                    state.eur >= tier.buildCostEur
+                  : state.eur >= tier.buildCostEur;
+                return (
+                  <button
+                    key={tier.key}
+                    type="button"
+                    onClick={() => onSelectTier(selected ? null : tier.key)}
+                    className={`flex min-w-[116px] shrink-0 flex-col justify-between rounded-lg border px-2.5 py-1.5 text-left transition cursor-pointer ${
+                      selected
+                        ? 'border-amber-400/80 bg-amber-500/20'
+                        : 'border-slate-800 bg-slate-900/75 hover:border-slate-600'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-slate-100">
+                        <span className={selected ? 'text-amber-300' : 'text-slate-400'}>
+                          {getTierIcon(role)}
+                        </span>
+                        <span className="max-w-[88px] truncate">
+                          {FACILITY_TIER_LABELS[tier.key] ?? tier.key}
+                        </span>
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center gap-1">
+                      <span
+                        className={`rounded border px-1 py-px text-[9px] font-semibold ${roleMeta.badgeClass}`}
+                      >
+                        {roleMeta.short}
+                      </span>
+                      <span className="text-[9px] text-slate-400">
+                        Kap. {NUM_INT.format(tier.capacity)}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between gap-2 text-[10px]">
+                      <span
+                        className={`font-bold ${
+                          !canAfford
+                            ? 'text-red-400'
+                            : isDirty
+                            ? 'text-rose-300'
+                            : 'text-amber-300'
+                        }`}
+                      >
+                        {EUR_FMT.format(tier.buildCostEur)} {isDirty ? 'Schatten-€' : '€'}
+                      </span>
+                      <span className="text-[9px] text-slate-500">-{tier.upkeepEur} €/T</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Facility Inspector Drawer (replaces Region Panel cleanly when a pin is selected; hidden outside map view) */}
@@ -6497,10 +6529,31 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setMobileSheetExpanded((v) => !v)}
-                className="rounded-lg border border-slate-700 bg-slate-800/80 px-2 py-1 text-[10px] font-semibold text-slate-300 hover:text-white md:hidden cursor-pointer"
+                onClick={() => {
+                  setLocationDetailsOpen((prev) => {
+                    const next = !prev;
+                    if (next) setMobileSheetExpanded(true);
+                    return next;
+                  });
+                }}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-semibold transition cursor-pointer ${
+                  locationDetailsOpen
+                    ? 'border-amber-500/55 bg-amber-500/15 text-amber-200'
+                    : 'border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white'
+                }`}
+                aria-expanded={locationDetailsOpen}
               >
-                {mobileSheetExpanded ? 'Karte' : 'Details'}
+                {locationDetailsOpen ? (
+                  <>
+                    <ChevronUp className="h-3 w-3" />
+                    Kompakt
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-3 w-3" />
+                    Details
+                  </>
+                )}
               </button>
               {(selectedRegion || activeCell) && (
                 <button
@@ -6535,49 +6588,79 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               </div>
             )}
 
-            {/* Active Coordinate Summary */}
-            {activeCellInfo && (
-              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-200">
-                    <Crosshair className="h-3.5 w-3.5 text-amber-400" />
-                    <span>{activeCellInfo.terrainLabel}</span>
+            {/* Active Location Summary: Plain-language chips by default, raw values in Details */}
+            {activeCellInfo && (!buildPreview || locationDetailsOpen) && (() => {
+              const climateChip =
+                activeCellInfo.tempC <= 8
+                  ? { label: 'Kaltes Klima · hohe Nachfrage', cls: 'border-sky-500/35 bg-sky-500/10 text-sky-200' }
+                  : activeCellInfo.tempC <= 18
+                  ? { label: 'Gemäßigtes Klima · gute Nachfrage', cls: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200' }
+                  : activeCellInfo.tempC <= 26
+                  ? { label: 'Warmes Klima · solide Nachfrage', cls: 'border-amber-500/35 bg-amber-500/10 text-amber-200' }
+                  : { label: 'Heißes Klima · eher kühl servieren', cls: 'border-orange-500/35 bg-orange-500/10 text-orange-200' };
+              const wealthChip =
+                activeCellInfo.rentMult >= 1.35
+                  ? 'Sehr hohe Kaufkraft'
+                  : activeCellInfo.rentMult >= 1.05
+                  ? 'Gute Kaufkraft'
+                  : activeCellInfo.rentMult >= 0.75
+                  ? 'Mittlere Kaufkraft'
+                  : 'Günstige Lage';
+              return (
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-200">
+                      <Crosshair className="h-3.5 w-3.5 text-amber-400" />
+                      <span>{activeCellInfo.terrainLabel}</span>
+                    </div>
+                    {locationDetailsOpen && (
+                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9.5px] font-medium text-amber-300">
+                        {formatLonLat(activeCellInfo.lon, activeCellInfo.lat)}
+                      </span>
+                    )}
                   </div>
-                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9.5px] font-medium text-amber-300">
-                    {formatLonLat(activeCellInfo.lon, activeCellInfo.lat)}
-                  </span>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <span className={`rounded-md border px-2 py-0.5 text-[10.5px] font-medium ${climateChip.cls}`}>
+                      {climateChip.label}
+                    </span>
+                    <span className="rounded-md border border-slate-700/80 bg-slate-800/75 px-2 py-0.5 text-[10.5px] font-medium text-slate-200">
+                      {wealthChip}
+                    </span>
+                  </div>
+                  {locationDetailsOpen && (
+                    <div className="mt-2.5 grid grid-cols-3 gap-1.5 border-t border-slate-800/80 pt-2.5 text-center">
+                      <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
+                        <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
+                          <Thermometer className="h-2.5 w-2.5 text-amber-400" />
+                          Temp.
+                        </div>
+                        <div className="mt-0.5 text-[11px] font-bold text-slate-100">
+                          {NUM_DEC1.format(activeCellInfo.tempC)} °C
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
+                        <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
+                          <Users className="h-2.5 w-2.5 text-teal-400" />
+                          Dichte
+                        </div>
+                        <div className="mt-0.5 text-[11px] font-bold text-slate-100">
+                          {activeCellInfo.popPct} %
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
+                        <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
+                          <Wallet className="h-2.5 w-2.5 text-emerald-400" />
+                          Miete
+                        </div>
+                        <div className="mt-0.5 text-[11px] font-bold text-slate-100">
+                          {activeCellInfo.rentMult.toFixed(2)}×
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
-                  <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
-                    <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
-                      <Thermometer className="h-2.5 w-2.5 text-amber-400" />
-                      Temp.
-                    </div>
-                    <div className="mt-0.5 text-[11px] font-bold text-slate-100">
-                      {NUM_DEC1.format(activeCellInfo.tempC)} °C
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
-                    <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
-                      <Users className="h-2.5 w-2.5 text-teal-400" />
-                      Dichte
-                    </div>
-                    <div className="mt-0.5 text-[11px] font-bold text-slate-100">
-                      {activeCellInfo.popPct} %
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
-                    <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
-                      <Wallet className="h-2.5 w-2.5 text-emerald-400" />
-                      Miete
-                    </div>
-                    <div className="mt-0.5 text-[11px] font-bold text-slate-100">
-                      {activeCellInfo.rentMult.toFixed(2)}×
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* HQ SELECTION MODE */}
             {isHqSelection && activeCellInfo && (
@@ -6695,91 +6778,146 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-1.5 text-[10px]">
-                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                        <span className="text-slate-400">Landschaft</span>
-                        <span className="max-w-[74px] truncate font-semibold text-slate-200">
-                          {buildPreview.terrainLabel}
-                        </span>
-                      </div>
-                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                        <span className="text-slate-400">Temp.</span>
-                        <span className="font-semibold text-amber-200">
-                          {NUM_DEC1.format(buildPreview.localTempC)} °C
-                        </span>
-                      </div>
-                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                        <span className="text-slate-400">Preisniveau</span>
-                        <span className="font-semibold text-slate-200">
-                          {buildPreview.localRentMult.toFixed(2)}×
-                        </span>
-                      </div>
-                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                        <span className="text-slate-400">Kontrolle</span>
-                        <span className="font-semibold text-slate-200">
-                          {Math.round(buildPreview.localControlPct)} %
-                        </span>
-                      </div>
-                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                        <span className="text-slate-400">Versorgung</span>
-                        <span
-                          className={`font-bold ${
-                            buildPreview.hubSupplyRatio < 0.9 ? 'text-red-400' : 'text-emerald-300'
-                          }`}
-                        >
-                          {Math.round(buildPreview.hubSupplyRatio * 100)} %
-                        </span>
-                      </div>
-                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                        <span className="text-slate-400">Überschneid.</span>
-                        <span
-                          className={`font-bold ${
-                            buildPreview.cannibalizationPct > 25
-                              ? 'text-orange-400'
-                              : 'text-slate-200'
-                          }`}
-                        >
-                          {Math.round(buildPreview.cannibalizationPct)} %
-                        </span>
-                      </div>
-                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                        <span className="text-slate-400">Verderb</span>
-                        <span
-                          className={`font-bold ${
-                            buildPreview.spoilagePct > 20 ? 'text-red-400' : 'text-emerald-300'
-                          }`}
-                        >
-                          {Math.round(buildPreview.spoilagePct)} %
-                        </span>
-                      </div>
-                      <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                        <span className="text-slate-400">Lieferzeit</span>
-                        <span className="font-semibold text-slate-200">
-                          {NUM_DEC1.format(buildPreview.deliveryDays)} T.
-                        </span>
-                      </div>
-                    </div>
+                    {/* 2–3 Plain-Language Location Chips */}
+                    {(() => {
+                      const climateChip =
+                        buildPreview.localTempC <= 8
+                          ? { label: 'Kaltes Klima · hohe Nachfrage', cls: 'border-sky-500/35 bg-sky-500/10 text-sky-200' }
+                          : buildPreview.localTempC <= 18
+                          ? { label: 'Gemäßigtes Klima · gute Nachfrage', cls: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200' }
+                          : buildPreview.localTempC <= 26
+                          ? { label: 'Warmes Klima · solide Nachfrage', cls: 'border-amber-500/35 bg-amber-500/10 text-amber-200' }
+                          : { label: 'Heißes Klima · eher kühl servieren', cls: 'border-orange-500/35 bg-orange-500/10 text-orange-200' };
+                      const wealthChip =
+                        buildPreview.localRentMult >= 1.35
+                          ? 'Sehr hohe Kaufkraft'
+                          : buildPreview.localRentMult >= 1.05
+                          ? 'Gute Kaufkraft'
+                          : buildPreview.localRentMult >= 0.75
+                          ? 'Mittlere Kaufkraft'
+                          : 'Günstige Lage';
+                      const overlapChip =
+                        buildPreview.cannibalizationPct <= 8
+                          ? { label: 'Kaum eigene Konkurrenz', cls: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200' }
+                          : buildPreview.cannibalizationPct <= 25
+                          ? { label: 'Leichte Überschneidung', cls: 'border-amber-500/30 bg-amber-500/10 text-amber-200' }
+                          : { label: 'Nah an eigener Filiale', cls: 'border-orange-500/35 bg-orange-500/12 text-orange-200' };
+                      return (
+                        <div className="flex flex-wrap gap-1.5">
+                          <span className={`rounded-md border px-2 py-0.5 text-[10.5px] font-medium ${climateChip.cls}`}>
+                            {climateChip.label}
+                          </span>
+                          <span className="rounded-md border border-slate-700/80 bg-slate-800/75 px-2 py-0.5 text-[10.5px] font-medium text-slate-200">
+                            {wealthChip}
+                          </span>
+                          {buildPreview.terrainValid && (
+                            <span className={`rounded-md border px-2 py-0.5 text-[10.5px] font-medium ${overlapChip.cls}`}>
+                              {overlapChip.label}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
 
-                    {/* Estimated Profit Banner */}
-                    <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/90 px-2.5 py-2">
-                      <span className="flex items-center gap-1 text-[11px] text-slate-400">
-                        {buildPreview.estimatedDailyProfitEur >= 0 ? (
-                          <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
-                        ) : (
-                          <TrendingDown className="h-3.5 w-3.5 text-red-400" />
+                    {/* Prominent Expected Daily Profit (only when location is buildable) */}
+                    {buildPreview.terrainValid ? (
+                      <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/90 px-3 py-2.5">
+                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-300">
+                          {buildPreview.estimatedDailyProfitEur >= 0 ? (
+                            <TrendingUp className="h-4 w-4 text-emerald-400" />
+                          ) : (
+                            <TrendingDown className="h-4 w-4 text-red-400" />
+                          )}
+                          Erwarteter Gewinn
+                        </span>
+                        <span
+                          className={`text-base font-black tabular-nums ${
+                            buildPreview.estimatedDailyProfitEur >= 0
+                              ? 'text-emerald-300'
+                              : 'text-red-400'
+                          }`}
+                        >
+                          {formatSignedEur(buildPreview.estimatedDailyProfitEur)}/Tag
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between rounded-xl border border-slate-800/80 bg-slate-950/70 px-3 py-2 text-[11px] text-slate-400">
+                        <span>Standort nicht baubar</span>
+                        <span className="font-bold text-slate-500">—</span>
+                      </div>
+                    )}
+
+                    {/* Detailed Numeric Breakdown (collapsed by default behind Details button) */}
+                    {locationDetailsOpen && (
+                      <div className="grid grid-cols-2 gap-1.5 border-t border-slate-800/80 pt-2.5 text-[10px]">
+                        <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                          <span className="text-slate-400">Landschaft</span>
+                          <span className="max-w-[74px] truncate font-semibold text-slate-200">
+                            {buildPreview.terrainLabel}
+                          </span>
+                        </div>
+                        <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                          <span className="text-slate-400">Temp.</span>
+                          <span className="font-semibold text-amber-200">
+                            {NUM_DEC1.format(buildPreview.localTempC)} °C
+                          </span>
+                        </div>
+                        <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                          <span className="text-slate-400">Preisniveau</span>
+                          <span className="font-semibold text-slate-200">
+                            {buildPreview.localRentMult.toFixed(2)}×
+                          </span>
+                        </div>
+                        <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                          <span className="text-slate-400">Kontrolle</span>
+                          <span className="font-semibold text-slate-200">
+                            {Math.round(buildPreview.localControlPct)} %
+                          </span>
+                        </div>
+                        {buildPreview.terrainValid && (
+                          <>
+                            <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                              <span className="text-slate-400">Versorgung</span>
+                              <span
+                                className={`font-bold ${
+                                  buildPreview.hubSupplyRatio < 0.9 ? 'text-red-400' : 'text-emerald-300'
+                                }`}
+                              >
+                                {Math.round(buildPreview.hubSupplyRatio * 100)} %
+                              </span>
+                            </div>
+                            <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                              <span className="text-slate-400">Überschneid.</span>
+                              <span
+                                className={`font-bold ${
+                                  buildPreview.cannibalizationPct > 25
+                                    ? 'text-orange-400'
+                                    : 'text-slate-200'
+                                }`}
+                              >
+                                {Math.round(buildPreview.cannibalizationPct)} %
+                              </span>
+                            </div>
+                            <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                              <span className="text-slate-400">Verderb</span>
+                              <span
+                                className={`font-bold ${
+                                  buildPreview.spoilagePct > 20 ? 'text-red-400' : 'text-emerald-300'
+                                }`}
+                              >
+                                {Math.round(buildPreview.spoilagePct)} %
+                              </span>
+                            </div>
+                            <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
+                              <span className="text-slate-400">Lieferzeit</span>
+                              <span className="font-semibold text-slate-200">
+                                {NUM_DEC1.format(buildPreview.deliveryDays)} T.
+                              </span>
+                            </div>
+                          </>
                         )}
-                        Erw. Gewinn/Tag
-                      </span>
-                      <span
-                        className={`text-xs font-extrabold ${
-                          buildPreview.estimatedDailyProfitEur >= 0
-                            ? 'text-emerald-300'
-                            : 'text-red-400'
-                        }`}
-                      >
-                        {formatSignedEur(buildPreview.estimatedDailyProfitEur)}
-                      </span>
-                    </div>
+                      </div>
+                    )}
 
                     {/* Warnings */}
                     {buildPreview.warnings.length > 0 && (
@@ -6919,9 +7057,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                                 : 'border-amber-500/45 bg-amber-950/35 text-amber-200'
                             }`}
                           >
-                            Prüfungs-Schwerpunkt: Last{' '}
-                            {hotspot.weightedScore.toFixed(1).replace('.', ',')}/3,0 · Quorum{' '}
-                            {hotspot.streakDays}/5 T. ({hotspot.citedCount} Standorte)
+                            {locationDetailsOpen
+                              ? `Prüfungs-Schwerpunkt: Last ${hotspot.weightedScore.toFixed(1).replace('.', ',')}/3,0 · Quorum ${hotspot.streakDays}/5 T. (${hotspot.citedCount} Standorte)`
+                              : 'Erhöhte Aufmerksamkeit der Behörden in dieser Region'}
                           </div>
                         )}
                       </div>
@@ -6967,30 +7105,34 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                         {formatSignedEur(selectedRegionState.dailyProfitEur)}
                       </div>
                     </div>
-                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                      <div className="text-[9px] text-slate-400">Versorgung</div>
-                      <div
-                        className={`font-bold ${
-                          (selectedRegionState.hubSupplyRatio ?? 1) < 0.9
-                            ? 'text-red-400'
-                            : 'text-emerald-300'
-                        }`}
-                      >
-                        {Math.round((selectedRegionState.hubSupplyRatio ?? 1) * 100)} %
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                      <div className="text-[9px] text-slate-400">Überschneidung</div>
-                      <div
-                        className={`font-bold ${
-                          (selectedRegionState.cannibalizationPct ?? 0) > 25
-                            ? 'text-orange-400'
-                            : 'text-slate-200'
-                        }`}
-                      >
-                        {Math.round(selectedRegionState.cannibalizationPct ?? 0)} %
-                      </div>
-                    </div>
+                    {locationDetailsOpen && (
+                      <>
+                        <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
+                          <div className="text-[9px] text-slate-400">Versorgung</div>
+                          <div
+                            className={`font-bold ${
+                              (selectedRegionState.hubSupplyRatio ?? 1) < 0.9
+                                ? 'text-red-400'
+                                : 'text-emerald-300'
+                            }`}
+                          >
+                            {Math.round((selectedRegionState.hubSupplyRatio ?? 1) * 100)} %
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
+                          <div className="text-[9px] text-slate-400">Überschneidung</div>
+                          <div
+                            className={`font-bold ${
+                              (selectedRegionState.cannibalizationPct ?? 0) > 25
+                                ? 'text-orange-400'
+                                : 'text-slate-200'
+                            }`}
+                          >
+                            {Math.round(selectedRegionState.cannibalizationPct ?? 0)} %
+                          </div>
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   {/* Regional Price Multiplier Slider (0.70x - 1.60x) */}

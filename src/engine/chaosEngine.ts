@@ -469,9 +469,17 @@ export function evaluateSpatialOversightTick(
     else if (fac.role === 'mine' || fac.role === 'smelter') roleRisk += 4;
     else if (fac.role === 'spaceport') roleRisk += 7;
 
-    if (fac.specialization === 'schatten_waschkueche') roleRisk += 14;
+    const launderingCap = Math.max(1, state.domainSystems?.mafia?.launderingCapacityPerDay ?? 0);
+    const launderingInflow = Math.max(0, state.domainSystems?.mafia?.dailyDirtyIncomeEur ?? 0);
+    const launderUtil = clamp(launderingInflow / launderingCap, 0, 1);
+
+    if (fac.specialization === 'schatten_waschkueche') {
+      roleRisk += round2(2 + 10 * launderUtil);
+    }
     if (fac.specialization === 'militaer_depot') roleRisk -= 18;
-    if ((fac.installedModules ?? []).includes('hinterzimmer_safe')) roleRisk += 7;
+    if ((fac.installedModules ?? []).includes('hinterzimmer_safe')) {
+      roleRisk += round2(1 + 5 * launderUtil);
+    }
 
     const prRegionBonus = Math.min(18, (prCountByRegion[fac.regionId] ?? 0) * 9);
     const nextSighting =
@@ -479,7 +487,15 @@ export function evaluateSpatialOversightTick(
         ? round2(Math.max(0, (fac.sightingScore ?? 0) - opts.sightingReduction))
         : fac.sightingScore ?? 0;
 
-    const sightingContrib = nextSighting * 0.42;
+    const isFieldStudy =
+      (state.unlockedNodes ?? []).includes('spc_bio_laborratten') &&
+      (state.unlockedNodes ?? []).includes('spc_uni_kooperation');
+    const berndOut = Boolean(state.sandboxEngines?.berndCountered);
+    const rodentScale = state.sandboxEngines
+      ? clamp((state.sandboxEngines.ecology.rodentPopulation ?? 25) / 85, 0.2, 1.0)
+      : 1.0;
+    const sightingFactor = isFieldStudy || berndOut ? 0.08 : 0.34 * rodentScale;
+    const sightingContrib = nextSighting * sightingFactor;
     const localSpike = opts.extraExposureSpikeByFacility?.[fac.id] ?? 0;
     const rawCore =
       localAuth * 0.34 +

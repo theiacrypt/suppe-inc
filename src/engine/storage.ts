@@ -7,6 +7,8 @@ import {
 } from '../data';
 import type { GameState, PersistentMeta, SaveSlotMeta } from '../types/game';
 import { createInitialGovernanceState } from './chaosEngine';
+import { pruneExcessLaunderers, pruneIdleHubs } from './facilityManagement';
+import { createInitialSandboxEnginesState } from './sandboxEngine';
 import {
   HEX_LOD6_COLS,
   HEX_LOD6_ROWS,
@@ -54,12 +56,15 @@ export function createDefaultPersistentMeta(): PersistentMeta {
     acceptedAgbVersion: null,
     acceptedAgbAt: null,
     telemetryOptOut: false,
+    awardedRunIds: [],
+    bestSuppenaura: 0,
     settings: {
       volume: 0.65,
       muted: false,
       animSpeed: 'normal',
       highContrast: false,
       autoPauseInUpgradeTabs: true,
+      devDiagnosticsEnabled: false,
     },
   };
 }
@@ -304,8 +309,10 @@ export function migrateLoadedState(rawState: GameState): GameState {
       }
     : defaultEq;
 
-  return {
+  let migratedState: GameState = {
     ...rawState,
+    rnd: 0,
+    inf: 0,
     placedFacilities,
     telemetry,
     unlockedPaths: unlockedPathsArr,
@@ -333,6 +340,40 @@ export function migrateLoadedState(rawState: GameState): GameState {
       ? { lastLobbyDay: rawState.lastLobbyDay }
       : {}),
     ...(resolvedRunId ? { runId: resolvedRunId } : {}),
+  };
+
+  // Silent one-time cleanup of legacy auto-build excess hubs & wash-kitchens (no maintenance UI buttons)
+  if (!rawState.v6AltBugsCleaned && migratedState.regions && migratedState.placedFacilities.length > 0) {
+    const savedNews = Array.isArray(migratedState.news) ? migratedState.news : [];
+    const idleHubCount = migratedState.placedFacilities.filter(
+      (f) => f.role === 'hub' && (f.utilization ?? 0) < 0.1
+    ).length;
+    if (idleHubCount > 3) {
+      const hubRes = pruneIdleHubs(migratedState, 0.1);
+      if (hubRes.ok) {
+        migratedState = { ...hubRes.state, news: savedNews };
+      }
+    }
+    const washCount = migratedState.placedFacilities.filter(
+      (f) => f.specialization === 'schatten_waschkueche'
+    ).length;
+    const inflow = Math.max(0, migratedState.domainSystems?.mafia?.dailyDirtyIncomeEur ?? 0);
+    const neededWash = inflow > 0 ? Math.max(1, Math.ceil((inflow * 1.75) / 380)) : 0;
+    if (washCount >= 5 && washCount > Math.max(4, neededWash)) {
+      const washRes = pruneExcessLaunderers(migratedState);
+      if (washRes.ok) {
+        migratedState = { ...washRes.state, news: savedNews };
+      }
+    }
+    migratedState = { ...migratedState, v6AltBugsCleaned: true };
+  }
+
+  return {
+    ...migratedState,
+    ...(rawState.runSummary ? { runSummary: rawState.runSummary } : {}),
+    sandboxEngines:
+      rawState.sandboxEngines ??
+      createInitialSandboxEnginesState(migratedState),
   };
 }
 
@@ -462,6 +503,13 @@ export function loadPersistentMeta(): PersistentMeta {
       acceptedAgbAt: typeof parsed.acceptedAgbAt === 'string' ? parsed.acceptedAgbAt : null,
       telemetryOptOut:
         typeof parsed.telemetryOptOut === 'boolean' ? parsed.telemetryOptOut : false,
+      awardedRunIds: Array.isArray(parsed.awardedRunIds)
+        ? parsed.awardedRunIds.filter((id): id is string => typeof id === 'string').slice(-500)
+        : [],
+      bestSuppenaura:
+        typeof parsed.bestSuppenaura === 'number' && Number.isFinite(parsed.bestSuppenaura)
+          ? Math.max(0, Math.min(10000, Math.round(parsed.bestSuppenaura)))
+          : 0,
       settings: {
         ...defaults.settings,
         ...(parsed.settings ?? {}),
@@ -469,6 +517,10 @@ export function loadPersistentMeta(): PersistentMeta {
           typeof parsed.settings?.autoPauseInUpgradeTabs === 'boolean'
             ? parsed.settings.autoPauseInUpgradeTabs
             : true,
+        devDiagnosticsEnabled:
+          typeof parsed.settings?.devDiagnosticsEnabled === 'boolean'
+            ? parsed.settings.devDiagnosticsEnabled
+            : false,
       },
     };
   } catch {
@@ -489,6 +541,13 @@ export function savePersistentMeta(meta: PersistentMeta): void {
         typeof meta.acceptedAgbVersion === 'string' ? meta.acceptedAgbVersion : null,
       acceptedAgbAt: typeof meta.acceptedAgbAt === 'string' ? meta.acceptedAgbAt : null,
       telemetryOptOut: typeof meta.telemetryOptOut === 'boolean' ? meta.telemetryOptOut : false,
+      awardedRunIds: Array.isArray(meta.awardedRunIds)
+        ? Array.from(new Set(meta.awardedRunIds.filter((id): id is string => typeof id === 'string'))).slice(-500)
+        : [],
+      bestSuppenaura:
+        typeof meta.bestSuppenaura === 'number' && Number.isFinite(meta.bestSuppenaura)
+          ? Math.max(0, Math.min(10000, Math.round(meta.bestSuppenaura)))
+          : 0,
     };
     storage.setItem(META_KEY, JSON.stringify(normalized));
   } catch {

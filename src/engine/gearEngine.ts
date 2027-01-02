@@ -326,35 +326,58 @@ export function computeWeightedLateSum(unlockedNodes: string[]): number {
   return Math.min(40, Math.round(sum * 100) / 100);
 }
 
+export function computeActiveDomainCount(unlockedNodes: string[]): number {
+  const domains = new Set<string>();
+  for (const id of unlockedNodes) {
+    const n = NODE_MAP[id];
+    if (n?.domain) domains.add(n.domain);
+  }
+  return Math.max(1, domains.size);
+}
+
+export function computePurchasedInDomain(unlockedNodes: string[], domain: string | undefined): number {
+  if (!domain) return 0;
+  let count = 0;
+  for (const id of new Set(unlockedNodes)) {
+    const n = NODE_MAP[id];
+    if (!n || n.domain !== domain) continue;
+    // Early gastro basics (ring <= 2) stay excluded from intra-domain inflation
+    if (n.domain === 'gastro' && typeof n.ring === 'number' && n.ring <= 2) continue;
+    if (shouldNodeScaleWithLateGame(n)) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 /**
- * Asymmetric Late-Game Cost Curve (decoupled from visibility & path depth):
- * - Only nodes marked with `scalesWithLateGame` (or positive `costWeight`) scale.
- * - EUR scales steeply (`1.24^weightedSum`) to match compounding cashflow and force real trade-offs.
- * - R&D and INF scale gently (`1.06^weightedSum`) so bounded secondary currencies never softlock late nodes.
+ * 2-Axis Late-Game Cost Curve (Euro-only):
+ * - Spartenfaktor(n_d) = min(10.0, 1 + 0.26 * n_d + 0.04 * n_d^2)
+ *   Strong progression strictly inside the same domain; new domains start at 1.00.
+ * - Konzernfaktor(k)   = min(4.5, 1 + 0.40 * max(0, activeDomains - 1))
+ *   Moderate, capped company-wide factor so opening new special domains late-game
+ *   is a meaningful investment (~4-8 daily profits for early specials, higher for military/space)
+ *   without causing an exponential freeze.
+ * - R&D and INF are completely retired (always 0).
  */
 export function getEffectiveNodeCost(
   state: Pick<GameState, 'unlockedNodes'>,
-  node: Pick<SkillNodeData, 'scalesWithLateGame' | 'costWeight' | 'ringCostWeight' | 'ring' | 'cost'>
+  node: Pick<SkillNodeData, 'scalesWithLateGame' | 'costWeight' | 'ringCostWeight' | 'ring' | 'cost' | 'domain'>
 ): NodeCost {
+  if (node.cost.eur <= 0) {
+    return { eur: 0, rnd: 0, inf: 0 };
+  }
   if (!shouldNodeScaleWithLateGame(node)) {
-    return {
-      eur: node.cost.eur,
-      rnd: node.cost.rnd,
-      inf: node.cost.inf,
-    };
+    return { eur: node.cost.eur, rnd: 0, inf: 0 };
   }
-  const w = computeWeightedLateSum(state.unlockedNodes);
-  if (w <= 0) {
-    return {
-      eur: node.cost.eur,
-      rnd: node.cost.rnd,
-      inf: node.cost.inf,
-    };
-  }
+  const nInDomain = computePurchasedInDomain(state.unlockedNodes, node.domain);
+  const activeDomains = computeActiveDomainCount(state.unlockedNodes);
+  const domainMult = Math.min(10.0, 1 + 0.26 * nInDomain + 0.04 * nInDomain * nInDomain);
+  const groupMult = Math.min(4.5, 1 + 0.4 * Math.max(0, activeDomains - 1));
   return {
-    eur: node.cost.eur > 0 ? Math.round(node.cost.eur * Math.pow(1.24, w)) : 0,
-    rnd: node.cost.rnd > 0 ? Math.round(node.cost.rnd * Math.pow(1.06, w)) : 0,
-    inf: node.cost.inf > 0 ? Math.round(node.cost.inf * Math.pow(1.06, w)) : 0,
+    eur: Math.round(node.cost.eur * domainMult * groupMult),
+    rnd: 0,
+    inf: 0,
   };
 }
 
@@ -410,8 +433,8 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
     poolAllowance.poolId === 'shadow_cash' && poolAllowance.usablePoolEur > 0;
 
   const missingEur = Math.max(0, effectiveCost.eur - availableEurForNode);
-  const missingRnd = Math.max(0, effectiveCost.rnd - state.rnd);
-  const missingInf = Math.max(0, effectiveCost.inf - state.inf);
+  const missingRnd = 0;
+  const missingInf = 0;
 
   const physicsWarnings: string[] = [];
   if (node.minPhysics) {

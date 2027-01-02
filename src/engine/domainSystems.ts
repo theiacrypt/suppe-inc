@@ -1,4 +1,4 @@
-import { BLOCKED_GATE_RULES, NODE_MAP } from '../data';
+import { BLOCKED_GATE_RULES, FACILITY_TIER_LABELS, NODE_MAP, REGION_MAP } from '../data';
 import {
   createInitialResourcePools,
   evaluateBehaviorPrimitivesTick,
@@ -291,10 +291,14 @@ export function updateDomainSubsystems(state: GameState): DomainSubsystemsUpdate
           extraExposureSpikeByFacility[fac.id] = 28;
           extraFineEur = round2(extraFineEur + Math.max(450, Math.round(fac.dailyProfitEur * 0.85)));
           extraPrestigeHit += 5;
+          const customName = state.facilityNames?.[fac.id]?.trim();
+          const tierLabel = FACILITY_TIER_LABELS[fac.tierKey] ?? 'Filiale';
+          const regionName = REGION_MAP[fac.regionId]?.name ?? fac.regionId;
+          const siteLabel = customName || `${tierLabel} in ${regionName}`;
           bonusNews.push({
             id: `news_sighting_${fac.id}_${state.day}`,
             day: state.day,
-            headline: `Hygiene-Eklat am Standort ${fac.id}: Amtsärzte verhängen Sofortauflagen.`,
+            headline: `Hygiene-Eklat (${siteLabel}): Amtsärzte verhängen Sofortauflagen.`,
             category: 'crisis',
             regionId: fac.regionId,
           });

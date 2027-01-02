@@ -1,6 +1,9 @@
 export const APP_VERSION = '5.0.0';
 export const AGB_VERSION = '1.0';
 
+import type { SandboxEnginesState } from './sandbox';
+export type { SandboxEnginesState };
+
 export type HexLodLevel = 0 | 1 | 2;
 
 export type HexOrientation = 'pointy' | 'flat';
@@ -629,12 +632,29 @@ export interface GameEvent {
   options: EventOption[];
 }
 
+export type NewsDesk =
+  | 'lokales'
+  | 'wirtschaft'
+  | 'feuilleton'
+  | 'wissenschaft'
+  | 'amtliches'
+  | 'lifestyle'
+  | 'umwelt'
+  | 'leserbriefe'
+  | 'kritik';
+
 export interface NewsItem {
   id: string;
   day: number;
   headline: string;
   category: 'info' | 'warning' | 'synergy' | 'domain' | 'crisis' | 'milestone';
   regionId?: string;
+  desk?: NewsDesk;
+  byline?: string;
+  lead?: string;
+  body?: string[];
+  gameNote?: string;
+  articleId?: string;
 }
 
 export interface AchievementDef {
@@ -949,6 +969,7 @@ export interface GameSettings {
   animSpeed: 'slow' | 'normal' | 'fast';
   highContrast: boolean;
   autoPauseInUpgradeTabs: boolean;
+  devDiagnosticsEnabled?: boolean;
 }
 
 export interface GameStats {
@@ -957,6 +978,7 @@ export interface GameStats {
   totalRevenueEur?: number;
   cumulativeGrossRevenueEur?: number;
   totalFacilitiesBuilt: number;
+  cumulativePortions?: number;
   crisesMitigated: number;
   eventsResolved: number;
   synergiesTriggered: number;
@@ -985,7 +1007,7 @@ export interface StoryModalItem {
 export interface GameState {
   version: number; // 5 in v3.0
   gameMode?: GameMode;
-  phase: 'menu' | 'select_hq' | 'playing' | 'victory' | 'defeat';
+  phase: 'menu' | 'select_hq' | 'playing' | 'victory' | 'defeat' | 'ended';
   victoryKind?: 'standard' | 'world_dictatorship';
   companyName: string;
   difficulty: DifficultyId;
@@ -1074,6 +1096,88 @@ export interface GameState {
   // --- v5.4 Equilibrium Friction, Spatial Site Oversight & Latch Hysteresis (0% Pressure Buckets!) ---
   equilibrium?: OperationalEquilibriumState;
   eventLatches?: Record<string, EventTriggerLatch>;
+  // --- v6.0 Satire-Sandbox Multi-Engine Core (Bipolar Physics, 10 Institutions, oncePerRun) ---
+  sandboxEngines?: SandboxEnginesState;
+  v6AltBugsCleaned?: boolean;
+  // --- v6.1 Suppenaura End-of-Run Chronicle & Idempotent Sidequest XP ---
+  runSummary?: RunSummaryState;
+}
+
+export type RunArchetypeId =
+  | 'early_exit'
+  | 'honest_craft'
+  | 'academic_excess'
+  | 'concrete_industry'
+  | 'shadow_empire'
+  | 'holy_cult'
+  | 'pyro_hazmat'
+  | 'orbital_military'
+  | 'media_hype'
+  | 'greenwashing'
+  | 'cryo_deepsea'
+  | 'reality_fracture';
+
+export type XpTransferStatus =
+  | 'pending'
+  | 'sent'
+  | 'already_sent'
+  | 'zero_aura'
+  | 'guest'
+  | 'failed';
+
+export interface XpTransferState {
+  status: XpTransferStatus;
+  awardedXp: number;
+  totalXp?: number;
+  referenceId: string;
+  transferredAt?: string;
+  httpStatus?: number;
+  error?: string;
+}
+
+export interface RunHighlight {
+  id: string;
+  label: string;
+  detail: string;
+  kind: 'synergy' | 'paradox' | 'counter' | 'milestone';
+}
+
+export interface RunFunStat {
+  id: string;
+  label: string;
+  value: string;
+  sublabel?: string;
+}
+
+export interface SuppenauraBreakdown {
+  progressIndex: number; // R in [0, 1]
+  suppenaura: number; // integer 0..10000
+  auraTitle: string;
+  upgradePercent: number; // integer 0..100 (0 only at 0, 100 only at all)
+  components: {
+    upgrades: number; // 0..1
+    marketShare: number; // 0..1
+    synergiesAndParadoxes: number; // 0..1
+    institutions: number; // 0..1
+    specialDomains: number; // 0..1
+  };
+}
+
+export interface RunSummaryState {
+  runId: string;
+  companyName: string;
+  closedAtDay: number;
+  endedKind: 'manual' | 'victory' | 'world_dictatorship' | 'defeat';
+  suppenaura: number;
+  progressIndex: number;
+  auraTitle: string;
+  upgradePercent: number;
+  archetypeId: RunArchetypeId;
+  archetypeLabel: string;
+  chronicleText: string;
+  highlights: RunHighlight[];
+  funStats: RunFunStat[];
+  xpTransfer: XpTransferState;
 }
 
 export type SandboxMood = 'freies_imperium' | 'chaos_kessel';
@@ -1291,6 +1395,9 @@ export interface PersistentMeta {
   acceptedAgbVersion?: string | null;
   acceptedAgbAt?: string | null;
   telemetryOptOut?: boolean;
+  // v6.1 Suppenaura meta tracking & cross-slot XP idempotency
+  awardedRunIds?: string[];
+  bestSuppenaura?: number;
 }
 
 export interface NodePurchaseCheck {

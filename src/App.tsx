@@ -1,13 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
   BookOpen,
   Check,
   Compass,
   Copy,
   Download,
+  Flag,
+  FlaskConical,
   Home,
   Map as MapIcon,
   Newspaper,
+  Pause,
+  Play,
   Save,
   Scale,
   Sparkles,
@@ -16,6 +21,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { formatHeadlineForPlayer } from './engine/auditFormatter';
 import { ALL_NODES } from './data';
 import { TOUR_MAP } from './data/tourSteps';
 import { checkNodePurchase } from './engine/gearEngine';
@@ -67,6 +73,11 @@ import {
   uploadCloudMeta,
   uploadCloudSave,
 } from './engine/cloudStorage';
+import {
+  buildRunChronicleSummary,
+  computeSuppenaura,
+} from './engine/chronicleEngine';
+import { submitRunAuraXp } from './services/sidequestBridge';
 import { ssoClient, type SSOUser } from './services/sso';
 import {
   exportTelemetryJson,
@@ -97,6 +108,7 @@ import {
   type GameState,
   type GovernanceMeasureId,
   type PersistentMeta,
+  type RunSummaryState,
   type SaveSlotMeta,
   type StoryModalItem,
 } from './types/game';
@@ -108,6 +120,7 @@ import { EndScreenModal } from './components/EndScreenModal';
 import { HexSkillTree } from './components/HexSkillTree';
 import { BottomStatusBar, HudBar } from './components/HudBar';
 import { FinanceQuickPopover, OversightQuickPopover } from './components/HudPopovers';
+import { SandboxTelemetryDrawer } from './components/SandboxTelemetryDrawer';
 import { LegalModal, type LegalTab } from './components/LegalModal';
 import { MainMenu } from './components/MainMenu';
 import { MapCreditsModal } from './components/MapCreditsModal';
@@ -159,6 +172,7 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [financeOpen, setFinanceOpen] = useState(false);
   const [oversightOpen, setOversightOpen] = useState(false);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [codexOpen, setCodexOpen] = useState(false);
   const [missionBoardOpen, setMissionBoardOpen] = useState(false);
   const [comboLabOpen, setComboLabOpen] = useState(false);
@@ -175,6 +189,7 @@ export function App() {
   const [legalOpen, setLegalOpen] = useState(false);
   const [legalInitialTab, setLegalInitialTab] = useState<LegalTab>('impressum');
   const [legalRequireAcceptance, setLegalRequireAcceptance] = useState(false);
+  const [endConfirmOpen, setEndConfirmOpen] = useState(false);
   const [pendingNewGameName, setPendingNewGameName] = useState<string | null>(null);
   const [telemetrySyncStatus, setTelemetrySyncStatus] = useState<{
     lastSyncedAt: string | null;
@@ -549,16 +564,33 @@ export function App() {
     const prevPhase = lastPhaseRef.current;
     lastPhaseRef.current = gameState.phase;
 
-    if (prevPhase === 'playing' && gameState.phase === 'victory') {
-      soundEngine.playVictory();
-      saveGame('autosave', gameState);
-      void syncCloudSave('autosave', gameState, true);
+    if (
+      prevPhase === 'playing' &&
+      (gameState.phase === 'victory' || gameState.phase === 'defeat')
+    ) {
+      if (gameState.phase === 'victory') {
+        soundEngine.playVictory();
+      } else {
+        soundEngine.playDefeat();
+      }
+      const endedKind: RunSummaryState['endedKind'] =
+        gameState.phase === 'victory'
+          ? gameState.victoryKind === 'world_dictatorship'
+            ? 'world_dictatorship'
+            : 'victory'
+          : 'defeat';
+      const summary =
+        gameState.runSummary ?? buildRunChronicleSummary(gameState, endedKind);
+      const finalized: GameState = gameState.runSummary
+        ? gameState
+        : { ...gameState, runSummary: summary };
+      if (!gameState.runSummary) {
+        setGameState(finalized);
+      }
+      saveGame('autosave', finalized);
+      void syncCloudSave('autosave', finalized, true);
       refreshSlots();
-    } else if (prevPhase === 'playing' && gameState.phase === 'defeat') {
-      soundEngine.playDefeat();
-      saveGame('autosave', gameState);
-      void syncCloudSave('autosave', gameState, true);
-      refreshSlots();
+      void dispatchRunXpTransfer(finalized, summary);
     }
 
     // Play sound when a new story card enters the front of the queue
@@ -665,7 +697,8 @@ export function App() {
     comboLabOpen ||
     almanacOpen ||
     newsArchiveOpen ||
-    tourMenuOpen;
+    tourMenuOpen ||
+    endConfirmOpen;
 
   const isSimulationEffectivelyPaused = computeEffectivePaused({
     userPaused,
@@ -793,6 +826,11 @@ export function App() {
         if (telemetryOpen) {
           e.preventDefault();
           setTelemetryOpen(false);
+          return;
+        }
+        if (endConfirmOpen) {
+          e.preventDefault();
+          setEndConfirmOpen(false);
           return;
         }
         if (newsArchiveOpen) {
@@ -1503,6 +1541,25 @@ export function App() {
     });
   }, []);
 
+  const handleToggleDevDiagnostics = useCallback(() => {
+    soundEngine.playClick();
+    setMeta((prev) => {
+      const nextEnabled = !prev.settings.devDiagnosticsEnabled;
+      const next: PersistentMeta = {
+        ...prev,
+        settings: {
+          ...prev.settings,
+          devDiagnosticsEnabled: nextEnabled,
+        },
+      };
+      savePersistentMeta(next);
+      if (!nextEnabled) {
+        setDiagnosticsOpen(false);
+      }
+      return next;
+    });
+  }, []);
+
   const handleLoadSlot = useCallback(
     async (slot: string) => {
       const slotMeta = saveSlots.find((s) => s.slot === slot);
@@ -1613,6 +1670,95 @@ export function App() {
     [refreshSlots, showToast]
   );
 
+  const dispatchRunXpTransfer = useCallback(
+    async (baseState: GameState, summary: RunSummaryState) => {
+      const result = await submitRunAuraXp(summary, {
+        awardedRunIds: meta.awardedRunIds ?? [],
+      });
+
+      const updatedSummary: RunSummaryState = {
+        ...summary,
+        xpTransfer: result,
+      };
+
+      setGameState((prev) => {
+        if (!prev || prev.runId !== baseState.runId) return prev;
+        const next: GameState = {
+          ...prev,
+          runSummary: updatedSummary,
+        };
+        saveGame('autosave', next);
+        void syncCloudSave('autosave', next, true);
+        return next;
+      });
+
+      if (result.status === 'sent' || result.status === 'already_sent') {
+        updateMeta((prev) => ({
+          ...prev,
+          awardedRunIds: Array.from(
+            new Set([...(prev.awardedRunIds ?? []), summary.runId])
+          ).slice(-500),
+          bestSuppenaura: Math.max(prev.bestSuppenaura ?? 0, summary.suppenaura),
+        }));
+      } else {
+        updateMeta((prev) => ({
+          ...prev,
+          bestSuppenaura: Math.max(prev.bestSuppenaura ?? 0, summary.suppenaura),
+        }));
+      }
+      refreshSlots();
+    },
+    [meta.awardedRunIds, updateMeta, refreshSlots, syncCloudSave]
+  );
+
+  const handleConfirmEndRun = useCallback(() => {
+    if (!gameState) return;
+    soundEngine.playClick();
+    setEndConfirmOpen(false);
+    setMenuOpen(false);
+
+    const ensuredRunId = ensureRunId(gameState);
+    const stateWithRunId: GameState = {
+      ...gameState,
+      runId: ensuredRunId,
+    };
+    const summary =
+      stateWithRunId.runSummary ?? buildRunChronicleSummary(stateWithRunId, 'manual');
+    const finalized: GameState = {
+      ...stateWithRunId,
+      phase: 'ended',
+      speed: 0,
+      endReason: 'Run bewusst beendet und bilanziert.',
+      runSummary: summary,
+    };
+
+    lastPhaseRef.current = 'ended';
+    setGameState(finalized);
+    saveGame('autosave', finalized);
+    void syncCloudSave('autosave', finalized, true);
+    refreshSlots();
+    void dispatchRunXpTransfer(finalized, summary);
+  }, [gameState, dispatchRunXpTransfer, refreshSlots, syncCloudSave]);
+
+  const handleRetryRunXpTransfer = useCallback(() => {
+    if (!gameState || !gameState.runSummary) return;
+    const summary = gameState.runSummary;
+    const resetSummary: RunSummaryState = {
+      ...summary,
+      xpTransfer: {
+        ...summary.xpTransfer,
+        status: 'pending',
+        error: undefined,
+      },
+    };
+    const nextState: GameState = {
+      ...gameState,
+      runSummary: resetSummary,
+    };
+    setGameState(nextState);
+    void dispatchRunXpTransfer(nextState, resetSummary);
+  }, [gameState, dispatchRunXpTransfer]);
+
   const handleReturnMenu = useCallback(() => {
     if (gameState && gameState.phase === 'playing') {
       saveGame('autosave', gameState);
@@ -1627,6 +1773,7 @@ export function App() {
     setSelectedFacilityId(null);
     setFocusNodeId(null);
     setMenuOpen(false);
+    setEndConfirmOpen(false);
     setFinanceOpen(false);
     setOversightOpen(false);
     setSaveModalOpen(false);
@@ -1865,13 +2012,12 @@ export function App() {
         }}
         onOpenOversight={() => {
           setFinanceOpen(false);
+          setDiagnosticsOpen(false);
           setOversightOpen((v) => !v);
         }}
         onOpenComboLab={() => setComboLabOpen(true)}
-        onOpenAlmanac={() => setAlmanacOpen(true)}
         onToggleAutoExpansion={handleToggleAutoExpansion}
         onExecuteLobbying={handleExecuteLobbying}
-        onOpenTours={() => setTourMenuOpen(true)}
         onOpenRegionPriceHint={handleOpenRegionPriceHint}
         onJumpToProblemHub={(facilityId, regionId) => {
           setActiveView('map');
@@ -2062,26 +2208,24 @@ export function App() {
         )}
       </main>
 
-      {/* Controlled Archive Modal for Suopdeutsche Zeitung / Gäste-Stimmen */}
+      {/* Controlled Archive Modal for Suppdeutsche Zeitung / Gäste-Stimmen */}
       <NewsTicker
         news={gameState.news}
         reviews={gameState.reviews}
         controlledOpen={newsArchiveOpen}
         controlledTab={newsArchiveTab}
+        autoExpandLatest={newsArchiveTab === 'press'}
         onCloseControlled={() => setNewsArchiveOpen(false)}
         hideFloatingToast
+        formatHeadline={(text) => formatHeadlineForPlayer(text, gameState)}
       />
 
-      {/* Bottom Minimalist Resource + Diegetic Story Bar */}
+      {/* Bottom Full-Width Single-Line News Ticker */}
       <BottomStatusBar
         state={gameState}
         onOpenNewsArchive={(tab) => {
           setNewsArchiveTab(tab);
           setNewsArchiveOpen(true);
-        }}
-        onOpenFinance={() => {
-          setOversightOpen(false);
-          setFinanceOpen((v) => !v);
         }}
       />
 
@@ -2121,18 +2265,35 @@ export function App() {
             </div>
 
             <div className="flex-1 space-y-1.5 overflow-y-auto p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setMenuOpen(false);
+                  setComboLabOpen(true);
+                }}
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+              >
+                <FlaskConical className="h-4 w-4 shrink-0 text-amber-300" />
+                <span>Kombo-Kessel</span>
+              </button>
 
               <button
                 type="button"
                 onClick={() => {
                   soundEngine.playClick();
                   setMenuOpen(false);
-                  setTelemetryOpen(true);
+                  setAlmanacOpen(true);
                 }}
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+                className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
               >
-                <Terminal className="h-4 w-4 shrink-0 text-cyan-400" />
-                <span>Live-Monitor (F9)</span>
+                <span className="flex items-center gap-3">
+                  <BookOpen className="h-4 w-4 shrink-0 text-amber-400" />
+                  <span>Almanach</span>
+                </span>
+                <span className="font-mono text-xs text-slate-400">
+                  {(gameState.almanac?.discoveredTrophies.length ?? 0) + gameState.activeSynergies.length}
+                </span>
               </button>
 
               <button
@@ -2144,8 +2305,8 @@ export function App() {
                 }}
                 className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
               >
-                <BookOpen className="h-4 w-4 shrink-0 text-emerald-400" />
-                <span>Codex & Erfolge</span>
+                <Sparkles className="h-4 w-4 shrink-0 text-emerald-400" />
+                <span>Codex &amp; Erfolge</span>
               </button>
 
               <button
@@ -2165,32 +2326,6 @@ export function App() {
                 type="button"
                 onClick={() => {
                   soundEngine.playClick();
-                  setMenuOpen(false);
-                  setCreditsOpen(true);
-                }}
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
-              >
-                <MapIcon className="h-4 w-4 shrink-0 text-sky-400" />
-                <span>Karten- & Datenquellen</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playClick();
-                  setMenuOpen(false);
-                  handleOpenLegal('impressum');
-                }}
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
-              >
-                <Scale className="h-4 w-4 shrink-0 text-slate-300" />
-                <span>Impressum, AGB &amp; Datenschutz</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playClick();
                   refreshSlots();
                   setMenuOpen(false);
                   setSaveModalOpen(true);
@@ -2202,6 +2337,40 @@ export function App() {
               </button>
 
               <div className="my-2 border-t border-slate-800/80" />
+
+              {/* Settings */}
+              <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Einstellungen
+              </div>
+
+              {gameState.mods.expansionMode !== 'manual' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    handleToggleAutoExpansion();
+                  }}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2.5 text-left text-sm font-medium text-slate-200 transition hover:border-slate-700"
+                >
+                  <span className="flex items-center gap-3">
+                    {gameState.autoExpansionPaused ? (
+                      <Pause className="h-4 w-4 shrink-0 text-amber-400" />
+                    ) : (
+                      <Play className="h-4 w-4 shrink-0 text-emerald-400" />
+                    )}
+                    <span>Auto-Ausbau</span>
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      gameState.autoExpansionPaused
+                        ? 'bg-amber-500/20 text-amber-200'
+                        : 'bg-emerald-500/20 text-emerald-300'
+                    }`}
+                  >
+                    {gameState.autoExpansionPaused ? 'Pause' : 'Aktiv'}
+                  </span>
+                </button>
+              )}
 
               {/* Audio Toggle */}
               <button
@@ -2257,42 +2426,130 @@ export function App() {
 
               <div className="my-2 border-t border-slate-800/80" />
 
-              {/* Balancing Exports */}
-              <div className="space-y-1.5 px-0.5">
-                <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  Export
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCopyBalancingLog}
-                  className="flex w-full items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
-                >
-                  {logCopied ? (
-                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5 shrink-0" />
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setMenuOpen(false);
+                  setCreditsOpen(true);
+                }}
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2 text-left text-xs font-medium text-slate-300 transition hover:border-slate-700"
+              >
+                <MapIcon className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                <span>Karten- &amp; Datenquellen</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setMenuOpen(false);
+                  handleOpenLegal('impressum');
+                }}
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2 text-left text-xs font-medium text-slate-300 transition hover:border-slate-700"
+              >
+                <Scale className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <span>Impressum, AGB &amp; Datenschutz</span>
+              </button>
+
+              {/* Collapsed Developer Section (default OFF — completely hidden from normal gameplay) */}
+              <details className="mt-3 rounded-xl border border-slate-800/70 bg-slate-950/60 px-3 py-2 text-xs text-slate-400">
+                <summary className="cursor-pointer select-none text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:text-slate-300">
+                  Entwickler
+                </summary>
+                <div className="mt-2 space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={handleToggleDevDiagnostics}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-2 text-left text-[11px] font-medium text-slate-300 transition hover:border-slate-700"
+                  >
+                    <span>Engine-Diagnose</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                        meta.settings.devDiagnosticsEnabled
+                          ? 'bg-amber-500/20 text-amber-200'
+                          : 'bg-slate-800 text-slate-500'
+                      }`}
+                    >
+                      {meta.settings.devDiagnosticsEnabled ? 'An' : 'Aus'}
+                    </span>
+                  </button>
+
+                  {meta.settings.devDiagnosticsEnabled && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playClick();
+                          setMenuOpen(false);
+                          setDiagnosticsOpen(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 text-left text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                      >
+                        <Activity className="h-3.5 w-3.5 shrink-0" />
+                        <span>Diagnose-Ansicht öffnen</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playClick();
+                          setMenuOpen(false);
+                          setTelemetryOpen(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/75 px-2.5 py-2 text-left text-[11px] font-medium text-slate-200 transition hover:border-cyan-500/50"
+                      >
+                        <Terminal className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                        <span>Live-Monitor (F9)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleCopyBalancingLog}
+                        className="flex w-full items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/75 px-2.5 py-2 text-left text-[11px] font-medium text-slate-200 transition hover:border-amber-500/45"
+                      >
+                        {logCopied ? (
+                          <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span>{logCopied ? 'Log kopiert!' : 'Balancing-Log kopieren'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleDownloadTelemetryJson}
+                        className="flex w-full items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/75 px-2.5 py-2 text-left text-[11px] font-medium text-slate-200 transition hover:border-cyan-500/45"
+                      >
+                        <Download className="h-3.5 w-3.5 shrink-0" />
+                        <span>Rohdaten (.json)</span>
+                      </button>
+                    </>
                   )}
-                  <span>{logCopied ? 'Log kopiert!' : 'Balancing-Log kopieren'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadTelemetryJson}
-                  className="flex w-full items-center gap-2.5 rounded-xl border border-slate-700/90 bg-slate-900/75 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-200"
-                >
-                  <Download className="h-3.5 w-3.5 shrink-0" />
-                  <span>Rohdaten (.json)</span>
-                </button>
-              </div>
+                </div>
+              </details>
             </div>
 
-            <div className="shrink-0 border-t border-slate-800/90 p-3">
+            <div className="shrink-0 space-y-2 border-t border-slate-800/90 p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setMenuOpen(false);
+                  setEndConfirmOpen(true);
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/45 bg-amber-950/30 px-4 py-2.5 text-sm font-bold text-amber-200 transition hover:border-amber-400 hover:bg-amber-900/40 cursor-pointer"
+              >
+                <Flag className="h-4 w-4" />
+                <span>Run beenden und bilanzieren</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   soundEngine.playClick();
                   handleReturnMenu();
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-rose-500/50 hover:text-rose-200"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-rose-500/50 hover:text-rose-200 cursor-pointer"
               >
                 <Home className="h-4 w-4" />
                 <span>Hauptmenü</span>
@@ -2300,6 +2557,14 @@ export function App() {
             </div>
           </aside>
         </div>
+      )}
+
+      {/* Hidden Developer Diagnostics Drawer (strictly gated behind default-OFF developer toggle) */}
+      {meta.settings.devDiagnosticsEnabled && diagnosticsOpen && (
+        <SandboxTelemetryDrawer
+          state={gameState}
+          onClose={() => setDiagnosticsOpen(false)}
+        />
       )}
 
       {/* Compact Kasse & Tagesbilanz Popover */}
@@ -2614,14 +2879,87 @@ export function App() {
         onToggleTelemetryOptOut={handleToggleTelemetryOptOut}
       />
 
-      {/* Victory / Defeat Modal */}
-      {(gameState.phase === 'victory' || gameState.phase === 'defeat') && (
+      {/* Confirmation dialog before finalizing and billing the run */}
+      {endConfirmOpen && gameState && (() => {
+        const preview = computeSuppenaura(gameState);
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Run beenden und bilanzieren"
+            onClick={() => setEndConfirmOpen(false)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl border border-[#C8963E]/55 bg-[#161310] p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#C8963E]">
+                Abschluss-Vorschau
+              </div>
+              <h2 className="mt-1 font-serif text-2xl font-bold text-[#F5EFE6]">
+                Run beenden und bilanzieren?
+              </h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#A8A095]">
+                Der Durchlauf von <strong className="text-[#F5EFE6]">{gameState.companyName}</strong>{' '}
+                (Tag {gameState.day}) wird endgültig abgeschlossen und in die Konzern-Chronik überführt.
+              </p>
+
+              <div className="mt-4 rounded-xl border border-[#C8963E]/35 bg-[#12100D] px-4 py-3.5 text-center">
+                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#C8963E]">
+                  Aktuelle Suppenaura
+                </div>
+                <div className="mt-1 font-mono text-3xl font-black tabular-nums text-[#FDE68A]">
+                  {preview.suppenaura.toLocaleString('de-DE')}
+                </div>
+                <div className="mt-0.5 font-serif text-sm italic text-[#E3DAC9]">
+                  „{preview.auraTitle}“
+                </div>
+                <div className="mt-2 font-mono text-[11px] text-[#A8A095]">
+                  {preview.upgradePercent} % freigeschaltet
+                  {preview.suppenaura > 0
+                    ? ssoUser
+                      ? ' · Wird 1:1 als XP an Sidequest übertragen'
+                      : ' · Gastmodus (lokal festgehalten)'
+                    : ' · Bei 0 Aura erfolgt keine Übertragung'}
+                </div>
+              </div>
+
+              <div className="mt-5 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setEndConfirmOpen(false);
+                  }}
+                  className="rounded-xl border border-[#3E372F] bg-[#1C1814] px-4 py-2 text-xs font-semibold text-[#E3DAC9] transition hover:border-[#C8963E]/50 cursor-pointer"
+                >
+                  Weiterspielen
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmEndRun}
+                  className="rounded-xl border border-[#FDE68A]/50 bg-[#C8963E] px-4 py-2 text-xs font-black uppercase tracking-wide text-[#141311] transition hover:bg-[#E5B65C] cursor-pointer"
+                >
+                  Jetzt bilanzieren
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Konzern-Chronik End-of-Run Card (manual end, victory, or defeat) */}
+      {(gameState.phase === 'victory' ||
+        gameState.phase === 'defeat' ||
+        gameState.phase === 'ended') && (
         <EndScreenModal
           state={gameState}
           onNewGame={() => {
             launchFreshGame(gameState.companyName, false);
           }}
           onMainMenu={handleReturnMenu}
+          onRetryXpTransfer={handleRetryRunXpTransfer}
         />
       )}
 

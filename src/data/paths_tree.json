@@ -66,8 +66,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 9200,
-            "rnd": 30,
-            "inf": 2
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pilze"
@@ -94,8 +94,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 11000,
-            "rnd": 32,
-            "inf": 4
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tomaten"
@@ -119,7 +119,7 @@
           "tileKind": "standard",
           "cost": {
             "eur": 4800,
-            "rnd": 18,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -143,7 +143,7 @@
           "name": "Hühnerkraftbrühe",
           "cost": {
             "eur": 1200,
-            "rnd": 14,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -179,7 +179,7 @@
           "name": "Karotten & Sellerie",
           "cost": {
             "eur": 1200,
-            "rnd": 10,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -213,7 +213,7 @@
           "name": "Kartoffel-Basis",
           "cost": {
             "eur": 1200,
-            "rnd": 10,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -248,7 +248,7 @@
           "name": "Waldpilze",
           "cost": {
             "eur": 1200,
-            "rnd": 12,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -284,7 +284,7 @@
           "name": "Strauchtomaten",
           "cost": {
             "eur": 1200,
-            "rnd": 10,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -319,7 +319,7 @@
           "name": "Röstzwiebeln",
           "cost": {
             "eur": 1200,
-            "rnd": 11,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -353,7 +353,7 @@
           "name": "Borscht-Rezeptur",
           "cost": {
             "eur": 6500,
-            "rnd": 26,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -387,7 +387,7 @@
           "name": "Andalusische Gazpacho",
           "cost": {
             "eur": 6500,
-            "rnd": 32,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -421,7 +421,7 @@
           "name": "Deftiger Gulasch-Sud",
           "cost": {
             "eur": 6500,
-            "rnd": 28,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -457,7 +457,7 @@
           "name": "Ingwer-Kurkuma-Basis",
           "cost": {
             "eur": 6500,
-            "rnd": 28,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -491,7 +491,7 @@
           "name": "Knoblauch-Konzentrat",
           "cost": {
             "eur": 6500,
-            "rnd": 24,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -524,7 +524,7 @@
           "name": "Kokos-Curry-Suppe",
           "cost": {
             "eur": 6500,
-            "rnd": 28,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -560,7 +560,7 @@
           "name": "Gartenkräuter-Bouquet",
           "cost": {
             "eur": 6500,
-            "rnd": 22,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -592,7 +592,7 @@
           "name": "Hokkaido-Kürbiscreme",
           "cost": {
             "eur": 6500,
-            "rnd": 24,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -627,7 +627,7 @@
           "name": "Suppeneinlage Nudeln",
           "cost": {
             "eur": 6500,
-            "rnd": 24,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -661,7 +661,7 @@
           "name": "Umami-Ramen-Tare",
           "cost": {
             "eur": 6500,
-            "rnd": 34,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -697,7 +697,7 @@
           "name": "Präzisions-Würzung",
           "cost": {
             "eur": 6500,
-            "rnd": 22,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -730,7 +730,7 @@
           "name": "Feine Pilz-Reduktion",
           "cost": {
             "eur": 6500,
-            "rnd": 30,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -809,8 +809,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 95000,
-            "rnd": 24,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_flagship"
@@ -834,7 +834,7 @@
           "tileKind": "standard",
           "cost": {
             "eur": 1400,
-            "rnd": 6,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -859,8 +859,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 7200,
-            "rnd": 12,
-            "inf": 4
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bistro"
@@ -884,8 +884,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 28000,
-            "rnd": 18,
-            "inf": 8
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_diner"
@@ -909,7 +909,7 @@
           "tileKind": "standard",
           "cost": {
             "eur": 5500,
-            "rnd": 14,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -934,8 +934,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 68000,
-            "rnd": 26,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_franchise_handbuch"
@@ -958,7 +958,7 @@
           "name": "Suppen-Diner",
           "cost": {
             "eur": 18000,
-            "rnd": 12,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -994,7 +994,7 @@
           "name": "Suppen-Dreirad",
           "cost": {
             "eur": 900,
-            "rnd": 5,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -1029,7 +1029,7 @@
           "name": "24/7-Suppen-Drive-Thru",
           "cost": {
             "eur": 65000,
-            "rnd": 15,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -1065,8 +1065,8 @@
           "name": "Flagship-Restaurant",
           "cost": {
             "eur": 42000,
-            "rnd": 18,
-            "inf": 5
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_diner"
@@ -1080,8 +1080,7 @@
           },
           "mods": {
             "prestige": 14,
-            "revenueMult": 12,
-            "infRate": 2
+            "revenueMult": 12
           },
           "tags": [
             "gourmet_status"
@@ -1102,7 +1101,7 @@
           "name": "Suppen-Food-Truck",
           "cost": {
             "eur": 1800,
-            "rnd": 8,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -1138,7 +1137,7 @@
           "name": "Eck-Bistro",
           "cost": {
             "eur": 4500,
-            "rnd": 10,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -1174,8 +1173,8 @@
           "name": "Franchise-Handbuch",
           "cost": {
             "eur": 220000,
-            "rnd": 65,
-            "inf": 25
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_fac_kochkurs_studio"
@@ -1204,8 +1203,8 @@
           "name": "Gourmet-Terrassen",
           "cost": {
             "eur": 6500,
-            "rnd": 16,
-            "inf": 4
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bistro"
@@ -1233,7 +1232,7 @@
           "name": "Eis-Suppen-Theken",
           "cost": {
             "eur": 6500,
-            "rnd": 18,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -1263,8 +1262,8 @@
           "name": "Suppen-Großkuppel",
           "cost": {
             "eur": 240000,
-            "rnd": 28,
-            "inf": 8
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_flagship"
@@ -1300,15 +1299,14 @@
           "name": "Ruhe- & Brühen-Lounge",
           "cost": {
             "eur": 6500,
-            "rnd": 16,
-            "inf": 6
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bistro"
           ],
           "mods": {
-            "prestige": 10,
-            "infRate": 2
+            "prestige": 10
           },
           "tags": [
             "gourmet_status"
@@ -1331,8 +1329,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 125000,
-            "rnd": 30,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_fac_dach_bistro",
@@ -1358,8 +1356,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 2500000,
-            "rnd": 150,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_fac_suppen_halle",
@@ -1407,7 +1405,7 @@
           "name": "Thermos-Transportbehälter",
           "cost": {
             "eur": 1200,
-            "rnd": 6,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [],
@@ -1435,8 +1433,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 12000,
-            "rnd": 22,
-            "inf": 4
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_keller_lager"
@@ -1460,8 +1458,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 9500,
-            "rnd": 20,
-            "inf": 4
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_vakuum_pack"
@@ -1485,8 +1483,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 1100000,
-            "rnd": 78,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_tankzuege"
@@ -1510,8 +1508,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 45000,
-            "rnd": 26,
-            "inf": 4
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_kuehl_lkw"
@@ -1538,8 +1536,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 14000,
-            "rnd": 24,
-            "inf": 6
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_kompost"
@@ -1562,7 +1560,7 @@
           "name": "Kreislauf-Küchen",
           "cost": {
             "eur": 3200,
-            "rnd": 18,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -1570,8 +1568,7 @@
           ],
           "mods": {
             "opCostMult": -8,
-            "prestige": 6,
-            "rndRate": 2
+            "prestige": 6
           },
           "tags": [],
           "desc": "Verwertet Küchenreste nachhaltig und liefert Forschungsdaten.",
@@ -1590,7 +1587,7 @@
           "name": "Hinterhof-Depots",
           "cost": {
             "eur": 3200,
-            "rnd": 14,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -1616,7 +1613,7 @@
           "name": "Kühlkeller-Netz",
           "cost": {
             "eur": 4800,
-            "rnd": 15,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -1646,7 +1643,7 @@
           "name": "Kühl-LKW-Flotte",
           "cost": {
             "eur": 5500,
-            "rnd": 18,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -1675,15 +1672,14 @@
           "name": "Vakuum-Abfüllstation",
           "cost": {
             "eur": 4800,
-            "rnd": 24,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
             "inf_thermos_container"
           ],
           "mods": {
-            "spoilageReduction": 20,
-            "rndRate": 2
+            "spoilageReduction": 20
           },
           "tags": [
             "ultra_haltbar"
@@ -1704,15 +1700,14 @@
           "name": "Regionale Zentralküche",
           "cost": {
             "eur": 18000,
-            "rnd": 20,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
             "inf_vakuum_pack"
           ],
           "mods": {
-            "opCostMult": -8,
-            "rndRate": 2
+            "opCostMult": -8
           },
           "desc": "Baut regionale Großküchen (Hubs) zur manuellen Versorgung umliegender Filialen.",
           "tileKind": "standard",
@@ -1730,15 +1725,14 @@
           "name": "Vollautomatische Großküche",
           "cost": {
             "eur": 150000,
-            "rnd": 35,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
             "inf_zentralkueche"
           ],
           "mods": {
-            "opCostMult": -14,
-            "rndRate": 3
+            "opCostMult": -14
           },
           "tags": [
             "auto_expansion",
@@ -1760,7 +1754,7 @@
           "name": "Kühl-Container-Terminals",
           "cost": {
             "eur": 120000,
-            "rnd": 32,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -1789,8 +1783,8 @@
           "name": "Supertanker-Suppenflotte",
           "cost": {
             "eur": 380000,
-            "rnd": 60,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_kuehlhafen"
@@ -1822,8 +1816,8 @@
           "name": "Suppen-Tankzüge",
           "cost": {
             "eur": 480000,
-            "rnd": 55,
-            "inf": 5
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_grosskueche"
@@ -1859,8 +1853,8 @@
           "name": "Suppen-Frachtflugzeuge",
           "cost": {
             "eur": 1900000,
-            "rnd": 110,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_frachtschiff"
@@ -1896,8 +1890,8 @@
           "name": "Transkontinentale Suppen-Pipelines",
           "cost": {
             "eur": 2200000,
-            "rnd": 120,
-            "inf": 25
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_tankzuege"
@@ -1930,8 +1924,8 @@
           "name": "Kryo-Zentrallager",
           "cost": {
             "eur": 2200000,
-            "rnd": 95,
-            "inf": 15
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_tankzuege"
@@ -1959,8 +1953,8 @@
           "name": "Untersee-Vakuum-Pipeline",
           "cost": {
             "eur": 6500000,
-            "rnd": 185,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_pipeline"
@@ -1989,8 +1983,8 @@
           "name": "Städtische Trinkwasser-Übernahme",
           "cost": {
             "eur": 6500000,
-            "rnd": 220,
-            "inf": 55
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_frachtschiff"
@@ -2022,8 +2016,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 2750000,
-            "rnd": 100,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_tiefkuehl_depot",
@@ -2032,8 +2026,7 @@
           "desc": "Pünktliche Lieferketten erlauben eine öffentliche Temperatur-Garantie, die neue Stammkunden überzeugt.",
           "mods": {
             "demand": 0.12,
-            "prestige": 8,
-            "infRate": 0.1
+            "prestige": 8
           },
           "costWeight": 0,
           "scalesWithLateGame": false,
@@ -2079,8 +2072,7 @@
           },
           "prereq": [],
           "mods": {
-            "demand": 4,
-            "infRate": 1
+            "demand": 4
           },
           "tags": [
             "medien_kontrolle"
@@ -2102,16 +2094,15 @@
           "tileKind": "standard",
           "cost": {
             "eur": 9500,
-            "rnd": 8,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_stempelkarte"
           ],
           "desc": "Probierabende für treue Gäste verwandeln zufriedene Esser in begeisterte Fürsprecher.",
           "mods": {
-            "prestige": 7,
-            "infRate": 0.12
+            "prestige": 7
           },
           "pathId": "path_marketing",
           "costWeight": 0,
@@ -2127,8 +2118,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 8500,
-            "rnd": 6,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_lieferapps"
@@ -2152,15 +2143,14 @@
           "cost": {
             "eur": 1200,
             "rnd": 0,
-            "inf": 8
+            "inf": 0
           },
           "prereq": [
             "spc_start_flyer"
           ],
           "mods": {
             "demand": 9,
-            "prestige": 6,
-            "infRate": 2
+            "prestige": 6
           },
           "tags": [
             "gourmet_status"
@@ -2181,8 +2171,8 @@
           "name": "Standard-Hygieneschulung",
           "cost": {
             "eur": 1200,
-            "rnd": 5,
-            "inf": 6
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_start_flyer"
@@ -2210,8 +2200,8 @@
           "name": "Liefer-App-Kooperation",
           "cost": {
             "eur": 1200,
-            "rnd": 5,
-            "inf": 8
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_start_flyer"
@@ -2240,14 +2230,13 @@
           "cost": {
             "eur": 850,
             "rnd": 0,
-            "inf": 8
+            "inf": 0
           },
           "prereq": [
             "spc_start_flyer"
           ],
           "mods": {
-            "demand": 7,
-            "infRate": 2
+            "demand": 7
           },
           "tags": [
             "medien_kontrolle"
@@ -2269,14 +2258,13 @@
           "cost": {
             "eur": 1100,
             "rnd": 0,
-            "inf": 10
+            "inf": 0
           },
           "prereq": [
             "spc_foodblogger"
           ],
           "mods": {
-            "demand": 10,
-            "infRate": 3
+            "demand": 10
           },
           "tags": [
             "medien_kontrolle"
@@ -2298,7 +2286,7 @@
           "cost": {
             "eur": 1200,
             "rnd": 0,
-            "inf": 6
+            "inf": 0
           },
           "prereq": [
             "spc_start_flyer"
@@ -2327,15 +2315,14 @@
           "cost": {
             "eur": 6500,
             "rnd": 0,
-            "inf": 18
+            "inf": 0
           },
           "prereq": [
             "spc_social_media"
           ],
           "mods": {
             "revenueMult": 10,
-            "prestige": 10,
-            "infRate": 4
+            "prestige": 10
           },
           "tags": [
             "gourmet_status"
@@ -2357,7 +2344,7 @@
           "cost": {
             "eur": 6500,
             "rnd": 0,
-            "inf": 16
+            "inf": 0
           },
           "prereq": [
             "spc_lieferapps"
@@ -2385,8 +2372,8 @@
           "name": "Behörden- & Schul-Kantinen",
           "cost": {
             "eur": 6500,
-            "rnd": 5,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_hygiene_kurs"
@@ -2415,14 +2402,12 @@
           "cost": {
             "eur": 6500,
             "rnd": 0,
-            "inf": 18
+            "inf": 0
           },
           "prereq": [
             "spc_hygiene_kurs"
           ],
-          "mods": {
-            "infRate": 3
-          },
+          "mods": {},
           "tags": [
             "medien_kontrolle"
           ],
@@ -2446,14 +2431,13 @@
           "name": "Bonus- & Daten-App",
           "cost": {
             "eur": 6500,
-            "rnd": 10,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_stempelkarte"
           ],
           "mods": {
-            "rndRate": 3,
             "revenueMult": 7
           },
           "tags": [
@@ -2476,14 +2460,13 @@
           "cost": {
             "eur": 6500,
             "rnd": 0,
-            "inf": 16
+            "inf": 0
           },
           "prereq": [
             "spc_social_media"
           ],
           "mods": {
-            "prestige": 8,
-            "infRate": 4
+            "prestige": 8
           },
           "tags": [
             "medien_kontrolle"
@@ -2504,15 +2487,14 @@
           "name": "Corporate-Identity-System",
           "cost": {
             "eur": 6500,
-            "rnd": 5,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_stempelkarte"
           ],
           "mods": {
-            "prestige": 8,
-            "infRate": 3
+            "prestige": 8
           },
           "tags": [
             "medien_kontrolle"
@@ -2534,14 +2516,13 @@
           "cost": {
             "eur": 6500,
             "rnd": 0,
-            "inf": 16
+            "inf": 0
           },
           "prereq": [
             "spc_lokal_pr"
           ],
           "mods": {
-            "opCostMult": -8,
-            "infRate": 2
+            "opCostMult": -8
           },
           "tags": [
             "tarnung"
@@ -2562,15 +2543,14 @@
           "name": "Geschmacksmuster-Patente",
           "cost": {
             "eur": 6500,
-            "rnd": 10,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_marken_logo"
           ],
           "mods": {
-            "revenueMult": 8,
-            "infRate": 3
+            "revenueMult": 8
           },
           "tags": [
             "auto_expansion"
@@ -2592,7 +2572,7 @@
           "cost": {
             "eur": 6500,
             "rnd": 0,
-            "inf": 16
+            "inf": 0
           },
           "prereq": [
             "spc_lokal_pr"
@@ -2621,14 +2601,13 @@
           "name": "Food-Tech-Konferenz",
           "cost": {
             "eur": 6500,
-            "rnd": 14,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_lokal_pr"
           ],
           "mods": {
-            "rndRate": 4,
             "prestige": 8
           },
           "tags": [],
@@ -2648,14 +2627,13 @@
           "name": "Uni-Ernährungsstudie",
           "cost": {
             "eur": 6500,
-            "rnd": 12,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_hygiene_kurs"
           ],
           "mods": {
-            "rndRate": 4,
             "prestige": 8
           },
           "tags": [],
@@ -2698,7 +2676,7 @@
           "name": "Hefeextrakt-Verstärker",
           "cost": {
             "eur": 75000,
-            "rnd": 45,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [],
@@ -2732,8 +2710,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 1500000,
-            "rnd": 115,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_roestaroma"
@@ -2757,8 +2735,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 1400000,
-            "rnd": 120,
-            "inf": 8
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_pulver_konz"
@@ -2785,8 +2763,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 1200000,
-            "rnd": 125,
-            "inf": 8
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_ultrahoch"
@@ -2813,8 +2791,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 320000,
-            "rnd": 68,
-            "inf": 4
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_verdicker"
@@ -2840,7 +2818,7 @@
           "name": "Sorbinsäure-Schutz",
           "cost": {
             "eur": 110000,
-            "rnd": 50,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -2873,7 +2851,7 @@
           "name": "Anti-Schwapp-Verdicker",
           "cost": {
             "eur": 110000,
-            "rnd": 48,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -2907,8 +2885,8 @@
           "name": "Reines MSG-Konzentrat",
           "cost": {
             "eur": 480000,
-            "rnd": 80,
-            "inf": 5
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_hefeextrakt"
@@ -2941,7 +2919,7 @@
           "name": "Industrie-Trockenkonzentrat",
           "cost": {
             "eur": 480000,
-            "rnd": 85,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -2980,8 +2958,8 @@
           "name": "Synthetisches Röstaroma",
           "cost": {
             "eur": 480000,
-            "rnd": 75,
-            "inf": 5
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_msg"
@@ -3013,7 +2991,7 @@
           "name": "Ultrahocherhitzung (UHT)",
           "cost": {
             "eur": 420000,
-            "rnd": 90,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -3047,8 +3025,8 @@
           "name": "Künstlicher Appetit-Trigger",
           "cost": {
             "eur": 2200000,
-            "rnd": 170,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_roestaroma"
@@ -3081,8 +3059,8 @@
           "name": "Unbegrenzte Haltbarkeit",
           "cost": {
             "eur": 1800000,
-            "rnd": 160,
-            "inf": 15
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_ultrahoch"
@@ -3120,8 +3098,8 @@
           "name": "Hochglanz-Farbstabilisator",
           "cost": {
             "eur": 2200000,
-            "rnd": 130,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_msg"
@@ -3153,8 +3131,8 @@
           "name": "Exotherme Selbstwärme-Dose",
           "cost": {
             "eur": 2200000,
-            "rnd": 150,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_pulver_konz"
@@ -3186,8 +3164,8 @@
           "name": "Algorithmische Rezept-Synthese",
           "cost": {
             "eur": 6500000,
-            "rnd": 280,
-            "inf": 30
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_neon_optik"
@@ -3220,8 +3198,8 @@
           "name": "Nanobot-Petersilie",
           "cost": {
             "eur": 6500000,
-            "rnd": 340,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_ewig_haltbar"
@@ -3257,8 +3235,8 @@
           "name": "Vollwert-Flüssignahrung",
           "cost": {
             "eur": 6500000,
-            "rnd": 300,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_appetit_trigger"
@@ -3293,8 +3271,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 8250000,
-            "rnd": 400,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_nanobot_kraeuter",
@@ -3320,8 +3298,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 7750000,
-            "rnd": 150,
-            "inf": 25
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_gluthitze_fond",
@@ -3349,8 +3327,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 8250000,
-            "rnd": 300,
-            "inf": 100
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_ind_geschmacks_ki",
@@ -3359,7 +3337,6 @@
           "desc": "Feine Nagernasen kalibrieren die Labor-Aromen präziser als jedes elektronische Messgerät.",
           "mods": {
             "prestige": 14,
-            "rndRate": 0.16,
             "revenueMult": 0.12
           },
           "costWeight": 2.4,
@@ -3401,9 +3378,9 @@
           "r": -13,
           "name": "Flambier- & Brand-Brühe",
           "cost": {
-            "eur": 180000,
-            "rnd": 24,
-            "inf": 8
+            "eur": 340000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [],
           "secret": true,
@@ -3436,8 +3413,8 @@
           "tileKind": "secret",
           "cost": {
             "eur": 5200000,
-            "rnd": 110,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_pyro_heiz_kessel_mobil"
@@ -3461,8 +3438,8 @@
           "tileKind": "secret",
           "cost": {
             "eur": 6200000,
-            "rnd": 145,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_lava_fondu"
@@ -3489,16 +3466,15 @@
           "tileKind": "secret",
           "cost": {
             "eur": 4800000,
-            "rnd": 42,
-            "inf": 64
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_pyro_eis_tourismus"
           ],
           "desc": "Ein eigener Branchenverband erklärt offenes Flambieren am Tisch zum schützenswerten Kulturgut.",
           "mods": {
-            "prestige": 10,
-            "infRate": 0.18
+            "prestige": 10
           },
           "pathId": "path_pyro",
           "scalesWithLateGame": true,
@@ -3513,8 +3489,8 @@
           "name": "Startrampen-Feuergraben",
           "cost": {
             "eur": 3200000,
-            "rnd": 92,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_pyro_polar_hafen"
@@ -3545,9 +3521,9 @@
           "r": -13,
           "name": "Sicherheits-Brennkessel",
           "cost": {
-            "eur": 240000,
-            "rnd": 26,
-            "inf": 10
+            "eur": 340000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_flambier"
@@ -3575,8 +3551,8 @@
           "name": "Selbstzündungs-Konzentrat",
           "cost": {
             "eur": 680000,
-            "rnd": 58,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_chili_oel"
@@ -3607,9 +3583,9 @@
           "r": -14,
           "name": "Flambier-Showküchen",
           "cost": {
-            "eur": 160000,
-            "rnd": 22,
-            "inf": 12
+            "eur": 340000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_flambier"
@@ -3638,8 +3614,8 @@
           "name": "Thermale Eis-Schmelzkanäle",
           "cost": {
             "eur": 950000,
-            "rnd": 42,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_pyro_brennkessel"
@@ -3669,8 +3645,8 @@
           "name": "Ganzjährige Polar-Häfen",
           "cost": {
             "eur": 2400000,
-            "rnd": 58,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_pyro_eis_schmelze"
@@ -3699,8 +3675,8 @@
           "name": "Capsaicin-Öl-Extrakt",
           "cost": {
             "eur": 450000,
-            "rnd": 35,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_flambier"
@@ -3733,8 +3709,8 @@
           "name": "Emulsions-Katalysator",
           "cost": {
             "eur": 1200000,
-            "rnd": 50,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_chili_oel"
@@ -3766,8 +3742,8 @@
           "name": "Spezial-Brandversicherung",
           "cost": {
             "eur": 480000,
-            "rnd": 32,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_pyro_feuerschau"
@@ -3796,15 +3772,14 @@
           "name": "Wunder der brennenden Schüssel",
           "cost": {
             "eur": 1400000,
-            "rnd": 48,
-            "inf": 28
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_pyro_versicherung"
           ],
           "secret": true,
           "mods": {
-            "infRate": 0.2,
             "demand": 12
           },
           "tags": [
@@ -3826,8 +3801,8 @@
           "name": "Beheizte Fern-Pipelines",
           "cost": {
             "eur": 10500000,
-            "rnd": 88,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_pyro_polar_hafen"
@@ -3857,8 +3832,8 @@
           "name": "Brühen-Raffinerie",
           "cost": {
             "eur": 4800000,
-            "rnd": 70,
-            "inf": 30
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_pyro_polar_hafen"
@@ -3887,8 +3862,8 @@
           "name": "Raketentreibstoff-Gulasch",
           "cost": {
             "eur": 3800000,
-            "rnd": 95,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_brand_gulasch"
@@ -3923,8 +3898,8 @@
           "name": "Taktisches Brand-Gulasch",
           "cost": {
             "eur": 2800000,
-            "rnd": 65,
-            "inf": 26
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_katalysator"
@@ -3956,8 +3931,8 @@
           "name": "Maximaler Brennwert",
           "cost": {
             "eur": 6500000,
-            "rnd": 80,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_brand_gulasch"
@@ -3990,8 +3965,8 @@
           "name": "Flamm-Versicherungskonzern",
           "cost": {
             "eur": 720000,
-            "rnd": 66,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_pyro_versicherung"
@@ -4005,8 +3980,7 @@
             "medien_kontrolle"
           ],
           "mods": {
-            "opCostMult": -6,
-            "infRate": 10
+            "opCostMult": -6
           },
           "desc": "Deckt industrielle Heizschäden einfach im eigenen Konzernverbund ab.",
           "flavorText": "Die Prämie wird in pikanten Litern bezahlt.",
@@ -4023,8 +3997,8 @@
           "name": "Arktis-Erschließungspakt",
           "cost": {
             "eur": 3600000,
-            "rnd": 65,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_pyro_wunder_schuessel"
@@ -4053,8 +4027,8 @@
           "name": "Abwärme-Schönrechner",
           "cost": {
             "eur": 8500000,
-            "rnd": 80,
-            "inf": 42
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_pyro_arktispakt"
@@ -4064,9 +4038,7 @@
             "targetPressure": "fahndungsDruck",
             "factor": 0.22
           },
-          "mods": {
-            "infRate": 0.15
-          },
+          "mods": {},
           "tags": [
             "eis_schmelze"
           ],
@@ -4086,8 +4058,8 @@
           "name": "Kryo-Treibstoff-Tanklager",
           "cost": {
             "eur": 21000000,
-            "rnd": 112,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_pyro_pipeline_heizung"
@@ -4116,8 +4088,8 @@
           "name": "Kryogener Suppen-Treibstoff",
           "cost": {
             "eur": 18000000,
-            "rnd": 110,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_brennwert"
@@ -4150,16 +4122,15 @@
           "name": "Taktik-Treibstoff-Lizenz",
           "cost": {
             "eur": 19500000,
-            "rnd": 105,
-            "inf": 55
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_pyro_arktispakt"
           ],
           "secret": true,
           "mods": {
-            "revenueMult": 0.1,
-            "infRate": 0.2
+            "revenueMult": 0.1
           },
           "tags": [
             "pyro_treibstoff",
@@ -4181,8 +4152,8 @@
           "name": "Magma-Fernwärme-Pipeline",
           "cost": {
             "eur": 750000,
-            "rnd": 64,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_pyro_brennkessel"
@@ -4214,8 +4185,8 @@
           "name": "Thermit-Pfeffer-Reduktion",
           "cost": {
             "eur": 950000,
-            "rnd": 65,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_chili_oel"
@@ -4251,8 +4222,8 @@
           "name": "Brandschutz-Ausnahmeverordnung",
           "cost": {
             "eur": 520000,
-            "rnd": 58,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_pyro_feuerschau"
@@ -4287,8 +4258,8 @@
           "name": "Grönland-Palmen-Resort",
           "cost": {
             "eur": 20000000,
-            "rnd": 158,
-            "inf": 38
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_pyro_thermo_turm"
@@ -4321,8 +4292,8 @@
           "name": "Mobile Arktis-Schmelzkessel",
           "cost": {
             "eur": 2400000,
-            "rnd": 88,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_pyro_heiss_pipeline"
@@ -4354,8 +4325,8 @@
           "name": "Thermochemie-Raffinerieturm",
           "cost": {
             "eur": 8500000,
-            "rnd": 118,
-            "inf": 28
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_pyro_heiz_kessel_mobil"
@@ -4387,8 +4358,8 @@
           "name": "Vulkan-Käse-Consommé",
           "cost": {
             "eur": 2800000,
-            "rnd": 88,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_thermit_bruhe"
@@ -4424,8 +4395,8 @@
           "name": "Ionisierter Carolina-Sud",
           "cost": {
             "eur": 8500000,
-            "rnd": 118,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_lava_fondu"
@@ -4465,8 +4436,8 @@
           "name": "Sonnenkern-Eintopf",
           "cost": {
             "eur": 19000000,
-            "rnd": 160,
-            "inf": 34
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_pyro_plasma_chili"
@@ -4504,8 +4475,8 @@
           "name": "Arktis-Strand-Tourismusbüro",
           "cost": {
             "eur": 1800000,
-            "rnd": 84,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_pyro_brand_patent"
@@ -4536,8 +4507,8 @@
           "name": "Heißbrühen-Energieförderung",
           "cost": {
             "eur": 6800000,
-            "rnd": 112,
-            "inf": 28
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_pyro_eis_tourismus"
@@ -4569,8 +4540,8 @@
           "name": "Phönix-aus-dem-Topf-Doktrin",
           "cost": {
             "eur": 19000000,
-            "rnd": 152,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_pyro_heiz_subvention"
@@ -4586,7 +4557,6 @@
           ],
           "mods": {
             "revenueMult": 20,
-            "infRate": 18,
             "prestige": 16
           },
           "desc": "Macht aus jedem Küchenbrand eine weltweit gefeierte PR-Veranstaltung.",
@@ -4631,9 +4601,9 @@
           "r": -18,
           "name": "Überdruck-Konserve",
           "cost": {
-            "eur": 220000,
-            "rnd": 28,
-            "inf": 10
+            "eur": 520000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [],
           "secret": true,
@@ -4665,8 +4635,8 @@
           "tileKind": "secret",
           "cost": {
             "eur": 7200000,
-            "rnd": 165,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_spreng_knoblauch"
@@ -4688,9 +4658,9 @@
           "r": -18,
           "name": "Spreng-Tagebau",
           "cost": {
-            "eur": 350000,
-            "rnd": 30,
-            "inf": 12
+            "eur": 520000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_ueberdruck"
@@ -4725,17 +4695,15 @@
           "r": -19,
           "name": "Konzessions-Schürfrechte",
           "cost": {
-            "eur": 280000,
-            "rnd": 26,
-            "inf": 16
+            "eur": 520000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_ueberdruck"
           ],
           "secret": true,
-          "mods": {
-            "infRate": 0.1
-          },
+          "mods": {},
           "tags": [
             "erz_abbau"
           ],
@@ -4755,8 +4723,8 @@
           "name": "Alpen- & Anden-Durchbruch",
           "cost": {
             "eur": 1400000,
-            "rnd": 46,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_exp_tagebau"
@@ -4785,8 +4753,8 @@
           "name": "Suppen-Hochofen",
           "cost": {
             "eur": 3200000,
-            "rnd": 64,
-            "inf": 28
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_exp_gebirgssprengung"
@@ -4823,8 +4791,8 @@
           "name": "Hochdruck-Schockbrühe",
           "cost": {
             "eur": 850000,
-            "rnd": 60,
-            "inf": 15
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_spreng_bouillon"
@@ -4856,8 +4824,8 @@
           "name": "Stickstoff-Reduktion",
           "cost": {
             "eur": 1500000,
-            "rnd": 55,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_spreng_bouillon"
@@ -4888,8 +4856,8 @@
           "name": "Spreng-Bouillon",
           "cost": {
             "eur": 600000,
-            "rnd": 40,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_ueberdruck"
@@ -4921,8 +4889,8 @@
           "name": "Metall- & Lithium-Handel",
           "cost": {
             "eur": 950000,
-            "rnd": 40,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_exp_schuerfrechte"
@@ -4951,8 +4919,8 @@
           "name": "Syndikats-Bewaffnung",
           "cost": {
             "eur": 3500000,
-            "rnd": 60,
-            "inf": 36
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_exp_rohstoff_boerse"
@@ -4980,8 +4948,8 @@
           "name": "Vulkan-Tagebau-Schmelze",
           "cost": {
             "eur": 4200000,
-            "rnd": 86,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_exp_hochofen"
@@ -5013,8 +4981,8 @@
           "name": "Autonome Roboter-Fabrik",
           "cost": {
             "eur": 7500000,
-            "rnd": 82,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_exp_hochofen"
@@ -5043,8 +5011,8 @@
           "name": "Verdeckte Rüstungsschmiede",
           "cost": {
             "eur": 14500000,
-            "rnd": 98,
-            "inf": 42
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_exp_roboter_fabrik"
@@ -5080,8 +5048,8 @@
           "name": "Gerichtete Brühen-Ladung",
           "cost": {
             "eur": 3600000,
-            "rnd": 70,
-            "inf": 30
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_nitrat_reduktion"
@@ -5113,8 +5081,8 @@
           "name": "Thermit-Schmelzfluss",
           "cost": {
             "eur": 8500000,
-            "rnd": 88,
-            "inf": 38
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_form_ladung"
@@ -5147,16 +5115,15 @@
           "name": "Operation Suppen-Putsch",
           "cost": {
             "eur": 18000000,
-            "rnd": 100,
-            "inf": 65
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_exp_rohstoff_boerse"
           ],
           "secret": true,
           "mods": {
-            "fastFoodBreak": 30,
-            "infRate": 0.3
+            "fastFoodBreak": 30
           },
           "tags": [
             "ruestung",
@@ -5178,8 +5145,8 @@
           "name": "Rüstungskonzern-Status",
           "cost": {
             "eur": 8500000,
-            "rnd": 78,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_exp_syndikat_waffen"
@@ -5190,8 +5157,7 @@
             "factor": 0.35
           },
           "mods": {
-            "revenueMult": 0.12,
-            "infRate": 0.25
+            "revenueMult": 0.12
           },
           "tags": [
             "ruestung"
@@ -5212,8 +5178,8 @@
           "name": "Unterirdisches Walzwerk",
           "cost": {
             "eur": 24000000,
-            "rnd": 118,
-            "inf": 52
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_exp_schmiede"
@@ -5243,8 +5209,8 @@
           "name": "Granit-Mineral-Bouillon",
           "cost": {
             "eur": 1400000,
-            "rnd": 66,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_spreng_bouillon"
@@ -5280,8 +5246,8 @@
           "name": "Hochfeste Legierungskapsel",
           "cost": {
             "eur": 22000000,
-            "rnd": 115,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_form_ladung"
@@ -5315,8 +5281,8 @@
           "name": "Welt-Suppen-Protektorat",
           "cost": {
             "eur": 25000000,
-            "rnd": 130,
-            "inf": 85
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_exp_putsch"
@@ -5345,8 +5311,8 @@
           "name": "Tiefen-Förderband-Netz",
           "cost": {
             "eur": 1100000,
-            "rnd": 66,
-            "inf": 15
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_exp_tagebau"
@@ -5378,8 +5344,8 @@
           "name": "Druckwellen-Knoblauchextrakt",
           "cost": {
             "eur": 3800000,
-            "rnd": 92,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_granit_bruehe"
@@ -5415,8 +5381,8 @@
           "name": "DIN-Norm für Suppen-Sprengung",
           "cost": {
             "eur": 880000,
-            "rnd": 62,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_exp_schuerfrechte"
@@ -5451,8 +5417,8 @@
           "name": "Tunnelbohr-Foodtruck",
           "cost": {
             "eur": 3600000,
-            "rnd": 94,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_exp_schacht_express"
@@ -5484,8 +5450,8 @@
           "name": "Industrielle Suppen-Zitadelle",
           "cost": {
             "eur": 23500000,
-            "rnd": 168,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_exp_bohr_filiale"
@@ -5519,8 +5485,8 @@
           "name": "Gulasch-Mech-Hangar",
           "cost": {
             "eur": 11500000,
-            "rnd": 128,
-            "inf": 30
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_exp_bohr_filiale"
@@ -5552,8 +5518,8 @@
           "name": "Kettenreaktions-Gulasch",
           "cost": {
             "eur": 22500000,
-            "rnd": 168,
-            "inf": 36
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_titan_bruehwuerfel"
@@ -5590,8 +5556,8 @@
           "name": "Titan-Brühwürfel",
           "cost": {
             "eur": 11000000,
-            "rnd": 124,
-            "inf": 26
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_spreng_knoblauch"
@@ -5627,8 +5593,8 @@
           "name": "Globales Suppenstahl-Kartell",
           "cost": {
             "eur": 3200000,
-            "rnd": 90,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_exp_spreng_norm"
@@ -5660,8 +5626,8 @@
           "name": "Internationale Gulasch-Mech-Schau",
           "cost": {
             "eur": 10500000,
-            "rnd": 122,
-            "inf": 32
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_exp_erz_kartell"
@@ -5693,8 +5659,8 @@
           "name": "Unterirdische Bergbau-Souveränität",
           "cost": {
             "eur": 23000000,
-            "rnd": 164,
-            "inf": 42
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_exp_erz_kartell"
@@ -5710,8 +5676,7 @@
           ],
           "mods": {
             "revenueMult": 22,
-            "opCostMult": -12,
-            "infRate": 18
+            "opCostMult": -12
           },
           "desc": "Alles unter zehn Metern Tiefe gilt offiziell als Suppen-Hoheitsgebiet.",
           "flavorText": "Geologen klopfen seither vorsichtshalber erst an, bevor sie bohren.",
@@ -5730,8 +5695,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 25000000,
-            "rnd": 200,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_exp_schmelz_fluss",
@@ -5781,14 +5746,13 @@
           "r": -16,
           "name": "Verteidigungs-Ausschreibung",
           "cost": {
-            "eur": 550000,
-            "rnd": 15,
-            "inf": 28
+            "eur": 850000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [],
           "mods": {
-            "revenueMult": 10,
-            "infRate": 5
+            "revenueMult": 10
           },
           "tags": [
             "militaer_freigabe"
@@ -5809,9 +5773,9 @@
           "r": -17,
           "name": "Mobile Gulaschkanonen",
           "cost": {
-            "eur": 550000,
-            "rnd": 30,
-            "inf": 10
+            "eur": 850000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_ausschreibung"
@@ -5847,9 +5811,9 @@
           "r": -18,
           "name": "Verschlüsselte Logistik-Zentrale",
           "cost": {
-            "eur": 550000,
-            "rnd": 32,
-            "inf": 12
+            "eur": 850000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_feldkueche"
@@ -5881,9 +5845,9 @@
           "r": -18,
           "name": "Zivilschutz-Depots",
           "cost": {
-            "eur": 550000,
-            "rnd": 28,
-            "inf": 10
+            "eur": 850000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_funk_logistik"
@@ -5912,9 +5876,9 @@
           "r": -16,
           "name": "Eisen-Protein-Sud",
           "cost": {
-            "eur": 550000,
-            "rnd": 52,
-            "inf": 5
+            "eur": 850000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_ausschreibung"
@@ -5947,9 +5911,9 @@
           "r": -16,
           "name": "Elektrolyt-Bouillon",
           "cost": {
-            "eur": 550000,
-            "rnd": 50,
-            "inf": 5
+            "eur": 850000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mil_eisen_fond"
@@ -5982,9 +5946,9 @@
           "r": -16,
           "name": "Hochkalorische Marschbrühe",
           "cost": {
-            "eur": 550000,
-            "rnd": 55,
-            "inf": 5
+            "eur": 850000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mil_elektrolyt"
@@ -6018,9 +5982,9 @@
           "r": -15,
           "name": "Private Sicherheits-Kuriere",
           "cost": {
-            "eur": 550000,
-            "rnd": 10,
-            "inf": 26
+            "eur": 850000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_ausschreibung"
@@ -6049,9 +6013,9 @@
           "r": -15,
           "name": "Zivilschutz-Partnerschaft",
           "cost": {
-            "eur": 550000,
-            "rnd": 12,
-            "inf": 24
+            "eur": 850000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_sicherheit"
@@ -6080,8 +6044,8 @@
           "name": "Nukleare Suppen-Eisbrecher",
           "cost": {
             "eur": 2400000,
-            "rnd": 60,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_notlager"
@@ -6111,8 +6075,8 @@
           "name": "Kasernen-Kantinen-Netz",
           "cost": {
             "eur": 2400000,
-            "rnd": 50,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_notlager"
@@ -6148,8 +6112,8 @@
           "name": "Gepanzerte Versorgungskonvois",
           "cost": {
             "eur": 2400000,
-            "rnd": 55,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_eisbrecher"
@@ -6179,8 +6143,8 @@
           "name": "Abgeriegeltes Sperr-Depot",
           "cost": {
             "eur": 2400000,
-            "rnd": 52,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_funk_logistik"
@@ -6213,8 +6177,8 @@
           "name": "Langzeit-Bunkerkonserve",
           "cost": {
             "eur": 2400000,
-            "rnd": 100,
-            "inf": 15
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mil_marschbruehe"
@@ -6247,8 +6211,8 @@
           "name": "MRE-Suppen-Feldration",
           "cost": {
             "eur": 2400000,
-            "rnd": 95,
-            "inf": 15
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mil_marschbruehe"
@@ -6290,8 +6254,8 @@
           "name": "Nachtwachen-Aufputschsud",
           "cost": {
             "eur": 2400000,
-            "rnd": 90,
-            "inf": 15
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mil_bunker_konserve"
@@ -6326,8 +6290,8 @@
           "name": "Tarnfarben-Spinatcreme",
           "cost": {
             "eur": 2400000,
-            "rnd": 80,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mil_nachtwache"
@@ -6362,15 +6326,13 @@
           "name": "Sicherheitsstufe Vertraulich",
           "cost": {
             "eur": 2400000,
-            "rnd": 20,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_zivilschutz"
           ],
-          "mods": {
-            "infRate": 6
-          },
+          "mods": {},
           "tags": [
             "staatsgeheimnis",
             "militaer_freigabe"
@@ -6396,8 +6358,8 @@
           "name": "Versorgungs-Doktrin",
           "cost": {
             "eur": 2400000,
-            "rnd": 18,
-            "inf": 42
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_sicherheit"
@@ -6427,14 +6389,13 @@
           "name": "Rüstungs- & Versorgungs-Lobby",
           "cost": {
             "eur": 2400000,
-            "rnd": 20,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_zivilschutz"
           ],
           "mods": {
-            "infRate": 9,
             "revenueMult": 12
           },
           "tags": [
@@ -6457,8 +6418,8 @@
           "name": "Pflicht-Küchendienst",
           "cost": {
             "eur": 2400000,
-            "rnd": 15,
-            "inf": 42
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_zivilschutz"
@@ -6490,8 +6451,8 @@
           "name": "Drohnen-Schwarm-Leitstand",
           "cost": {
             "eur": 3200000,
-            "rnd": 88,
-            "inf": 21
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_sicherheits_hub"
@@ -6523,8 +6484,8 @@
           "name": "Unterirdische Bunker-Großküchen",
           "cost": {
             "eur": 12000000,
-            "rnd": 105,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_kaserne"
@@ -6566,8 +6527,8 @@
           "name": "Taktische Liefer-Drohnen",
           "cost": {
             "eur": 12000000,
-            "rnd": 115,
-            "inf": 32
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_sicherheits_hub"
@@ -6600,8 +6561,8 @@
           "name": "Fallschirm-Suppen-Luftabwurf",
           "cost": {
             "eur": 12000000,
-            "rnd": 110,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_konvoi"
@@ -6639,8 +6600,8 @@
           "name": "Geothermale Polar-Kessel",
           "cost": {
             "eur": 12000000,
-            "rnd": 100,
-            "inf": 30
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_konvoi"
@@ -6670,8 +6631,8 @@
           "name": "Gefechts-Stimulanz-Brühe",
           "cost": {
             "eur": 12000000,
-            "rnd": 175,
-            "inf": 30
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mil_nachtwache"
@@ -6705,8 +6666,8 @@
           "name": "Taktische Druckkammer-Dose",
           "cost": {
             "eur": 12000000,
-            "rnd": 160,
-            "inf": 25
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mil_tarn_spinat"
@@ -6742,8 +6703,8 @@
           "name": "Stoßfestes Abwurf-Gel",
           "cost": {
             "eur": 12000000,
-            "rnd": 155,
-            "inf": 25
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mil_feldration"
@@ -6781,8 +6742,8 @@
           "name": "Jod-Dekontaminations-Sud",
           "cost": {
             "eur": 12000000,
-            "rnd": 165,
-            "inf": 25
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mil_tarn_spinat"
@@ -6817,8 +6778,8 @@
           "name": "Schatten-Verteidigungspakt",
           "cost": {
             "eur": 3200000,
-            "rnd": 86,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_krisen_doktrin"
@@ -6832,7 +6793,6 @@
             "tarnung"
           ],
           "mods": {
-            "infRate": 14,
             "revenueMult": 12
           },
           "desc": "Sichert Verträge sowohl im Parlament als auch im Hinterzimmer.",
@@ -6850,15 +6810,14 @@
           "name": "Strategische Staatsreserve",
           "cost": {
             "eur": 12000000,
-            "rnd": 35,
-            "inf": 75
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_ruestungslobby"
           ],
           "mods": {
-            "revenueMult": 24,
-            "infRate": 10
+            "revenueMult": 24
           },
           "tags": [
             "militaer_freigabe",
@@ -6886,8 +6845,8 @@
           "name": "Private Verdrängungs-Einheiten",
           "cost": {
             "eur": 12000000,
-            "rnd": 30,
-            "inf": 78
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_krisen_doktrin"
@@ -6917,16 +6876,14 @@
           "name": "Rezeptur als Staatsgeheimnis",
           "cost": {
             "eur": 12000000,
-            "rnd": 40,
-            "inf": 82
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_krisen_doktrin"
           ],
           "secret": true,
-          "mods": {
-            "infRate": 12
-          },
+          "mods": {},
           "tags": [
             "staatsgeheimnis",
             "militaer_freigabe"
@@ -6951,15 +6908,13 @@
           "name": "Militärische Informationssperre",
           "cost": {
             "eur": 12000000,
-            "rnd": 25,
-            "inf": 74
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_krisen_doktrin"
           ],
-          "mods": {
-            "infRate": 10
-          },
+          "mods": {},
           "tags": [
             "staatsgeheimnis",
             "medien_kontrolle"
@@ -6985,8 +6940,8 @@
           "name": "Weltweites Notversorgungs-Netz",
           "cost": {
             "eur": 48000000,
-            "rnd": 195,
-            "inf": 55
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_vulkan_kessel"
@@ -7016,8 +6971,8 @@
           "name": "Schwimmender Suppen-Träger",
           "cost": {
             "eur": 48000000,
-            "rnd": 210,
-            "inf": 60
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_luftabwurf"
@@ -7025,8 +6980,7 @@
           "secret": true,
           "mods": {
             "expansionSpeed": 42,
-            "demand": 24,
-            "infRate": 8
+            "demand": 24
           },
           "tags": [
             "militaer_freigabe",
@@ -7049,8 +7003,8 @@
           "name": "Stealth-Versorgungsflotte",
           "cost": {
             "eur": 48000000,
-            "rnd": 200,
-            "inf": 55
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_vulkan_kessel"
@@ -7084,8 +7038,8 @@
           "name": "Strategische Einheitsration",
           "cost": {
             "eur": 48000000,
-            "rnd": 320,
-            "inf": 50
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mil_notfall_gel"
@@ -7121,8 +7075,8 @@
           "name": "Disziplin- & Moral-Bouillon",
           "cost": {
             "eur": 48000000,
-            "rnd": 300,
-            "inf": 55
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mil_adrenalin_bruehe"
@@ -7132,8 +7086,7 @@
             "addiction": 20
           },
           "mods": {
-            "revenueMult": 22,
-            "infRate": 6
+            "revenueMult": 22
           },
           "tags": [
             "suchterzeugend",
@@ -7155,8 +7108,8 @@
           "name": "Aerosol-Tarnbrühe",
           "cost": {
             "eur": 48000000,
-            "rnd": 290,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mil_strahlen_jod"
@@ -7192,8 +7145,8 @@
           "name": "Festkost-Embargo",
           "cost": {
             "eur": 48000000,
-            "rnd": 50,
-            "inf": 115
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_zensur"
@@ -7223,8 +7176,8 @@
           "name": "Totale Sicherheits-Immunität",
           "cost": {
             "eur": 48000000,
-            "rnd": 55,
-            "inf": 120
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_staatsgeheimnis"
@@ -7256,8 +7209,8 @@
           "name": "Globales Versorgungs-Mandat",
           "cost": {
             "eur": 48000000,
-            "rnd": 60,
-            "inf": 125
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_notreserve"
@@ -7265,8 +7218,7 @@
           "secret": true,
           "mods": {
             "demand": 30,
-            "revenueMult": 28,
-            "infRate": 16
+            "revenueMult": 28
           },
           "tags": [
             "militaer_freigabe",
@@ -7290,8 +7242,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 60000000,
-            "rnd": 200,
-            "inf": 60
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mil_festungs_netz",
@@ -7316,8 +7268,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 325000000,
-            "rnd": 300,
-            "inf": 150
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mil_immunitaet",
@@ -7369,8 +7321,8 @@
           "name": "Gefriergetrocknete Suppe",
           "cost": {
             "eur": 5500000,
-            "rnd": 65,
-            "inf": 5
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [],
           "physics": {
@@ -7402,15 +7354,14 @@
           "name": "Stratosphären-Startrampen",
           "cost": {
             "eur": 5500000,
-            "rnd": 42,
-            "inf": 8
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_gefrier"
           ],
           "mods": {
-            "expansionSpeed": 14,
-            "rndRate": 3
+            "expansionSpeed": 14
           },
           "tags": [
             "orbital_logistik"
@@ -7432,8 +7383,8 @@
           "name": "Hochleistungs-Solarküchen",
           "cost": {
             "eur": 5500000,
-            "rnd": 38,
-            "inf": 8
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_raum_drohnen_port"
@@ -7463,14 +7414,13 @@
           "name": "Raumfahrt-Zulieferwerk",
           "cost": {
             "eur": 5500000,
-            "rnd": 45,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_raum_solar_kueche"
           ],
           "mods": {
-            "rndRate": 5,
             "spoilageReduction": 20
           },
           "tags": [
@@ -7494,8 +7444,8 @@
           "name": "Kosmische-Kelle-Elixier",
           "cost": {
             "eur": 7500000,
-            "rnd": 98,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_hydro_tomaten"
@@ -7527,8 +7477,8 @@
           "name": "Hydrokultur-Tomaten",
           "cost": {
             "eur": 5500000,
-            "rnd": 58,
-            "inf": 5
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_gefrier"
@@ -7562,8 +7512,8 @@
           "name": "Druck-Tuben-Konzentrat",
           "cost": {
             "eur": 5500000,
-            "rnd": 60,
-            "inf": 5
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_hydro_tomaten"
@@ -7596,14 +7546,13 @@
           "name": "Raumfahrtagentur-Kooperation",
           "cost": {
             "eur": 5500000,
-            "rnd": 28,
-            "inf": 26
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_gefrier"
           ],
           "mods": {
-            "rndRate": 6,
             "prestige": 12
           },
           "tags": [
@@ -7626,15 +7575,14 @@
           "name": "Globale Food-Tech-Patente",
           "cost": {
             "eur": 5500000,
-            "rnd": 24,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_agentur"
           ],
           "mods": {
-            "fastFoodBreak": 12,
-            "infRate": 5
+            "fastFoodBreak": 12
           },
           "tags": [
             "orbital_logistik",
@@ -7657,15 +7605,14 @@
           "name": "Venture-Capital-Runde",
           "cost": {
             "eur": 5500000,
-            "rnd": 20,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_agentur"
           ],
           "mods": {
-            "revenueMult": 12,
-            "rndRate": 4
+            "revenueMult": 12
           },
           "riskMitigation": {
             "targetPressure": "kostenDruck",
@@ -7688,8 +7635,8 @@
           "name": "Orbitaler Hunger-Satellit",
           "cost": {
             "eur": 28000000,
-            "rnd": 70,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_raum_solar_kueche"
@@ -7719,8 +7666,8 @@
           "name": "Privater Suppen-Weltraumbahnhof",
           "cost": {
             "eur": 45000000,
-            "rnd": 80,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_raum_zulieferer"
@@ -7749,14 +7696,13 @@
           "name": "Parabelflug-Testküche",
           "cost": {
             "eur": 28000000,
-            "rnd": 75,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_raum_zulieferer"
           ],
           "mods": {
-            "rndRate": 8,
             "prestige": 14
           },
           "tags": [
@@ -7780,8 +7726,8 @@
           "name": "Suppen-Wetterballons",
           "cost": {
             "eur": 28000000,
-            "rnd": 65,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_raum_zulieferer"
@@ -7819,8 +7765,8 @@
           "name": "Strahlenresistente Algen-Suppe",
           "cost": {
             "eur": 28000000,
-            "rnd": 105,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_hydro_tomaten"
@@ -7831,8 +7777,7 @@
             "naturalness": 8
           },
           "mods": {
-            "opCostMult": -14,
-            "rndRate": 4
+            "opCostMult": -14
           },
           "tags": [
             "hochkalorisch",
@@ -7856,8 +7801,8 @@
           "name": "Schwerelosigkeits-Gel-Brühe",
           "cost": {
             "eur": 28000000,
-            "rnd": 115,
-            "inf": 15
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_tuben_paste"
@@ -7896,8 +7841,8 @@
           "name": "Meteoriten-Mineralsalz",
           "cost": {
             "eur": 28000000,
-            "rnd": 110,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_tuben_paste"
@@ -7932,8 +7877,8 @@
           "name": "Wiedereintritts-Hitzekapsel",
           "cost": {
             "eur": 28000000,
-            "rnd": 105,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_tuben_paste"
@@ -7967,8 +7912,8 @@
           "name": "Sternen-Sekten-Stiftung",
           "cost": {
             "eur": 7500000,
-            "rnd": 108,
-            "inf": 28
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_agentur"
@@ -8000,16 +7945,15 @@
           "name": "Astronauten-Werbekampagne",
           "cost": {
             "eur": 28000000,
-            "rnd": 40,
-            "inf": 44
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_patent_wall"
           ],
           "mods": {
             "prestige": 20,
-            "demand": 16,
-            "infRate": 8
+            "demand": 16
           },
           "tags": [
             "orbital_logistik",
@@ -8032,14 +7976,13 @@
           "name": "Privates Raumfahrtprogramm",
           "cost": {
             "eur": 28000000,
-            "rnd": 55,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_tech_fond"
           ],
           "mods": {
-            "rndRate": 10,
             "expansionSpeed": 16
           },
           "tags": [
@@ -8062,8 +8005,8 @@
           "name": "Satelliten-Nachfrageanalyse",
           "cost": {
             "eur": 28000000,
-            "rnd": 48,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_patent_wall"
@@ -8093,15 +8036,13 @@
           "name": "Weltraumrecht-Kanzlei",
           "cost": {
             "eur": 28000000,
-            "rnd": 42,
-            "inf": 46
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_patent_wall"
           ],
-          "mods": {
-            "infRate": 8
-          },
+          "mods": {},
           "tags": [
             "orbital_immunitaet"
           ],
@@ -8126,15 +8067,14 @@
           "name": "Orbitales Produktionslabor",
           "cost": {
             "eur": 220000000,
-            "rnd": 150,
-            "inf": 42
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_raum_startplatz"
           ],
           "secret": true,
           "mods": {
-            "rndRate": 15,
             "revenueMult": 20
           },
           "tags": [
@@ -8161,8 +8101,8 @@
           "name": "Suborbitale Express-Raketen",
           "cost": {
             "eur": 120000000,
-            "rnd": 140,
-            "inf": 38
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_raum_testkueche"
@@ -8201,15 +8141,14 @@
           "name": "ISS-Versorgungsmodul",
           "cost": {
             "eur": 95000000,
-            "rnd": 125,
-            "inf": 32
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_raum_testkueche"
           ],
           "mods": {
             "prestige": 24,
-            "rndRate": 10,
             "revenueMult": 16
           },
           "tags": [
@@ -8233,8 +8172,8 @@
           "name": "Satelliten-Wärmestrahler",
           "cost": {
             "eur": 95000000,
-            "rnd": 130,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_raum_wetterballon"
@@ -8264,8 +8203,8 @@
           "name": "Kryo-Vakuum-Aroma",
           "cost": {
             "eur": 95000000,
-            "rnd": 180,
-            "inf": 25
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_gel_bruehe"
@@ -8301,8 +8240,8 @@
           "name": "Mikrogravitations-Ferment",
           "cost": {
             "eur": 95000000,
-            "rnd": 190,
-            "inf": 28
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_meteor_salz"
@@ -8313,8 +8252,7 @@
             "shelfLifeDays": 240
           },
           "mods": {
-            "revenueMult": 22,
-            "rndRate": 8
+            "revenueMult": 22
           },
           "tags": [
             "orbital_immunitaet",
@@ -8336,8 +8274,8 @@
           "name": "Ionisiertes Plasma-Gewürz",
           "cost": {
             "eur": 95000000,
-            "rnd": 175,
-            "inf": 25
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_thermo_kapsel"
@@ -8371,8 +8309,8 @@
           "name": "Kosmische Zellschutz-Brühe",
           "cost": {
             "eur": 95000000,
-            "rnd": 195,
-            "inf": 30
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_gel_bruehe"
@@ -8383,8 +8321,7 @@
           },
           "mods": {
             "demand": 18,
-            "prestige": 20,
-            "rndRate": 6
+            "prestige": 20
           },
           "tags": [
             "orbital_logistik",
@@ -8407,16 +8344,14 @@
           "name": "Forschung in den Orbit auslagern",
           "cost": {
             "eur": 95000000,
-            "rnd": 95,
-            "inf": 82
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_astronauten_pr"
           ],
           "secret": true,
-          "mods": {
-            "rndRate": 16
-          },
+          "mods": {},
           "tags": [
             "orbital_immunitaet",
             "orbital_logistik"
@@ -8441,8 +8376,8 @@
           "name": "Globale Überflug-Hoheit",
           "cost": {
             "eur": 95000000,
-            "rnd": 75,
-            "inf": 74
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_weltraumrecht"
@@ -8471,16 +8406,15 @@
           "name": "Leuchtwerbung im niedrigen Orbit",
           "cost": {
             "eur": 95000000,
-            "rnd": 80,
-            "inf": 76
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_astronauten_pr"
           ],
           "secret": true,
           "mods": {
-            "demand": 30,
-            "infRate": 14
+            "demand": 30
           },
           "tags": [
             "orbital_logistik",
@@ -8502,8 +8436,8 @@
           "name": "Off-Planet-Firmensitz",
           "cost": {
             "eur": 95000000,
-            "rnd": 85,
-            "inf": 78
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_sat_daten"
@@ -8536,8 +8470,8 @@
           "name": "Orbitaler Suppen-Wetter-Ring",
           "cost": {
             "eur": 260000000,
-            "rnd": 240,
-            "inf": 65
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_raum_orbital_labor"
@@ -8569,8 +8503,8 @@
           "name": "Mond-Basis-Kantine",
           "cost": {
             "eur": 450000000,
-            "rnd": 260,
-            "inf": 70
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_raum_raketen"
@@ -8585,8 +8519,7 @@
           "secret": true,
           "mods": {
             "prestige": 40,
-            "demand": 35,
-            "infRate": 14
+            "demand": 35
           },
           "tags": [
             "orbital_immunitaet",
@@ -8609,8 +8542,8 @@
           "name": "Schwerelosigkeits-Megafabrik",
           "cost": {
             "eur": 260000000,
-            "rnd": 230,
-            "inf": 60
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_raum_station_dock"
@@ -8618,8 +8551,7 @@
           "secret": true,
           "mods": {
             "opCostMult": -30,
-            "expansionSpeed": 40,
-            "rndRate": 16
+            "expansionSpeed": 40
           },
           "tags": [
             "orbital_logistik",
@@ -8641,8 +8573,8 @@
           "name": "Zero-G-Singularitäts-Sud",
           "cost": {
             "eur": 260000000,
-            "rnd": 350,
-            "inf": 55
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_mond_hefe"
@@ -8653,8 +8585,7 @@
             "addiction": 24
           },
           "mods": {
-            "revenueMult": 30,
-            "rndRate": 12
+            "revenueMult": 30
           },
           "tags": [
             "orbital_immunitaet",
@@ -8676,8 +8607,8 @@
           "name": "Quanten-Suppe (Heiß & Kalt)",
           "cost": {
             "eur": 260000000,
-            "rnd": 380,
-            "inf": 60
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_strahlenschutz"
@@ -8716,8 +8647,8 @@
           "name": "Helios-Synthese-Fond",
           "cost": {
             "eur": 260000000,
-            "rnd": 340,
-            "inf": 50
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_raum_strahlenschutz"
@@ -8751,16 +8682,15 @@
           "name": "Exterritoriale Souveränität",
           "cost": {
             "eur": 260000000,
-            "rnd": 180,
-            "inf": 135
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_auslagerung"
           ],
           "secret": true,
           "mods": {
-            "revenueMult": 30,
-            "rndRate": 18
+            "revenueMult": 30
           },
           "tags": [
             "orbital_immunitaet"
@@ -8785,8 +8715,8 @@
           "name": "Orbitales Handels-Monopol",
           "cost": {
             "eur": 260000000,
-            "rnd": 155,
-            "inf": 120
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_steuer_orbit"
@@ -8816,8 +8746,8 @@
           "name": "Interplanetare Suppen-Charta",
           "cost": {
             "eur": 260000000,
-            "rnd": 160,
-            "inf": 120
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_raum_auslagerung"
@@ -8825,8 +8755,7 @@
           "secret": true,
           "mods": {
             "prestige": 40,
-            "demand": 32,
-            "infRate": 18
+            "demand": 32
           },
           "tags": [
             "orbital_logistik",
@@ -8886,8 +8815,8 @@
           "name": "Plankton-Basis-Sud",
           "cost": {
             "eur": 14000,
-            "rnd": 32,
-            "inf": 8
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [],
           "secret": true,
@@ -8922,8 +8851,8 @@
           "name": "Suppen-Kutter-Flottille",
           "cost": {
             "eur": 18000,
-            "rnd": 30,
-            "inf": 8
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tief_plankton_sud"
@@ -8954,8 +8883,8 @@
           "name": "Kulinarischer Kaperbrief",
           "cost": {
             "eur": 17000,
-            "rnd": 28,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tief_plankton_sud"
@@ -8969,8 +8898,7 @@
             "grenz_umgehung"
           ],
           "mods": {
-            "revenueMult": 9,
-            "infRate": 6
+            "revenueMult": 9
           },
           "desc": "Offiziell aussehendes Pergament für kreativen Seehandel.",
           "flavorText": "Mit Wachssiegel, Kompassrose und erstaunlich vagem Aussteller.",
@@ -8987,8 +8915,8 @@
           "name": "Atlantis-Zentralhafen",
           "cost": {
             "eur": 245000,
-            "rnd": 196,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tief_bermuda_hub"
@@ -9022,8 +8950,8 @@
           "name": "Bermuda-Umschlagdreieck",
           "cost": {
             "eur": 102000,
-            "rnd": 104,
-            "inf": 26
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tief_uboot_kessel"
@@ -9059,8 +8987,8 @@
           "name": "Offshore-Bohrinsel-Bistro",
           "cost": {
             "eur": 48000,
-            "rnd": 62,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tief_kaper_kombuese"
@@ -9092,8 +9020,8 @@
           "name": "Fliegendes-Holländer-Franchise",
           "cost": {
             "eur": 178000,
-            "rnd": 152,
-            "inf": 38
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tief_bermuda_hub"
@@ -9125,8 +9053,8 @@
           "name": "Korallenriff-Glaskuppel",
           "cost": {
             "eur": 138000,
-            "rnd": 128,
-            "inf": 32
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tief_bohrinsel_bistro"
@@ -9158,8 +9086,8 @@
           "name": "Kaper-Kombüsen-Brigade",
           "cost": {
             "eur": 29000,
-            "rnd": 44,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tief_fischer_kahn"
@@ -9191,8 +9119,8 @@
           "name": "U-Boot-Tiefkessel-Flotte",
           "cost": {
             "eur": 72000,
-            "rnd": 82,
-            "inf": 21
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tief_kaper_kombuese"
@@ -9225,8 +9153,8 @@
           "name": "Black-Smoker-Brühe",
           "cost": {
             "eur": 76000,
-            "rnd": 98,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tief_tinte_ramen"
@@ -9262,8 +9190,8 @@
           "name": "Riesenkalmar-Bisque",
           "cost": {
             "eur": 104000,
-            "rnd": 122,
-            "inf": 28
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tief_rum_flambe"
@@ -9300,8 +9228,8 @@
           "name": "Biolumineszenter Quallen-Fond",
           "cost": {
             "eur": 138000,
-            "rnd": 148,
-            "inf": 34
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tief_hydrothermal"
@@ -9322,8 +9250,7 @@
             "naturalness": 6
           },
           "mods": {
-            "demand": 16,
-            "infRate": 8
+            "demand": 16
           },
           "desc": "Leuchtet im Dunkeln und ersetzt das Tischlicht auf Nachtmärkten.",
           "flavorText": "Spart 40 % Beleuchtung im Bistro. Gäste finden ihren Mund sofort.",
@@ -9340,8 +9267,8 @@
           "name": "Leviathan-Reserve 1882",
           "cost": {
             "eur": 195000,
-            "rnd": 190,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tief_leucht_meduse"
@@ -9379,8 +9306,8 @@
           "name": "Kaper-Rum-Bouillabaisse",
           "cost": {
             "eur": 54000,
-            "rnd": 78,
-            "inf": 19
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tief_tinte_ramen"
@@ -9416,8 +9343,8 @@
           "name": "Meerschaum-Salzkruste",
           "cost": {
             "eur": 22000,
-            "rnd": 44,
-            "inf": 11
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tief_plankton_sud"
@@ -9453,8 +9380,8 @@
           "name": "Schwarze Tintenfisch-Ramen",
           "cost": {
             "eur": 36000,
-            "rnd": 60,
-            "inf": 15
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tief_salz_kruste"
@@ -9490,8 +9417,8 @@
           "name": "Souveränität der Sieben Meere",
           "cost": {
             "eur": 235000,
-            "rnd": 194,
-            "inf": 52
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tief_schmuggel_index"
@@ -9507,8 +9434,7 @@
           ],
           "mods": {
             "revenueMult": 26,
-            "prestige": 24,
-            "infRate": 22
+            "prestige": 24
           },
           "desc": "Kein Tropfen Meerwasser verlässt mehr den Planeten ohne dein Etikett.",
           "flavorText": "Die Möwen zahlen inzwischen symbolische Landegebühr.",
@@ -9525,8 +9451,8 @@
           "name": "Neptun-Hygiene-Immunität",
           "cost": {
             "eur": 98000,
-            "rnd": 100,
-            "inf": 29
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tief_shanty_pr"
@@ -9561,8 +9487,8 @@
           "name": "Schatztruhen-Treuhandfonds",
           "cost": {
             "eur": 70000,
-            "rnd": 78,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tief_seerecht_trick"
@@ -9593,8 +9519,8 @@
           "name": "Globaler Küsten-Exklusivpakt",
           "cost": {
             "eur": 132000,
-            "rnd": 124,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tief_piraten_bank"
@@ -9626,8 +9552,8 @@
           "name": "Zwölf-Meilen-Lücken-Gesetz",
           "cost": {
             "eur": 28000,
-            "rnd": 42,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tief_kaperbrief"
@@ -9662,8 +9588,8 @@
           "name": "Shanty-Chor-Imagekampagne",
           "cost": {
             "eur": 46000,
-            "rnd": 58,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tief_seerecht_trick"
@@ -9695,8 +9621,8 @@
           "name": "Internationaler Tiefsee-Suppenrat",
           "cost": {
             "eur": 172000,
-            "rnd": 150,
-            "inf": 42
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tief_schmuggel_index"
@@ -9710,7 +9636,6 @@
             "kaper_oekonomie"
           ],
           "mods": {
-            "infRate": 20,
             "prestige": 18
           },
           "desc": "Schreibt die offiziellen Regeln für alle Suppen unterhalb von 100 Metern.",
@@ -9757,12 +9682,11 @@
           "name": "Lebensmittel-Lobbyverband",
           "cost": {
             "eur": 90000,
-            "rnd": 10,
-            "inf": 26
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [],
           "mods": {
-            "infRate": 5,
             "opCostMult": -6
           },
           "tags": [
@@ -9789,8 +9713,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 4200000,
-            "rnd": 145,
-            "inf": 28
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_roboter_kelle"
@@ -9814,8 +9738,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 1600000,
-            "rnd": 35,
-            "inf": 58
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_kauen_studie"
@@ -9839,8 +9763,8 @@
           "tileKind": "standard",
           "cost": {
             "eur": 850000,
-            "rnd": 25,
-            "inf": 42
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_deklaration"
@@ -9863,7 +9787,7 @@
           "name": "Fertig-Container-Filialen",
           "cost": {
             "eur": 110000,
-            "rnd": 30,
+            "rnd": 0,
             "inf": 0
           },
           "prereq": [
@@ -9892,8 +9816,8 @@
           "name": "Eigenes Hygiene-Gütesiegel",
           "cost": {
             "eur": 110000,
-            "rnd": 10,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_lobby"
@@ -9921,8 +9845,8 @@
           "name": "Zahnarzt-Lobby-Studie",
           "cost": {
             "eur": 160000,
-            "rnd": 15,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_lobby"
@@ -9950,8 +9874,8 @@
           "name": "Autonomes Franchise-Protokoll",
           "cost": {
             "eur": 1450000,
-            "rnd": 140,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_container_modul"
@@ -9980,8 +9904,8 @@
           "name": "KI-Standort-Radar",
           "cost": {
             "eur": 480000,
-            "rnd": 65,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_auto_franchise"
@@ -10009,15 +9933,13 @@
           "name": "Konzern-Anwaltskanzlei",
           "cost": {
             "eur": 480000,
-            "rnd": 10,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_guetesiegel"
           ],
-          "mods": {
-            "infRate": 6
-          },
+          "mods": {},
           "riskMitigation": {
             "targetPressure": "konkurrenzDruck",
             "factor": 0.35
@@ -10038,8 +9960,8 @@
           "name": "Aufweichung der Deklarationspflicht",
           "cost": {
             "eur": 480000,
-            "rnd": 20,
-            "inf": 42
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_zahnarzt"
@@ -10071,8 +9993,8 @@
           "name": "„Kauen macht Falten“-Kampagne",
           "cost": {
             "eur": 480000,
-            "rnd": 15,
-            "inf": 38
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_deklaration"
@@ -10098,17 +10020,16 @@
           "domain": "industrie",
           "q": 7,
           "r": 12,
-          "name": "Suopdeutsche Zeitung übernehmen",
+          "name": "Suppdeutsche Zeitung übernehmen",
           "cost": {
             "eur": 950000,
-            "rnd": 15,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_lobby"
           ],
           "mods": {
-            "infRate": 9,
             "demand": 12
           },
           "tags": [
@@ -10134,8 +10055,8 @@
           "name": "Robotische Kellen-Straßen",
           "cost": {
             "eur": 2200000,
-            "rnd": 100,
-            "inf": 15
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_auto_franchise"
@@ -10163,8 +10084,8 @@
           "name": "Gabel- & Messer-Knappheit",
           "cost": {
             "eur": 2200000,
-            "rnd": 25,
-            "inf": 68
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_kauen_studie"
@@ -10192,14 +10113,13 @@
           "name": "Globales Medien-Konglomerat",
           "cost": {
             "eur": 4800000,
-            "rnd": 25,
-            "inf": 75
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_suopdeutsche"
           ],
           "mods": {
-            "infRate": 14,
             "demand": 18
           },
           "tags": [
@@ -10225,8 +10145,8 @@
           "name": "Staatliche Suppen-Subvention",
           "cost": {
             "eur": 2200000,
-            "rnd": 20,
-            "inf": 70
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_anwalt_armee"
@@ -10255,8 +10175,8 @@
           "name": "Wurstketten-Börsenmanöver",
           "cost": {
             "eur": 2200000,
-            "rnd": 40,
-            "inf": 72
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_suopdeutsche"
@@ -10285,8 +10205,8 @@
           "name": "Autarke Replikator-Küchen",
           "cost": {
             "eur": 6500000,
-            "rnd": 190,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_ind_roboter_kelle"
@@ -10314,15 +10234,14 @@
           "name": "Parlamentarisches Suppen-Grundrecht",
           "cost": {
             "eur": 6500000,
-            "rnd": 40,
-            "inf": 115
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_medien_monopol"
           ],
           "mods": {
-            "demand": 28,
-            "infRate": 16
+            "demand": 28
           },
           "tags": [
             "medien_kontrolle"
@@ -10347,8 +10266,8 @@
           "name": "Konzern-Souveränität",
           "cost": {
             "eur": 6500000,
-            "rnd": 45,
-            "inf": 115
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_kartell_trick"
@@ -10377,8 +10296,8 @@
           "name": "ISO-Weltstandard Flüssigkost",
           "cost": {
             "eur": 6500000,
-            "rnd": 60,
-            "inf": 120
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_wurstketten"
@@ -10409,8 +10328,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 8250000,
-            "rnd": 250,
-            "inf": 55
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tief_atlantis_hub",
@@ -10419,8 +10338,7 @@
           "desc": "Internationale Seehandels-Sonderzonen verschaffen dem Konzern dauerhafte Zollvorteile auf allen Weltmeeren.",
           "mods": {
             "revenueMult": 0.16,
-            "opCostMult": -0.12,
-            "infRate": 0.14
+            "opCostMult": -0.12
           },
           "costWeight": 2.4,
           "scalesWithLateGame": true,
@@ -10436,8 +10354,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 8250000,
-            "rnd": 200,
-            "inf": 150
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_ind_grundrecht",
@@ -10445,9 +10363,7 @@
           ],
           "desc": "Konzernverträge und App-Ökosystem greifen ineinander und lenken jede Bestellung über deine eigene Kasse.",
           "mods": {
-            "revenueMult": 0.18,
-            "infRate": 0.15,
-            "rndRate": 0.12
+            "revenueMult": 0.18
           },
           "costWeight": 2.4,
           "scalesWithLateGame": true,
@@ -10492,8 +10408,8 @@
           "name": "Optimierte Pulver-Brühe v0.9",
           "cost": {
             "eur": 15000,
-            "rnd": 35,
-            "inf": 9
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [],
           "secret": true,
@@ -10509,7 +10425,6 @@
             "naturalness": -12
           },
           "mods": {
-            "rndRate": 8,
             "opCostMult": -5
           },
           "desc": "Ersetzt Mittagspausen durch eine graue, effiziente Nährflüssigkeit.",
@@ -10527,8 +10442,8 @@
           "name": "Cloud-Küche im Keller",
           "cost": {
             "eur": 19000,
-            "rnd": 34,
-            "inf": 9
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tech_soylent_basis"
@@ -10560,8 +10475,8 @@
           "name": "Serie-A-Suppen-Pitchdeck",
           "cost": {
             "eur": 18000,
-            "rnd": 32,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tech_soylent_basis"
@@ -10574,8 +10489,7 @@
             "tech_hype"
           ],
           "mods": {
-            "revenueMult": 10,
-            "rndRate": 8
+            "revenueMult": 10
           },
           "desc": "Zehn Folien, drei Buzzwords und plötzlich finanzieren dich Fonds.",
           "flavorText": "Das Wort „Synergie“ fällt exakt vierzehnmal auf Folie drei.",
@@ -10592,8 +10506,8 @@
           "name": "Abo-Schüssel-Ökosystem",
           "cost": {
             "eur": 108000,
-            "rnd": 116,
-            "inf": 27
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tech_server_waerme"
@@ -10625,8 +10539,8 @@
           "name": "Robotik-Pop-Up-Pod",
           "cost": {
             "eur": 142000,
-            "rnd": 140,
-            "inf": 33
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tech_drohnen_schacht"
@@ -10659,8 +10573,8 @@
           "name": "Unendlicher Suppen-Campus",
           "cost": {
             "eur": 260000,
-            "rnd": 210,
-            "inf": 50
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tech_app_lockin"
@@ -10675,7 +10589,6 @@
             "auto_expansion"
           ],
           "mods": {
-            "rndRate": 30,
             "revenueMult": 24,
             "expansionSpeed": 20
           },
@@ -10694,8 +10607,8 @@
           "name": "Geschmacks-Telemetrie-Rechenzentrum",
           "cost": {
             "eur": 184000,
-            "rnd": 168,
-            "inf": 38
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tech_app_lockin"
@@ -10709,7 +10622,6 @@
             "krypto_finanz"
           ],
           "mods": {
-            "rndRate": 24,
             "fastFoodBreak": 12
           },
           "desc": "Analysiert Schlürf-Frequenz und Löffel-Geschwindigkeit in Echtzeit.",
@@ -10727,8 +10639,8 @@
           "name": "Hyperloop-Suppenrohr",
           "cost": {
             "eur": 54000,
-            "rnd": 68,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tech_qr_kelle"
@@ -10760,8 +10672,8 @@
           "name": "Smart-QR-Kellen-Kiosk",
           "cost": {
             "eur": 32000,
-            "rnd": 48,
-            "inf": 13
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tech_cloud_kueche"
@@ -10792,8 +10704,8 @@
           "name": "Mining-Rig-Köchelstube",
           "cost": {
             "eur": 78000,
-            "rnd": 92,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_tech_qr_kelle"
@@ -10825,8 +10737,8 @@
           "name": "3D-Gedruckte Pixel-Klößchen",
           "cost": {
             "eur": 112000,
-            "rnd": 136,
-            "inf": 30
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tech_blockchain_truffel"
@@ -10862,8 +10774,8 @@
           "name": "Tokenisierte Trüffel-Essenz",
           "cost": {
             "eur": 60000,
-            "rnd": 90,
-            "inf": 21
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tech_ki_rezeptur"
@@ -10898,8 +10810,8 @@
           "name": "Biohacker-Elektrolyt-Shot",
           "cost": {
             "eur": 24000,
-            "rnd": 48,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tech_soylent_basis"
@@ -10917,8 +10829,7 @@
             "stability": 8
           },
           "mods": {
-            "demand": 10,
-            "rndRate": 10
+            "demand": 10
           },
           "desc": "Mit Magnesium, Koffein und zu vielen englischen Fachbegriffen.",
           "flavorText": "Perfekt für Meetings, die auch eine E-Mail hätten sein können.",
@@ -10935,8 +10846,8 @@
           "name": "Halluzinierte Prompt-Suppe",
           "cost": {
             "eur": 39000,
-            "rnd": 68,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tech_elektrolyt_bruehe"
@@ -10954,8 +10865,7 @@
             "naturalness": -8
           },
           "mods": {
-            "revenueMult": 12,
-            "infRate": 8
+            "revenueMult": 12
           },
           "desc": "Ein Sprachmodell hat 400 Rezepte kombiniert und Zimt-Hering erfunden.",
           "flavorText": "Niemand versteht die Zutatenliste, aber alle wollen ein Foto davon posten.",
@@ -10972,8 +10882,8 @@
           "name": "Web3-Dampf-Aroma",
           "cost": {
             "eur": 148000,
-            "rnd": 162,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tech_nootropika_ramen"
@@ -10994,8 +10904,7 @@
             "naturalness": -14
           },
           "mods": {
-            "revenueMult": 18,
-            "infRate": 14
+            "revenueMult": 18
           },
           "desc": "Minimalistisches Geschmackskonzept für maximale Investoren-Fantasie.",
           "flavorText": "In der Demo sah der Teller noch besser aus, versprochen!",
@@ -11012,8 +10921,8 @@
           "name": "Nootropika-Fokus-Nudeln",
           "cost": {
             "eur": 84000,
-            "rnd": 112,
-            "inf": 25
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tech_ki_rezeptur"
@@ -11031,7 +10940,6 @@
             "addiction": 10
           },
           "mods": {
-            "rndRate": 18,
             "demand": 12
           },
           "desc": "Steigert angeblich die Coding-Geschwindigkeit um 37,4 Prozent.",
@@ -11049,8 +10957,8 @@
           "name": "AGI-Singularitäts-Brühe",
           "cost": {
             "eur": 205000,
-            "rnd": 205,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tech_metaverse_fond"
@@ -11070,7 +10978,6 @@
             "shelfLifeDays": 365
           },
           "mods": {
-            "rndRate": 28,
             "revenueMult": 24,
             "prestige": 18
           },
@@ -11089,8 +10996,8 @@
           "name": "Unlesbare 90-Seiten-AGBs",
           "cost": {
             "eur": 106000,
-            "rnd": 114,
-            "inf": 28
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tech_keynote_hype"
@@ -11125,8 +11032,8 @@
           "name": "Dynamisches Surge-Pricing",
           "cost": {
             "eur": 76000,
-            "rnd": 90,
-            "inf": 23
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tech_suppen_coin"
@@ -11158,8 +11065,8 @@
           "name": "Algokratie des Löffels",
           "cost": {
             "eur": 250000,
-            "rnd": 212,
-            "inf": 52
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tech_dao_vorstand"
@@ -11174,9 +11081,7 @@
             "orbital_immunitaet"
           ],
           "mods": {
-            "rndRate": 28,
-            "revenueMult": 25,
-            "infRate": 20
+            "revenueMult": 25
           },
           "desc": "Dein Empfehlungsalgorithmus entscheidet, was die Menschheit zu Mittag isst.",
           "flavorText": "Wer heute noch Brot kaut, wird auf Seite 2 gerankt.",
@@ -11193,8 +11098,8 @@
           "name": "Suppen-DAO-Abstimmungsplattform",
           "cost": {
             "eur": 140000,
-            "rnd": 138,
-            "inf": 34
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tech_algo_preis"
@@ -11207,7 +11112,6 @@
             "krypto_finanz"
           ],
           "mods": {
-            "infRate": 18,
             "expansionSpeed": 12
           },
           "desc": "Community stimmt über die nächste Suppen-Zutat ab – solange du 51 % hältst.",
@@ -11225,8 +11129,8 @@
           "name": "Schwarzer-Rollkragen-Keynote",
           "cost": {
             "eur": 52000,
-            "rnd": 66,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tech_suppen_coin"
@@ -11258,8 +11162,8 @@
           "name": "Suppen-Coin ($BROTH) ICO",
           "cost": {
             "eur": 31000,
-            "rnd": 48,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tech_pitchdeck"
@@ -11273,8 +11177,7 @@
             "tech_hype"
           ],
           "mods": {
-            "revenueMult": 15,
-            "infRate": 10
+            "revenueMult": 15
           },
           "desc": "Eigene Digitalwährung, gedeckt durch tiefgekühlte Hühnerbrühe.",
           "flavorText": "Der Kurs schwankt synchron zur Außentemperatur und dem Vollmond.",
@@ -11291,8 +11194,8 @@
           "name": "Decacorn-Bewertungsmärchen",
           "cost": {
             "eur": 180000,
-            "rnd": 166,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_tech_dao_vorstand"
@@ -11326,8 +11229,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 1500000,
-            "rnd": 250,
-            "inf": 55
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_log_schnell_umschlag",
@@ -11336,8 +11239,7 @@
           "desc": "Echtzeit-Bestandsdaten steuern Lieferwagen und Abfüllstationen, bevor überhaupt eine Warteschlange entsteht.",
           "mods": {
             "opCostMult": -0.12,
-            "demand": 0.12,
-            "rndRate": 0.14
+            "demand": 0.12
           },
           "costWeight": 2.4,
           "scalesWithLateGame": true,
@@ -11383,8 +11285,8 @@
           "name": "Reality-TV: „Top-Löffel“",
           "cost": {
             "eur": 18000,
-            "rnd": 28,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [],
           "secret": true,
@@ -11395,8 +11297,7 @@
             "showbiz_glamour"
           ],
           "mods": {
-            "demand": 12,
-            "infRate": 12
+            "demand": 12
           },
           "desc": "Zehn Promis rühren unter künstlichem Zeitdruck um eine goldene Kelle.",
           "flavorText": "Das Drama entsteht allein durch das Fehlen einer Kelle Salz.",
@@ -11413,8 +11314,8 @@
           "name": "Kino-Popcorn-Consommé",
           "cost": {
             "eur": 16000,
-            "rnd": 30,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_med_casting_show"
@@ -11450,8 +11351,8 @@
           "name": "Fan-Merch-Pavillon",
           "cost": {
             "eur": 19000,
-            "rnd": 28,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_med_casting_show"
@@ -11465,8 +11366,7 @@
             "showbiz_glamour"
           ],
           "mods": {
-            "revenueMult": 11,
-            "infRate": 8
+            "revenueMult": 11
           },
           "desc": "Verkauft Plüsch-Karotten, Schürzen und signierte Holzlöffel.",
           "flavorText": "Die Marge bei den Socken schlägt jede heiße Brühe um Längen.",
@@ -11483,8 +11383,8 @@
           "name": "Freizeitpark-Schaum-Suppe",
           "cost": {
             "eur": 26000,
-            "rnd": 42,
-            "inf": 15
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_med_popcorn_consomme"
@@ -11520,8 +11420,8 @@
           "name": "Looping-Kelle-Achterbahn",
           "cost": {
             "eur": 84000,
-            "rnd": 88,
-            "inf": 28
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_med_kessel_kino"
@@ -11553,8 +11453,8 @@
           "name": "Suppen-Wood-Blockbuster-Studio",
           "cost": {
             "eur": 196000,
-            "rnd": 164,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_med_stunt_tournee"
@@ -11568,8 +11468,7 @@
             "merch_imperium"
           ],
           "mods": {
-            "revenueMult": 22,
-            "infRate": 24
+            "revenueMult": 22
           },
           "desc": "Dreht jährlich vier Trilogien rund um heldenhafte Suppenkellen.",
           "flavorText": "Der rote Teppich ist abwaschbar. Aus Erfahrung.",
@@ -11586,8 +11485,8 @@
           "name": "4D-Suppen-Kino",
           "cost": {
             "eur": 33000,
-            "rnd": 44,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_med_merch_stand"
@@ -11619,8 +11518,8 @@
           "name": "TV-Show-Backlot-Campus",
           "cost": {
             "eur": 56000,
-            "rnd": 64,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_med_kessel_kino"
@@ -11634,7 +11533,6 @@
             "merch_imperium"
           ],
           "mods": {
-            "infRate": 16,
             "revenueMult": 13
           },
           "desc": "Hier entstehen Casting-Shows, Koch-Dramen und künstliche Tränen.",
@@ -11652,8 +11550,8 @@
           "name": "Welt-Stunt-Suppen-Arena",
           "cost": {
             "eur": 118000,
-            "rnd": 112,
-            "inf": 34
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_med_achterbahn_kessel"
@@ -11667,7 +11565,6 @@
             "pyro_treibstoff"
           ],
           "mods": {
-            "infRate": 20,
             "fastFoodBreak": 14
           },
           "desc": "Wanderzirkus mit brennenden Suppenschüsseln und Monstertruck-Kellen.",
@@ -11685,8 +11582,8 @@
           "name": "Suppen-Land Mega-Freizeitpark",
           "cost": {
             "eur": 275000,
-            "rnd": 215,
-            "inf": 60
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_med_stunt_tournee"
@@ -11720,8 +11617,8 @@
           "name": "Suppen-Ruhmeshalle & Wachsfiguren",
           "cost": {
             "eur": 152000,
-            "rnd": 136,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_med_studio_kueche"
@@ -11753,8 +11650,8 @@
           "name": "Cinematic-Universe-Eintopf",
           "cost": {
             "eur": 155000,
-            "rnd": 148,
-            "inf": 44
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_med_oscar_truffel"
@@ -11792,8 +11689,8 @@
           "name": "Red-Carpet-Glitzer-Bouillon",
           "cost": {
             "eur": 41000,
-            "rnd": 58,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_med_zuckerwatte_ramen"
@@ -11828,8 +11725,8 @@
           "name": "Blockbuster-Unsterblichkeits-Sud",
           "cost": {
             "eur": 210000,
-            "rnd": 192,
-            "inf": 56
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_med_oscar_truffel"
@@ -11849,8 +11746,7 @@
           },
           "mods": {
             "revenueMult": 25,
-            "prestige": 26,
-            "infRate": 18
+            "prestige": 26
           },
           "desc": "Die offizielle Suppe für Weltpremieren, Themenparks und rote Teppiche.",
           "flavorText": "Kriegt 98 % beim Publikum und einen leicht beleidigten Feuilleton-Text.",
@@ -11867,8 +11763,8 @@
           "name": "Sammler-Edition-Kraftbrühe",
           "cost": {
             "eur": 63000,
-            "rnd": 76,
-            "inf": 26
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_med_glitzer_bouillon"
@@ -11886,8 +11782,7 @@
             "stability": 10
           },
           "mods": {
-            "revenueMult": 16,
-            "infRate": 10
+            "revenueMult": 16
           },
           "desc": "Limitiert auf 50.000 Becher mit Hologramm-Deckel.",
           "flavorText": "Originalverschlossen auf eBay teurer als ein Gebrauchtwagen.",
@@ -11904,8 +11799,8 @@
           "name": "Oscar-Night-Trüffelcreme",
           "cost": {
             "eur": 118000,
-            "rnd": 120,
-            "inf": 38
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_med_stunt_chili"
@@ -11941,8 +11836,8 @@
           "name": "Pyro-Stunt-Feuersuppe",
           "cost": {
             "eur": 89000,
-            "rnd": 96,
-            "inf": 31
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_med_zuckerwatte_ramen"
@@ -11960,8 +11855,7 @@
             "addiction": 8
           },
           "mods": {
-            "demand": 16,
-            "infRate": 14
+            "demand": 16
           },
           "desc": "Entwickelt für Live-Bühnenshows mit Zeitlupen-Kameras.",
           "flavorText": "Ein Stunt-Double löffelt bei jeder Premiere mit.",
@@ -11978,8 +11872,8 @@
           "name": "Die Goldene Kelle (Live-Gala)",
           "cost": {
             "eur": 148000,
-            "rnd": 134,
-            "inf": 42
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_med_fan_convention"
@@ -11992,8 +11886,7 @@
             "showbiz_glamour"
           ],
           "mods": {
-            "prestige": 24,
-            "infRate": 20
+            "prestige": 24
           },
           "desc": "Dein eigener Welt-Fernsehpreis, zufällig immer von dir gewonnen.",
           "flavorText": "Die Jury zeigt sich jedes Jahr erneut tief bewegt von ihrer eigenen Großzügigkeit.",
@@ -12010,8 +11903,8 @@
           "name": "Hall-of-Fame-Weltherrschaft",
           "cost": {
             "eur": 268000,
-            "rnd": 210,
-            "inf": 62
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_med_theme_world"
@@ -12027,8 +11920,7 @@
           ],
           "mods": {
             "revenueMult": 28,
-            "prestige": 30,
-            "infRate": 25
+            "prestige": 30
           },
           "desc": "Deine Suppenmarke wird unsterbliches Weltkulturerbe der Unterhaltung.",
           "flavorText": "Sogar auf dem Walk of Fame dampft jetzt ein kleiner Stern.",
@@ -12045,8 +11937,8 @@
           "name": "Welt-Suppen-Comic-Con",
           "cost": {
             "eur": 82000,
-            "rnd": 86,
-            "inf": 28
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_med_product_placement"
@@ -12060,7 +11952,6 @@
             "merch_imperium"
           ],
           "mods": {
-            "infRate": 18,
             "revenueMult": 15
           },
           "desc": "Tausende Fans erscheinen im Sellerie-Cosplay und tauschen Becher.",
@@ -12078,8 +11969,8 @@
           "name": "Spielzeug- & Merch-Lizenzen",
           "cost": {
             "eur": 32000,
-            "rnd": 42,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_med_casting_show"
@@ -12110,8 +12001,8 @@
           "name": "Hollywood-Product-Placement",
           "cost": {
             "eur": 54000,
-            "rnd": 62,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_med_lizenz_imperium"
@@ -12143,8 +12034,8 @@
           "name": "Multiversum-Franchise-Plan",
           "cost": {
             "eur": 192000,
-            "rnd": 162,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_med_themepark_pass"
@@ -12176,8 +12067,8 @@
           "name": "Jahrespass-Imperium",
           "cost": {
             "eur": 114000,
-            "rnd": 110,
-            "inf": 34
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_med_product_placement"
@@ -12210,8 +12101,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 200000,
-            "rnd": 150,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_tech_3d_kloesse",
@@ -12220,8 +12111,7 @@
           "desc": "Zuschauer stimmen per App in Echtzeit über Gewürze ab und verwandeln jede Mahlzeit in eine Show.",
           "mods": {
             "demand": 0.18,
-            "prestige": 12,
-            "infRate": 0.16
+            "prestige": 12
           },
           "costWeight": 2.4,
           "scalesWithLateGame": true,
@@ -12237,8 +12127,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 9000000,
-            "rnd": 350,
-            "inf": 70
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_lichtnahrung",
@@ -12289,13 +12179,12 @@
           "r": 16,
           "name": "Charismatischer Suppen-Guru",
           "cost": {
-            "eur": 60000,
-            "rnd": 10,
-            "inf": 30
+            "eur": 240000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [],
           "mods": {
-            "infRate": 8,
             "demand": 10
           },
           "tags": [
@@ -12317,9 +12206,9 @@
           "r": 15,
           "name": "Selbstversorger-Kräuterhöfe",
           "cost": {
-            "eur": 60000,
-            "rnd": 28,
-            "inf": 10
+            "eur": 240000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_start"
@@ -12348,16 +12237,15 @@
           "r": 14,
           "name": "Meditations-Kantinen",
           "cost": {
-            "eur": 60000,
-            "rnd": 24,
-            "inf": 12
+            "eur": 240000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_kraeuter_hof"
           ],
           "mods": {
             "opCostMult": -10,
-            "infRate": 4,
             "demand": 8
           },
           "tags": [
@@ -12379,17 +12267,16 @@
           "r": 14,
           "name": "Yoga- & Suppen-Retreats",
           "cost": {
-            "eur": 60000,
-            "rnd": 26,
-            "inf": 12
+            "eur": 240000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_meditation"
           ],
           "mods": {
             "revenueMult": 16,
-            "prestige": 12,
-            "infRate": 4
+            "prestige": 12
           },
           "tags": [
             "kult_hingabe",
@@ -12411,9 +12298,9 @@
           "r": 16,
           "name": "Erleuchtungs-Ferment",
           "cost": {
-            "eur": 95000,
-            "rnd": 70,
-            "inf": 18
+            "eur": 240000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_kraeuter_tee"
@@ -12427,8 +12314,7 @@
             "kult_hingabe"
           ],
           "mods": {
-            "prestige": 14,
-            "infRate": 10
+            "prestige": 14
           },
           "desc": "Lebendige Kulturen treffen spirituelles Coaching.",
           "flavorText": "Die Hefe blubbert inzwischen in exaktem Meditationsrhythmus.",
@@ -12444,9 +12330,9 @@
           "r": 16,
           "name": "Basische Heilfasten-Brühe",
           "cost": {
-            "eur": 60000,
-            "rnd": 48,
-            "inf": 8
+            "eur": 240000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_start"
@@ -12480,9 +12366,9 @@
           "r": 15,
           "name": "Achtsamkeits-Kräutersud",
           "cost": {
-            "eur": 60000,
-            "rnd": 46,
-            "inf": 8
+            "eur": 240000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_heilfasten"
@@ -12493,8 +12379,7 @@
             "naturalness": 10
           },
           "mods": {
-            "demand": 10,
-            "infRate": 2
+            "demand": 10
           },
           "tags": [
             "kalt_geeignet",
@@ -12516,9 +12401,9 @@
           "r": 14,
           "name": "„Energetisiertes“ Quellwasser",
           "cost": {
-            "eur": 60000,
-            "rnd": 44,
-            "inf": 10
+            "eur": 240000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_kraeuter_tee"
@@ -12530,8 +12415,7 @@
           },
           "mods": {
             "opCostMult": -10,
-            "revenueMult": 14,
-            "infRate": 2
+            "revenueMult": 14
           },
           "tags": [
             "kalt_geeignet",
@@ -12553,16 +12437,15 @@
           "r": 17,
           "name": "Wellness-Influencer-Welle",
           "cost": {
-            "eur": 60000,
-            "rnd": 5,
-            "inf": 24
+            "eur": 240000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_start"
           ],
           "mods": {
-            "demand": 12,
-            "infRate": 5
+            "demand": 12
           },
           "tags": [
             "kult_hingabe",
@@ -12584,16 +12467,15 @@
           "r": 18,
           "name": "Hochpreis-Seminare",
           "cost": {
-            "eur": 60000,
-            "rnd": 5,
-            "inf": 26
+            "eur": 240000,
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_influencer"
           ],
           "mods": {
-            "revenueMult": 14,
-            "infRate": 5
+            "revenueMult": 14
           },
           "tags": [
             "kult_hingabe"
@@ -12615,15 +12497,14 @@
           "name": "Städtische Suppen-Ashrams",
           "cost": {
             "eur": 290000,
-            "rnd": 50,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_retreat"
           ],
           "mods": {
             "revenueMult": 18,
-            "infRate": 6,
             "demand": 12
           },
           "tags": [
@@ -12646,8 +12527,8 @@
           "name": "Ewige-Flamme-Kessel",
           "cost": {
             "eur": 290000,
-            "rnd": 48,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_meditation"
@@ -12677,15 +12558,14 @@
           "name": "Selbstversorger-Kommunen",
           "cost": {
             "eur": 290000,
-            "rnd": 52,
-            "inf": 26
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_retreat"
           ],
           "mods": {
-            "opCostMult": -24,
-            "infRate": 6
+            "opCostMult": -24
           },
           "tags": [
             "kult_hingabe"
@@ -12707,8 +12587,8 @@
           "name": "Endzeit-Vorrats-Dörfer",
           "cost": {
             "eur": 290000,
-            "rnd": 55,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_meditation"
@@ -12741,8 +12621,8 @@
           "name": "7-Tage-Detox-Kur",
           "cost": {
             "eur": 290000,
-            "rnd": 85,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_heilfasten"
@@ -12777,8 +12657,8 @@
           "name": "Ritual-Kristallsalz",
           "cost": {
             "eur": 290000,
-            "rnd": 82,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_quellwasser"
@@ -12812,8 +12692,8 @@
           "name": "Mondphasen-Kräutermischung",
           "cost": {
             "eur": 290000,
-            "rnd": 88,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_quellwasser"
@@ -12824,8 +12704,7 @@
             "addiction": 10
           },
           "mods": {
-            "prestige": 16,
-            "infRate": 4
+            "prestige": 16
           },
           "tags": [
             "gourmet_status",
@@ -12848,8 +12727,8 @@
           "name": "Schweigekloster-Klarsuppe",
           "cost": {
             "eur": 290000,
-            "rnd": 80,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_kristall_salz"
@@ -12859,8 +12738,7 @@
             "naturalness": 12
           },
           "mods": {
-            "opCostMult": -14,
-            "infRate": 3
+            "opCostMult": -14
           },
           "tags": [
             "kult_hingabe",
@@ -12883,15 +12761,14 @@
           "name": "Welt-Bestseller „Der flüssige Weg“",
           "cost": {
             "eur": 290000,
-            "rnd": 15,
-            "inf": 44
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_influencer"
           ],
           "mods": {
             "demand": 16,
-            "infRate": 10,
             "prestige": 12
           },
           "tags": [
@@ -12915,15 +12792,14 @@
           "name": "Geschlossene Gemeinschaft",
           "cost": {
             "eur": 290000,
-            "rnd": 15,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_start"
           ],
           "mods": {
-            "opCostMult": -18,
-            "infRate": 10
+            "opCostMult": -18
           },
           "tags": [
             "kult_hingabe"
@@ -12945,16 +12821,15 @@
           "name": "Prominente Schirmherren",
           "cost": {
             "eur": 290000,
-            "rnd": 10,
-            "inf": 46
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_seminar"
           ],
           "mods": {
             "prestige": 18,
-            "demand": 14,
-            "infRate": 8
+            "demand": 14
           },
           "tags": [
             "kult_hingabe",
@@ -12977,15 +12852,14 @@
           "name": "Freiwilliger Suppen-Zehnt",
           "cost": {
             "eur": 290000,
-            "rnd": 10,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_gemeinschaft"
           ],
           "mods": {
-            "revenueMult": 20,
-            "infRate": 8
+            "revenueMult": 20
           },
           "tags": [
             "kult_hingabe"
@@ -13011,8 +12885,8 @@
           "name": "Orbital-Kloster-Relais",
           "cost": {
             "eur": 420000,
-            "rnd": 104,
-            "inf": 26
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_ashram"
@@ -13026,8 +12900,7 @@
             "orbital_logistik"
           ],
           "mods": {
-            "prestige": 18,
-            "infRate": 14
+            "prestige": 18
           },
           "desc": "Sendet Suppen-Mantra-Signale aus dem niedrigen Erdorbit.",
           "flavorText": "Empfang nur mit leicht verbogenem Suppenlöffel als Antenne.",
@@ -13044,8 +12917,8 @@
           "name": "Öffentliche Brühen-Brunnen",
           "cost": {
             "eur": 1600000,
-            "rnd": 90,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_prepper_dorf"
@@ -13075,15 +12948,14 @@
           "name": "Bergkloster-Heiligtümer",
           "cost": {
             "eur": 1600000,
-            "rnd": 95,
-            "inf": 42
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_ashram"
           ],
           "mods": {
             "prestige": 22,
-            "infRate": 10,
             "revenueMult": 20
           },
           "tags": [
@@ -13107,8 +12979,8 @@
           "name": "Globales Missionars-Netzwerk",
           "cost": {
             "eur": 1600000,
-            "rnd": 100,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_kommune"
@@ -13140,8 +13012,8 @@
           "name": "Steuerbefreite Tempel-Filialen",
           "cost": {
             "eur": 480000,
-            "rnd": 105,
-            "inf": 52
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_kessel_altar"
@@ -13156,8 +13028,7 @@
           "secret": true,
           "mods": {
             "opCostMult": -35,
-            "revenueMult": 24,
-            "infRate": 8
+            "revenueMult": 24
           },
           "tags": [
             "religionsschutz",
@@ -13183,8 +13054,8 @@
           "name": "Goldenes Aura-Elixier",
           "cost": {
             "eur": 1600000,
-            "rnd": 150,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_detox"
@@ -13194,8 +13065,7 @@
             "addiction": 14
           },
           "mods": {
-            "revenueMult": 24,
-            "infRate": 6
+            "revenueMult": 24
           },
           "tags": [
             "kult_hingabe",
@@ -13218,8 +13088,8 @@
           "name": "Flüssig-Gelübde-Formel",
           "cost": {
             "eur": 1600000,
-            "rnd": 145,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_stille_bruehe"
@@ -13253,8 +13123,8 @@
           "name": "Elixier der inneren Klarheit",
           "cost": {
             "eur": 1600000,
-            "rnd": 165,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_mondkraeuter"
@@ -13266,8 +13136,7 @@
             "naturalness": 14
           },
           "mods": {
-            "demand": 20,
-            "infRate": 8
+            "demand": 20
           },
           "tags": [
             "kult_hingabe",
@@ -13293,8 +13162,8 @@
           "name": "Bewusstseinserweiternde Pilzbrühe",
           "cost": {
             "eur": 1600000,
-            "rnd": 175,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_quellwasser"
@@ -13306,8 +13175,7 @@
           },
           "mods": {
             "demand": 24,
-            "revenueMult": 22,
-            "infRate": 7
+            "revenueMult": 22
           },
           "tags": [
             "suchterzeugend",
@@ -13330,8 +13198,8 @@
           "name": "Flüster-Marketing-Schwarm",
           "cost": {
             "eur": 420000,
-            "rnd": 74,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_spenden"
@@ -13363,15 +13231,14 @@
           "name": "Digitale Erleuchtungs-Plattform",
           "cost": {
             "eur": 1600000,
-            "rnd": 25,
-            "inf": 72
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_bestseller"
           ],
           "mods": {
-            "demand": 22,
-            "infRate": 14
+            "demand": 22
           },
           "tags": [
             "kult_hingabe",
@@ -13394,8 +13261,8 @@
           "name": "Internationaler Suppen-Feiertag",
           "cost": {
             "eur": 1600000,
-            "rnd": 20,
-            "inf": 74
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_promi_bekehrung"
@@ -13425,8 +13292,8 @@
           "name": "Weltweite Suppen-Missionare",
           "cost": {
             "eur": 1600000,
-            "rnd": 20,
-            "inf": 78
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_religion"
@@ -13456,16 +13323,15 @@
           "name": "Anerkannte Glaubensgemeinschaft",
           "cost": {
             "eur": 520000,
-            "rnd": 25,
-            "inf": 86
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_gemeinschaft"
           ],
           "secret": true,
           "mods": {
-            "opCostMult": -28,
-            "infRate": 15
+            "opCostMult": -28
           },
           "tags": [
             "religionsschutz",
@@ -13491,8 +13357,8 @@
           "name": "Globales Tempel-Netzwerk",
           "cost": {
             "eur": 7200000,
-            "rnd": 190,
-            "inf": 70
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_heil_brunnen"
@@ -13526,8 +13392,8 @@
           "name": "Globale Pilger-Metropolen",
           "cost": {
             "eur": 7200000,
-            "rnd": 200,
-            "inf": 80
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_mission_netz"
@@ -13559,8 +13425,8 @@
           "name": "Kathedrale der Kelle",
           "cost": {
             "eur": 7200000,
-            "rnd": 180,
-            "inf": 75
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_kloster_kueche"
@@ -13568,7 +13434,6 @@
           "secret": true,
           "mods": {
             "prestige": 35,
-            "infRate": 16,
             "demand": 28
           },
           "tags": [
@@ -13591,8 +13456,8 @@
           "name": "Ambrosia der Heiligen Kelle",
           "cost": {
             "eur": 7200000,
-            "rnd": 320,
-            "inf": 75
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_klarheit"
@@ -13605,7 +13470,6 @@
           },
           "mods": {
             "demand": 30,
-            "infRate": 12,
             "prestige": 25
           },
           "tags": [
@@ -13629,8 +13493,8 @@
           "name": "Kosmischer Klang-Sud",
           "cost": {
             "eur": 7200000,
-            "rnd": 300,
-            "inf": 65
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_pilz_elixier"
@@ -13664,8 +13528,8 @@
           "name": "Flüssige „Lichtnahrung“",
           "cost": {
             "eur": 7200000,
-            "rnd": 290,
-            "inf": 65
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_guru_aura_elixier"
@@ -13677,8 +13541,7 @@
           },
           "mods": {
             "opCostMult": -30,
-            "revenueMult": 28,
-            "infRate": 10
+            "revenueMult": 28
           },
           "tags": [
             "kult_hingabe",
@@ -13700,8 +13563,8 @@
           "name": "Spirituelles Festkost-Tabu",
           "cost": {
             "eur": 7200000,
-            "rnd": 40,
-            "inf": 120
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_promi_bekehrung"
@@ -13731,8 +13594,8 @@
           "name": "Die Kirche der Heiligen Kelle",
           "cost": {
             "eur": 7200000,
-            "rnd": 50,
-            "inf": 135
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_missionare"
@@ -13740,8 +13603,7 @@
           "secret": true,
           "mods": {
             "revenueMult": 32,
-            "opCostMult": -32,
-            "infRate": 22
+            "opCostMult": -32
           },
           "tags": [
             "religionsschutz",
@@ -13767,8 +13629,8 @@
           "name": "Das Große Flüssig-Erwachen",
           "cost": {
             "eur": 7200000,
-            "rnd": 45,
-            "inf": 125
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_guru_missionare"
@@ -13776,8 +13638,7 @@
           "secret": true,
           "mods": {
             "demand": 34,
-            "expansionSpeed": 38,
-            "infRate": 18
+            "expansionSpeed": 38
           },
           "tags": [
             "kult_hingabe",
@@ -13827,13 +13688,12 @@
           "name": "Mafia-Kontakte (La Famiglia)",
           "cost": {
             "eur": 140000,
-            "rnd": 10,
-            "inf": 32
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [],
           "secret": true,
           "mods": {
-            "infRate": 6,
             "revenueMult": 10
           },
           "tags": [
@@ -13856,8 +13716,8 @@
           "name": "Hinterzimmer-Küchen",
           "cost": {
             "eur": 140000,
-            "rnd": 24,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_kontakt"
@@ -13887,8 +13747,8 @@
           "name": "Nacht-Lieferwagen ohne Logo",
           "cost": {
             "eur": 150000,
-            "rnd": 25,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_hinterzimmer"
@@ -13917,8 +13777,8 @@
           "name": "Zwielichtige Gewürz-Importeure",
           "cost": {
             "eur": 140000,
-            "rnd": 10,
-            "inf": 26
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_kontakt"
@@ -13947,8 +13807,8 @@
           "name": "Doppelte Kassenführung",
           "cost": {
             "eur": 140000,
-            "rnd": 5,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_importeur"
@@ -13978,8 +13838,8 @@
           "name": "Verbundene Kellergewölbe",
           "cost": {
             "eur": 680000,
-            "rnd": 28,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_hinterzimmer"
@@ -14009,8 +13869,8 @@
           "name": "Schwarze Franchise-Zellen",
           "cost": {
             "eur": 680000,
-            "rnd": 65,
-            "inf": 32
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_waschsalon"
@@ -14041,8 +13901,8 @@
           "name": "Briefkasten-Importfirmen",
           "cost": {
             "eur": 680000,
-            "rnd": 48,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_nacht_lkw"
@@ -14072,8 +13932,8 @@
           "name": "Tarn-Waschsalons",
           "cost": {
             "eur": 195000,
-            "rnd": 50,
-            "inf": 26
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_hinterzimmer"
@@ -14106,8 +13966,8 @@
           "name": "Freihafen-Schmuggeldepots",
           "cost": {
             "eur": 680000,
-            "rnd": 52,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_keller_tunnel"
@@ -14136,8 +13996,8 @@
           "name": "Geldwäsche-Kreislauf",
           "cost": {
             "eur": 210000,
-            "rnd": 10,
-            "inf": 44
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_kassen"
@@ -14166,8 +14026,8 @@
           "name": "Gekaufte Lebensmittel-Prüfer",
           "cost": {
             "eur": 680000,
-            "rnd": 10,
-            "inf": 46
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_kontakt"
@@ -14199,8 +14059,8 @@
           "name": "Schutzgebühren-Netzwerk",
           "cost": {
             "eur": 220000,
-            "rnd": 15,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_kassen"
@@ -14230,8 +14090,8 @@
           "name": "Bestochene Zoll-Inspektoren",
           "cost": {
             "eur": 680000,
-            "rnd": 15,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_kontakt"
@@ -14264,15 +14124,14 @@
           "name": "Hinterzimmer-Suppen-Casinos",
           "cost": {
             "eur": 3800000,
-            "rnd": 95,
-            "inf": 42
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_schatten_zellen"
           ],
           "mods": {
-            "revenueMult": 30,
-            "infRate": 6
+            "revenueMult": 30
           },
           "tags": [
             "tarnung",
@@ -14295,8 +14154,8 @@
           "name": "Tiefflug-Schmuggelmaschinen",
           "cost": {
             "eur": 3800000,
-            "rnd": 105,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_zoll_lager"
@@ -14327,8 +14186,8 @@
           "name": "Geheime Speakeasy-Suppenkeller",
           "cost": {
             "eur": 3800000,
-            "rnd": 95,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_schein_importer"
@@ -14362,8 +14221,8 @@
           "name": "Schmuggel-U-Boote",
           "cost": {
             "eur": 5500000,
-            "rnd": 110,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_schatten_zellen"
@@ -14400,8 +14259,8 @@
           "name": "Beton-Stollen-Inkasso",
           "cost": {
             "eur": 950000,
-            "rnd": 78,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_zoll_blind"
@@ -14433,8 +14292,8 @@
           "name": "Beton-Croutons (Verdrängung)",
           "cost": {
             "eur": 3800000,
-            "rnd": 25,
-            "inf": 76
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_schutzgeld"
@@ -14463,15 +14322,14 @@
           "name": "Schatten-Bürgermeister",
           "cost": {
             "eur": 3800000,
-            "rnd": 25,
-            "inf": 84
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_pruefer_kauf"
           ],
           "mods": {
-            "expansionSpeed": 24,
-            "infRate": 12
+            "expansionSpeed": 24
           },
           "tags": [
             "tarnung",
@@ -14498,8 +14356,8 @@
           "name": "Internationaler Syndikats-Pakt",
           "cost": {
             "eur": 3800000,
-            "rnd": 25,
-            "inf": 78
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_geldwaesche"
@@ -14528,16 +14386,14 @@
           "name": "Gesundheitsamt-Streik anzetteln",
           "cost": {
             "eur": 3800000,
-            "rnd": 20,
-            "inf": 80
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_pruefer_kauf"
           ],
           "secret": true,
-          "mods": {
-            "infRate": 10
-          },
+          "mods": {},
           "tags": [
             "tarnung",
             "medien_kontrolle"
@@ -14562,8 +14418,8 @@
           "name": "Tunnel-Schmuggel-Lore",
           "cost": {
             "eur": 950000,
-            "rnd": 78,
-            "inf": 19
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_keller_tunnel"
@@ -14596,8 +14452,8 @@
           "name": "Offshore-Suppen-Bank",
           "cost": {
             "eur": 18000000,
-            "rnd": 180,
-            "inf": 70
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_speakeasy"
@@ -14605,8 +14461,7 @@
           "secret": true,
           "mods": {
             "revenueMult": 35,
-            "opCostMult": -20,
-            "infRate": 10
+            "opCostMult": -20
           },
           "tags": [
             "tarnung"
@@ -14631,8 +14486,8 @@
           "name": "Syndikats-Hafenmonopol",
           "cost": {
             "eur": 18000000,
-            "rnd": 200,
-            "inf": 75
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_uboote"
@@ -14662,8 +14517,8 @@
           "name": "Kontinentales Schmuggel-U-Bahn-Netz",
           "cost": {
             "eur": 18500000,
-            "rnd": 190,
-            "inf": 65
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_mafia_schein_importer"
@@ -14693,8 +14548,8 @@
           "name": "Welt-Kartell-Steuer",
           "cost": {
             "eur": 18000000,
-            "rnd": 40,
-            "inf": 118
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_buergermeister"
@@ -14723,8 +14578,8 @@
           "name": "Don del Brodo",
           "cost": {
             "eur": 18000000,
-            "rnd": 45,
-            "inf": 120
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_beton_croutons"
@@ -14732,8 +14587,7 @@
           "secret": true,
           "mods": {
             "revenueMult": 32,
-            "fastFoodBreak": 32,
-            "infRate": 16
+            "fastFoodBreak": 32
           },
           "tags": [
             "festkost_sabotage",
@@ -14755,16 +14609,15 @@
           "name": "Paralleler Schattenstaat",
           "cost": {
             "eur": 18000000,
-            "rnd": 50,
-            "inf": 130
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_mafia_buergermeister"
           ],
           "secret": true,
           "mods": {
-            "expansionSpeed": 35,
-            "infRate": 18
+            "expansionSpeed": 35
           },
           "tags": [
             "tarnung",
@@ -14792,8 +14645,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 9000000,
-            "rnd": 200,
-            "inf": 85
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_guru_welt_kloster",
@@ -14848,8 +14701,8 @@
           "name": "Doppelter Espresso-Sud",
           "cost": {
             "eur": 140000,
-            "rnd": 45,
-            "inf": 8
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [],
           "physics": {
@@ -14882,8 +14735,8 @@
           "tileKind": "secret",
           "cost": {
             "eur": 2200000,
-            "rnd": 140,
-            "inf": 28
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_spezialgewuerz"
@@ -14910,8 +14763,8 @@
           "tileKind": "secret",
           "cost": {
             "eur": 2400000,
-            "rnd": 125,
-            "inf": 26
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_verschnitt"
@@ -14935,8 +14788,8 @@
           "tileKind": "secret",
           "cost": {
             "eur": 320000,
-            "rnd": 64,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_espresso"
@@ -14963,8 +14816,8 @@
           "tileKind": "secret",
           "cost": {
             "eur": 9500000,
-            "rnd": 230,
-            "inf": 52
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_gold_extrakt"
@@ -14990,8 +14843,8 @@
           "name": "Unverzollter Spezialpfeffer",
           "cost": {
             "eur": 140000,
-            "rnd": 48,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_espresso"
@@ -15024,8 +14877,8 @@
           "name": "Versteckter Glukose-Sirup",
           "cost": {
             "eur": 140000,
-            "rnd": 42,
-            "inf": 6
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_espresso"
@@ -15060,8 +14913,8 @@
           "name": "Container-Schmuggel-Mischung",
           "cost": {
             "eur": 680000,
-            "rnd": 90,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_schwarz_pfeffer"
@@ -15095,8 +14948,8 @@
           "name": "Kolumbianisches Spezialgewürz",
           "cost": {
             "eur": 680000,
-            "rnd": 110,
-            "inf": 30
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_zucker_sirup"
@@ -15131,8 +14984,8 @@
           "name": "Taurin-Energie-Brühe",
           "cost": {
             "eur": 680000,
-            "rnd": 85,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_espresso"
@@ -15166,8 +15019,8 @@
           "name": "Streckmittel-Technik",
           "cost": {
             "eur": 680000,
-            "rnd": 75,
-            "inf": 16
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_schwarz_pfeffer"
@@ -15200,8 +15053,8 @@
           "name": "Hochreines Kartell-Extrakt",
           "cost": {
             "eur": 3800000,
-            "rnd": 175,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_taurin"
@@ -15239,8 +15092,8 @@
           "name": "Festkost-Appetitblocker",
           "cost": {
             "eur": 3800000,
-            "rnd": 170,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_spezialgewuerz"
@@ -15274,8 +15127,8 @@
           "name": "Mikrodosierte Kristalle",
           "cost": {
             "eur": 3800000,
-            "rnd": 155,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_hafen_pfeffer"
@@ -15315,8 +15168,8 @@
           "name": "Rückstandsfreie Formel",
           "cost": {
             "eur": 3800000,
-            "rnd": 160,
-            "inf": 35
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_taurin"
@@ -15351,8 +15204,8 @@
           "name": "Totale Geschmacksbindung",
           "cost": {
             "eur": 18000000,
-            "rnd": 340,
-            "inf": 75
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_gold_extrakt"
@@ -15386,8 +15239,8 @@
           "name": "La-Famiglia-Privatreserve",
           "cost": {
             "eur": 18000000,
-            "rnd": 300,
-            "inf": 65
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_kauen_blocker"
@@ -15399,8 +15252,7 @@
           },
           "mods": {
             "prestige": 20,
-            "revenueMult": 28,
-            "infRate": 8
+            "revenueMult": 28
           },
           "tags": [
             "gourmet_status",
@@ -15422,8 +15274,8 @@
           "name": "Phantom-Aroma",
           "cost": {
             "eur": 18000000,
-            "rnd": 310,
-            "inf": 60
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_spurlos"
@@ -15461,8 +15313,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 22500000,
-            "rnd": 350,
-            "inf": 70
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_don_reserve",
@@ -15487,8 +15339,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 4750000,
-            "rnd": 200,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_mafia_mikro_dosis",
@@ -15543,12 +15395,11 @@
           "name": "Geschmackstests an Laborratten",
           "cost": {
             "eur": 55000,
-            "rnd": 24,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [],
           "mods": {
-            "rndRate": 6,
             "prestige": 6
           },
           "tags": [
@@ -15573,8 +15424,8 @@
           "tileKind": "secret",
           "cost": {
             "eur": 1800000,
-            "rnd": 115,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_ratten_kanal"
@@ -15598,8 +15449,8 @@
           "tileKind": "secret",
           "cost": {
             "eur": 780000,
-            "rnd": 120,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_ratten_abschmeck"
@@ -15623,8 +15474,8 @@
           "tileKind": "secret",
           "cost": {
             "eur": 240000,
-            "rnd": 78,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_truffel_fond"
@@ -15648,16 +15499,15 @@
           "tileKind": "secret",
           "cost": {
             "eur": 480000,
-            "rnd": 40,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_kritiker_vip"
           ],
           "desc": "Ein begehrter Geheimtipp-Führer vergibt goldene Kellen und löst monatelange Wartelisten aus.",
           "mods": {
-            "prestige": 14,
-            "infRate": 0.16
+            "prestige": 14
           },
           "pathId": "path_rats",
           "scalesWithLateGame": true,
@@ -15672,8 +15522,8 @@
           "name": "Trüffelschwein-Fond",
           "cost": {
             "eur": 55000,
-            "rnd": 55,
-            "inf": 5
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_laborratten"
@@ -15708,8 +15558,8 @@
           "name": "Sterne-Kritiker-Verkostung",
           "cost": {
             "eur": 55000,
-            "rnd": 15,
-            "inf": 26
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_laborratten"
@@ -15738,8 +15588,8 @@
           "name": "Ratten-Kanalisations-Express",
           "cost": {
             "eur": 260000,
-            "rnd": 65,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_kochmuetzen"
@@ -15770,8 +15620,8 @@
           "name": "Fein-Sensorik-Rezeptur",
           "cost": {
             "eur": 260000,
-            "rnd": 90,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_truffel_fond"
@@ -15806,16 +15656,15 @@
           "name": "Kulinarischer Spitzen-Orden",
           "cost": {
             "eur": 260000,
-            "rnd": 30,
-            "inf": 42
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_kritiker_vip"
           ],
           "mods": {
             "prestige": 20,
-            "revenueMult": 16,
-            "infRate": 6
+            "revenueMult": 16
           },
           "tags": [
             "gourmet_status"
@@ -15837,14 +15686,13 @@
           "name": "Mini-Kochmützen-Training",
           "cost": {
             "eur": 260000,
-            "rnd": 45,
-            "inf": 36
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_laborratten"
           ],
           "mods": {
-            "rndRate": 8,
             "opCostMult": -12
           },
           "tags": [
@@ -15867,8 +15715,8 @@
           "name": "Nostalgie-Gedächtnisbrühe",
           "cost": {
             "eur": 1400000,
-            "rnd": 165,
-            "inf": 25
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_ratten_abschmeck"
@@ -15903,8 +15751,8 @@
           "name": "Artenschutz-Immunität",
           "cost": {
             "eur": 1400000,
-            "rnd": 70,
-            "inf": 68
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_gourmet_orden"
@@ -15936,8 +15784,8 @@
           "name": "Ratten-Sterneköche (Projekt Ratatouille)",
           "cost": {
             "eur": 1400000,
-            "rnd": 85,
-            "inf": 65
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_kochmuetzen"
@@ -15968,8 +15816,8 @@
           "name": "Unterirdische Ratten-Zentralküche",
           "cost": {
             "eur": 6500000,
-            "rnd": 195,
-            "inf": 50
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_ratten_kanal"
@@ -16000,8 +15848,8 @@
           "name": "Meisterwerk der 3-Sterne-Ratte",
           "cost": {
             "eur": 6500000,
-            "rnd": 310,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_gedaechtnis"
@@ -16035,8 +15883,8 @@
           "name": "Kulinarischer Weltpreis",
           "cost": {
             "eur": 6500000,
-            "rnd": 140,
-            "inf": 110
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_gourmet_orden"
@@ -16044,8 +15892,7 @@
           "secret": true,
           "mods": {
             "prestige": 40,
-            "revenueMult": 28,
-            "infRate": 14
+            "revenueMult": 28
           },
           "tags": [
             "gourmet_status"
@@ -16066,8 +15913,8 @@
           "name": "Ratatouille-Akademie",
           "cost": {
             "eur": 6500000,
-            "rnd": 150,
-            "inf": 105
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_ratten_koeche"
@@ -16075,8 +15922,7 @@
           "secret": true,
           "mods": {
             "opCostMult": -35,
-            "prestige": 32,
-            "rndRate": 14
+            "prestige": 32
           },
           "tags": [
             "ratten_kueche",
@@ -16100,8 +15946,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 8250000,
-            "rnd": 200,
-            "inf": 55
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_ratten_metropole",
@@ -16156,13 +16002,12 @@
           "name": "Urbane Pilz- & Ratten-Zucht",
           "cost": {
             "eur": 55000,
-            "rnd": 34,
-            "inf": 8
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [],
           "mods": {
-            "opCostMult": -14,
-            "rndRate": 4
+            "opCostMult": -14
           },
           "tags": [
             "bio_alchemie",
@@ -16185,8 +16030,8 @@
           "name": "Brieftauben-Kurierdienst",
           "cost": {
             "eur": 55000,
-            "rnd": 30,
-            "inf": 6
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_kompost_farm"
@@ -16219,8 +16064,8 @@
           "name": "Vertikale Dach-Gewächshäuser",
           "cost": {
             "eur": 55000,
-            "rnd": 32,
-            "inf": 6
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_kompost_farm"
@@ -16251,8 +16096,8 @@
           "name": "Lebend-Fermentation",
           "cost": {
             "eur": 55000,
-            "rnd": 54,
-            "inf": 5
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_kompost_farm"
@@ -16287,8 +16132,8 @@
           "name": "Insekten-Protein-Fond",
           "cost": {
             "eur": 55000,
-            "rnd": 52,
-            "inf": 5
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_ferment"
@@ -16323,8 +16168,8 @@
           "name": "Nachhaltigkeits-Kampagne",
           "cost": {
             "eur": 55000,
-            "rnd": 18,
-            "inf": 22
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_kompost_farm"
@@ -16354,8 +16199,8 @@
           "name": "Ameisenstraßen-Lieferketten",
           "cost": {
             "eur": 260000,
-            "rnd": 70,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_dach_garten"
@@ -16393,8 +16238,8 @@
           "name": "Duft-Bestäuber-Korridore",
           "cost": {
             "eur": 260000,
-            "rnd": 55,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_dach_garten"
@@ -16424,8 +16269,8 @@
           "name": "Dezentrale Insekten-Silos",
           "cost": {
             "eur": 260000,
-            "rnd": 58,
-            "inf": 14
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_dach_garten"
@@ -16455,8 +16300,8 @@
           "name": "Ameisensäure-Würze",
           "cost": {
             "eur": 260000,
-            "rnd": 88,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_insekten_fond"
@@ -16491,8 +16336,8 @@
           "name": "Tragbares Bio-Granulat",
           "cost": {
             "eur": 260000,
-            "rnd": 92,
-            "inf": 10
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_insekten_fond"
@@ -16525,8 +16370,8 @@
           "name": "Pilzmyzel-Extrakt",
           "cost": {
             "eur": 260000,
-            "rnd": 96,
-            "inf": 12
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_ferment"
@@ -16561,14 +16406,13 @@
           "name": "Pheromon-Steuerungs-Labor",
           "cost": {
             "eur": 260000,
-            "rnd": 55,
-            "inf": 40
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_insekt_pr"
           ],
           "mods": {
-            "rndRate": 10,
             "expansionSpeed": 14
           },
           "tags": [
@@ -16592,8 +16436,8 @@
           "name": "Züchter-Netzwerk",
           "cost": {
             "eur": 260000,
-            "rnd": 35,
-            "inf": 34
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_insekt_pr"
@@ -16622,8 +16466,8 @@
           "name": "Brieftauben-Depeschendienst",
           "cost": {
             "eur": 95000,
-            "rnd": 70,
-            "inf": 18
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_brieftauben"
@@ -16637,8 +16481,7 @@
             "militaer_freigabe"
           ],
           "mods": {
-            "expansionSpeed": 12,
-            "infRate": 10
+            "expansionSpeed": 12
           },
           "desc": "Abhörsichere Nachrichtenübermittlung via gefiederte Kurierstaffel.",
           "flavorText": "Kein Hacker kommt an einem wütenden Taubenschwarm vorbei.",
@@ -16655,8 +16498,8 @@
           "name": "Blattschneider-Zutatenlogistik",
           "cost": {
             "eur": 1400000,
-            "rnd": 120,
-            "inf": 32
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_ameisenstrassen"
@@ -16687,8 +16530,8 @@
           "name": "Maulwurf-Tunnelbohrer",
           "cost": {
             "eur": 1400000,
-            "rnd": 110,
-            "inf": 28
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_ameisenstrassen"
@@ -16718,8 +16561,8 @@
           "name": "Lebende Myzel-Kühlhäuser",
           "cost": {
             "eur": 1400000,
-            "rnd": 105,
-            "inf": 24
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_bienen_werbung"
@@ -16749,8 +16592,8 @@
           "name": "Zugvogel-Langstrecken-Staffel",
           "cost": {
             "eur": 1400000,
-            "rnd": 118,
-            "inf": 30
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_brieftauben"
@@ -16783,8 +16626,8 @@
           "name": "Kompost-Fließband-Fabrik",
           "cost": {
             "eur": 380000,
-            "rnd": 62,
-            "inf": 15
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_insekten_silo"
@@ -16816,8 +16659,8 @@
           "name": "Lockstoff-Pheromon-Dampf",
           "cost": {
             "eur": 1400000,
-            "rnd": 175,
-            "inf": 30
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_insekten_fond"
@@ -16855,8 +16698,8 @@
           "name": "Luftgetragene Duft-Sporen",
           "cost": {
             "eur": 1400000,
-            "rnd": 170,
-            "inf": 25
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_myzel_bruehe"
@@ -16889,8 +16732,8 @@
           "name": "Symbiotisches Nähr-Gel",
           "cost": {
             "eur": 1400000,
-            "rnd": 160,
-            "inf": 20
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_granulat"
@@ -16925,8 +16768,8 @@
           "name": "Tarn-Schwarm-Ration",
           "cost": {
             "eur": 380000,
-            "rnd": 78,
-            "inf": 19
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_ameisensaeure"
@@ -16958,8 +16801,8 @@
           "name": "Unbewusstes Duft-Marketing",
           "cost": {
             "eur": 1400000,
-            "rnd": 75,
-            "inf": 64
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_tauben_verein"
@@ -16989,8 +16832,8 @@
           "name": "Schwarmintelligenz-Koordination",
           "cost": {
             "eur": 1400000,
-            "rnd": 95,
-            "inf": 70
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_pheromon_forschung"
@@ -17025,8 +16868,8 @@
           "name": "Autarke Suppen-Biosphären",
           "cost": {
             "eur": 6500000,
-            "rnd": 190,
-            "inf": 48
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_pilz_kuehler"
@@ -17057,8 +16900,8 @@
           "name": "Globales Ameisen- & Myzel-Netz",
           "cost": {
             "eur": 6500000,
-            "rnd": 215,
-            "inf": 55
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "inf_bio_blattschneider"
@@ -17089,8 +16932,8 @@
           "name": "Schwarm-Königin-Nektar",
           "cost": {
             "eur": 6500000,
-            "rnd": 330,
-            "inf": 50
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_symbiose_gel"
@@ -17126,8 +16969,8 @@
           "name": "Lebendige Endlos-Kultur",
           "cost": {
             "eur": 6500000,
-            "rnd": 300,
-            "inf": 45
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_sporen_aroma"
@@ -17162,8 +17005,8 @@
           "name": "Globaler Schwarm-Konsens",
           "cost": {
             "eur": 6500000,
-            "rnd": 165,
-            "inf": 115
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "spc_bio_schwarm_ki"
@@ -17195,8 +17038,8 @@
           "tileKind": "bridge",
           "cost": {
             "eur": 8250000,
-            "rnd": 350,
-            "inf": 50
+            "rnd": 0,
+            "inf": 0
           },
           "prereq": [
             "rez_bio_welt_myzel",

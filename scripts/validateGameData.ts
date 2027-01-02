@@ -1746,31 +1746,32 @@ async function main() {
     `bothSiblingsBuyable=${buySibA.ok && buySibB.ok}, secretConvHidden=${secretHiddenBeforeUnlock}, convRequiresBoth=${blockedWithOne && buyConvBoth.ok} (${convStarter.id})`
   );
 
-  // 3. Asymmetric Exponential Cost Scaling (decoupled costWeight: € at 1.24^w, F&E & INF at 1.06^w)
+  // 3. 2-Axis Euro-Only Late-Game Cost Scaling (Spartenfaktor × gedeckelter Konzernfaktor, zero R&D/INF)
   const lateGameSample = ALL_NODES.find(
-    (n) => getNodeCostWeight(n) >= 1.6 && n.cost.eur > 0 && n.cost.rnd > 0 && n.cost.inf > 0
-  )!;
-  const weight1Nodes = ALL_NODES.filter((n) => getNodeCostWeight(n) === 1.0)
-    .slice(0, 10)
+    (n) => getNodeCostWeight(n) >= 1.6 && n.cost.eur > 0 && n.domain === 'mafia'
+  ) ?? ALL_NODES.find((n) => getNodeCostWeight(n) >= 1.6 && n.cost.eur > 0)!;
+  const freshCostState = selectHqRegion(createNewGameState('CostScaleTest'), 'reg_de');
+  const baseEff = getEffectiveNodeCost(freshCostState, lateGameSample);
+  const sameDomainIds = ALL_NODES.filter(
+    (n) => n.domain === lateGameSample.domain && n.id !== lateGameSample.id && getNodeCostWeight(n) > 0
+  )
+    .slice(0, 5)
     .map((n) => n.id);
-  let costBaseState = selectHqRegion(createNewGameState('CostScaleTest'), 'reg_de');
-  const baseEff = getEffectiveNodeCost(costBaseState, lateGameSample);
-  costBaseState = {
-    ...costBaseState,
-    unlockedNodes: Array.from(new Set([...costBaseState.unlockedNodes, ...weight1Nodes])),
+  const intraState = {
+    ...freshCostState,
+    unlockedNodes: Array.from(new Set([...freshCostState.unlockedNodes, ...sameDomainIds])),
   };
-  const scaledEff = getEffectiveNodeCost(costBaseState, lateGameSample);
-  const eurRatio = scaledEff.eur / Math.max(1, lateGameSample.cost.eur);
-  const rndRatio = scaledEff.rnd / Math.max(1, lateGameSample.cost.rnd);
-  const infRatio = scaledEff.inf / Math.max(1, lateGameSample.cost.inf);
+  const intraEff = getEffectiveNodeCost(intraState, lateGameSample);
+  const eurRatio = intraEff.eur / Math.max(1, lateGameSample.cost.eur);
   assertCheck(
-    'v5.4 Entkoppelte Spätspiel-Kostenkurve (€ ~1.24^w vs. F&E/INF ~1.06^w)',
-    baseEff.eur === lateGameSample.cost.eur &&
-      Math.abs(eurRatio - Math.pow(1.24, 10)) < 0.15 &&
-      Math.abs(rndRatio - Math.pow(1.06, 10)) < 0.12 &&
-      Math.abs(infRatio - Math.pow(1.06, 10)) < 0.12 &&
-      eurRatio > rndRatio * 4,
-    `w=10: €×${eurRatio.toFixed(2)} (${lateGameSample.cost.eur}->${scaledEff.eur}), F&E×${rndRatio.toFixed(2)} (${lateGameSample.cost.rnd}->${scaledEff.rnd}), INF×${infRatio.toFixed(2)}`
+    'v6.0 Euro-only 2-Achsen-Kostenkurve (Spartenfaktor × gedeckelter Konzernfaktor)',
+    baseEff.rnd === 0 &&
+      baseEff.inf === 0 &&
+      intraEff.rnd === 0 &&
+      intraEff.inf === 0 &&
+      intraEff.eur > baseEff.eur * 2.0 &&
+      eurRatio <= 45,
+    `base=${baseEff.eur}€, +5 ${lateGameSample.domain}=${intraEff.eur}€ (×${eurRatio.toFixed(2)}), rnd/inf=0`
   );
 
   // 3b. Ring-free data integrity, bridge count & decoupled fog visibility

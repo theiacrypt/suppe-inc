@@ -7,6 +7,7 @@ import type {
   TrophyDef,
 } from '../types/game';
 import { getDisplaySoupName } from './comboLabEngine';
+import { pickCuratedPressArticle } from './pressArticles';
 import { evaluateFrictionReactions } from './synergyEngine';
 
 const REVIEW_AUTHORS = [
@@ -68,30 +69,23 @@ const REVIEW_TEMPLATES: ReviewTemplate[] = [
   { hook: 'militaer', stars: 4, text: 'Sättigt wie eine kleine Festung. Im Notfall als stabiler Türstopper einsetzbar.' },
 ];
 
-export const SUOPDEUTSCHE_V4_HEADLINES: string[] = [
+export const SUPPDEUTSCHE_V4_HEADLINES: string[] = [
   'Krisengipfel in Neapel: Die Pizza-Innung wirft dir vor, den nationalen Kau-Reflex zu sabotieren.',
-  'Oberamtsrat Dr. Bedenklich prüft eine verbindliche DIN-Norm für Ratten-Kochmützen.',
   'Feuilleton gespalten: Ist dampfende {soup} Kunst oder eine höfliche Form von Größenwahn?',
   'Wetterdienst irritiert: Über den Filialen hängt heute ein auffällig würziges Tiefdruckgebiet.',
   'Trend-Studie: 78 % der Pendler würden für einen guten Holzlöffel ihre Monatskarte tauschen.',
   'Börsenticker führt ab sofort neben Gold auch „Klare Brühe Spotpreis“.',
-  'Passanten beobachten 40.000 Ameisen im exakten Gänsemarsch Richtung Bahnhofsviertel.',
-  'Reisebüros melden Boom bei Kurzurlauben in dampfenden Arktis-Oasen.',
-  'Achtung, Verwechslungsgefahr: Diese Suppe ist NICHT zum Fensterputzen zugelassen.',
   'Nachfrage nach Schürzen und Kellen auf historischem Höchststand.',
-  'Zollbeamter geht in Frührente: „Ich diskutiere nicht mehr mit einem Wachssiegel.“',
-  'Start-up-Szene kopiert dein Rezept und nennt es „Löffel-as-a-Service“.',
-  'Kino-Betreiber fordern nach 4D-Suppen-Vorstellung abwaschbare Samtsessel.',
   'Bürokratie-Wunder: Zwei Ämter erklären einander feierlich für unzuständig.',
   'Neue Psychologie-Studie beweist: Heiße Brühe halbiert die Länge von Familien-Diskussionen.',
-  'Der Suppenbaron im Porträt: Zwischen Omas Herdplatte und orbitaler Eskalation.',
+  'Der Suppenbaron im Porträt: Zwischen Omas Herdplatte und großem Aufstieg.',
 ];
 
 export const TROPHY_DEFS: TrophyDef[] = [
   { id: 'trophy_first_combo', title: 'Alchemie des Zufalls', desc: 'Erste aktive Synergie ausgelöst.', flavor: 'Der Anfang jeder wunderbaren Katastrophe.', category: 'combo' },
   { id: 'trophy_combo_5', title: 'Kombo-Meister', desc: '5 aktive Synergien gleichzeitig.', flavor: 'Die Küche summt in einer Frequenz, die Löffel verbiegt.', category: 'combo' },
   { id: 'trophy_friction_master', title: 'Kreativer Widerspruch', desc: 'Erste weiche Reibung aktiviert.', flavor: 'Verbote sind etwas für trockene Brötchen.', category: 'combo' },
-  { id: 'trophy_bridge', title: 'Brückenbauer', desc: 'Erstes Verbund-Upgrade erforscht.', flavor: 'Zwei Welten, eine heiße Kelle.', category: 'combo' },
+  { id: 'trophy_bridge', title: 'Brückenbauer', desc: 'Erstes Verbund-Upgrade freigeschaltet.', flavor: 'Zwei Welten, eine heiße Kelle.', category: 'combo' },
   { id: 'trophy_fail_forward', title: 'Unkaputtbar', desc: 'Erste Chaos-Episode statt Game Over überstanden.', flavor: 'Wenn es brennt, nennen wir es Flambieren.', category: 'chaos' },
   { id: 'trophy_chaos_vet', title: 'Krisen-Künstler', desc: 'Als Fail-Forward-Veteran ausgezeichnet.', flavor: 'Dr. Bedenklich hat inzwischen einen eigenen Stressball.', category: 'chaos' },
   { id: 'trophy_sterne_ratte', title: 'Operation Sterne-Ratte', desc: 'Platin-Schöpfer mit Remington IV. gewonnen.', flavor: '12 cm pures kulinarisches Genie.', category: 'npc' },
@@ -102,7 +96,7 @@ export const TROPHY_DEFS: TrophyDef[] = [
   { id: 'trophy_oma_pur', title: 'Pazifistische Perfektion', desc: '50.000 € ehrlich mit Omas Rezept.', flavor: 'Ohne Labor, ohne Rauch, nur Liebe.', category: 'gastro' },
   { id: 'trophy_scoville_king', title: 'Feuer-Legende', desc: '100.000 Scoville im Kombo-Kessel erreicht.', flavor: 'Ein Stern Abzug für die Augenbrauen.', category: 'combo' },
   { id: 'trophy_tiefsee', title: 'Herr der sieben Brühen', desc: 'Geheimnisvolle Tiefsee erschlossen.', flavor: 'Salzwasser ist gratis!', category: 'secret' },
-  { id: 'trophy_tech_bro', title: 'Disruptor im Rollkragen', desc: 'Tech-Bro & Krypto-Brühe erforscht.', flavor: 'One more thing: eine Ausgießlippe.', category: 'secret' },
+  { id: 'trophy_tech_bro', title: 'Disruptor im Rollkragen', desc: 'Tech-Bro & Krypto-Brühe freigeschaltet.', flavor: 'One more thing: eine Ausgießlippe.', category: 'secret' },
   { id: 'trophy_hollywood', title: 'Goldene Kelle', desc: 'Showbiz-Imperium gestartet.', flavor: 'Glitzer bleibt für immer.', category: 'secret' },
   { id: 'trophy_millionaire', title: 'Brühen-Millionär', desc: '1.000.000 € Umsatz geknackt.', flavor: 'Erste goldene Suppenkelle bestellt.', category: 'empire' },
   { id: 'trophy_quarter_world', title: 'Viertel der Menschheit', desc: '25 % globalen Marktanteil erreicht.', flavor: 'Pizzaketten beraten über ein Friedensabkommen.', category: 'empire' },
@@ -219,16 +213,10 @@ export function tickReviewAndPress(state: GameState): {
     totalReviewsGenerated += 1;
   }
 
-  // Generate a witty Suopdeutsche headline every ~9 days
-  if (state.day > 1 && state.day % 9 === 0) {
-    const soupName = getDisplaySoupName(state.comboLab);
-    const tpl = SUOPDEUTSCHE_V4_HEADLINES[Math.abs(state.day / 9) % SUOPDEUTSCHE_V4_HEADLINES.length];
-    bonusNews.push({
-      id: `news_v4_press_${state.day}`,
-      day: state.day,
-      headline: tpl.replace(/\{soup\}/g, soupName),
-      category: 'info',
-    });
+  // Organic, strictly gated full-article press coverage (oncePerRun, varied desks)
+  const curated = pickCuratedPressArticle(state);
+  if (curated) {
+    bonusNews.push(curated);
   }
 
   const nextComboNames = Array.from(

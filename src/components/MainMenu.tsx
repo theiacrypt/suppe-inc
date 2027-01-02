@@ -276,16 +276,16 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               <p className="mt-3 max-w-md text-sm leading-relaxed text-[#CBD5E1]">
                 Vom kleinen Suppenstand zum weltweiten Brühen-Imperium. Baue Pixel-Filialen
                 auf einer echten Hex-Weltkarte, verknüpfe Lieferketten und kombiniere{' '}
-                <strong className="font-semibold text-[#FDE68A]">459 Upgrades</strong> zu{' '}
-                <strong className="font-semibold text-[#5EEAD4]">138 Symbiosen</strong>.
+                <strong className="font-semibold text-[#FDE68A]">unzählige Upgrades</strong> zu{' '}
+                <strong className="font-semibold text-[#5EEAD4]">überraschenden Symbiosen</strong>.
               </p>
 
-              {/* Inline Progress Readout (Unboxed, Monospace) */}
+              {/* Inline Progress Readout (Unboxed, Monospace — no total denominators) */}
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs text-[#94A3B8]">
                 <span className="inline-flex items-center gap-1.5 tabular-nums">
                   <Sparkles className="h-3.5 w-3.5 text-[#2DD4BF]" />
                   <strong className="text-[#F1F5F9]">{meta.discoveredSynergies.length}</strong>
-                  <span>/138 Symbiosen</span>
+                  <span>Symbiosen</span>
                 </span>
                 <span aria-hidden="true" className="text-[#475569]">
                   ·
@@ -293,7 +293,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 <span className="inline-flex items-center gap-1.5 tabular-nums">
                   <Trophy className="h-3.5 w-3.5 text-[#FBBF24]" />
                   <strong className="text-[#F1F5F9]">{meta.unlockedAchievements.length}</strong>
-                  <span>/30 Erfolge</span>
+                  <span>Erfolge</span>
                 </span>
                 <span aria-hidden="true" className="text-[#475569]">
                   ·
@@ -428,7 +428,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                       <BookOpen className="h-4 w-4 text-[#2DD4BF]" />
                       <span className="font-mono text-[11px] font-bold text-[#F1F5F9]">Codex</span>
                       <span className="font-mono text-[10px] text-[#94A3B8] tabular-nums">
-                        {meta.discoveredSynergies.length}/138
+                        {meta.discoveredSynergies.length} entdeckt
                       </span>
                     </button>
 

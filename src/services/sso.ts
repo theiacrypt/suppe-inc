@@ -91,6 +91,10 @@ export class SuppenstudiosSSO {
     }
   }
 
+  public getSidequestUrl(): string {
+    return this.sidequestUrl;
+  }
+
   public async fetchCurrentUser(): Promise<SSOUser | null> {
     const token = this.getToken();
     if (!token) return null;

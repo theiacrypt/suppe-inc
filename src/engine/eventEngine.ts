@@ -231,7 +231,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ach_dom_biologie',
     title: 'Evolution im Kochtopf',
-    desc: 'Erforsche mindestens 6 Biologie- und Schwarm-Upgrades.',
+    desc: 'Schalte mindestens 6 Biologie- und Schwarm-Upgrades frei.',
     category: 'domain',
   },
 
@@ -523,7 +523,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
           infDelta: 8,
           authoritiesDelta: -5,
           pressureDeltas: { konkurrenzDruck: -38 },
-          newsText: 'Suopdeutsche Zeitung enthüllt Lobby-Finanzen der Brötchen-Industrie – Image-Boom für Suppe.',
+          newsText: 'Suppdeutsche Zeitung enthüllt Lobby-Finanzen der Brötchen-Industrie – Image-Boom für Suppe.',
         },
       },
       {
@@ -901,7 +901,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
       {
         id: 'opt_tipping_pyro_accept',
         label: 'Brennwert gezielt optimieren',
-        desc: 'Erforsche das thermochemische Potenzial der Emulsion abseits normaler Küche.',
+        desc: 'Schalte das thermochemische Potenzial der Emulsion abseits normaler Küche frei.',
         effects: {
           rndDelta: 12,
           unlockEventGate: 'evt_tipping_pyro',
@@ -970,7 +970,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
       {
         id: 'opt_tipping_bio_accept',
         label: 'Feldstudie vertiefen',
-        desc: 'Erforsche unkonventionelle biologische Unterstützung für Küche und Transport.',
+        desc: 'Schalte unkonventionelle biologische Unterstützung für Küche und Transport frei.',
         effects: {
           rndDelta: 10,
           unlockEventGate: 'evt_tipping_biologie',
@@ -2868,7 +2868,7 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
 // ============================================================================
 
 export const NEWS_TEMPLATES: string[] = [
-  'Suopdeutsche Zeitung: Kauen laut neuer Kurzstudie „zeitintensiver Relikt-Trend“.',
+  'Suppdeutsche Zeitung: Kauen laut neuer Kurzstudie „zeitintensiver Relikt-Trend“.',
   'Bundesamt für Thermodynamik lobt konstante 68 °C in der Mittagspause.',
   'Erster Pendler erwischt: Suppen-Thermoskanne statt Aktenkoffer im ICE.',
   'Konjunkturbericht: Die Löffel-Branche verzeichnet das stärkste Quartal seit 1998.',
@@ -2955,7 +2955,7 @@ export const NEWS_TEMPLATES: string[] = [
   'Zukunftsforum: „In zehn Jahren fragen wir uns, warum wir Essen jemals gefaltet haben.“',
   'Chronik: Vor genau einem Jahr begann alles mit einem einfachen Topf und einer großen Kladde.',
   'Kurznotiz: Der Duft von gebräunter Butter gilt offiziell als „unverhältnismäßiger Wettbewerbsvorteil“.',
-  'Suopdeutsche Zeitung am Sonntag: „Flüssige Effizienz – ein Portrait der neuen Kessel-Generation.“',
+  'Suppdeutsche Zeitung am Sonntag: „Flüssige Effizienz – ein Portrait der neuen Kessel-Generation.“',
 ];
 
 // ============================================================================
@@ -3933,7 +3933,7 @@ export function getContextNewsForTick(state: GameState, prevShare: number): News
         makeNews(
           state.day,
           `share_m_${m}`,
-          `Suopdeutsche Zeitung: ${state.companyName} überschreitet ${m} % Weltmarktanteil – Festkost-Branche sucht nach Antworten.`,
+          `Suppdeutsche Zeitung: ${state.companyName} überschreitet ${m} % Weltmarktanteil – Festkost-Branche sucht nach Antworten.`,
           'milestone',
           topRegion
         )
@@ -3942,8 +3942,8 @@ export function getContextNewsForTick(state: GameState, prevShare: number): News
     }
   }
 
-  // Domain-flavored periodic news every 10 days (offset cleanly so it doesn't spam)
-  if (state.day > 0 && state.day % 10 === 3) {
+  // Calm domain-flavored periodic notes (every ~25 days so full curated articles shine)
+  if (state.day > 0 && state.day % 25 === 10) {
     const blockedId = getBlockedRegionId(state);
     if (blockedId && REGION_MAP[blockedId]) {
       items.push(

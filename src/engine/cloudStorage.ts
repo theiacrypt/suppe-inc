@@ -157,6 +157,8 @@ export function mergePersistentMeta(
     discoveredSynergies: union(local.discoveredSynergies, cloud.discoveredSynergies),
     unlockedAchievements: union(local.unlockedAchievements, cloud.unlockedAchievements),
     completedTours: union(local.completedTours, cloud.completedTours),
+    awardedRunIds: union(local.awardedRunIds, cloud.awardedRunIds),
+    bestSuppenaura: Math.max(local.bestSuppenaura || 0, cloud.bestSuppenaura || 0),
     wins: Math.max(local.wins || 0, cloud.wins || 0),
     gamesPlayed: Math.max(local.gamesPlayed || 0, cloud.gamesPlayed || 0),
     longestRunDays: Math.max(local.longestRunDays || 0, cloud.longestRunDays || 0),

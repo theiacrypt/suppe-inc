@@ -268,7 +268,7 @@ export function rollOutLaunderingNetwork(
   const modCap = modDef?.effects.launderPerDay ?? 180;
   const mafia = state.domainSystems.mafia;
   const inflow = Math.max(0, mafia.dailyDirtyIncomeEur);
-  const targetCap = Math.max(specCap, Math.ceil(inflow * 1.15));
+  const targetCap = Math.max(specCap, Math.ceil(inflow * 1.75));
   let curCap = Math.max(0, mafia.launderingCapacityPerDay);
 
   if (inflow > 0 && curCap >= inflow) {
@@ -282,8 +282,6 @@ export function rollOutLaunderingNetwork(
   }
 
   let eur = state.eur;
-  let rnd = state.rnd;
-  let inf = state.inf;
   let specsAdded = 0;
   let safesAdded = 0;
   let addedCap = 0;
@@ -310,12 +308,10 @@ export function rollOutLaunderingNetwork(
       if (regionHasSpec.has(fac.regionId)) continue;
       if (fac.specialization && fac.specialization !== 'none') continue;
       if (!specDef.allowedRoles.includes(fac.role)) continue;
-      if (eur < specDef.costEur || rnd < specDef.costRnd || inf < specDef.costInf) break;
+      if (eur < specDef.costEur) break;
       fac.specialization = 'schatten_waschkueche';
       regionHasSpec.add(fac.regionId);
       eur = round2(eur - specDef.costEur);
-      rnd = round2(rnd - specDef.costRnd);
-      inf = round2(inf - specDef.costInf);
       specsAdded += 1;
       curCap += specCap;
       addedCap += specCap;
@@ -330,11 +326,9 @@ export function rollOutLaunderingNetwork(
       const curMods = fac.installedModules ?? [];
       if (curMods.includes('hinterzimmer_safe')) continue;
       if (curMods.length >= getModuleSlotCount(fac.tierKey, fac.role)) continue;
-      if (eur < modDef.costEur || rnd < modDef.costRnd || inf < modDef.costInf) break;
+      if (eur < modDef.costEur) break;
       fac.installedModules = [...curMods, 'hinterzimmer_safe'];
       eur = round2(eur - modDef.costEur);
-      rnd = round2(rnd - modDef.costRnd);
-      inf = round2(inf - modDef.costInf);
       safesAdded += 1;
       curCap += modCap;
       addedCap += modCap;
@@ -343,19 +337,19 @@ export function rollOutLaunderingNetwork(
 
   if (specsAdded === 0 && safesAdded === 0) {
     const minEur = Math.min(specDef?.costEur ?? Infinity, modDef?.costEur ?? Infinity);
-    const minRnd = Math.min(specDef?.costRnd ?? Infinity, modDef?.costRnd ?? Infinity);
-    const minInf = Math.min(specDef?.costInf ?? Infinity, modDef?.costInf ?? Infinity);
     return {
       ok: false,
-      error: `Zu wenig Budget oder kein freier Platz (ab ${Math.round(minEur)} € · ${minRnd} F&E · ${minInf} INF).`,
+      error: `Zu wenig Budget oder kein freier Platz (ab ${Math.round(minEur).toLocaleString('de-DE')} €).`,
       state,
       ...empty,
     };
   }
 
   const totalCostEur = round2(state.eur - eur);
-  const totalCostRnd = round2(state.rnd - rnd);
-  const totalCostInf = round2(state.inf - inf);
+  const totalCostRnd = 0;
+  const totalCostInf = 0;
+  const rnd = state.rnd;
+  const inf = state.inf;
   const nextShadowPool = state.resourcePools?.['shadow_cash']
     ? {
         ...state.resourcePools['shadow_cash'],
@@ -591,13 +585,13 @@ export function assignFacilitySpecialization(
     }
 
     costEur = spec.costEur;
-    costRnd = spec.costRnd;
-    costInf = spec.costInf;
+    costRnd = 0;
+    costInf = 0;
 
-    if (state.eur < costEur || state.rnd < costRnd || state.inf < costInf) {
+    if (state.eur < costEur) {
       return {
         ok: false,
-        error: `Ressourcen fehlen (benötigt: ${costEur} €, ${costRnd} F&E, ${costInf} INF).`,
+        error: `Zu wenig Kapital (benötigt: ${costEur.toLocaleString('de-DE')} €).`,
         state,
       };
     }
@@ -617,8 +611,6 @@ export function assignFacilitySpecialization(
   const draft: GameState = {
     ...state,
     eur: round2(state.eur - costEur),
-    rnd: round2(state.rnd - costRnd),
-    inf: round2(state.inf - costInf),
     placedFacilities: nextPlaced,
   };
 
@@ -627,7 +619,7 @@ export function assignFacilitySpecialization(
   const telemetry = recordTelemetryAction(
     draft,
     'ROLE',
-    `${facilityId} (${regionName}): Rolle -> ${spec.shortLabel}${costEur > 0 ? ` (${costEur} €, ${costRnd} F&E, ${costInf} INF)` : ' (kostenlos)'}`
+    `${facilityId} (${regionName}): Rolle -> ${spec.shortLabel}${costEur > 0 ? ` (${costEur.toLocaleString('de-DE')} €)` : ' (kostenlos)'}`
   );
 
   return {
@@ -698,10 +690,10 @@ export function installFacilityModule(
     };
   }
 
-  if (state.eur < mod.costEur || state.rnd < mod.costRnd || state.inf < mod.costInf) {
+  if (state.eur < mod.costEur) {
     return {
       ok: false,
-      error: `Ressourcen fehlen (benötigt: ${mod.costEur} €, ${mod.costRnd} F&E, ${mod.costInf} INF).`,
+      error: `Zu wenig Kapital (benötigt: ${mod.costEur.toLocaleString('de-DE')} €).`,
       state,
     };
   }
@@ -720,8 +712,6 @@ export function installFacilityModule(
   const draft: GameState = {
     ...state,
     eur: round2(state.eur - mod.costEur),
-    rnd: round2(state.rnd - mod.costRnd),
-    inf: round2(state.inf - mod.costInf),
     placedFacilities: nextPlaced,
   };
 
@@ -807,15 +797,16 @@ export function executeInfLobbying(state: GameState): FacilityOpResult {
     const remaining = LOBBY_COOLDOWN_DAYS - (state.day - state.lastLobbyDay);
     return {
       ok: false,
-      error: `Lobby-Kampagne noch ${remaining} Tag${remaining === 1 ? '' : 'e'} im Cooldown.`,
+      error: `PR-Kampagne noch ${remaining} Tag${remaining === 1 ? '' : 'e'} gesperrt.`,
       state,
     };
   }
 
-  if (state.inf < LOBBY_COST_INF) {
+  const lobbyCostEur = Math.max(25000, Math.round(state.placedFacilities.length * 400));
+  if (state.eur < lobbyCostEur) {
     return {
       ok: false,
-      error: `Zu wenig Einfluss (${Math.floor(state.inf)} / ${LOBBY_COST_INF} INF).`,
+      error: `Zu wenig Kapital (${Math.floor(state.eur).toLocaleString('de-DE')} / ${lobbyCostEur.toLocaleString('de-DE')} €).`,
       state,
     };
   }
@@ -860,23 +851,23 @@ export function executeInfLobbying(state: GameState): FacilityOpResult {
   }
 
   const newsItem: NewsItem = {
-    id: `news_lobby_d${state.day}_${Math.round(state.inf)}`,
+    id: `news_lobby_d${state.day}_${Math.round(lobbyCostEur)}`,
     day: state.day,
-    headline: `Einfluss-Kampagne wirkt: Standort-Exponiertheit um 18 Punkte gesenkt, laufende Auflagen verkürzt.`,
+    headline: `Öffentlichkeitsarbeit wirkt: Standort-Exponiertheit um 18 Punkte gesenkt, laufende Auflagen verkürzt.`,
     category: 'info',
   };
 
   const telemetry = recordTelemetryAction(
     state,
     'LOBBY',
-    `INF-Lobbying (-${LOBBY_COST_INF} INF): Spitzen-Exponiertheit ${state.authoritiesLevel.toFixed(1)} -> ${newMaxExposure.toFixed(1)}, Auflagen ${newCitedCount}`
+    `PR-Kampagne (-${lobbyCostEur.toLocaleString('de-DE')} €): Spitzen-Exponiertheit ${state.authoritiesLevel.toFixed(1)} -> ${newMaxExposure.toFixed(1)}, Auflagen ${newCitedCount}`
   );
 
   return {
     ok: true,
     state: {
       ...state,
-      inf: round2(state.inf - LOBBY_COST_INF),
+      eur: round2(state.eur - lobbyCostEur),
       authoritiesLevel: round2(newMaxExposure),
       placedFacilities: nextFacilities,
       equilibrium: nextEquilibrium,
@@ -906,3 +897,182 @@ export function toggleAutoExpansionPaused(state: GameState): FacilityOpResult {
     },
   };
 }
+
+export function pruneIdleHubs(
+  state: GameState,
+  utilizationThreshold = 0.1
+): FacilityOpResult & { removedCount: number; refundEur: number } {
+  const hubs = state.placedFacilities.filter((f) => f.role === 'hub');
+  if (hubs.length === 0) {
+    return { ok: false, error: 'Keine Liefer-Hubs vorhanden.', state, removedCount: 0, refundEur: 0 };
+  }
+
+  const retailCountByRegion = new Map<string, number>();
+  const hubCountByRegion = new Map<string, number>();
+  for (const f of state.placedFacilities) {
+    if (f.role === 'retail') {
+      retailCountByRegion.set(f.regionId, (retailCountByRegion.get(f.regionId) ?? 0) + 1);
+    } else if (f.role === 'hub') {
+      hubCountByRegion.set(f.regionId, (hubCountByRegion.get(f.regionId) ?? 0) + 1);
+    }
+  }
+
+  const toRemoveIds = new Set<string>();
+  let refundEur = 0;
+  const candidates = [...hubs]
+    .filter((h) => (h.utilization ?? 0) < utilizationThreshold)
+    .sort((a, b) => (a.utilization ?? 0) - (b.utilization ?? 0));
+
+  for (const hub of candidates) {
+    if (state.placedFacilities.length - toRemoveIds.size <= 1) break;
+    const hubsLeft = hubCountByRegion.get(hub.regionId) ?? 0;
+    const retails = retailCountByRegion.get(hub.regionId) ?? 0;
+    // Always preserve at least 1 hub per region if retail branches exist there
+    if (retails > 0 && hubsLeft <= 1) continue;
+    toRemoveIds.add(hub.id);
+    hubCountByRegion.set(hub.regionId, hubsLeft - 1);
+    const tier = FACILITY_TIER_MAP[hub.tierKey];
+    refundEur += Math.round((tier?.buildCostEur ?? 65000) * 0.4);
+  }
+
+  if (toRemoveIds.size === 0) {
+    return {
+      ok: false,
+      error: 'Keine überflüssigen Leer-Hubs unter 10 % Auslastung gefunden.',
+      state,
+      removedCount: 0,
+      refundEur: 0,
+    };
+  }
+
+  const nextPlaced = state.placedFacilities.filter((f) => !toRemoveIds.has(f.id));
+  const nextRegions = syncRegionFacilitiesFromPlaced(state.regions, nextPlaced);
+  const draft: GameState = {
+    ...state,
+    eur: round2(state.eur + refundEur),
+    placedFacilities: nextPlaced,
+    regions: nextRegions,
+  };
+  const econ = computeRegionAndGlobalEconomy(draft, false);
+  const telemetry = recordTelemetryAction(
+    draft,
+    'DEMOLISH',
+    `Leer-Hubs abgebaut: ${toRemoveIds.size}× (<${Math.round(utilizationThreshold * 100)} % Auslastung), +${refundEur} € Restwert`
+  );
+
+  return {
+    ok: true,
+    removedCount: toRemoveIds.size,
+    refundEur,
+    state: {
+      ...draft,
+      regions: econ.regions,
+      placedFacilities: econ.placedFacilities,
+      finance: econ.finance,
+      globalMarketShare: econ.globalMarketShare,
+      news: [
+        {
+          id: `news_prune_hubs_d${state.day}_${toRemoveIds.size}`,
+          day: state.day,
+          headline: `Logistik bereinigt: ${toRemoveIds.size} leerstehende Zentralküchen rückgebaut (+${refundEur.toLocaleString('de-DE')} €).`,
+          category: 'info' as const,
+        },
+        ...state.news,
+      ].slice(0, 120),
+      telemetry,
+    },
+  };
+}
+
+export function pruneExcessLaunderers(
+  state: GameState
+): FacilityOpResult & { removedCount: number; refundEur: number; newCapacityPerDay: number } {
+  const specDef = FACILITY_SPEC_MAP['schatten_waschkueche'];
+  const specCap = specDef?.effects.launderPerDay ?? 380;
+  const inflow = Math.max(0, state.domainSystems.mafia.dailyDirtyIncomeEur);
+  const requiredCount = inflow > 0 ? Math.max(1, Math.ceil((inflow * 1.75) / specCap)) : 0;
+
+  const washFacilities = state.placedFacilities
+    .filter((f) => f.specialization === 'schatten_waschkueche')
+    .sort((a, b) => (b.exposureScore ?? 0) - (a.exposureScore ?? 0));
+
+  const excessCount = Math.max(0, washFacilities.length - requiredCount);
+  if (excessCount === 0) {
+    return {
+      ok: false,
+      error: 'Keine überschüssigen Schatten-Waschküchen vorhanden.',
+      state,
+      removedCount: 0,
+      refundEur: 0,
+      newCapacityPerDay: state.domainSystems.mafia.launderingCapacityPerDay,
+    };
+  }
+
+  const removeIds = new Set(washFacilities.slice(0, excessCount).map((f) => f.id));
+  const refundPer = Math.round((specDef?.costEur ?? 18000) * 0.35);
+  const refundEur = excessCount * refundPer;
+
+  const nextPlaced = state.placedFacilities.map((f) =>
+    removeIds.has(f.id) ? { ...f, specialization: 'none' as FacilitySpecializationId } : f
+  );
+
+  // Recompute laundering capacity from remaining specs + safes
+  const modCap = FACILITY_MODULE_MAP['hinterzimmer_safe']?.effects.launderPerDay ?? 180;
+  let newCap = 0;
+  for (const f of nextPlaced) {
+    if (f.specialization === 'schatten_waschkueche') newCap += specCap;
+    if ((f.installedModules ?? []).includes('hinterzimmer_safe')) newCap += modCap;
+  }
+
+  const nextShadowPool = state.resourcePools?.['shadow_cash']
+    ? { ...state.resourcePools['shadow_cash'], dailyCapacity: round2(newCap) }
+    : undefined;
+
+  const draft: GameState = {
+    ...state,
+    eur: round2(state.eur + refundEur),
+    placedFacilities: nextPlaced,
+    domainSystems: {
+      ...state.domainSystems,
+      mafia: {
+        ...state.domainSystems.mafia,
+        launderingCapacityPerDay: round2(newCap),
+      },
+    },
+    ...(nextShadowPool
+      ? { resourcePools: { ...state.resourcePools, shadow_cash: nextShadowPool } }
+      : {}),
+  };
+
+  const econ = computeRegionAndGlobalEconomy(draft, false);
+  const telemetry = recordTelemetryAction(
+    draft,
+    'ROLE',
+    `Waschküchen bereinigt: ${excessCount}× Überschuss abgebaut (Kapazität -> ${newCap} €/T., +${refundEur} €)`
+  );
+
+  return {
+    ok: true,
+    removedCount: excessCount,
+    refundEur,
+    newCapacityPerDay: newCap,
+    state: {
+      ...draft,
+      regions: econ.regions,
+      placedFacilities: econ.placedFacilities,
+      finance: econ.finance,
+      globalMarketShare: econ.globalMarketShare,
+      news: [
+        {
+          id: `news_prune_wash_d${state.day}_${excessCount}`,
+          day: state.day,
+          headline: `Buchhaltung verschlankt: ${excessCount} ungenutzte Hinterzimmer-Waschküchen zurückgebaut (+${refundEur.toLocaleString('de-DE')} €).`,
+          category: 'info' as const,
+        },
+        ...state.news,
+      ].slice(0, 120),
+      telemetry,
+    },
+  };
+}
+

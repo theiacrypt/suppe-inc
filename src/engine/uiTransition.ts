@@ -1,6 +1,6 @@
 import type { ActiveView } from './pauseState';
 
-export type GamePhase = 'menu' | 'select_hq' | 'playing' | 'victory' | 'defeat';
+export type GamePhase = 'menu' | 'select_hq' | 'playing' | 'victory' | 'defeat' | 'ended';
 
 export interface UiLayerInput {
   phase: GamePhase;

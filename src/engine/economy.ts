@@ -175,7 +175,7 @@ export function canConnectCells(
       ok: false,
       transportClass: 'land',
       distanceDeg: distDeg,
-      reason: `Zu weit entfernt (${distDeg.toFixed(1)}° > ${cap.maxLandDeg}° Land-Reichweite). Erforsche Kühl-LKW (25°), Tankzüge (50°) oder baue einen näheren Hub.`,
+      reason: 'Außerhalb der Lieferreichweite deiner Hubs. Schalte Kühl-LKW oder Tankzüge frei oder bau einen Hub in der Nähe.',
     };
   }
 
@@ -196,7 +196,7 @@ export function canConnectCells(
     ok: false,
     transportClass: 'sea',
     distanceDeg: distDeg,
-    reason: 'Kein See- oder Luftweg aus deinem Netzwerk erreichbar – erforsche Übersee-Containerterminals oder Frachtflugzeuge.',
+    reason: 'Kein See- oder Luftweg aus deinem Netzwerk erreichbar. Schalte Übersee-Containerterminals oder Frachtflugzeuge frei.',
   };
 }
 
@@ -936,7 +936,7 @@ export function computeRegionAndGlobalEconomy(
           conn.transportClass === 'secret';
         if (!reachOk) {
           if (d === nearestAnyDist) {
-            nearestBlockReason = `Hub ${h.id} zu weit (${conn.distanceDeg.toFixed(1)}° > ${hubMaxDeg}° Hub-Radius).`;
+            nearestBlockReason = `Hub ${h.id} liegt außerhalb der Lieferreichweite.`;
           }
           continue;
         }

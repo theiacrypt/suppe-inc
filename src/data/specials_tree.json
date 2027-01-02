@@ -17,8 +17,7 @@
       },
       "prereq": [],
       "mods": {
-        "demand": 4,
-        "infRate": 1
+        "demand": 4
       },
       "tags": [
         "medien_kontrolle"
@@ -37,7 +36,7 @@
       "cost": {
         "eur": 1200,
         "rnd": 0,
-        "inf": 6
+        "inf": 0
       },
       "prereq": [
         "spc_start_flyer"
@@ -62,8 +61,8 @@
       "name": "Standard-Hygieneschulung",
       "cost": {
         "eur": 1200,
-        "rnd": 5,
-        "inf": 6
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_start_flyer"
@@ -89,14 +88,13 @@
       "cost": {
         "eur": 850,
         "rnd": 0,
-        "inf": 8
+        "inf": 0
       },
       "prereq": [
         "spc_start_flyer"
       ],
       "mods": {
-        "demand": 7,
-        "infRate": 2
+        "demand": 7
       },
       "tags": [
         "medien_kontrolle"
@@ -115,15 +113,14 @@
       "cost": {
         "eur": 1200,
         "rnd": 0,
-        "inf": 8
+        "inf": 0
       },
       "prereq": [
         "spc_start_flyer"
       ],
       "mods": {
         "demand": 9,
-        "prestige": 6,
-        "infRate": 2
+        "prestige": 6
       },
       "tags": [
         "gourmet_status"
@@ -142,14 +139,13 @@
       "cost": {
         "eur": 1100,
         "rnd": 0,
-        "inf": 10
+        "inf": 0
       },
       "prereq": [
         "spc_start_flyer"
       ],
       "mods": {
-        "demand": 10,
-        "infRate": 3
+        "demand": 10
       },
       "tags": [
         "medien_kontrolle"
@@ -167,8 +163,8 @@
       "name": "Liefer-App-Kooperation",
       "cost": {
         "eur": 1200,
-        "rnd": 5,
-        "inf": 8
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_start_flyer"
@@ -193,15 +189,14 @@
       "name": "Corporate-Identity-System",
       "cost": {
         "eur": 6500,
-        "rnd": 5,
-        "inf": 14
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_stempelkarte"
       ],
       "mods": {
-        "prestige": 8,
-        "infRate": 3
+        "prestige": 8
       },
       "tags": [
         "medien_kontrolle"
@@ -219,14 +214,13 @@
       "name": "Bonus- & Daten-App",
       "cost": {
         "eur": 6500,
-        "rnd": 10,
-        "inf": 14
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_stempelkarte"
       ],
       "mods": {
-        "rndRate": 3,
         "revenueMult": 7
       },
       "tags": [
@@ -245,8 +239,8 @@
       "name": "Behörden- & Schul-Kantinen",
       "cost": {
         "eur": 6500,
-        "rnd": 5,
-        "inf": 16
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_hygiene_kurs"
@@ -272,14 +266,12 @@
       "cost": {
         "eur": 6500,
         "rnd": 0,
-        "inf": 18
+        "inf": 0
       },
       "prereq": [
         "spc_hygiene_kurs"
       ],
-      "mods": {
-        "infRate": 3
-      },
+      "mods": {},
       "tags": [
         "medien_kontrolle"
       ],
@@ -301,14 +293,13 @@
       "cost": {
         "eur": 6500,
         "rnd": 0,
-        "inf": 16
+        "inf": 0
       },
       "prereq": [
         "spc_lokal_pr"
       ],
       "mods": {
-        "opCostMult": -8,
-        "infRate": 2
+        "opCostMult": -8
       },
       "tags": [
         "tarnung"
@@ -327,7 +318,7 @@
       "cost": {
         "eur": 6500,
         "rnd": 0,
-        "inf": 16
+        "inf": 0
       },
       "prereq": [
         "spc_lokal_pr"
@@ -353,14 +344,13 @@
       "name": "Uni-Ernährungsstudie",
       "cost": {
         "eur": 6500,
-        "rnd": 12,
-        "inf": 14
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_social_media"
       ],
       "mods": {
-        "rndRate": 4,
         "prestige": 8
       },
       "tags": [],
@@ -378,15 +368,14 @@
       "cost": {
         "eur": 6500,
         "rnd": 0,
-        "inf": 18
+        "inf": 0
       },
       "prereq": [
         "spc_foodblogger"
       ],
       "mods": {
         "revenueMult": 10,
-        "prestige": 10,
-        "infRate": 4
+        "prestige": 10
       },
       "tags": [
         "gourmet_status"
@@ -405,14 +394,13 @@
       "cost": {
         "eur": 6500,
         "rnd": 0,
-        "inf": 16
+        "inf": 0
       },
       "prereq": [
         "spc_lieferapps"
       ],
       "mods": {
-        "prestige": 8,
-        "infRate": 4
+        "prestige": 8
       },
       "tags": [
         "medien_kontrolle"
@@ -437,14 +425,13 @@
       "name": "Food-Tech-Konferenz",
       "cost": {
         "eur": 6500,
-        "rnd": 14,
-        "inf": 16
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_lokal_pr"
       ],
       "mods": {
-        "rndRate": 4,
         "prestige": 8
       },
       "tags": [],
@@ -468,7 +455,7 @@
       "cost": {
         "eur": 6500,
         "rnd": 0,
-        "inf": 16
+        "inf": 0
       },
       "prereq": [
         "spc_lieferapps"
@@ -493,15 +480,14 @@
       "name": "Geschmacksmuster-Patente",
       "cost": {
         "eur": 6500,
-        "rnd": 10,
-        "inf": 16
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_stempelkarte"
       ],
       "mods": {
-        "revenueMult": 8,
-        "infRate": 3
+        "revenueMult": 8
       },
       "tags": [
         "auto_expansion"
@@ -519,14 +505,13 @@
       "name": "Lebensmittel-Lobbyverband",
       "cost": {
         "eur": 140000,
-        "rnd": 10,
-        "inf": 26
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_marken_logo"
       ],
       "mods": {
-        "infRate": 5,
         "opCostMult": -6
       },
       "tags": [
@@ -549,8 +534,8 @@
       "name": "Zahnarzt-Lobby-Studie",
       "cost": {
         "eur": 110000,
-        "rnd": 15,
-        "inf": 24
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_kunden_app"
@@ -575,8 +560,8 @@
       "name": "Eigenes Hygiene-Gütesiegel",
       "cost": {
         "eur": 110000,
-        "rnd": 10,
-        "inf": 24
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_kunden_app"
@@ -598,17 +583,16 @@
       "ring": 4,
       "q": -4,
       "r": 4,
-      "name": "Suopdeutsche Zeitung übernehmen",
+      "name": "Suppdeutsche Zeitung übernehmen",
       "cost": {
         "eur": 950000,
-        "rnd": 15,
-        "inf": 45
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_lobby"
       ],
       "mods": {
-        "infRate": 9,
         "demand": 12
       },
       "tags": [
@@ -631,8 +615,8 @@
       "name": "Aufweichung der Deklarationspflicht",
       "cost": {
         "eur": 480000,
-        "rnd": 20,
-        "inf": 42
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_lobby"
@@ -661,8 +645,8 @@
       "name": "„Kauen macht Falten“-Kampagne",
       "cost": {
         "eur": 480000,
-        "rnd": 15,
-        "inf": 38
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_zahnarzt"
@@ -688,15 +672,13 @@
       "name": "Konzern-Anwaltskanzlei",
       "cost": {
         "eur": 480000,
-        "rnd": 10,
-        "inf": 45
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_guetesiegel"
       ],
-      "mods": {
-        "infRate": 6
-      },
+      "mods": {},
       "riskMitigation": {
         "targetPressure": "konkurrenzDruck",
         "factor": 0.35
@@ -714,14 +696,13 @@
       "name": "Globales Medien-Konglomerat",
       "cost": {
         "eur": 4800000,
-        "rnd": 25,
-        "inf": 75
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_suopdeutsche"
       ],
       "mods": {
-        "infRate": 14,
         "demand": 18
       },
       "tags": [
@@ -744,8 +725,8 @@
       "name": "Wurstketten-Börsenmanöver",
       "cost": {
         "eur": 2200000,
-        "rnd": 40,
-        "inf": 72
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_suopdeutsche"
@@ -771,8 +752,8 @@
       "name": "Gabel- & Messer-Knappheit",
       "cost": {
         "eur": 2200000,
-        "rnd": 25,
-        "inf": 68
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_kauen_studie"
@@ -797,8 +778,8 @@
       "name": "Staatliche Suppen-Subvention",
       "cost": {
         "eur": 2200000,
-        "rnd": 20,
-        "inf": 70
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_anwalt_armee"
@@ -824,15 +805,14 @@
       "name": "Parlamentarisches Suppen-Grundrecht",
       "cost": {
         "eur": 6500000,
-        "rnd": 40,
-        "inf": 115
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_medien_monopol"
       ],
       "mods": {
-        "demand": 28,
-        "infRate": 16
+        "demand": 28
       },
       "tags": [
         "medien_kontrolle"
@@ -854,8 +834,8 @@
       "name": "ISO-Weltstandard Flüssigkost",
       "cost": {
         "eur": 6500000,
-        "rnd": 60,
-        "inf": 120
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_wurstketten"
@@ -881,8 +861,8 @@
       "name": "Konzern-Souveränität",
       "cost": {
         "eur": 6500000,
-        "rnd": 45,
-        "inf": 115
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_kartell_trick"
@@ -907,17 +887,16 @@
       "r": -4,
       "name": "Verteidigungs-Ausschreibung",
       "cost": {
-        "eur": 550000,
-        "rnd": 15,
-        "inf": 28
+        "eur": 850000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_lifestyle_mag"
       ],
       "eventGate": "evt_militaer_anfrage",
       "mods": {
-        "revenueMult": 10,
-        "infRate": 5
+        "revenueMult": 10
       },
       "tags": [
         "militaer_freigabe"
@@ -936,9 +915,9 @@
       "r": -6,
       "name": "Zivilschutz-Partnerschaft",
       "cost": {
-        "eur": 550000,
-        "rnd": 12,
-        "inf": 24
+        "eur": 850000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_sicherheit"
@@ -964,9 +943,9 @@
       "r": -5,
       "name": "Private Sicherheits-Kuriere",
       "cost": {
-        "eur": 550000,
-        "rnd": 10,
-        "inf": 26
+        "eur": 850000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_ausschreibung"
@@ -994,14 +973,13 @@
       "name": "Rüstungs- & Versorgungs-Lobby",
       "cost": {
         "eur": 2400000,
-        "rnd": 20,
-        "inf": 45
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_zivilschutz"
       ],
       "mods": {
-        "infRate": 9,
         "revenueMult": 12
       },
       "tags": [
@@ -1022,8 +1000,8 @@
       "name": "Pflicht-Küchendienst",
       "cost": {
         "eur": 2400000,
-        "rnd": 15,
-        "inf": 42
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_zivilschutz"
@@ -1053,15 +1031,13 @@
       "name": "Sicherheitsstufe Vertraulich",
       "cost": {
         "eur": 2400000,
-        "rnd": 20,
-        "inf": 48
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_zivilschutz"
       ],
-      "mods": {
-        "infRate": 6
-      },
+      "mods": {},
       "tags": [
         "staatsgeheimnis",
         "militaer_freigabe"
@@ -1085,8 +1061,8 @@
       "name": "Versorgungs-Doktrin",
       "cost": {
         "eur": 2400000,
-        "rnd": 18,
-        "inf": 42
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_sicherheit"
@@ -1114,15 +1090,14 @@
       "name": "Strategische Staatsreserve",
       "cost": {
         "eur": 12000000,
-        "rnd": 35,
-        "inf": 75
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_ruestungslobby"
       ],
       "mods": {
-        "revenueMult": 24,
-        "infRate": 10
+        "revenueMult": 24
       },
       "tags": [
         "militaer_freigabe",
@@ -1148,16 +1123,14 @@
       "name": "Rezeptur als Staatsgeheimnis",
       "cost": {
         "eur": 12000000,
-        "rnd": 40,
-        "inf": 82
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_krisen_doktrin"
       ],
       "secret": true,
-      "mods": {
-        "infRate": 12
-      },
+      "mods": {},
       "tags": [
         "staatsgeheimnis",
         "militaer_freigabe"
@@ -1180,8 +1153,8 @@
       "name": "Private Verdrängungs-Einheiten",
       "cost": {
         "eur": 12000000,
-        "rnd": 30,
-        "inf": 78
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_krisen_doktrin"
@@ -1209,15 +1182,13 @@
       "name": "Militärische Informationssperre",
       "cost": {
         "eur": 12000000,
-        "rnd": 25,
-        "inf": 74
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_krisen_doktrin"
       ],
-      "mods": {
-        "infRate": 10
-      },
+      "mods": {},
       "tags": [
         "staatsgeheimnis",
         "medien_kontrolle"
@@ -1241,8 +1212,8 @@
       "name": "Globales Versorgungs-Mandat",
       "cost": {
         "eur": 48000000,
-        "rnd": 60,
-        "inf": 125
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_notreserve"
@@ -1250,8 +1221,7 @@
       "secret": true,
       "mods": {
         "demand": 30,
-        "revenueMult": 28,
-        "infRate": 16
+        "revenueMult": 28
       },
       "tags": [
         "militaer_freigabe",
@@ -1271,8 +1241,8 @@
       "name": "Totale Sicherheits-Immunität",
       "cost": {
         "eur": 48000000,
-        "rnd": 55,
-        "inf": 120
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_staatsgeheimnis"
@@ -1302,8 +1272,8 @@
       "name": "Festkost-Embargo",
       "cost": {
         "eur": 48000000,
-        "rnd": 50,
-        "inf": 115
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_zensur"
@@ -1331,8 +1301,8 @@
       "name": "Zwielichtige Gewürz-Importeure",
       "cost": {
         "eur": 140000,
-        "rnd": 10,
-        "inf": 26
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_steuer_berater"
@@ -1359,8 +1329,8 @@
       "name": "Mafia-Kontakte (La Famiglia)",
       "cost": {
         "eur": 140000,
-        "rnd": 10,
-        "inf": 32
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_kassen"
@@ -1368,7 +1338,6 @@
       "eventGate": "evt_unterwelt_angebot",
       "secret": true,
       "mods": {
-        "infRate": 6,
         "revenueMult": 10
       },
       "tags": [
@@ -1389,8 +1358,8 @@
       "name": "Doppelte Kassenführung",
       "cost": {
         "eur": 140000,
-        "rnd": 5,
-        "inf": 24
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_importeur"
@@ -1418,8 +1387,8 @@
       "name": "Schutzgebühren-Netzwerk",
       "cost": {
         "eur": 220000,
-        "rnd": 15,
-        "inf": 45
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_kassen"
@@ -1447,8 +1416,8 @@
       "name": "Bestochene Zoll-Inspektoren",
       "cost": {
         "eur": 680000,
-        "rnd": 15,
-        "inf": 48
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_kontakt"
@@ -1479,8 +1448,8 @@
       "name": "Gekaufte Lebensmittel-Prüfer",
       "cost": {
         "eur": 680000,
-        "rnd": 10,
-        "inf": 46
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_kontakt"
@@ -1510,8 +1479,8 @@
       "name": "Geldwäsche-Kreislauf",
       "cost": {
         "eur": 210000,
-        "rnd": 10,
-        "inf": 44
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_kassen"
@@ -1538,8 +1507,8 @@
       "name": "Beton-Croutons (Verdrängung)",
       "cost": {
         "eur": 3800000,
-        "rnd": 25,
-        "inf": 76
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_schutzgeld"
@@ -1566,16 +1535,14 @@
       "name": "Gesundheitsamt-Streik anzetteln",
       "cost": {
         "eur": 3800000,
-        "rnd": 20,
-        "inf": 80
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_pruefer_kauf"
       ],
       "secret": true,
-      "mods": {
-        "infRate": 10
-      },
+      "mods": {},
       "tags": [
         "tarnung",
         "medien_kontrolle"
@@ -1598,15 +1565,14 @@
       "name": "Schatten-Bürgermeister",
       "cost": {
         "eur": 3800000,
-        "rnd": 25,
-        "inf": 84
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_pruefer_kauf"
       ],
       "mods": {
-        "expansionSpeed": 24,
-        "infRate": 12
+        "expansionSpeed": 24
       },
       "tags": [
         "tarnung",
@@ -1631,8 +1597,8 @@
       "name": "Internationaler Syndikats-Pakt",
       "cost": {
         "eur": 3800000,
-        "rnd": 25,
-        "inf": 78
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_geldwaesche"
@@ -1659,8 +1625,8 @@
       "name": "Don del Brodo",
       "cost": {
         "eur": 18000000,
-        "rnd": 45,
-        "inf": 120
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_beton_croutons"
@@ -1668,8 +1634,7 @@
       "secret": true,
       "mods": {
         "revenueMult": 32,
-        "fastFoodBreak": 32,
-        "infRate": 16
+        "fastFoodBreak": 32
       },
       "tags": [
         "festkost_sabotage",
@@ -1689,16 +1654,15 @@
       "name": "Paralleler Schattenstaat",
       "cost": {
         "eur": 18000000,
-        "rnd": 50,
-        "inf": 130
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_buergermeister"
       ],
       "secret": true,
       "mods": {
-        "expansionSpeed": 35,
-        "infRate": 18
+        "expansionSpeed": 35
       },
       "tags": [
         "tarnung",
@@ -1722,8 +1686,8 @@
       "name": "Welt-Kartell-Steuer",
       "cost": {
         "eur": 18000000,
-        "rnd": 40,
-        "inf": 118
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_buergermeister"
@@ -1750,14 +1714,13 @@
       "name": "Geschmackstests an Laborratten",
       "cost": {
         "eur": 55000,
-        "rnd": 24,
-        "inf": 20
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_bio_kritiker_vip"
       ],
       "mods": {
-        "rndRate": 6,
         "prestige": 6
       },
       "tags": [
@@ -1779,8 +1742,8 @@
       "name": "Nachhaltigkeits-Kampagne",
       "cost": {
         "eur": 55000,
-        "rnd": 18,
-        "inf": 22
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_krisen_pr"
@@ -1808,8 +1771,8 @@
       "name": "Sterne-Kritiker-Verkostung",
       "cost": {
         "eur": 55000,
-        "rnd": 15,
-        "inf": 26
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_bio_insekt_pr"
@@ -1836,14 +1799,13 @@
       "name": "Mini-Kochmützen-Training",
       "cost": {
         "eur": 260000,
-        "rnd": 45,
-        "inf": 36
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_bio_laborratten"
       ],
       "mods": {
-        "rndRate": 8,
         "opCostMult": -12
       },
       "tags": [
@@ -1864,14 +1826,13 @@
       "name": "Pheromon-Steuerungs-Labor",
       "cost": {
         "eur": 260000,
-        "rnd": 55,
-        "inf": 40
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_bio_laborratten"
       ],
       "mods": {
-        "rndRate": 10,
         "expansionSpeed": 14
       },
       "tags": [
@@ -1893,8 +1854,8 @@
       "name": "Züchter-Netzwerk",
       "cost": {
         "eur": 260000,
-        "rnd": 35,
-        "inf": 34
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_bio_kritiker_vip"
@@ -1921,16 +1882,15 @@
       "name": "Kulinarischer Spitzen-Orden",
       "cost": {
         "eur": 260000,
-        "rnd": 30,
-        "inf": 42
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_bio_kritiker_vip"
       ],
       "mods": {
         "prestige": 20,
-        "revenueMult": 16,
-        "infRate": 6
+        "revenueMult": 16
       },
       "tags": [
         "gourmet_status"
@@ -1950,8 +1910,8 @@
       "name": "Ratten-Sterneköche (Projekt Ratatouille)",
       "cost": {
         "eur": 1400000,
-        "rnd": 85,
-        "inf": 65
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_bio_kochmuetzen"
@@ -1980,8 +1940,8 @@
       "name": "Schwarmintelligenz-Koordination",
       "cost": {
         "eur": 1400000,
-        "rnd": 95,
-        "inf": 70
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_bio_pheromon_forschung"
@@ -2014,8 +1974,8 @@
       "name": "Artenschutz-Immunität",
       "cost": {
         "eur": 1400000,
-        "rnd": 70,
-        "inf": 68
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_bio_pheromon_forschung"
@@ -2045,8 +2005,8 @@
       "name": "Unbewusstes Duft-Marketing",
       "cost": {
         "eur": 1400000,
-        "rnd": 75,
-        "inf": 64
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_bio_gourmet_orden"
@@ -2074,8 +2034,8 @@
       "name": "Ratatouille-Akademie",
       "cost": {
         "eur": 6500000,
-        "rnd": 150,
-        "inf": 105
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_bio_ratten_koeche"
@@ -2083,8 +2043,7 @@
       "secret": true,
       "mods": {
         "opCostMult": -35,
-        "prestige": 32,
-        "rndRate": 14
+        "prestige": 32
       },
       "tags": [
         "ratten_kueche",
@@ -2104,8 +2063,8 @@
       "name": "Globaler Schwarm-Konsens",
       "cost": {
         "eur": 6500000,
-        "rnd": 165,
-        "inf": 115
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_bio_artenschutz"
@@ -2133,8 +2092,8 @@
       "name": "Kulinarischer Weltpreis",
       "cost": {
         "eur": 6500000,
-        "rnd": 140,
-        "inf": 110
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_bio_duft_marketing"
@@ -2142,8 +2101,7 @@
       "secret": true,
       "mods": {
         "prestige": 40,
-        "revenueMult": 28,
-        "infRate": 14
+        "revenueMult": 28
       },
       "tags": [
         "gourmet_status"
@@ -2161,16 +2119,15 @@
       "r": 0,
       "name": "Wellness-Influencer-Welle",
       "cost": {
-        "eur": 60000,
-        "rnd": 5,
-        "inf": 24
+        "eur": 240000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_subvention"
       ],
       "mods": {
-        "demand": 12,
-        "infRate": 5
+        "demand": 12
       },
       "tags": [
         "kult_hingabe",
@@ -2190,16 +2147,15 @@
       "r": 0,
       "name": "Charismatischer Suppen-Guru",
       "cost": {
-        "eur": 60000,
-        "rnd": 10,
-        "inf": 30
+        "eur": 240000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_seminar"
       ],
       "eventGate": "evt_guru_resonanz",
       "mods": {
-        "infRate": 8,
         "demand": 10
       },
       "tags": [
@@ -2219,16 +2175,15 @@
       "r": 0,
       "name": "Hochpreis-Seminare",
       "cost": {
-        "eur": 60000,
-        "rnd": 5,
-        "inf": 26
+        "eur": 240000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_influencer"
       ],
       "mods": {
-        "revenueMult": 14,
-        "infRate": 5
+        "revenueMult": 14
       },
       "tags": [
         "kult_hingabe"
@@ -2248,15 +2203,14 @@
       "name": "Welt-Bestseller „Der flüssige Weg“",
       "cost": {
         "eur": 290000,
-        "rnd": 15,
-        "inf": 44
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_influencer"
       ],
       "mods": {
         "demand": 16,
-        "infRate": 10,
         "prestige": 12
       },
       "tags": [
@@ -2278,15 +2232,14 @@
       "name": "Geschlossene Gemeinschaft",
       "cost": {
         "eur": 290000,
-        "rnd": 15,
-        "inf": 48
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_start"
       ],
       "mods": {
-        "opCostMult": -18,
-        "infRate": 10
+        "opCostMult": -18
       },
       "tags": [
         "kult_hingabe"
@@ -2306,15 +2259,14 @@
       "name": "Freiwilliger Suppen-Zehnt",
       "cost": {
         "eur": 290000,
-        "rnd": 10,
-        "inf": 45
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_start"
       ],
       "mods": {
-        "revenueMult": 20,
-        "infRate": 8
+        "revenueMult": 20
       },
       "tags": [
         "kult_hingabe"
@@ -2338,16 +2290,15 @@
       "name": "Prominente Schirmherren",
       "cost": {
         "eur": 290000,
-        "rnd": 10,
-        "inf": 46
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_seminar"
       ],
       "mods": {
         "prestige": 18,
-        "demand": 14,
-        "infRate": 8
+        "demand": 14
       },
       "tags": [
         "kult_hingabe",
@@ -2368,15 +2319,14 @@
       "name": "Digitale Erleuchtungs-Plattform",
       "cost": {
         "eur": 1600000,
-        "rnd": 25,
-        "inf": 72
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_bestseller"
       ],
       "mods": {
-        "demand": 22,
-        "infRate": 14
+        "demand": 22
       },
       "tags": [
         "kult_hingabe",
@@ -2397,8 +2347,8 @@
       "name": "Weltweite Suppen-Missionare",
       "cost": {
         "eur": 1600000,
-        "rnd": 20,
-        "inf": 78
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_gemeinschaft"
@@ -2426,16 +2376,15 @@
       "name": "Anerkannte Glaubensgemeinschaft",
       "cost": {
         "eur": 520000,
-        "rnd": 25,
-        "inf": 86
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_start"
       ],
       "secret": true,
       "mods": {
-        "opCostMult": -28,
-        "infRate": 15
+        "opCostMult": -28
       },
       "tags": [
         "religionsschutz",
@@ -2459,8 +2408,8 @@
       "name": "Internationaler Suppen-Feiertag",
       "cost": {
         "eur": 1600000,
-        "rnd": 20,
-        "inf": 74
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_promi_bekehrung"
@@ -2488,8 +2437,8 @@
       "name": "Das Große Flüssig-Erwachen",
       "cost": {
         "eur": 7200000,
-        "rnd": 45,
-        "inf": 125
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_missionare"
@@ -2497,8 +2446,7 @@
       "secret": true,
       "mods": {
         "demand": 34,
-        "expansionSpeed": 38,
-        "infRate": 18
+        "expansionSpeed": 38
       },
       "tags": [
         "kult_hingabe",
@@ -2518,8 +2466,8 @@
       "name": "Die Kirche der Heiligen Kelle",
       "cost": {
         "eur": 7200000,
-        "rnd": 50,
-        "inf": 135
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_missionare"
@@ -2527,8 +2475,7 @@
       "secret": true,
       "mods": {
         "revenueMult": 32,
-        "opCostMult": -32,
-        "infRate": 22
+        "opCostMult": -32
       },
       "tags": [
         "religionsschutz",
@@ -2552,8 +2499,8 @@
       "name": "Spirituelles Festkost-Tabu",
       "cost": {
         "eur": 7200000,
-        "rnd": 40,
-        "inf": 120
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_fasten_tag"
@@ -2581,15 +2528,14 @@
       "name": "Raumfahrtagentur-Kooperation",
       "cost": {
         "eur": 5500000,
-        "rnd": 28,
-        "inf": 26
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_kartell_trick"
       ],
       "eventGate": "evt_raumfahrt_interesse",
       "mods": {
-        "rndRate": 6,
         "prestige": 12
       },
       "tags": [
@@ -2610,15 +2556,14 @@
       "name": "Venture-Capital-Runde",
       "cost": {
         "eur": 5500000,
-        "rnd": 20,
-        "inf": 24
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_raum_agentur"
       ],
       "mods": {
-        "revenueMult": 12,
-        "rndRate": 4
+        "revenueMult": 12
       },
       "riskMitigation": {
         "targetPressure": "kostenDruck",
@@ -2639,15 +2584,14 @@
       "name": "Globale Food-Tech-Patente",
       "cost": {
         "eur": 5500000,
-        "rnd": 24,
-        "inf": 24
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_raum_agentur"
       ],
       "mods": {
-        "fastFoodBreak": 12,
-        "infRate": 5
+        "fastFoodBreak": 12
       },
       "tags": [
         "orbital_logistik",
@@ -2668,16 +2612,15 @@
       "name": "Astronauten-Werbekampagne",
       "cost": {
         "eur": 28000000,
-        "rnd": 40,
-        "inf": 44
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_raum_patent_wall"
       ],
       "mods": {
         "prestige": 20,
-        "demand": 16,
-        "infRate": 8
+        "demand": 16
       },
       "tags": [
         "orbital_logistik",
@@ -2698,14 +2641,13 @@
       "name": "Privates Raumfahrtprogramm",
       "cost": {
         "eur": 28000000,
-        "rnd": 55,
-        "inf": 48
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_raum_tech_fond"
       ],
       "mods": {
-        "rndRate": 10,
         "expansionSpeed": 16
       },
       "tags": [
@@ -2726,8 +2668,8 @@
       "name": "Satelliten-Nachfrageanalyse",
       "cost": {
         "eur": 28000000,
-        "rnd": 48,
-        "inf": 40
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_raum_patent_wall"
@@ -2755,15 +2697,13 @@
       "name": "Weltraumrecht-Kanzlei",
       "cost": {
         "eur": 28000000,
-        "rnd": 42,
-        "inf": 46
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_raum_patent_wall"
       ],
-      "mods": {
-        "infRate": 8
-      },
+      "mods": {},
       "tags": [
         "orbital_immunitaet"
       ],
@@ -2786,16 +2726,15 @@
       "name": "Leuchtwerbung im niedrigen Orbit",
       "cost": {
         "eur": 95000000,
-        "rnd": 80,
-        "inf": 76
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_raum_astronauten_pr"
       ],
       "secret": true,
       "mods": {
-        "demand": 30,
-        "infRate": 14
+        "demand": 30
       },
       "tags": [
         "orbital_logistik",
@@ -2815,16 +2754,14 @@
       "name": "Forschung in den Orbit auslagern",
       "cost": {
         "eur": 95000000,
-        "rnd": 95,
-        "inf": 82
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_raum_astronauten_pr"
       ],
       "secret": true,
-      "mods": {
-        "rndRate": 16
-      },
+      "mods": {},
       "tags": [
         "orbital_immunitaet",
         "orbital_logistik"
@@ -2847,8 +2784,8 @@
       "name": "Off-Planet-Firmensitz",
       "cost": {
         "eur": 95000000,
-        "rnd": 85,
-        "inf": 78
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_raum_sat_daten"
@@ -2879,8 +2816,8 @@
       "name": "Globale Überflug-Hoheit",
       "cost": {
         "eur": 95000000,
-        "rnd": 75,
-        "inf": 74
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_raum_weltraumrecht"
@@ -2907,8 +2844,8 @@
       "name": "Interplanetare Suppen-Charta",
       "cost": {
         "eur": 260000000,
-        "rnd": 160,
-        "inf": 120
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_raum_auslagerung"
@@ -2916,8 +2853,7 @@
       "secret": true,
       "mods": {
         "prestige": 40,
-        "demand": 32,
-        "infRate": 18
+        "demand": 32
       },
       "tags": [
         "orbital_logistik",
@@ -2937,16 +2873,15 @@
       "name": "Exterritoriale Souveränität",
       "cost": {
         "eur": 260000000,
-        "rnd": 180,
-        "inf": 135
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_raum_auslagerung"
       ],
       "secret": true,
       "mods": {
-        "revenueMult": 30,
-        "rndRate": 18
+        "revenueMult": 30
       },
       "tags": [
         "orbital_immunitaet"
@@ -2969,8 +2904,8 @@
       "name": "Orbitales Handels-Monopol",
       "cost": {
         "eur": 260000000,
-        "rnd": 155,
-        "inf": 120
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_raum_steuer_orbit"
@@ -2997,9 +2932,9 @@
       "r": 7,
       "name": "Flambier-Showküchen",
       "cost": {
-        "eur": 160000,
-        "rnd": 22,
-        "inf": 12
+        "eur": 340000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_weltnorm"
@@ -3026,8 +2961,8 @@
       "name": "Spezial-Brandversicherung",
       "cost": {
         "eur": 480000,
-        "rnd": 32,
-        "inf": 18
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_pyro_feuerschau"
@@ -3054,8 +2989,8 @@
       "name": "Wunder der brennenden Schüssel",
       "cost": {
         "eur": 1400000,
-        "rnd": 48,
-        "inf": 28
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_pyro_versicherung"
@@ -3063,7 +2998,6 @@
       "secret": true,
       "hiddenIslandId": "H_PYRO",
       "mods": {
-        "infRate": 0.2,
         "demand": 12
       },
       "tags": [
@@ -3082,8 +3016,8 @@
       "name": "Arktis-Erschließungspakt",
       "cost": {
         "eur": 3600000,
-        "rnd": 65,
-        "inf": 35
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_pyro_wunder_schuessel"
@@ -3110,8 +3044,8 @@
       "name": "Abwärme-Schönrechner",
       "cost": {
         "eur": 8500000,
-        "rnd": 80,
-        "inf": 42
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_pyro_arktispakt"
@@ -3122,9 +3056,7 @@
         "targetPressure": "fahndungsDruck",
         "factor": 0.22
       },
-      "mods": {
-        "infRate": 0.15
-      },
+      "mods": {},
       "tags": [
         "eis_schmelze"
       ],
@@ -3141,8 +3073,8 @@
       "name": "Taktik-Treibstoff-Lizenz",
       "cost": {
         "eur": 19500000,
-        "rnd": 105,
-        "inf": 55
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_pyro_klima_lobby"
@@ -3150,8 +3082,7 @@
       "secret": true,
       "hiddenIslandId": "H_PYRO",
       "mods": {
-        "revenueMult": 0.1,
-        "infRate": 0.2
+        "revenueMult": 0.1
       },
       "tags": [
         "pyro_treibstoff",
@@ -3169,18 +3100,16 @@
       "r": 3,
       "name": "Konzessions-Schürfrechte",
       "cost": {
-        "eur": 280000,
-        "rnd": 26,
-        "inf": 16
+        "eur": 520000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_ind_grundrecht"
       ],
       "secret": true,
       "hiddenIslandId": "H_EXPLOSIV",
-      "mods": {
-        "infRate": 0.1
-      },
+      "mods": {},
       "tags": [
         "erz_abbau"
       ],
@@ -3197,8 +3126,8 @@
       "name": "Metall- & Lithium-Handel",
       "cost": {
         "eur": 950000,
-        "rnd": 40,
-        "inf": 24
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_exp_schuerfrechte"
@@ -3225,8 +3154,8 @@
       "name": "Syndikats-Bewaffnung",
       "cost": {
         "eur": 3500000,
-        "rnd": 60,
-        "inf": 36
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_exp_rohstoff_boerse"
@@ -3252,8 +3181,8 @@
       "name": "Rüstungskonzern-Status",
       "cost": {
         "eur": 8500000,
-        "rnd": 78,
-        "inf": 48
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_exp_syndikat_waffen"
@@ -3265,8 +3194,7 @@
         "factor": 0.35
       },
       "mods": {
-        "revenueMult": 0.12,
-        "infRate": 0.25
+        "revenueMult": 0.12
       },
       "tags": [
         "ruestung"
@@ -3284,8 +3212,8 @@
       "name": "Operation Suppen-Putsch",
       "cost": {
         "eur": 18000000,
-        "rnd": 100,
-        "inf": 65
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_exp_rohstoff_boerse"
@@ -3293,8 +3221,7 @@
       "secret": true,
       "hiddenIslandId": "H_EXPLOSIV",
       "mods": {
-        "fastFoodBreak": 30,
-        "infRate": 0.3
+        "fastFoodBreak": 30
       },
       "tags": [
         "ruestung",
@@ -3313,8 +3240,8 @@
       "name": "Welt-Suppen-Protektorat",
       "cost": {
         "eur": 25000000,
-        "rnd": 130,
-        "inf": 85
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_exp_putsch"
@@ -3341,8 +3268,8 @@
       "name": "Beton-Stollen-Inkasso",
       "cost": {
         "eur": 64000,
-        "rnd": 78,
-        "inf": 20
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [],
       "unlockAnyOf": [
@@ -3373,9 +3300,9 @@
       "r": -3,
       "name": "Schatten-Verteidigungspakt",
       "cost": {
-        "eur": 72000,
-        "rnd": 86,
-        "inf": 22
+        "eur": 850000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [],
       "unlockAnyOf": [
@@ -3392,7 +3319,6 @@
         "tarnung"
       ],
       "mods": {
-        "infRate": 14,
         "revenueMult": 12
       },
       "desc": "Sichert Verträge sowohl im Parlament als auch im Hinterzimmer.",
@@ -3407,8 +3333,8 @@
       "name": "Brieftauben-Depeschendienst",
       "cost": {
         "eur": 56000,
-        "rnd": 70,
-        "inf": 18
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [],
       "unlockAnyOf": [
@@ -3425,8 +3351,7 @@
         "militaer_freigabe"
       ],
       "mods": {
-        "expansionSpeed": 12,
-        "infRate": 10
+        "expansionSpeed": 12
       },
       "desc": "Abhörsichere Nachrichtenübermittlung via gefiederte Kurierstaffel.",
       "flavorText": "Kein Hacker kommt an einem wütenden Taubenschwarm vorbei."
@@ -3439,9 +3364,9 @@
       "r": -1,
       "name": "Flüster-Marketing-Schwarm",
       "cost": {
-        "eur": 58000,
-        "rnd": 74,
-        "inf": 20
+        "eur": 240000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [],
       "unlockAnyOf": [
@@ -3473,8 +3398,8 @@
       "name": "Sternen-Sekten-Stiftung",
       "cost": {
         "eur": 88000,
-        "rnd": 108,
-        "inf": 28
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [],
       "unlockAnyOf": [
@@ -3505,9 +3430,9 @@
       "r": 6,
       "name": "Flamm-Versicherungskonzern",
       "cost": {
-        "eur": 52000,
-        "rnd": 66,
-        "inf": 16
+        "eur": 340000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [],
       "unlockAnyOf": [
@@ -3524,8 +3449,7 @@
         "medien_kontrolle"
       ],
       "mods": {
-        "opCostMult": -6,
-        "infRate": 10
+        "opCostMult": -6
       },
       "desc": "Deckt industrielle Heizschäden einfach im eigenen Konzernverbund ab.",
       "flavorText": "Die Prämie wird in pikanten Litern bezahlt."
@@ -3538,9 +3462,9 @@
       "r": 9,
       "name": "Brandschutz-Ausnahmeverordnung",
       "cost": {
-        "eur": 46000,
-        "rnd": 58,
-        "inf": 16
+        "eur": 340000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_pyro_ruestungs_fuel"
@@ -3572,9 +3496,9 @@
       "r": 10,
       "name": "Arktis-Strand-Tourismusbüro",
       "cost": {
-        "eur": 78000,
-        "rnd": 84,
-        "inf": 22
+        "eur": 340000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_pyro_brand_patent"
@@ -3602,9 +3526,9 @@
       "r": 11,
       "name": "Heißbrühen-Energieförderung",
       "cost": {
-        "eur": 126000,
-        "rnd": 112,
-        "inf": 28
+        "eur": 340000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_pyro_eis_tourismus"
@@ -3633,9 +3557,9 @@
       "r": 12,
       "name": "Phönix-aus-dem-Topf-Doktrin",
       "cost": {
-        "eur": 192000,
-        "rnd": 152,
-        "inf": 40
+        "eur": 340000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_pyro_heiz_subvention"
@@ -3652,7 +3576,6 @@
       ],
       "mods": {
         "revenueMult": 20,
-        "infRate": 18,
         "prestige": 16
       },
       "desc": "Macht aus jedem Küchenbrand eine weltweit gefeierte PR-Veranstaltung.",
@@ -3666,9 +3589,9 @@
       "r": 3,
       "name": "DIN-Norm für Suppen-Sprengung",
       "cost": {
-        "eur": 50000,
-        "rnd": 62,
-        "inf": 16
+        "eur": 520000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_exp_weltdiktatur"
@@ -3700,9 +3623,9 @@
       "r": 3,
       "name": "Globales Suppenstahl-Kartell",
       "cost": {
-        "eur": 86000,
-        "rnd": 90,
-        "inf": 24
+        "eur": 520000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_exp_spreng_norm"
@@ -3731,9 +3654,9 @@
       "r": 3,
       "name": "Internationale Gulasch-Mech-Schau",
       "cost": {
-        "eur": 142000,
-        "rnd": 122,
-        "inf": 32
+        "eur": 520000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_exp_erz_kartell"
@@ -3762,9 +3685,9 @@
       "r": 3,
       "name": "Unterirdische Bergbau-Souveränität",
       "cost": {
-        "eur": 220000,
-        "rnd": 164,
-        "inf": 42
+        "eur": 520000,
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_exp_mech_parade"
@@ -3781,8 +3704,7 @@
       ],
       "mods": {
         "revenueMult": 22,
-        "opCostMult": -12,
-        "infRate": 18
+        "opCostMult": -12
       },
       "desc": "Alles unter zehn Metern Tiefe gilt offiziell als Suppen-Hoheitsgebiet.",
       "flavorText": "Geologen klopfen seither vorsichtshalber erst an, bevor sie bohren."
@@ -3796,8 +3718,8 @@
       "name": "Kulinarischer Kaperbrief",
       "cost": {
         "eur": 17000,
-        "rnd": 28,
-        "inf": 10
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mafia_schattenstaat"
@@ -3815,8 +3737,7 @@
         "grenz_umgehung"
       ],
       "mods": {
-        "revenueMult": 9,
-        "infRate": 6
+        "revenueMult": 9
       },
       "desc": "Offiziell aussehendes Pergament für kreativen Seehandel.",
       "flavorText": "Mit Wachssiegel, Kompassrose und erstaunlich vagem Aussteller."
@@ -3830,8 +3751,8 @@
       "name": "Zwölf-Meilen-Lücken-Gesetz",
       "cost": {
         "eur": 28000,
-        "rnd": 42,
-        "inf": 14
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tief_kaperbrief"
@@ -3864,8 +3785,8 @@
       "name": "Shanty-Chor-Imagekampagne",
       "cost": {
         "eur": 46000,
-        "rnd": 58,
-        "inf": 18
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tief_seerecht_trick"
@@ -3895,8 +3816,8 @@
       "name": "Schatztruhen-Treuhandfonds",
       "cost": {
         "eur": 70000,
-        "rnd": 78,
-        "inf": 24
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tief_shanty_pr"
@@ -3925,8 +3846,8 @@
       "name": "Neptun-Hygiene-Immunität",
       "cost": {
         "eur": 98000,
-        "rnd": 100,
-        "inf": 29
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tief_piraten_bank"
@@ -3959,8 +3880,8 @@
       "name": "Globaler Küsten-Exklusivpakt",
       "cost": {
         "eur": 132000,
-        "rnd": 124,
-        "inf": 35
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tief_neptun_ablass"
@@ -3990,8 +3911,8 @@
       "name": "Internationaler Tiefsee-Suppenrat",
       "cost": {
         "eur": 172000,
-        "rnd": 150,
-        "inf": 42
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tief_schmuggel_index"
@@ -4006,7 +3927,6 @@
         "kaper_oekonomie"
       ],
       "mods": {
-        "infRate": 20,
         "prestige": 18
       },
       "desc": "Schreibt die offiziellen Regeln für alle Suppen unterhalb von 100 Metern.",
@@ -4021,8 +3941,8 @@
       "name": "Souveränität der Sieben Meere",
       "cost": {
         "eur": 235000,
-        "rnd": 194,
-        "inf": 52
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tief_tiefsee_rat"
@@ -4039,8 +3959,7 @@
       ],
       "mods": {
         "revenueMult": 26,
-        "prestige": 24,
-        "infRate": 22
+        "prestige": 24
       },
       "desc": "Kein Tropfen Meerwasser verlässt mehr den Planeten ohne dein Etikett.",
       "flavorText": "Die Möwen zahlen inzwischen symbolische Landegebühr."
@@ -4054,8 +3973,8 @@
       "name": "Serie-A-Suppen-Pitchdeck",
       "cost": {
         "eur": 18000,
-        "rnd": 32,
-        "inf": 10
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_mil_notstandsgesetz"
@@ -4072,8 +3991,7 @@
         "tech_hype"
       ],
       "mods": {
-        "revenueMult": 10,
-        "rndRate": 8
+        "revenueMult": 10
       },
       "desc": "Zehn Folien, drei Buzzwords und plötzlich finanzieren dich Fonds.",
       "flavorText": "Das Wort „Synergie“ fällt exakt vierzehnmal auf Folie drei."
@@ -4087,8 +4005,8 @@
       "name": "Suppen-Coin ($BROTH) ICO",
       "cost": {
         "eur": 31000,
-        "rnd": 48,
-        "inf": 14
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tech_pitchdeck"
@@ -4103,8 +4021,7 @@
         "tech_hype"
       ],
       "mods": {
-        "revenueMult": 15,
-        "infRate": 10
+        "revenueMult": 15
       },
       "desc": "Eigene Digitalwährung, gedeckt durch tiefgekühlte Hühnerbrühe.",
       "flavorText": "Der Kurs schwankt synchron zur Außentemperatur und dem Vollmond."
@@ -4118,8 +4035,8 @@
       "name": "Schwarzer-Rollkragen-Keynote",
       "cost": {
         "eur": 52000,
-        "rnd": 66,
-        "inf": 18
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tech_suppen_coin"
@@ -4149,8 +4066,8 @@
       "name": "Dynamisches Surge-Pricing",
       "cost": {
         "eur": 76000,
-        "rnd": 90,
-        "inf": 23
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tech_keynote_hype"
@@ -4180,8 +4097,8 @@
       "name": "Unlesbare 90-Seiten-AGBs",
       "cost": {
         "eur": 106000,
-        "rnd": 114,
-        "inf": 28
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tech_algo_preis"
@@ -4214,8 +4131,8 @@
       "name": "Suppen-DAO-Abstimmungsplattform",
       "cost": {
         "eur": 140000,
-        "rnd": 138,
-        "inf": 34
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tech_agb_wand"
@@ -4229,7 +4146,6 @@
         "krypto_finanz"
       ],
       "mods": {
-        "infRate": 18,
         "expansionSpeed": 12
       },
       "desc": "Community stimmt über die nächste Suppen-Zutat ab – solange du 51 % hältst.",
@@ -4244,8 +4160,8 @@
       "name": "Decacorn-Bewertungsmärchen",
       "cost": {
         "eur": 180000,
-        "rnd": 166,
-        "inf": 40
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tech_dao_vorstand"
@@ -4275,8 +4191,8 @@
       "name": "Algokratie des Löffels",
       "cost": {
         "eur": 250000,
-        "rnd": 212,
-        "inf": 52
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_tech_unicorn_status"
@@ -4292,9 +4208,7 @@
         "orbital_immunitaet"
       ],
       "mods": {
-        "rndRate": 28,
-        "revenueMult": 25,
-        "infRate": 20
+        "revenueMult": 25
       },
       "desc": "Dein Empfehlungsalgorithmus entscheidet, was die Menschheit zu Mittag isst.",
       "flavorText": "Wer heute noch Brot kaut, wird auf Seite 2 gerankt."
@@ -4308,8 +4222,8 @@
       "name": "Reality-TV: „Top-Löffel“",
       "cost": {
         "eur": 18000,
-        "rnd": 28,
-        "inf": 12
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_guru_heilige_kelle"
@@ -4326,8 +4240,7 @@
         "showbiz_glamour"
       ],
       "mods": {
-        "demand": 12,
-        "infRate": 12
+        "demand": 12
       },
       "desc": "Zehn Promis rühren unter künstlichem Zeitdruck um eine goldene Kelle.",
       "flavorText": "Das Drama entsteht allein durch das Fehlen einer Kelle Salz."
@@ -4341,8 +4254,8 @@
       "name": "Spielzeug- & Merch-Lizenzen",
       "cost": {
         "eur": 32000,
-        "rnd": 42,
-        "inf": 16
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_med_casting_show"
@@ -4371,8 +4284,8 @@
       "name": "Hollywood-Product-Placement",
       "cost": {
         "eur": 54000,
-        "rnd": 62,
-        "inf": 22
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_med_lizenz_imperium"
@@ -4402,8 +4315,8 @@
       "name": "Welt-Suppen-Comic-Con",
       "cost": {
         "eur": 82000,
-        "rnd": 86,
-        "inf": 28
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_med_product_placement"
@@ -4418,7 +4331,6 @@
         "merch_imperium"
       ],
       "mods": {
-        "infRate": 18,
         "revenueMult": 15
       },
       "desc": "Tausende Fans erscheinen im Sellerie-Cosplay und tauschen Becher.",
@@ -4433,8 +4345,8 @@
       "name": "Jahrespass-Imperium",
       "cost": {
         "eur": 114000,
-        "rnd": 110,
-        "inf": 34
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_med_fan_convention"
@@ -4463,8 +4375,8 @@
       "name": "Die Goldene Kelle (Live-Gala)",
       "cost": {
         "eur": 148000,
-        "rnd": 134,
-        "inf": 42
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_med_themepark_pass"
@@ -4478,8 +4390,7 @@
         "showbiz_glamour"
       ],
       "mods": {
-        "prestige": 24,
-        "infRate": 20
+        "prestige": 24
       },
       "desc": "Dein eigener Welt-Fernsehpreis, zufällig immer von dir gewonnen.",
       "flavorText": "Die Jury zeigt sich jedes Jahr erneut tief bewegt von ihrer eigenen Großzügigkeit."
@@ -4493,8 +4404,8 @@
       "name": "Multiversum-Franchise-Plan",
       "cost": {
         "eur": 192000,
-        "rnd": 162,
-        "inf": 48
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_med_award_show"
@@ -4524,8 +4435,8 @@
       "name": "Hall-of-Fame-Weltherrschaft",
       "cost": {
         "eur": 268000,
-        "rnd": 210,
-        "inf": 62
+        "rnd": 0,
+        "inf": 0
       },
       "prereq": [
         "spc_med_theme_world"
@@ -4542,8 +4453,7 @@
       ],
       "mods": {
         "revenueMult": 28,
-        "prestige": 30,
-        "infRate": 25
+        "prestige": 30
       },
       "desc": "Deine Suppenmarke wird unsterbliches Weltkulturerbe der Unterhaltung.",
       "flavorText": "Sogar auf dem Walk of Fame dampft jetzt ein kleiner Stern."

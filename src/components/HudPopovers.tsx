@@ -217,15 +217,15 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-[#57534E]">F&amp;E / Tag</div>
+              <div className="text-[10px] text-[#57534E]">Inkohärenz</div>
               <div className="font-mono text-xs font-semibold text-[#1C1917] tabular-nums">
-                +{finance.rndGain.toFixed(1)}
+                {Math.round(state.sandboxEngines?.physics?.incoherence ?? 0)}
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-[#57534E]">INF / Tag</div>
+              <div className="text-[10px] text-[#57534E]">Akteure aktiv</div>
               <div className="font-mono text-xs font-semibold text-[#1C1917] tabular-nums">
-                +{finance.infGain.toFixed(1)}
+                {Object.values(state.sandboxEngines?.institutions ?? {}).filter((a) => a.stage === 'active' || a.stage === 'conflict').length}
               </div>
             </div>
             <div>
@@ -719,7 +719,6 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
                     </div>
                     <div className="mt-0.5 font-mono text-[10px] text-[#57534E] tabular-nums">
                       {fmtEur(quote.upfrontEur)}
-                      {quote.upfrontInf > 0 ? ` · ${quote.upfrontInf} INF` : ''}
                       {quote.dailyUpkeepEur > 0 ? ` · ${fmtEur(quote.dailyUpkeepEur)}/T.` : ''}
                       {` · ${quote.warmupDays}T Vorlauf / ${quote.activeDays}T`}
                     </div>

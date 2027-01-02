@@ -244,7 +244,7 @@ export const MISSION_DEFS: MissionDef[] = [
     rewardEur: 22000,
     rewardRnd: 14,
     rewardInf: 22,
-    phases: [{ id: 'p1', title: 'Mafia-Präsenz', objective: '2 Mafia-Upgrades erforschen', targetValue: 2, unitLabel: 'Upgrades' }],
+    phases: [{ id: 'p1', title: 'Mafia-Präsenz', objective: '2 Mafia-Upgrades freischalten', targetValue: 2, unitLabel: 'Upgrades' }],
   },
   {
     id: 'mis_tiefsee_tauchgang',
@@ -360,7 +360,7 @@ export const MISSION_DEFS: MissionDef[] = [
   {
     id: 'mis_forschungs_sprint',
     title: 'Kessel-Laboratorium',
-    tagline: '20 Upgrades insgesamt erforschen.',
+    tagline: '20 Upgrades insgesamt freischalten.',
     domain: 'tech',
     category: 'snap_idea',
     widgetKind: 'standard',
@@ -433,7 +433,7 @@ export const MISSION_DEFS: MissionDef[] = [
     rewardRnd: 36,
     rewardInf: 26,
     trophyId: 'trophy_bridge',
-    phases: [{ id: 'p1', title: 'Brücke bauen', objective: '1 Verbund-Upgrade erforschen', targetValue: 1, unitLabel: 'Verbund' }],
+    phases: [{ id: 'p1', title: 'Brücke bauen', objective: '1 Verbund-Upgrade freischalten', targetValue: 1, unitLabel: 'Verbund' }],
   },
   {
     id: 'mis_militaer_kantine',

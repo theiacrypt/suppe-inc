@@ -253,6 +253,12 @@ function addFacilityToList(list: FacilityInstance[], tierKey: string, delta = 1)
   return [...list, { tierKey, count: delta }];
 }
 
+function removeFacilityFromList(list: FacilityInstance[], tierKey: string, delta = 1): FacilityInstance[] {
+  return list
+    .map((f) => (f.tierKey === tierKey ? { ...f, count: f.count - delta } : f))
+    .filter((f) => f.count > 0);
+}
+
 export function syncRegionFacilitiesFromPlaced(
   regions: Record<string, RegionState>,
   placedFacilities: PlacedFacility[]
@@ -685,38 +691,30 @@ export function computeBuildPreviewAtCell(
       );
     }
   }
-  if (tempEffect.penalty >= 0.25) {
-    warnings.push(
-      `Saison-Klima: ${tempEffect.label} (-${Math.round(tempEffect.penalty * 100)} % Nachfrage)`
-    );
+  if (cellCheck.valid && tempEffect.penalty >= 0.25) {
+    warnings.push(`Jahreszeit gerade ungünstig (${tempEffect.label})`);
   }
-  if (cannibalizationPct >= 25) {
-    warnings.push(
-      `Kannibalisierung: ${Math.round(cannibalizationPct)} % Überlappung mit eigenen Filialen!`
-    );
+  if (cellCheck.valid && cannibalizationPct >= 25) {
+    warnings.push('Liegt nah an einer eigenen Filiale — kann sich Kunden abjagen.');
   }
-  if (requiresHubSupply(tier.key, role) && hubEst.hubSupplyRatio < 0.95) {
+  if (cellCheck.valid && requiresHubSupply(tier.key, role) && hubEst.hubSupplyRatio < 0.95) {
     warnings.push(
       state.placedFacilities.some((f) => isHubRole(f.role))
-        ? `Nächster Hub überlastet (${Math.round(hubEst.hubSupplyRatio * 100)} % Versorgung)!`
-        : 'Kein Liefer-Hub vorhanden (Großfiliale läuft nur auf 62 % Notversorgung)!'
+        ? 'Nächster Hub ist ausgelastet — bau einen weiteren Hub in der Nähe.'
+        : 'Noch kein Hub vorhanden — die Filiale läuft vorerst nur mit Notversorgung.'
     );
   }
-  if (deliveryDays > state.physics.shelfLifeDays) {
-    warnings.push(
-      `Lieferweg (${deliveryDays.toFixed(1)} T.) > Haltbarkeit (${state.physics.shelfLifeDays} T.)!`
-    );
+  if (cellCheck.valid && deliveryDays > state.physics.shelfLifeDays) {
+    warnings.push('Der Lieferweg ist lang — ein Hub in der Nähe oder bessere Haltbarkeit hilft.');
   }
-  if (costMult > 1.01) {
-    warnings.push(
-      `Terrain-Aufschlag ${terrainInfo.label}: ×${costMult.toFixed(2)} Baukosten.`
-    );
+  if (cellCheck.valid && costMult > 1.01) {
+    warnings.push(`Aufwendiges Gelände (${terrainInfo.label}) — etwas höhere Baukosten.`);
   }
   if (payWithDirtyCash && dirtyAvail > 0) {
-    warnings.push('Mafia-Bau: nutzt zuerst Schwarzgeld (Dirty €).');
+    warnings.push('Nutzt für den Bau zuerst Schwarzgeld.');
   }
-  if (estimatedDailyProfitEur < 0 && role === 'retail') {
-    warnings.push('Dieser Standort würde aktuell Verlust verursachen.');
+  if (cellCheck.valid && estimatedDailyProfitEur < 0 && role === 'retail') {
+    warnings.push('Dieser Standort würde aktuell Verlust machen.');
   }
 
   const hexOccupied = isHexOccupiedByFacility(
@@ -926,7 +924,7 @@ export function checkBuildConnectivity(
     transportClass: 'sea',
     reason:
       nearestReason ??
-      'Kein See- oder Luftweg aus deinem Netzwerk erreichbar – erforsche Übersee-Containerterminals oder Frachtflugzeuge.',
+      'Kein See- oder Luftweg aus deinem Netzwerk erreichbar. Schalte Übersee-Containerterminals oder Frachtflugzeuge frei.',
   };
 }
 
@@ -1338,20 +1336,95 @@ export function runAutoExpansion(state: GameState): {
   const owned = new Set(state.unlockedNodes);
   const transportCap = evaluateTransportCapability(state.unlockedNodes, state.mods.activeTags);
 
-  // Smart Auto-Hub: default to zentralkueche (65k); only upgrade to grosskueche (420k)
-  // when total overload deficit > 5,000 portions AND workingEur >= 750,000.
+  // Smart Auto-Hub (Phase 1 Fix):
+  // 1) Upgrade existing overloaded zentralkueche in-place to grosskueche BEFORE building new hubs.
+  // 2) Never spam hubs into a region that already has >= 2 idle hubs (< 25% util) or built an auto-hub in the last 12 days.
+  // 3) Place relief hubs near the actual overloaded/undersupplied cluster instead of random high-latitude cells.
   const existingHubs = workingPlaced.filter((f) => isHubRole(f.role));
   const totalHubOverloadDeficit = existingHubs.reduce((sum, h) => {
     const cap = FACILITY_TIER_MAP[h.tierKey]?.capacity ?? 0;
     return sum + Math.max(0, h.utilization - 1) * cap;
   }, 0);
 
+  const AUTO_HUB_REGION_COOLDOWN_DAYS = 12;
+  const idleHubsByRegion = new Map<string, number>();
+  const lastAutoHubDayByRegion = new Map<string, number>();
+  for (const h of existingHubs) {
+    if (h.utilization < 0.25) {
+      idleHubsByRegion.set(h.regionId, (idleHubsByRegion.get(h.regionId) ?? 0) + 1);
+    }
+    if (h.isAuto) {
+      const prevDay = lastAutoHubDayByRegion.get(h.regionId) ?? -999;
+      if (h.builtDay > prevDay) lastAutoHubDayByRegion.set(h.regionId, h.builtDay);
+    }
+  }
+
+  const undersuppliedByRegion = new Map<string, PlacedFacility[]>();
+  for (const f of workingPlaced) {
+    if (f.role === 'retail' && (f.supplyRatio ?? 1) < 0.96) {
+      const arr = undersuppliedByRegion.get(f.regionId) ?? [];
+      arr.push(f);
+      undersuppliedByRegion.set(f.regionId, arr);
+    }
+  }
+
+  let upgradedHubInPlace = false;
+  if (owned.has('inf_ind_grosskueche') && workingEur >= 420000) {
+    const upgradeCandidate = existingHubs
+      .filter((h) => h.tierKey === 'zentralkueche' && h.utilization > 0.88)
+      .sort((a, b) => b.utilization - a.utilization)[0];
+    if (upgradeCandidate) {
+      const oldTier = FACILITY_TIER_MAP['zentralkueche'];
+      const newTier = FACILITY_TIER_MAP['grosskueche'];
+      const upgradeCost = Math.max(
+        50000,
+        Math.round(((newTier?.buildCostEur ?? 420000) - (oldTier?.buildCostEur ?? 65000)) * 0.85)
+      );
+      if (newTier && workingEur >= upgradeCost * 1.15) {
+        const idxFac = workingPlaced.findIndex((f) => f.id === upgradeCandidate.id);
+        if (idxFac >= 0) {
+          workingEur = round2(workingEur - upgradeCost);
+          workingPlaced[idxFac] = {
+            ...workingPlaced[idxFac],
+            tierKey: 'grosskueche',
+            utilization: Math.min(0.65, workingPlaced[idxFac].utilization * 0.45),
+          };
+          const regObj = nextRegions[upgradeCandidate.regionId];
+          if (regObj) {
+            nextRegions[upgradeCandidate.regionId] = {
+              ...regObj,
+              facilities: addFacilityToList(
+                removeFacilityFromList(regObj.facilities, 'zentralkueche', 1),
+                'grosskueche',
+                1
+              ),
+            };
+          }
+          autoBuildEntries.push({
+            day: state.day,
+            tierKey: 'grosskueche',
+            regionId: upgradeCandidate.regionId,
+            gx: upgradeCandidate.gx,
+            gy: upgradeCandidate.gy,
+            costEur: upgradeCost,
+            isAuto: true,
+            hubId: upgradeCandidate.hubId ?? upgradeCandidate.id,
+            distanceDeg: upgradeCandidate.hubDistanceDeg ?? 0,
+            transportType: upgradeCandidate.transportClass ?? 'local',
+          });
+          upgradedHubInPlace = true;
+        }
+      }
+    }
+  }
+
   const hubTierKey =
+    !upgradedHubInPlace &&
     owned.has('inf_ind_grosskueche') &&
     totalHubOverloadDeficit > 1800 &&
     workingEur >= 450000
       ? 'grosskueche'
-      : owned.has('inf_zentralkueche')
+      : !upgradedHubInPlace && owned.has('inf_zentralkueche')
       ? 'zentralkueche'
       : null;
 
@@ -1359,24 +1432,42 @@ export function runAutoExpansion(state: GameState): {
     const hubTier = FACILITY_TIER_MAP[hubTierKey];
     if (hubTier) {
       let targetHubRegionId: string | null = null;
+      let anchorFacility: PlacedFacility | null = null;
 
-      // Condition 1: proactive relief hub when avg hub utilization > 72% OR undersupplied branches exist
-      if (
-        state.finance.avgHubUtilizationPct > 72 ||
-        (state.finance.undersuppliedCount > 0 && existingHubs.length > 0)
-      ) {
+      const isRegionEligibleForNewHub = (rId: string): boolean => {
+        if ((idleHubsByRegion.get(rId) ?? 0) >= 2) return false;
+        const lastDay = lastAutoHubDayByRegion.get(rId) ?? -999;
+        if (state.day - lastDay < AUTO_HUB_REGION_COOLDOWN_DAYS) return false;
+        return true;
+      };
+
+      // Condition 1: Build relief hub strictly for a genuinely overloaded hub OR undersupplied cluster
+      // (avoid spawning global Arctic hubs when avg utilization is low)
+      const genuineUndersuppliedEntry = Array.from(undersuppliedByRegion.entries())
+        .filter(([rId, list]) => list.length > 0 && isRegionEligibleForNewHub(rId))
+        .sort((a, b) => b[1].length - a[1].length)[0];
+
+      if (genuineUndersuppliedEntry) {
+        targetHubRegionId = genuineUndersuppliedEntry[0];
+        anchorFacility = genuineUndersuppliedEntry[1][0];
+      } else if (state.finance.avgHubUtilizationPct > 74) {
         let worstHub: PlacedFacility | null = null;
         for (const h of existingHubs) {
-          if (h.utilization > 0.85 && (!worstHub || h.utilization > worstHub.utilization)) {
+          if (
+            h.utilization > 0.9 &&
+            isRegionEligibleForNewHub(h.regionId) &&
+            (!worstHub || h.utilization > worstHub.utilization)
+          ) {
             worstHub = h;
           }
         }
         if (worstHub) {
           targetHubRegionId = worstHub.regionId;
+          anchorFacility = worstHub;
         }
       }
 
-      // Condition 2: a region has >= 3 small retail stands AND NO reachable hub anywhere has utilization < 0.85
+      // Condition 2: Region has >= 3 small retail stands AND no reachable hub has spare capacity
       if (!targetHubRegionId) {
         const underloadedHubs = existingHubs.filter((h) => h.utilization < 0.85);
         const smallStandsByRegion = new Map<string, { count: number; sample: PlacedFacility }>();
@@ -1388,6 +1479,7 @@ export function runAutoExpansion(state: GameState): {
           else smallStandsByRegion.set(f.regionId, { count: 1, sample: f });
         }
         for (const rId of activeRegionIds) {
+          if (!isRegionEligibleForNewHub(rId)) continue;
           const entry = smallStandsByRegion.get(rId);
           if (!entry || entry.count < 3) continue;
           const sampleStand = entry.sample;
@@ -1398,6 +1490,7 @@ export function runAutoExpansion(state: GameState): {
           );
           if (!hasReachableUnderloadedHub) {
             targetHubRegionId = rId;
+            anchorFacility = sampleStand;
             break;
           }
         }
@@ -1405,29 +1498,58 @@ export function runAutoExpansion(state: GameState): {
 
       if (targetHubRegionId) {
         const workingHubState = { ...state, placedFacilities: workingPlaced };
-        const cell = findBestBuildCellInRegion(
-          targetHubRegionId,
-          workingPlaced,
-          'hub',
-          state.unlockedNodes,
-          MIN_AUTO_POP,
-          (gx, gy) => {
-            const rawLL = resolveLonLat(gx, gy);
-            const snapped = snapLonLatToLod6Hex(rawLL.lon, rawLL.lat);
-            return (
-              !autoOccupiedHexKeys.has(`${snapped.hexCol},${snapped.hexRow}`) &&
-              !findTooCloseFacility(snapped.lon, snapped.lat, 'hub', workingPlaced).tooClose &&
-              checkBuildConnectivity(
-                workingHubState,
-                gx,
-                gy,
-                targetHubRegionId!,
-                'hub',
-                transportCap
-              ).ok
-            );
+        const isCellValidForHub = (gx: number, gy: number) => {
+          const rawLL = resolveLonLat(gx, gy);
+          const snapped = snapLonLatToLod6Hex(rawLL.lon, rawLL.lat);
+          return (
+            !autoOccupiedHexKeys.has(`${snapped.hexCol},${snapped.hexRow}`) &&
+            !findTooCloseFacility(snapped.lon, snapped.lat, 'hub', workingPlaced).tooClose &&
+            checkBuildConnectivity(
+              workingHubState,
+              gx,
+              gy,
+              targetHubRegionId!,
+              'hub',
+              transportCap
+            ).ok
+          );
+        };
+
+        // Search around the bottleneck anchor first so hubs never jump to remote Arctic cells
+        let cell: { gx: number; gy: number } | null = null;
+        if (anchorFacility) {
+          const radiusSteps = [2, 4, 6, 9, 12];
+          outer: for (const rad of radiusSteps) {
+            for (let dy = -rad; dy <= rad; dy += 1) {
+              for (let dx = -rad; dx <= rad; dx += 1) {
+                if (Math.abs(dx) !== rad && Math.abs(dy) !== rad) continue;
+                const gx = ((anchorFacility.gx + dx) % GRID_W + GRID_W) % GRID_W;
+                const gy = clamp(anchorFacility.gy + dy, 0, GRID_H - 1);
+                const cIdx = getCellIndex(gx, gy);
+                if (grid.terrain[cIdx] === 0) continue;
+                if (grid.population[cIdx] < MIN_AUTO_POP) continue;
+                if (grid.regionIndex[cIdx] !== REGIONS.findIndex((r) => r.id === targetHubRegionId)) {
+                  continue;
+                }
+                if (isCellValidForHub(gx, gy)) {
+                  cell = { gx, gy };
+                  break outer;
+                }
+              }
+            }
           }
-        );
+        }
+        if (!cell) {
+          cell = findBestBuildCellInRegion(
+            targetHubRegionId,
+            workingPlaced,
+            'hub',
+            state.unlockedNodes,
+            MIN_AUTO_POP,
+            isCellValidForHub
+          );
+        }
+
         const rawHubLL = resolveLonLat(cell.gx, cell.gy);
         const initialHubHex = lonLatToHex(rawHubLL.lon, rawHubLL.lat, HEX_MAX_LOD);
         const finalHubHex = autoOccupiedHexKeys.has(`${initialHubHex.col},${initialHubHex.row}`)

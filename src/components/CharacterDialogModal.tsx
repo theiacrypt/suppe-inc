@@ -271,15 +271,11 @@ export const ChaosArcModal: React.FC<ChaosArcModalProps> = ({
                   !unlockedDomains.has(legacyChoice.requiresDomain)
               );
               const eurShort = Boolean(d.upfrontEurCost && state.eur < d.upfrontEurCost);
-              const infShort = Boolean(d.upfrontInfCost && state.inf < d.upfrontInfCost);
-              const locked = domainLocked || eurShort || infShort;
+              const locked = domainLocked || eurShort;
 
               const costParts: string[] = [];
               if (d.upfrontEurCost) {
                 costParts.push(`${Math.round(d.upfrontEurCost).toLocaleString('de-DE')} €`);
-              }
-              if (d.upfrontInfCost) {
-                costParts.push(`${Math.round(d.upfrontInfCost).toLocaleString('de-DE')} INF`);
               }
 
               return (
@@ -320,8 +316,6 @@ export const ChaosArcModal: React.FC<ChaosArcModalProps> = ({
                       <span>
                         {eurShort
                           ? 'Liquide Mittel für Verfahrenskosten nicht ausreichend'
-                          : infShort
-                          ? 'Nicht genügend Einfluss verfügbar'
                           : 'Erforderliche Konzernvoraussetzung fehlt'}
                       </span>
                     </div>

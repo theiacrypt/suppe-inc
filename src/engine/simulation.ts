@@ -31,6 +31,8 @@ import {
   upgradeFacilityTier,
   upgradeFacilitiesBulkInRegion,
   rollOutLaunderingNetwork,
+  pruneIdleHubs,
+  pruneExcessLaunderers,
 } from './facilityManagement';
 import {
   aggregateModifiers,
@@ -61,6 +63,7 @@ import {
 } from './chaosEngine';
 import { computeComboLabState, createInitialComboLab } from './comboLabEngine';
 import { createInitialMissionSystem, tickMissionSystem } from './missionEngine';
+import { createInitialSandboxEnginesState, tickSandboxEngines } from './sandboxEngine';
 import {
   createInitialAlmanac,
   createInitialComedyDirector,
@@ -110,6 +113,8 @@ export {
   upgradeFacilityTier,
   upgradeFacilitiesBulkInRegion,
   rollOutLaunderingNetwork,
+  pruneIdleHubs,
+  pruneExcessLaunderers,
 };
 export const setRegionPrice = setRegionPriceMultiplier;
 
@@ -451,6 +456,7 @@ export function createNewGameState(
       peakDailyRevenue: 0,
       totalRevenueEur: 0,
       cumulativeGrossRevenueEur: 0,
+      cumulativePortions: 0,
       totalFacilitiesBuilt: 0,
       crisesMitigated: 0,
       eventsResolved: 0,
@@ -586,7 +592,7 @@ export function purchaseNode(
 ): { ok: boolean; error?: string; state: GameState; newSynergies: SynergyDef[] } {
   const check = checkNodePurchase(state, nodeId);
   if (check.alreadyOwned) {
-    return { ok: false, error: 'Bereits erforscht.', state, newSynergies: [] };
+    return { ok: false, error: 'Bereits freigeschaltet.', state, newSynergies: [] };
   }
   if (check.blockedByFlag) {
     return {
@@ -970,6 +976,8 @@ export function advanceDay(state: GameState): GameState {
       cumulativeGrossRevenueEur: round2(
         (current.stats.cumulativeGrossRevenueEur ?? 0) + Math.max(0, econ.finance.grossRevenueEur)
       ),
+      cumulativePortions:
+        (current.stats.cumulativePortions ?? 0) + Math.max(0, Math.round(econ.finance.totalPortions)),
       dominantDomain: getDominantDomain(current.unlockedNodes),
       daysToHalfWorld,
     },
@@ -1212,6 +1220,31 @@ export function advanceDay(state: GameState): GameState {
   incomingNews.push(...missionRes.news);
 
   const pressRes = tickReviewAndPress(current);
+  current = { ...current };
+
+  // 7c. Coupled 5-Engine Satire-Sandbox Core (Bipolar Physics, 10 Institutions, oncePerRun)
+  const sandboxRes = tickSandboxEngines(current);
+  const boundedSandboxCost = Math.min(
+    sandboxRes.extraDailyCostEur,
+    Math.max(0, current.finance.netProfitEur * 0.14)
+  );
+  if (sandboxRes.newTickerNews.length > 0) {
+    incomingNews.push(...sandboxRes.newTickerNews);
+  }
+  const mergedStoryQueue =
+    sandboxRes.newMilestoneStories.length > 0
+      ? enqueueStoryItemsArray(current.storyQueue ?? [], sandboxRes.newMilestoneStories)
+      : current.storyQueue ?? [];
+  current = {
+    ...current,
+    sandboxEngines: sandboxRes.sandboxEngines,
+    eur: round2(Math.max(0, current.eur - boundedSandboxCost)),
+    storyQueue: mergedStoryQueue,
+    speed:
+      sandboxRes.newMilestoneStories.some((s) => s.id.startsWith('exit_'))
+        ? 0
+        : current.speed,
+  };
   current = {
     ...current,
     reviews: pressRes.reviews,
@@ -1250,6 +1283,7 @@ export function advanceDay(state: GameState): GameState {
   if (
     oversightRes.enforcementTarget !== null &&
     !current.activeEnforcementNotice &&
+    !current.sandboxEngines?.berndCountered &&
     !current.activeChaosArc
   ) {
     const crackRes = triggerAuthorityCrackdown(current, oversightRes.enforcementTarget);

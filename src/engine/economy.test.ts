@@ -225,3 +225,116 @@ test('rollOutLaunderingNetwork deploys laundering across regions in one click an
   assert.ok(res.state.domainSystems.mafia.launderingCapacityPerDay >= 600);
 });
 
+test('bipolar interval system preserves coexisting extremes and evaluates all 4 predicates accurately', async () => {
+  const { deriveBipolarAxis, pureHigh, pureLow, hasHigh, hasLow, isParadox } = await import(
+    './sandboxEngine'
+  );
+  // Coexisting extremes: BOTH liquid (rawLow=90) and concrete (rawHigh=95)
+  const both = deriveBipolarAxis('viscosity', 90, 95, 0);
+  assert.ok(both.low > 70 && both.high > 70, 'Both poles must coexist without cancelling to 50');
+  assert.ok(both.paradox > 70, 'Paradox magnitude must reflect min(low, high)');
+  assert.equal(isParadox(both, 55), true);
+  assert.equal(hasHigh(both, 60), true);
+  assert.equal(hasLow(both, 60), true);
+  assert.equal(pureHigh(both, 60), false, 'Mixed extreme must not trigger pureHigh');
+  assert.equal(pureLow(both, 60), false, 'Mixed extreme must not trigger pureLow');
+
+  // Homogenizer compresses both poles consciously
+  const stabilized = deriveBipolarAxis('viscosity', 90, 95, 60);
+  assert.ok(stabilized.paradox < both.paradox, 'Homogenizer must shrink paradox magnitude');
+
+  // Pure cryo-cold low extreme
+  const cryo = deriveBipolarAxis('temperature', 80, 4, 0);
+  assert.equal(pureLow(cryo, 65), true);
+  assert.equal(isParadox(cryo, 25), false);
+});
+
+test('Laborratten + Uni-Kooperation counters Bernd oncePerRun, hands over to Wissenschaft and escalates to WHO at high addiction', async () => {
+  const { tickSandboxEngines } = await import('./sandboxEngine');
+  const de = REGIONS.find((r) => r.name === 'Deutschland')!;
+  let state = selectHqRegion(createNewGameState('FeldstudieTest', 'standard'), de.id);
+  state = {
+    ...state,
+    unlockedNodes: Array.from(
+      new Set([...state.unlockedNodes, 'spc_bio_laborratten', 'spc_uni_kooperation'])
+    ),
+    physics: { ...state.physics, addiction: 88 },
+  };
+  const tick1 = tickSandboxEngines(state);
+  assert.equal(tick1.sandboxEngines.berndCountered, true, 'Bernd must be countered permanently');
+  assert.equal(tick1.sandboxEngines.institutions.bernd.stage, 'countered');
+  assert.equal(tick1.sandboxEngines.institutions.bernd.handedOverTo, 'wissenschaft');
+  assert.ok(
+    tick1.newMilestoneStories.some((s) => s.id === 'exit_syn_sig_feldstudie'),
+    'Bernd exit scene must fire'
+  );
+  assert.ok(
+    tick1.newMilestoneStories.some((s) => s.id === 'rxn_tip_feldstudie_who'),
+    'WHO escalation dossier must fire when addiction >= 80'
+  );
+
+  // Day N+1: strict oncePerRun prevents duplicate exit or escalation popups
+  const tick2 = tickSandboxEngines({ ...state, sandboxEngines: tick1.sandboxEngines });
+  assert.equal(
+    tick2.newMilestoneStories.some((s) => s.id === 'exit_syn_sig_feldstudie'),
+    false,
+    'Exit scene must NEVER repeat'
+  );
+  assert.equal(
+    tick2.newMilestoneStories.some((s) => s.id === 'rxn_tip_feldstudie_who'),
+    false,
+    'WHO dossier must NEVER repeat'
+  );
+});
+
+test('pruneIdleHubs removes underutilized spare hubs while keeping retail coverage intact', async () => {
+  const { pruneIdleHubs } = await import('./facilityManagement');
+  const de = REGIONS.find((r) => r.name === 'Deutschland')!;
+  let state = selectHqRegion(createNewGameState('PruneHubsTest', 'standard'), de.id);
+  const f0 = state.placedFacilities[0];
+  state = {
+    ...state,
+    placedFacilities: [
+      { ...f0, role: 'retail', tierKey: 'stand' },
+      { ...f0, id: 'hub_active', role: 'hub', tierKey: 'zentralkueche', utilization: 0.72, gx: f0.gx + 1 },
+      { ...f0, id: 'hub_idle_1', role: 'hub', tierKey: 'zentralkueche', utilization: 0.02, gx: f0.gx + 2 },
+      { ...f0, id: 'hub_idle_2', role: 'hub', tierKey: 'zentralkueche', utilization: 0.04, gx: f0.gx + 3 },
+    ],
+  };
+  const res = pruneIdleHubs(state, 0.1);
+  assert.equal(res.ok, true);
+  assert.equal(res.removedCount, 2);
+  assert.ok(res.state.placedFacilities.some((f) => f.id === 'hub_active'));
+});
+
+test('pruneExcessLaunderers trims overbuilt wash-kitchens down to 1.75x inflow buffer', async () => {
+  const { pruneExcessLaunderers } = await import('./facilityManagement');
+  const de = REGIONS.find((r) => r.name === 'Deutschland')!;
+  let state = selectHqRegion(createNewGameState('PruneWashTest', 'standard'), de.id);
+  const f0 = state.placedFacilities[0];
+  state = {
+    ...state,
+    placedFacilities: Array.from({ length: 10 }, (_, idx) => ({
+      ...f0,
+      id: `fac_w_${idx}`,
+      gx: f0.gx + idx,
+      role: 'retail' as const,
+      specialization: 'schatten_waschkueche' as const,
+      exposureScore: 20 + idx * 4,
+    })),
+    domainSystems: {
+      ...state.domainSystems,
+      mafia: {
+        ...state.domainSystems.mafia,
+        dailyDirtyIncomeEur: 115,
+        launderingCapacityPerDay: 3800,
+      },
+    },
+  };
+  const res = pruneExcessLaunderers(state);
+  assert.equal(res.ok, true);
+  assert.equal(res.removedCount, 9, 'Should keep 1 wash-kitchen (380 >= 115*1.75) and trim 9');
+  assert.equal(res.newCapacityPerDay, 380);
+});
+
+

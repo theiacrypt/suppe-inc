@@ -50,12 +50,6 @@ function getOptionAvailability(
   if (opt.costEur && state.eur < opt.costEur) {
     reasons.push(`${formatNumber(opt.costEur)} € erforderlich`);
   }
-  if (opt.costRnd && state.rnd < opt.costRnd) {
-    reasons.push(`${formatNumber(opt.costRnd)} F&E erforderlich`);
-  }
-  if (opt.costInf && state.inf < opt.costInf) {
-    reasons.push(`${formatNumber(opt.costInf)} INF erforderlich`);
-  }
 
   return { disabled: reasons.length > 0, reasons };
 }
@@ -103,8 +97,6 @@ export const EventModal: React.FC<EventModalProps> = ({ event, state, onResolve 
               const { disabled, reasons } = getOptionAvailability(opt, state);
               const costParts: string[] = [];
               if (opt.costEur) costParts.push(`${formatNumber(opt.costEur)} €`);
-              if (opt.costRnd) costParts.push(`${formatNumber(opt.costRnd)} F&E`);
-              if (opt.costInf) costParts.push(`${formatNumber(opt.costInf)} INF`);
 
               return (
                 <button

@@ -754,10 +754,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                 const limitHit =
                   (spec.maxGlobal !== undefined && globalUsed >= spec.maxGlobal) ||
                   (spec.maxPerRegion !== undefined && regionUsed >= spec.maxPerRegion);
-                const canAfford =
-                  state.eur >= spec.costEur &&
-                  state.rnd >= spec.costRnd &&
-                  state.inf >= spec.costInf;
+                const canAfford = state.eur >= spec.costEur;
                 const canAssign =
                   !isActive && unlock.unlocked && !limitHit && canAfford && Boolean(onAssignSpecialization);
 
@@ -806,12 +803,6 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                       <div className="flex flex-wrap items-center gap-1.5 text-slate-300">
                         <span className={state.eur >= spec.costEur ? 'text-amber-300' : 'text-red-400'}>
                           {formatEur(spec.costEur)}
-                        </span>
-                        <span className={state.rnd >= spec.costRnd ? 'text-sky-300' : 'text-red-400'}>
-                          {spec.costRnd} F&amp;E
-                        </span>
-                        <span className={state.inf >= spec.costInf ? 'text-purple-300' : 'text-red-400'}>
-                          {spec.costInf} INF
                         </span>
                         {spec.maxGlobal !== undefined && (
                           <span className="rounded bg-slate-800 px-1 py-px text-[9px] text-slate-400">
@@ -951,10 +942,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                     state.discoveredSecrets ?? []
                   );
                   const slotsFull = installedModules.length >= slotLimit;
-                  const canAfford =
-                    state.eur >= mod.costEur &&
-                    state.rnd >= mod.costRnd &&
-                    state.inf >= mod.costInf;
+                  const canAfford = state.eur >= mod.costEur;
                   const canInstall =
                     unlock.unlocked && !slotsFull && canAfford && Boolean(onInstallModule);
 
@@ -998,12 +986,6 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[9.5px]">
                         <span className={state.eur >= mod.costEur ? 'text-amber-300' : 'text-red-400'}>
                           {formatEur(mod.costEur)}
-                        </span>
-                        <span className={state.rnd >= mod.costRnd ? 'text-sky-300' : 'text-red-400'}>
-                          {mod.costRnd} F&amp;E
-                        </span>
-                        <span className={state.inf >= mod.costInf ? 'text-purple-300' : 'text-red-400'}>
-                          {mod.costInf} INF
                         </span>
                       </div>
                       {!unlock.unlocked && (

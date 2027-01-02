@@ -109,8 +109,8 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                 Konzern-Codex &amp; Enzyklopädie
               </h2>
               <p className="text-xs text-slate-400">
-                {discoveredSet.size}/{SYNERGIES.length} Symbiosen entdeckt ·{' '}
-                {achievementSet.size}/{ACHIEVEMENTS.length} Erfolge ·{' '}
+                {discoveredSet.size} Symbiosen entdeckt ·{' '}
+                {achievementSet.size} Erfolge ·{' '}
                 {SYSTEM_TAGS.length} System-Tags
               </p>
             </div>
@@ -144,7 +144,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
             }`}
           >
             <Sparkles className="h-4 w-4" />
-            Symbiosen-Codex ({SYNERGIES.length})
+            Symbiosen-Codex ({discoveredSet.size})
           </button>
           <button
             type="button"
@@ -159,7 +159,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
             }`}
           >
             <Award className="h-4 w-4" />
-            Erfolge ({ACHIEVEMENTS.length})
+            Erfolge ({achievementSet.size})
           </button>
           <button
             type="button"
@@ -187,12 +187,12 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                 <div className="flex flex-wrap gap-1 rounded-xl border border-slate-700/80 bg-slate-950/75 p-1 text-xs">
                   {(
                     [
-                      { id: 'all', label: `Alle (${SYNERGIES.length})` },
+                      { id: 'all', label: 'Alle' },
                       { id: 'discovered', label: `Entdeckt (${discoveredSet.size})` },
                       { id: 'friction', label: `Reibungen (${frictionCount})` },
                       {
                         id: 'undiscovered',
-                        label: `Unentdeckt (${Math.max(0, SYNERGIES.length - discoveredSet.size)})`,
+                        label: 'Unentdeckt',
                       },
                     ] as const
                   ).map((st) => (

@@ -1383,34 +1383,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                     {effCost.eur.toLocaleString('de-DE')} €
                   </span>
                 )}
-                {effCost.rnd > 0 && (
-                  <>
-                    {effCost.eur > 0 && (
-                      <span className="text-[#57534E]" aria-hidden="true">
-                        ·
-                      </span>
-                    )}
-                    <span
-                      className={state.rnd >= effCost.rnd ? 'text-[#1C1917]' : 'text-[#991B1B]'}
-                    >
-                      {effCost.rnd.toLocaleString('de-DE')} F&amp;E
-                    </span>
-                  </>
-                )}
-                {effCost.inf > 0 && (
-                  <>
-                    {(effCost.eur > 0 || effCost.rnd > 0) && (
-                      <span className="text-[#57534E]" aria-hidden="true">
-                        ·
-                      </span>
-                    )}
-                    <span
-                      className={state.inf >= effCost.inf ? 'text-[#1C1917]' : 'text-[#991B1B]'}
-                    >
-                      {effCost.inf.toLocaleString('de-DE')} INF
-                    </span>
-                  </>
-                )}
               </div>
               {poolLabel && poolAvailable > 0 && (
                 <p className="mt-1 font-prose text-[13px] italic text-[#57534E]">

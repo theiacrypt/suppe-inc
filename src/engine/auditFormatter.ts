@@ -1,5 +1,5 @@
-import { AUDIT_TEMPLATE_MAP, NODE_MAP, REGION_MAP } from '../data';
-import type { AuditFinding, AuditOrigin } from '../types/game';
+import { AUDIT_TEMPLATE_MAP, FACILITY_TIER_LABELS, NODE_MAP, REGION_MAP } from '../data';
+import type { AuditFinding, AuditOrigin, GameState } from '../types/game';
 
 export interface RenderedAuditFinding {
   id: string;
@@ -89,4 +89,22 @@ export function formatAuditFindingForUi(finding: AuditFinding): RenderedAuditFin
     sourceNodeName,
     regionNames,
   };
+}
+
+/**
+ * Replaces any lingering internal facility IDs (e.g. `fac_113`) inside player-facing
+ * ticker headlines or press archive items with readable German facility labels.
+ */
+export function formatHeadlineForPlayer(text: string, state: GameState): string {
+  if (!text || !/\bfac_\d+\b/.test(text)) return text;
+  const byId = new Map(state.placedFacilities.map((f) => [f.id, f]));
+  return text.replace(/\bfac_\d+\b/g, (id) => {
+    const fac = byId.get(id);
+    if (!fac) return 'einer Filiale';
+    const customName = state.facilityNames?.[id]?.trim();
+    if (customName) return customName;
+    const tierLabel = FACILITY_TIER_LABELS[fac.tierKey] ?? 'Filiale';
+    const regionName = REGION_MAP[fac.regionId]?.name ?? fac.regionId;
+    return `${tierLabel} in ${regionName}`;
+  });
 }
