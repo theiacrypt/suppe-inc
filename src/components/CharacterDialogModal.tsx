@@ -15,82 +15,14 @@ export const CharacterPortrait: React.FC<{ id: CharacterId; size?: number }> = (
   id,
   size = 84,
 }) => {
-  if (id === 'bedenklich') {
-    return (
-      <img
-        src="/sprites/bedenklich.png"
-        width={size}
-        height={size}
-        alt="Dr. Bernd Bedenklich"
-        className="pixel-art shrink-0 border border-[#C7BBA6] bg-[#1D1B18] object-contain"
-      />
-    );
-  }
-  const accent = CHARACTER_DEFS[id].accent;
   return (
-    <svg
+    <img
+      src={`/sprites/${id}.png`}
       width={size}
       height={size}
-      viewBox="0 0 80 80"
-      className="shrink-0 border border-[#C7BBA6] bg-[#1D1B18]"
-    >
-      <circle cx="40" cy="40" r="36" fill={`${accent}22`} />
-      {id === 'alfredo' && (
-        <>
-          <circle cx="40" cy="36" r="16" fill="#f5d0b0" />
-          <path d="M 22 25 Q 40 12 58 25 L 54 30 L 26 30 Z" fill="#1f2937" />
-          <rect x="24" y="29" width="32" height="5" fill="#dc2626" />
-          <path d="M 30 43 Q 36 47 40 42 Q 44 47 50 43" fill="none" stroke="#111827" strokeWidth="3" strokeLinecap="round" />
-          <rect x="20" y="54" width="40" height="22" rx="6" fill="#111827" />
-          <path d="M 38 54 L 40 65 L 42 54 Z" fill="#ef4444" />
-        </>
-      )}
-      {id === 'remington' && (
-        <>
-          <circle cx="26" cy="30" r="9" fill="#94a3b8" />
-          <circle cx="54" cy="30" r="9" fill="#94a3b8" />
-          <circle cx="40" cy="40" r="15" fill="#64748b" />
-          <path d="M 28 24 C 24 10 56 10 52 24 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
-          <circle cx="34" cy="38" r="2.2" fill="#0f172a" />
-          <circle cx="46" cy="38" r="2.2" fill="#0f172a" />
-          <circle cx="40" cy="45" r="3" fill="#fda4af" />
-          <path d="M 26 56 Q 40 50 54 56 L 56 76 L 24 76 Z" fill="#ffffff" />
-        </>
-      )}
-      {id === 'lukas' && (
-        <>
-          <circle cx="40" cy="36" r="16" fill="#fed7aa" />
-          <path d="M 24 31 Q 40 16 56 31" fill="none" stroke="#7c3aed" strokeWidth="5" />
-          <circle cx="34" cy="36" r="2" fill="#1e293b" />
-          <circle cx="46" cy="36" r="2" fill="#1e293b" />
-          <path d="M 32 43 Q 40 49 48 43" fill="none" stroke="#1e293b" strokeWidth="2.2" />
-          <rect x="20" y="54" width="40" height="22" rx="8" fill="#7e22ce" />
-          <circle cx="40" cy="63" r="5" fill="#fde047" />
-        </>
-      )}
-      {id === 'ursula' && (
-        <>
-          <circle cx="40" cy="36" r="15" fill="#fde68a" />
-          <path d="M 22 30 Q 40 14 58 30 Z" fill="#4d7c0f" />
-          <rect x="26" y="29" width="28" height="4" fill="#a3e635" />
-          <circle cx="34" cy="36" r="2" fill="#1e293b" />
-          <circle cx="46" cy="36" r="2" fill="#1e293b" />
-          <line x1="34" y1="45" x2="46" y2="45" stroke="#1e293b" strokeWidth="2.2" />
-          <rect x="18" y="54" width="44" height="22" rx="5" fill="#3f6212" />
-          <circle cx="31" cy="62" r="3" fill="#facc15" />
-          <circle cx="39" cy="62" r="3" fill="#f87171" />
-        </>
-      )}
-      {id === 'astra' && (
-        <>
-          <circle cx="40" cy="38" r="22" fill="none" stroke="#67e8f9" strokeWidth="3" />
-          <circle cx="40" cy="38" r="15" fill="#bae6fd" />
-          <ellipse cx="40" cy="37" rx="13" ry="8" fill="#0e7490" fillOpacity="0.82" />
-          <path d="M 30 35 Q 40 31 50 35" fill="none" stroke="#e0f2fe" strokeWidth="2" />
-          <rect x="20" y="58" width="40" height="18" rx="6" fill="#0891b2" />
-        </>
-      )}
-    </svg>
+      alt={CHARACTER_DEFS[id].name}
+      className="pixel-art shrink-0 border border-[#C7BBA6] bg-[#1D1B18] object-contain"
+    />
   );
 };
 
