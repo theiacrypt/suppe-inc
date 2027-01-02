@@ -616,29 +616,48 @@ export function computeBuildPreviewAtCell(
     spoilagePct = Math.round(spRate * 100);
 
     const basePrice =
-      region.wealth === 'high' ? 2.75 : region.wealth === 'medium' ? 2.15 : 1.55;
-    const wealthPriceAdj = clamp(0.84 + (wealthIdx - 0.6) * 0.24, 0.72, 1.32);
-    const revFactor = Math.max(0.55, 1 + Math.min(state.mods.revenueMult, 320) / 160);
-    const price =
+      region.wealth === 'high' ? 4.8 : region.wealth === 'medium' ? 3.4 : 2.2;
+    const wealthPriceAdj = clamp(0.85 + (wealthIdx - 0.6) * 0.28, 0.72, 1.38);
+    const revFactor =
+      state.mods.revenueMult >= 0
+        ? 1 + Math.log1p(state.mods.revenueMult / 100) * 0.28
+        : Math.max(0.65, 1 + state.mods.revenueMult / 200);
+    const prestigeBonus = 1 + Math.log1p(Math.max(0, state.mods.prestige) / 120) * 0.14;
+    const addictionPriceBonus = 1 + state.physics.addiction * 0.0018;
+    const rawPrice =
       basePrice *
       wealthPriceAdj *
       pm *
       revFactor *
-      (1 + Math.min(state.mods.prestige, 400) * 0.0014) *
-      (1 + state.physics.addiction * 0.0024) *
+      prestigeBonus *
+      addictionPriceBonus *
       diff.revenueMult;
+    const maxWillingnessPrice =
+      basePrice * wealthPriceAdj * (state.physics.addiction >= 75 ? 2.85 : 2.15);
+    const price = Math.min(rawPrice, maxWillingnessPrice);
 
-    const netRev = estimatedDailyPortions * price * (1 - spRate);
-    const isSelfCook = tier.key === 'stand' || tier.key === 'dreirad' || tier.key === 'foodtruck';
-    const ingCost = estimatedDailyPortions * (isSelfCook ? 0.68 * 1.28 : 0.68) * opCostFactor * diff.costMult;
-    const rentCost = Math.max(46, tier.upkeepEur * 2.55) * localRentMult * localInflationMult * opCostFactor * diff.costMult;
+    const grossRev = estimatedDailyPortions * price;
+    const netRev = grossRev * (1 - spRate);
+    const ingredientRatio = clamp(0.35 + Math.max(0, revFactor - 1) * 0.08, 0.30, 0.44);
+    const ingCost = grossRev * ingredientRatio;
+    const cellRentFactor = clamp(0.78 + wealthIdx * 0.36, 0.6, 1.65);
+    const rentCost =
+      Math.max(34, tier.upkeepEur * 0.50) *
+      cellRentFactor *
+      localInflationMult *
+      opCostFactor *
+      diff.costMult;
     const staffCost =
-      Math.max(32, tier.upkeepEur * 1.9) *
+      Math.max(32, tier.upkeepEur * 0.56) *
+      cellRentFactor *
       localInflationMult *
       ((state.mods.activeTags['ratten_kueche'] ?? 0) > 0 ? 0.68 : 1.0) *
       opCostFactor *
       diff.costMult;
-    const logCost = (tier.upkeepEur * 0.35 + deliveryDays * (2.5 + tier.capacity * 0.012)) * opCostFactor * diff.costMult;
+    const logCost =
+      (tier.upkeepEur * 0.16 + deliveryDays * (2.5 + tier.capacity * 0.015)) *
+      opCostFactor *
+      diff.costMult;
 
     estimatedDailyProfitEur = round2(netRev - (ingCost + rentCost + staffCost + logCost));
   }

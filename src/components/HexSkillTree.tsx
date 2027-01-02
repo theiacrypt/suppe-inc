@@ -1475,6 +1475,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           animation: hexFogReveal 380ms ease-out both;
         }
         .hex-reveal-halo {
+          transform-box: fill-box;
           transform-origin: center;
           animation: hexRevealPulse 1.6s ease-in-out infinite;
         }
@@ -1681,15 +1682,19 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   >
                     {/* Spotlight Reveal Pulsing Halo */}
                     {isRevealTarget && (
-                      <polygon
-                        points={HEX_POINTS}
-                        fill="none"
-                        stroke={activeReveal?.accentColor ?? pal.color}
-                        strokeWidth={4.2}
-                        className="hex-reveal-halo"
+                      <g
+                        transform={tileScale !== 1 ? `scale(${tileScale})` : undefined}
                         filter="url(#hex-node-glow)"
                         pointerEvents="none"
-                      />
+                      >
+                        <polygon
+                          points={HEX_POINTS}
+                          fill="none"
+                          stroke={activeReveal?.accentColor ?? pal.color}
+                          strokeWidth={4.2}
+                          className="hex-reveal-halo"
+                        />
+                      </g>
                     )}
 
                     {/* Crisp selection halo */}

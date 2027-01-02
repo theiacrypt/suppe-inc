@@ -999,10 +999,10 @@ export function advanceDay(state: GameState): GameState {
     (nextConsecutiveLossDays >= 3 && runwayDays < 5 && econ.finance.totalCostsEur > 0);
   const overdraftInterestEur = acuteLiquidityStress
     ? round2(
-        Math.max(0, -cashBeforeOverdraft) * 0.025 +
-          (nextConsecutiveLossDays >= 3 && runwayDays < 5
-            ? econ.finance.totalCostsEur * 0.015
-            : 0)
+        Math.min(
+          econ.finance.totalCostsEur * 0.01,
+          Math.max(0, -cashBeforeOverdraft) * 0.015
+        )
       )
     : 0;
 

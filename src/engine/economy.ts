@@ -538,8 +538,9 @@ export function computeLocalInflationMult(
   if ((activeTags['ratten_kueche'] ?? 0) > 0) mitigation *= 0.68;
   if ((activeTags['kult_hingabe'] ?? 0) > 0) mitigation *= 0.74;
   if ((activeTags['militaer_freigabe'] ?? 0) > 0) mitigation *= 0.8;
-  // Minimum 25% of base inflation pressure stays so monopoly stays costly
-  const effectiveShareInflation = (clamp(marketShare, 0, 100) / 100) * 0.8 * Math.max(0.28, mitigation);
+  // Progressive monopoly cost curve: zero penalty below 20% local share, up to +32% at 100%
+  const shareFrac = clamp((marketShare - 20) / 80, 0, 1);
+  const effectiveShareInflation = Math.pow(shareFrac, 1.35) * 0.32 * Math.max(0.35, mitigation);
   return round2(1 + effectiveShareInflation);
 }
 
@@ -1271,10 +1272,10 @@ export function computeRegionAndGlobalEconomy(
       demandShareFactor = clamp(1 - (1 - demandShareFactor) * cannMult, 0.24, 1.0);
     }
 
-    // Dynamic fast-food counter-offensive (realistic market friction, no artificial hard cap!)
+    // Dynamic fast-food counter-offensive (realistic market friction, never wipes out early single stalls)
     let dynComp = 0;
-    if (!isCoup && prevReg.marketShare >= 35) {
-      dynComp = clamp((prevReg.marketShare - 30) * 0.65, 0, 22);
+    if (!isCoup && prevReg.marketShare >= 55) {
+      dynComp = clamp((prevReg.marketShare - 50) * 0.24, 0, 12);
     }
 
     const localPrCompShield = Math.min(14, (prCenterCountByRegion[region.id] ?? 0) * 6);
@@ -1308,8 +1309,8 @@ export function computeRegionAndGlobalEconomy(
       : 1.0;
 
     const saturationFriction =
-      !isCoup && prevReg.marketShare > 82
-        ? 1 - clamp((prevReg.marketShare - 82) / 18, 0, 1) * 0.22
+      !isCoup && prevReg.marketShare > 90
+        ? 1 - clamp((prevReg.marketShare - 90) / 10, 0, 1) * 0.08
         : 1.0;
 
     // Raw demand utilization before hub supply clamp (scaled by equilibrium customer trust)
@@ -1387,18 +1388,18 @@ export function computeRegionAndGlobalEconomy(
     const spLoss = grossRev * spoilageRate;
     const netRev = grossRev - spLoss;
 
-    // v4.0 Balanced Gastronomy P&L Cost Split (Target 12%..32% margin & >= 8d ROI, tuned from v3.0 log)
+    // v4.3 Balanced Gastronomy P&L Cost Split (aligned with advertised upkeepEur & sustainable early game)
     const ingredientRatio = clamp(
-      0.36 + Math.max(0, revenueFactor - 1) * 0.1 + (SELF_COOK_KEYS.has(fac.tierKey) ? 0.05 : 0),
-      0.32,
-      0.46
+      0.35 + Math.max(0, revenueFactor - 1) * 0.08,
+      0.30,
+      0.44
     );
     const ingredientsEur = grossRev * ingredientRatio * (hasRobots ? 0.92 : 1.0);
 
     const cellRentFactor = clamp(0.78 + wealthIdx * 0.36, 0.6, 1.65);
     const rentEur = isCoup
       ? 0
-      : Math.max(46, tier.upkeepEur * 0.72) *
+      : Math.max(34, tier.upkeepEur * 0.50) *
         cellRentFactor *
         localInflationMult *
         opCostFactorV3 *
@@ -1406,7 +1407,7 @@ export function computeRegionAndGlobalEconomy(
         rentStaffMult;
     const wageDiscount = hasRobots ? 0.45 : hasRatKitchen ? 0.68 : hasTempleVol ? 0.58 : 1.0;
     const staffEur =
-      Math.max(40, tier.upkeepEur * 0.76) *
+      Math.max(32, tier.upkeepEur * 0.56) *
       cellRentFactor *
       localInflationMult *
       wageDiscount *
