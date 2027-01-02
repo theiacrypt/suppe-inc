@@ -5595,7 +5595,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         ref={viewportRef}
         data-tour="world-map"
         aria-hidden={!isActive}
-        className={`canvas-zoom-surface relative h-full w-full overflow-hidden bg-[#060d1a] ${
+        className={`canvas-zoom-surface relative isolate z-0 h-full w-full overflow-hidden bg-[#060d1a] ${
           !isActive
             ? 'pointer-events-none'
             : isDragging

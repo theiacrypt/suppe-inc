@@ -23,6 +23,8 @@ export interface ExpandedArticle {
   headline: string;
   lead: string;
   body: string[];
+  redactedBodySegments?: Array<{ text: string; redacted?: boolean }>;
+  hasRedactions?: boolean;
   gameNote?: string;
   category: NewsItem['category'];
 }
@@ -723,6 +725,22 @@ export function expandNewsItemForReader(
 ): ExpandedArticle {
   const headline = formatHeadlineFn ? formatHeadlineFn(item.headline) : item.headline;
   const desk = inferNewsDesk(item);
+
+  if (item.redactedBodySegments && item.redactedBodySegments.length > 0) {
+    return {
+      id: item.id,
+      day: item.day,
+      desk,
+      byline: item.byline ?? `${NEWS_DESK_META[desk].label}-Redaktion`,
+      headline,
+      lead: item.lead ?? 'Ein aktueller Bericht aus der Redaktion der Suppdeutschen Zeitung.',
+      body: item.body ?? [],
+      redactedBodySegments: item.redactedBodySegments,
+      hasRedactions: Boolean(item.hasRedactions),
+      gameNote: item.gameNote,
+      category: item.category,
+    };
+  }
 
   if (item.body && item.body.length > 0) {
     return {

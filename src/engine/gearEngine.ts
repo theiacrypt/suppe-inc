@@ -9,6 +9,7 @@ import {
   STARTER_PATH_IDS,
   UPGRADE_PATHS,
 } from '../data';
+import { INTEL_REVEAL_NODE_IDS } from './intelEngine';
 import { getPoolCostAllowanceForNode } from './primitiveEngine';
 import { evaluateSynergies } from './synergyEngine';
 import {
@@ -398,6 +399,18 @@ export function checkNodePurchase(state: GameState, nodeId: string): NodePurchas
   const owned = new Set(state.unlockedNodes);
   const alreadyOwned = owned.has(nodeId);
 
+  if (!alreadyOwned && INTEL_REVEAL_NODE_IDS.has(nodeId) && (state.sandboxEngines?.intel?.intelLevel ?? 0) < 1) {
+    return {
+      canBuy: false,
+      alreadyOwned: false,
+      missingPrereqs: [],
+      missingCrossTabPrereqs: [],
+      missingEventGate: null,
+      missingResources: { eur: 0, rnd: 0, inf: 0 },
+      physicsWarnings: [],
+    };
+  }
+
   const unlockedPaths = getEffectiveUnlockedPaths(state);
   const lockedByPathId =
     node.pathId && !unlockedPaths.has(node.pathId) ? node.pathId : null;
@@ -650,6 +663,12 @@ export function isNodeVisibleInFog(
 ): boolean {
   const owned = new Set(state.unlockedNodes);
   if (owned.has(node.id)) return true;
+
+  // Covert intel reveal upgrades only appear once quiet anomalies have started (intelLevel >= 1)
+  if (INTEL_REVEAL_NODE_IDS.has(node.id)) {
+    const intelLevel = state.sandboxEngines?.intel?.intelLevel ?? 0;
+    if (intelLevel < 1) return false;
+  }
 
   const unlockedPaths = getEffectiveUnlockedPaths(state);
   const pathId = node.pathId ?? NODE_PATH_MAP[node.id]?.id;

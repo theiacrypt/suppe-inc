@@ -176,6 +176,19 @@ export interface SandboxReactionDef {
   accentColor?: string;
 }
 
+export interface RedactedSegment {
+  text: string;
+  redacted?: boolean;
+}
+
+export interface IntelState {
+  intelLevel: 0 | 1 | 2 | 3;
+  intelRevealed: boolean;
+  intelRevealedByNodeId?: string;
+  intelFirstActiveDay?: number;
+  triggeredIntelAnomalies: string[];
+}
+
 export interface SandboxEnginesState {
   physics: SandboxPhysicsState;
   media: MediaCultureState;
@@ -192,6 +205,8 @@ export interface SandboxEnginesState {
   berndCountered: boolean;
   berndExitId?: string;
   berndExitDay?: number;
+  /** Covert Geheimdienst state (hidden until revealed by an asymmetric upgrade) */
+  intel?: IntelState;
   /** Human-readable causal links for the collapsible diagnostics drawer */
   liveFeedbackChains: string[];
 }

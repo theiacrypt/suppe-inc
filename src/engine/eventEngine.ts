@@ -547,42 +547,15 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     title: 'Ordnungsauflage auf Betriebsstätte',
     category: 'crisis',
     pressureId: 'hygieneDruck',
-    triggerReason: 'Mindestens ein Standort überschreitet die Aufsichtsschwelle und sammelt Verzugstage.',
-    body: 'Das örtliche Ordnungsamt hat eine laufende Auflage verhängt. Ohne Gegenmaßnahme laufen Bußgelder auf und nach 8 Verzugstagen droht eine gezielte Vollstreckung.',
+    triggerReason: 'Mindestens ein Standort steht unter laufender Beobachtung der Aufsichtsstellen.',
+    body: 'Die zuständige Stelle hat eine formelle Beanstandung in die Behörden-Akte aufgenommen. Prüfe passende Konter-Upgrades im Entwicklungsbaum, bevor sich weitere Stellen einschalten.',
     options: [
       {
-        id: 'opt_auflage_recall',
-        label: 'Freiwilliger Chargen-Rückruf',
-        desc: 'Zieht auffällige Ware aus dem Umlauf und senkt die Exponiertheit nach 3 Tagen Vorlauf.',
-        effects: {
-          startPreventionMeasure: 'chargen_rueckruf',
-          newsText: 'Freiwilliger Chargen-Rückruf gestartet – die Aufsicht registriert Kooperation.',
-        },
-      },
-      {
-        id: 'opt_auflage_compliance',
-        label: 'Externes Prüf- & Rechtsmandat',
-        desc: 'Unabhängige Prüfer begleiten die Akte und dämpfen neue Auflagen über 10 Tage.',
-        effects: {
-          startPreventionMeasure: 'compliance_etat',
-          newsText: 'Externes Prüf- & Rechtsmandat übernimmt die formelle Begleitung der Auflagen.',
-        },
-      },
-      {
-        id: 'opt_auflage_rebuild',
-        label: 'Diskrete Standort-Nachrüstung',
-        desc: 'Schleusen, Schallschutz und getrennte Entsorgung reduzieren lokale Sichtungsbefunde.',
-        effects: {
-          startPreventionMeasure: 'standort_umbau',
-          newsText: 'Standort-Nachrüstung beauftragt – der Umbau läuft in 2 Tagen an.',
-        },
-      },
-      {
         id: 'opt_auflage_wait',
-        label: 'Vorerst beobachten',
-        desc: 'Keine sofortige Maßnahme. Alle Auflagen bleiben oben unter „Aufsicht“ einsehbar.',
+        label: 'Akte zur Kenntnis nehmen',
+        desc: 'Alle aktiven Stellen und möglichen Konter-Wege bleiben oben in der Behörden-Akte einsehbar.',
         effects: {
-          newsText: 'Auflagen bleiben unter Beobachtung; die Rechtsabteilung hält Akten bereit.',
+          newsText: 'Behörden-Beanstandung wurde protokolliert; die Konzernleitung prüft passende Gegenmaßnahmen.',
         },
       },
     ],
@@ -594,17 +567,8 @@ export const EVENT_TEMPLATES: Record<string, GameEvent> = {
     category: 'crisis',
     pressureId: 'fahndungsDruck',
     triggerReason: 'Der Nebenbestand wächst schneller, als er verbucht werden kann.',
-    body: 'Die Kassetten im Nebenraum schließen kaum noch. Unverbuchte Bestände sind bei einer Vollstreckung vollständig pfändbar. Um den Stau abzubauen, weise einer Filiale die Spezialrolle „Schatten-Waschküche“ (+380 €/T.) zu oder baue das Modul „Hinterzimmer-Safe“ (+180 €/T.) ein.',
+    body: 'Die Kassetten im Nebenraum schließen kaum noch. Unverbuchte Bestände sind bei einer Prüfung vollständig pfändbar. Um den Stau abzubauen, weise einer Filiale die Spezialrolle „Schatten-Waschküche“ (+380 €/T.) zu oder baue das Modul „Hinterzimmer-Safe“ (+180 €/T.) ein.',
     options: [
-      {
-        id: 'opt_sg_compliance',
-        label: 'Rechtsmandat hinzuziehen',
-        desc: 'Sichert laufende Prüfungen formell ab, während du Waschküchen oder Safes einrichtest.',
-        effects: {
-          startPreventionMeasure: 'compliance_etat',
-          newsText: 'Wirtschaftsprüfer entlasten die Bilanzspuren, während Nebenbestände abgebaut werden.',
-        },
-      },
       {
         id: 'opt_sg_wait',
         label: 'Selbst in einer Filiale einrichten',
@@ -3109,7 +3073,7 @@ function enrichOperationalEvent(ev: GameEvent, state: GameState): GameEvent {
     const fines = Math.round(ov.dailyFinesEur).toLocaleString('de-DE');
     return {
       ...ev,
-      body: `${ov.citedFacilityCount} ${ov.citedFacilityCount === 1 ? 'Standort steht' : 'Standorte stehen'} unter Ordnungsauflage (max. ${ov.maxCitationDays}/8 Verzugstage, Bußgelder −${fines} €/T.). Wähle jetzt eine Präventions-Maßnahme, bevor es zur Vollstreckung kommt.`,
+      body: `${ov.citedFacilityCount} ${ov.citedFacilityCount === 1 ? 'Standort steht' : 'Standorte stehen'} unter laufender Ordnungsauflage (Bußgelder −${fines} €/T.). Prüfe die Behörden-Akte und passende Konter-Upgrades im Entwicklungsbaum.`,
     };
   }
   if (ev.id === 'evt_ops_schwarzgeld_stau' && state.domainSystems?.mafia) {

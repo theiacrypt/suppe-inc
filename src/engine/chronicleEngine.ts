@@ -1,5 +1,6 @@
 import { ALL_NODES, SYNERGY_MAP } from '../data';
 import { getDisplaySoupName } from './comboLabEngine';
+import { buildChronicleIntelPayoff } from './intelEngine';
 import { SANDBOX_REACTIONS } from './sandboxEngine';
 import type {
   GameState,
@@ -1053,6 +1054,15 @@ export function buildRunChronicleSummary(
   const chronicleText = generateChronicleWithEndKind(state, archetypeId, aura.suppenaura, seed, endedKind);
   const highlights = curateRunHighlights(state);
   const funStats = curateRunFunStats(state);
+  const intelPayoff = buildChronicleIntelPayoff(state);
+  if (intelPayoff.highlight) {
+    highlights.unshift(intelPayoff.highlight);
+    if (highlights.length > 4) highlights.length = 4;
+  }
+  if (intelPayoff.stat) {
+    funStats.unshift(intelPayoff.stat);
+    if (funStats.length > 5) funStats.length = 5;
+  }
 
   return {
     runId,

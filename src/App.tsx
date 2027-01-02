@@ -24,7 +24,7 @@ import {
 import { formatHeadlineForPlayer } from './engine/auditFormatter';
 import { ALL_NODES } from './data';
 import { TOUR_MAP } from './data/tourSteps';
-import { checkNodePurchase } from './engine/gearEngine';
+import { checkNodePurchase, isNodeVisibleInFog } from './engine/gearEngine';
 import { buildFacilityAtCell } from './engine/expansion';
 import { computeEffectivePaused, type ActiveView } from './engine/pauseState';
 import { computeUiLayerInteraction } from './engine/uiTransition';
@@ -85,6 +85,7 @@ import {
   recordTelemetryAction,
   recordTelemetryPopup,
 } from './engine/telemetryLogger';
+import { INTEL_REVEAL_NODE_IDS, resolveIntelState } from './engine/intelEngine';
 import { ensureRunId, uploadTelemetry } from './engine/telemetrySync';
 import { getNearestRegionId } from './engine/worldGrid';
 import {
@@ -953,10 +954,12 @@ export function App() {
     uiLayer.appViewShortcutsEnabled,
   ]);
 
-  // Compute total buyable upgrades across the single 1-tab canvas
+  // Compute total buyable upgrades across the single 1-tab canvas (strictly matching fog visibility)
   const buyableCount = useMemo<number>(() => {
     if (!gameState) return 0;
-    return ALL_NODES.filter((n) => checkNodePurchase(gameState, n.id).canBuy).length;
+    return ALL_NODES.filter(
+      (n) => isNodeVisibleInFog(gameState, n) && checkNodePurchase(gameState, n.id).canBuy
+    ).length;
   }, [gameState]);
 
   // Internal helper to initialize a fresh game with guaranteed runId
@@ -1425,6 +1428,20 @@ export function App() {
           soundEngine.playSynergy();
         } else {
           soundEngine.playBubble();
+        }
+        if (INTEL_REVEAL_NODE_IDS.has(nodeId) && res.state.sandboxEngines) {
+          const nextIntel = resolveIntelState(res.state);
+          return {
+            ...res.state,
+            sandboxEngines: {
+              ...res.state.sandboxEngines,
+              intel: {
+                ...nextIntel,
+                intelRevealed: true,
+                intelRevealedByNodeId: nextIntel.intelRevealedByNodeId ?? nodeId,
+              },
+            },
+          };
         }
         return res.state;
       });
@@ -2108,8 +2125,8 @@ export function App() {
         </div>
       )}
 
-      {/* Main Content Area: Live WorldMap is ALWAYS the primary stage; isolated so drawers never leak over header/footer/modals */}
-      <main className="relative z-10 isolate min-h-0 flex-1 overflow-hidden">
+      {/* Main Content Area: Live WorldMap is ALWAYS the primary stage; isolated at z-0 so drawers/dots never leak over header/footer/modals */}
+      <main className="relative z-0 isolate min-h-0 flex-1 overflow-hidden">
         <WorldMap
           state={gameState}
           selectedRegionId={selectedRegionId}
@@ -2206,7 +2223,7 @@ export function App() {
             </div>
 
             {/* Airy Single-Tab Hex-Tree Canvas over shimmering WorldMap */}
-            <div className="relative min-h-0 flex-1 overflow-hidden">
+            <div className="relative isolate z-0 min-h-0 flex-1 overflow-hidden">
               <HexSkillTree
                 state={gameState}
                 focusNodeId={focusNodeId}
@@ -2242,6 +2259,7 @@ export function App() {
         onCloseControlled={() => setNewsArchiveOpen(false)}
         hideFloatingToast
         formatHeadline={(text) => formatHeadlineForPlayer(text, gameState)}
+        intelRevealed={Boolean(gameState.sandboxEngines?.intel?.intelRevealed)}
       />
 
       {/* Bottom Full-Width Single-Line News Ticker */}
@@ -2256,7 +2274,7 @@ export function App() {
       {/* Slide-Over Menü Drawer */}
       {menuOpen && (
         <div
-          className="fixed inset-0 z-[45] flex justify-end bg-slate-950/65 backdrop-blur-xs"
+          className="fixed inset-0 z-[60] flex justify-end bg-slate-950/65 backdrop-blur-xs"
           onClick={() => setMenuOpen(false)}
           role="dialog"
           aria-modal="true"
@@ -2271,8 +2289,8 @@ export function App() {
                 <div className="truncate text-sm font-bold text-slate-100">
                   {gameState.companyName}
                 </div>
-                <div className="font-mono text-[10px] text-amber-300/85">
-                  Tag {gameState.day} · {gameState.finance.seasonLabel}
+                <div className="truncate font-mono text-[10px] text-amber-300/85">
+                  {computeSuppenaura(gameState).auraTitle}
                 </div>
               </div>
               <button
@@ -2639,6 +2657,7 @@ export function App() {
         <OversightQuickPopover
           state={gameState}
           onClose={() => setOversightOpen(false)}
+          onOpenUpgrades={() => setActiveView('upgrades')}
           onStartPreventionMeasure={handleStartPreventionMeasure}
           onJumpToFacility={(facilityId, regionId) => {
             setActiveView('map');

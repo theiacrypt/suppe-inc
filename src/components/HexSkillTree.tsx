@@ -1433,7 +1433,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   };
 
   return (
-    <div className="relative flex h-full min-h-0 w-full overflow-hidden bg-transparent text-[#EBE5D8]">
+    <div className="relative isolate z-0 flex h-full min-h-0 w-full overflow-hidden bg-transparent text-[#EBE5D8]">
       <style>{`
         @keyframes hexFogReveal {
           from { opacity: 0; }
@@ -1576,13 +1576,14 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 const isRevealTarget = revealHighlightIds.has(node.id);
                 const interactionKind = interactionPartnerMap.get(node.id) ?? null;
                 const isAffordable = Boolean(!owned && check?.canBuy);
+                const isLocked = Boolean(!owned && !isAffordable && check && !check.canBuy && check.reason !== 'Nicht genug Geld');
                 const dimmed =
                   activeReveal
                     ? !isRevealTarget
                     : hasActiveFilter && !matchesFilter(node);
                 const Icon = getNodeIcon(node);
                 const kind: TileKind = node.tileKind ?? 'standard';
-                const tileScale = kind === 'keystone' ? 1.1 : 1.0;
+                const tileScale = 1.0;
 
                 const fill = owned
                   ? pal.color
@@ -1592,6 +1593,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   ? '#26221D'
                   : kind === 'bridge'
                   ? '#182126'
+                  : isLocked
+                  ? '#141311'
                   : '#1B1916';
                 const fillOpacity = owned
                   ? 0.28
@@ -1599,6 +1602,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   ? 0.22
                   : isAffordable
                   ? 0.96
+                  : isLocked
+                  ? 0.7
                   : 0.92;
                 const stroke = owned
                   ? pal.border
@@ -1606,32 +1611,26 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   ? pal.color
                   : isAffordable
                   ? '#FDE68A'
+                  : isLocked
+                  ? '#2E2A25'
                   : kind === 'bridge'
-                  ? '#22D3EE'
-                  : kind === 'keystone'
-                  ? '#EAB308'
-                  : kind === 'core'
-                  ? pal.border
+                  ? '#164E63'
                   : '#57534E';
                 const strokeWidth = isRevealTarget
                   ? 3.4
                   : owned
-                  ? kind === 'keystone'
-                    ? 3.2
-                    : 2.8
+                  ? 2.4
                   : isAffordable
                   ? 2.8
-                  : kind === 'core' || kind === 'keystone'
-                  ? 2.3
-                  : kind === 'bridge'
-                  ? 2.0
+                  : isLocked
+                  ? 1.2
                   : 1.7;
 
                 return (
                   <g
                     key={node.id}
                     transform={`translate(${pos.x}, ${pos.y})`}
-                    opacity={dimmed ? (activeReveal ? 0.28 : 0.16) : 1}
+                    opacity={dimmed ? (activeReveal ? 0.28 : 0.16) : isLocked ? 0.55 : 1}
                     className="hex-fog-node cursor-pointer transition-opacity duration-300"
                     onMouseEnter={() => {
                       if (!activeReveal) setHoveredId(node.id);
@@ -1708,7 +1707,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       strokeDasharray={kind === 'bridge' && !owned ? '6 3' : undefined}
                       transform={tileScale !== 1 ? `scale(${tileScale})` : undefined}
                       className={isAffordable && !activeReveal ? 'hex-buyable-pulse' : undefined}
-                      filter={owned || isRevealTarget ? 'url(#hex-node-glow)' : undefined}
+                      filter={isAffordable && !activeReveal ? 'url(#hex-node-glow)' : undefined}
                     />
 
                     {/* Subtle inner rim */}
@@ -1721,22 +1720,20 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                           ? '#ffffff'
                           : isAffordable
                           ? '#f59e0b'
-                          : kind === 'keystone'
-                          ? '#facc15'
-                          : kind === 'core'
-                          ? pal.border
+                          : isLocked
+                          ? '#2E2A25'
                           : '#44403C'
                       }
                       strokeOpacity={
                         owned || isRevealTarget
-                          ? 0.28
+                          ? 0.24
                           : isAffordable
-                          ? 0.45
-                          : kind === 'keystone' || kind === 'core'
                           ? 0.55
+                          : isLocked
+                          ? 0.2
                           : 0.35
                       }
-                      strokeWidth={kind === 'keystone' || kind === 'core' ? 1.4 : 0.9}
+                      strokeWidth={0.9}
                       transform={tileScale !== 1 ? `scale(${tileScale})` : undefined}
                       pointerEvents="none"
                     />
@@ -1766,14 +1763,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       </g>
                     )}
 
-                    {/* Tiny Keystone badge dot */}
-                    {kind === 'keystone' && (
-                      <g transform="translate(0, 28)" pointerEvents="none">
-                        <circle r={7} fill="#a16207" stroke="#141311" strokeWidth={1.6} />
-                        <Star className="h-3 w-3" x={-4.5} y={-4.5} width={9} height={9} color="#fef08a" fill="#fef08a" />
-                      </g>
-                    )}
-
                     {/* Tiny top-right check dot when owned */}
                     {owned && (
                       <g transform="translate(22, -22)" pointerEvents="none">
@@ -1787,19 +1776,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                           strokeLinejoin="round"
                         />
                       </g>
-                    )}
-
-                    {/* Tiny top-right amber dot when ready to research */}
-                    {isAffordable && (
-                      <circle
-                        cx={22}
-                        cy={-22}
-                        r={5}
-                        fill="#f59e0b"
-                        stroke="#141311"
-                        strokeWidth={2}
-                        pointerEvents="none"
-                      />
                     )}
 
                     {/* Facility Module/Role badge */}

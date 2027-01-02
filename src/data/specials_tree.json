@@ -1139,7 +1139,7 @@
         "targetPressure": "fahndungsDruck",
         "factor": 0.45
       },
-      "desc": "ZAHNRAD-SCHLÜSSEL: Entzieht Gesundheitsämtern & Polizei das Prüfrecht.",
+      "desc": "Entzieht Gesundheitsämtern & Polizei das Prüfrecht.",
       "hiddenIslandId": "H_MILITAER",
       "tileKind": "secret",
       "clusterId": "specials_militaer"
@@ -2394,7 +2394,7 @@
         "targetPressure": "fahndungsDruck",
         "factor": 0.45
       },
-      "desc": "ZAHNRAD-SCHLÜSSEL: Steuerbefreiung und starker Schutz vor Behörden.",
+      "desc": "Steuerbefreiung und starker Schutz vor Behörden.",
       "hiddenIslandId": "H_GURU",
       "tileKind": "keystone",
       "clusterId": "specials_guru"
@@ -2770,7 +2770,7 @@
         "targetPressure": "fahndungsDruck",
         "factor": 0.4
       },
-      "desc": "ZAHNRAD-SCHLÜSSEL: Entzieht Entwicklung und Zutaten irdischer Aufsicht.",
+      "desc": "Entzieht Entwicklung und Zutaten irdischer Aufsicht.",
       "hiddenIslandId": "H_RAUMFAHRT",
       "tileKind": "secret",
       "clusterId": "specials_raumfahrt"

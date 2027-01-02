@@ -653,6 +653,8 @@ export interface NewsItem {
   byline?: string;
   lead?: string;
   body?: string[];
+  redactedBodySegments?: Array<{ text: string; redacted?: boolean }>;
+  hasRedactions?: boolean;
   gameNote?: string;
   articleId?: string;
 }

@@ -680,7 +680,7 @@
       "tags": [
         "auto_expansion"
       ],
-      "desc": "SCHLÜSSEL-UPGRADE: Aktiviert vollautomatische globale Filial-Expansion.",
+      "desc": "Aktiviert vollautomatische globale Filial-Expansion.",
       "tileKind": "standard",
       "clusterId": "infrastruktur_industrie"
     },

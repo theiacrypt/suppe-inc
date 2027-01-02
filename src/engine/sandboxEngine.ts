@@ -1,4 +1,9 @@
 import { NODE_MAP } from '../data';
+import {
+  INTEL_ANOMALIES,
+  INTEL_REVEAL_NODE_IDS,
+  deriveIntelLevel,
+} from './intelEngine';
 import type { GameState, NewsItem, StoryModalItem } from '../types/game';
 import type {
   BipolarAxisId,
@@ -7,6 +12,7 @@ import type {
   EcologySupplyState,
   InstitutionId,
   InstitutionState,
+  IntelState,
   JurisdictionConflict,
   MediaCultureState,
   SandboxEnginesState,
@@ -1321,6 +1327,61 @@ export function tickSandboxEngines(state: GameState): SandboxTickResult {
     legalCostsEurPerDay,
   };
 
+  // Covert Geheimdienst intel state (hidden until unlocked via one of 5 asymmetric upgrades)
+  const gdAttention = institutions.geheimdienst?.attention ?? 0;
+  const intelLevel = deriveIntelLevel(gdAttention);
+  const unlockedRevealNode = state.unlockedNodes.find((id) => INTEL_REVEAL_NODE_IDS.has(id));
+  const intelRevealed = Boolean(prev?.intel?.intelRevealed || unlockedRevealNode);
+  const intelRevealedByNodeId = prev?.intel?.intelRevealedByNodeId ?? unlockedRevealNode;
+  const intelFirstActiveDay =
+    prev?.intel?.intelFirstActiveDay ?? (intelLevel >= 1 ? state.day : undefined);
+  const triggeredIntelAnomalies = [...(prev?.intel?.triggeredIntelAnomalies ?? [])];
+
+  if (intelLevel >= 1) {
+    const nextAnomaly = INTEL_ANOMALIES.find(
+      (a) => a.stage <= intelLevel && !triggeredIntelAnomalies.includes(a.id)
+    );
+    if (nextAnomaly) {
+      triggeredIntelAnomalies.push(nextAnomaly.id);
+      const lastNodeId =
+        state.unlockedNodes.length > 0
+          ? state.unlockedNodes[state.unlockedNodes.length - 1]
+          : undefined;
+      const triggerLabel =
+        (lastNodeId ? NODE_MAP[lastNodeId]?.name : undefined) ?? 'den Produktionsdaten';
+      const segs = nextAnomaly.segments(state.companyName, state.day, triggerLabel);
+      const hasRedactions = segs.some((s) => Boolean(s.redacted));
+      const deskKey = nextAnomaly.desk.toLowerCase() as 'lokales' | 'amtliches' | 'wirtschaft';
+      const bylineMap = {
+        lokales: 'Aus der Lokalredaktion',
+        wirtschaft: 'Wirtschaftsredaktion',
+        amtliches: 'Amtliche Chronik',
+      } as const;
+      newTickerNews.push({
+        id: nextAnomaly.id,
+        day: state.day,
+        category: deskKey === 'amtliches' ? 'warning' : 'info',
+        desk: deskKey,
+        byline: bylineMap[deskKey],
+        headline: nextAnomaly.headline(state.companyName),
+        lead:
+          deskKey === 'amtliches'
+            ? 'In den Unterlagen tauchten ungewöhnliche Vermerke auf.'
+            : 'Am Rand des Tagesgeschäfts sorgte ein kleines Detail für Stirnrunzeln.',
+        redactedBodySegments: segs,
+        hasRedactions,
+      });
+    }
+  }
+
+  const intel: IntelState = {
+    intelLevel,
+    intelRevealed,
+    ...(intelRevealedByNodeId ? { intelRevealedByNodeId } : {}),
+    ...(intelFirstActiveDay !== undefined ? { intelFirstActiveDay } : {}),
+    triggeredIntelAnomalies,
+  };
+
   return {
     sandboxEngines: {
       physics,
@@ -1335,6 +1396,7 @@ export function tickSandboxEngines(state: GameState): SandboxTickResult {
       berndCountered,
       berndExitId,
       berndExitDay,
+      intel,
       liveFeedbackChains: feedbackChains.slice(0, 6),
     },
     newTickerNews,

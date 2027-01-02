@@ -421,28 +421,37 @@ export interface OversightQuickPopoverProps {
   onStartPreventionMeasure?: (measureId: GovernanceMeasureId) => void;
   onJumpToFacility?: (facilityId: string, regionId: string) => void;
   onJumpToRegion?: (regionId: string) => void;
+  onOpenUpgrades?: () => void;
 }
+
+const STAGE_LABEL_DE: Record<string, { label: string; tone: string }> = {
+  watching: { label: 'beobachtet', tone: 'text-[#854D0E]' },
+  active: { label: 'ermittelt', tone: 'text-[#991B1B]' },
+  conflict: { label: 'im Zuständigkeitsstreit', tone: 'text-[#0E7490]' },
+  countered: { label: 'ausgekontert', tone: 'text-[#14532D]' },
+};
 
 export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
   state,
   onClose,
-  onStartPreventionMeasure,
-  onJumpToFacility,
-  onJumpToRegion,
+  onOpenUpgrades,
 }) => {
-  const governance = state.governance ?? createInitialGovernanceState();
-  const eq = state.equilibrium ?? createInitialEquilibriumState();
-  const renderedFindings = (state.auditFindings ?? []).map(formatAuditFindingForUi);
+  const institutions = state.sandboxEngines?.institutions;
+  const gdInst = institutions?.geheimdienst;
+  const gdAttention = gdInst?.attention ?? 0;
+  const intelLevel = gdAttention >= 65 ? 3 : gdAttention >= 35 ? 2 : gdAttention >= 15 ? 1 : 0;
+  const intelRevealed = Boolean(state.sandboxEngines?.intel?.intelRevealed);
 
-  const skepticismEffPct = Math.round(
-    getSkepticismEffectiveness(governance.skepticismLevel) * 100
-  );
-  const skepticismLabel = getSkepticismLabel(governance.skepticismLevel);
-  const maxExp = eq.oversight?.maxSiteExposure ?? 0;
-  const citedCount = eq.oversight?.citedFacilityCount ?? 0;
+  const visibleInstitutions = institutions
+    ? Object.values(institutions).filter((inst) => {
+        if (inst.stage === 'dormant') return false;
+        if (inst.id === 'geheimdienst' && !intelRevealed) return false;
+        return true;
+      })
+    : [];
 
   const sealedRegionEntries = Object.entries(
-    governance.probation?.sealedRegionsUntilDay ?? {}
+    state.governance?.probation?.sealedRegionsUntilDay ?? {}
   )
     .filter(([, untilDay]) => untilDay > state.day)
     .map(([regionId, untilDay]) => ({
@@ -451,27 +460,18 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
       daysLeft: Math.max(1, untilDay - state.day),
     }));
 
-  const citedFacilities = state.placedFacilities
-    .filter((f) => (f.citationDays ?? 0) > 0 || (f.exposureScore ?? 0) >= 65)
-    .sort(
-      (a, b) =>
-        (b.citationDays ?? 0) - (a.citationDays ?? 0) ||
-        (b.exposureScore ?? 0) - (a.exposureScore ?? 0)
-    )
-    .slice(0, 6);
-
-  const activeHotspots = (eq.oversight?.hotspotRegions ?? [])
-    .filter((h) => h.weightedScore >= 1.0 || h.streakDays > 0)
-    .sort((a, b) => b.streakDays - a.streakDays || b.weightedScore - a.weightedScore)
-    .slice(0, 5);
+  const hasVisibleConflicts = (state.sandboxEngines?.conflicts ?? []).filter((c) => {
+    if (intelRevealed) return true;
+    return c.pair[0] !== 'geheimdienst' && c.pair[1] !== 'geheimdienst';
+  });
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-start justify-center bg-[#0F0E0C]/55 px-3 pt-14 backdrop-blur-[2px] sm:justify-start sm:pl-16"
+      className="fixed inset-0 z-[60] flex items-start justify-center bg-[#0F0E0C]/55 px-3 pt-14 backdrop-blur-[2px] sm:justify-start sm:pl-16"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Standort-Aufsicht und Prävention"
+      aria-label="Behörden-Akte"
     >
       <div
         className="dossier-sheet dossier-modal-enter flex max-h-[calc(100vh-80px)] w-full max-w-lg flex-col overflow-hidden border border-[#C7BBA6] shadow-2xl"
@@ -481,28 +481,19 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
           <div>
             <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold text-[#57534E]">
               <ShieldAlert className="h-3.5 w-3.5 text-[#991B1B]" />
-              <span>Aufsicht, Auflagen &amp; Prävention</span>
+              <span>Behörden-Akte · {state.companyName}</span>
             </div>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
-              <span
-                className={`font-mono text-base font-bold tabular-nums ${
-                  citedCount > 0
-                    ? 'text-[#991B1B]'
-                    : maxExp >= 55
-                    ? 'text-[#854D0E]'
-                    : 'text-[#1C1917]'
-                }`}
-              >
-                Exponiertheit {maxExp.toFixed(0)} / 100
+              <span className="font-display text-base font-bold text-[#1C1917]">
+                {visibleInstitutions.length > 0
+                  ? `${visibleInstitutions.length} ${visibleInstitutions.length === 1 ? 'aktive Stelle' : 'aktive Stellen'}`
+                  : 'Keine offenen Vorgänge'}
               </span>
-              <span className="text-xs text-[#57534E]">
-                {citedCount > 0
-                  ? `${citedCount} ${citedCount === 1 ? 'Auflage' : 'Auflagen'}`
-                  : 'Unauffällig'}
-                {(eq.oversight?.dailyFinesEur ?? 0) > 0
-                  ? ` · −${fmtEur(eq.oversight.dailyFinesEur)}/T.`
-                  : ''}
-              </span>
+              {sealedRegionEntries.length > 0 && (
+                <span className="text-xs font-medium text-[#991B1B]">
+                  · {sealedRegionEntries.length} {sealedRegionEntries.length === 1 ? 'Sperrgebiet' : 'Sperrgebiete'}
+                </span>
+              )}
             </div>
           </div>
           <button
@@ -519,232 +510,107 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
         </div>
 
         <div className="flex-1 space-y-3.5 overflow-y-auto px-4 py-3.5 text-xs">
-          {/* Status strip */}
-          <div className="dossier-recessed grid grid-cols-3 gap-2 px-3 py-2.5">
-            <div>
-              <div className="text-[10px] text-[#57534E]">Prüfer-Skepsis</div>
-              <div className="font-semibold text-[#1C1917]">{skepticismLabel}</div>
-              <div className="font-mono text-[10px] text-[#57534E] tabular-nums">
-                Wirkung {skepticismEffPct} %
+          {/* Sealed regions */}
+          {sealedRegionEntries.length > 0 && (
+            <div className="dossier-recessed border border-[#991B1B]/30 px-3 py-2">
+              <div className="font-mono text-[10px] font-semibold text-[#991B1B]">
+                Aktuelle Sperrgebiete
               </div>
-            </div>
-            <div>
-              <div className="text-[10px] text-[#57534E]">Bewährung</div>
-              {governance.probation.daysRemaining > 0 ? (
-                <div className="font-mono font-semibold text-[#14532D] tabular-nums">
-                  {governance.probation.daysRemaining} T. (−
-                  {Math.round(governance.probation.dampingFactor * 100)} %)
-                </div>
-              ) : (
-                <div className="text-[#1C1917]">Keine aktiv</div>
-              )}
-            </div>
-            <div>
-              <div className="text-[10px] text-[#57534E]">Sperrgebiete</div>
-              {sealedRegionEntries.length > 0 ? (
-                <div className="font-mono text-[10.5px] font-semibold text-[#991B1B] tabular-nums">
-                  {sealedRegionEntries.map((s) => `${s.name} (${s.daysLeft}T)`).join(', ')}
-                </div>
-              ) : (
-                <div className="text-[#1C1917]">Alle frei</div>
-              )}
-            </div>
-          </div>
-
-          {/* Current audit findings */}
-          {renderedFindings.length > 0 && (
-            <div className="space-y-1.5">
-              <div className="font-mono text-[10px] font-semibold text-[#57534E]">
-                Aktuelle Hinweise ({renderedFindings.length})
-              </div>
-              <div className="divide-y divide-[#C7BBA6]/70 border border-[#C7BBA6] bg-[#EAE2D3]/60 px-3 py-1">
-                {renderedFindings.slice(0, 4).map((item) => {
-                  const tone =
-                    item.severity === 'kritisch'
-                      ? 'text-[#991B1B]'
-                      : item.severity === 'warnung'
-                      ? 'text-[#854D0E]'
-                      : 'text-[#14532D]';
-                  return (
-                    <div key={item.id} className="py-1.5">
-                      <div className="flex flex-wrap items-baseline gap-1.5">
-                        <AlertTriangle className={`h-3 w-3 shrink-0 ${tone}`} />
-                        <span className={`font-mono text-[10px] font-semibold ${tone}`}>
-                          {item.severityLabel}
-                        </span>
-                        <span className="font-semibold text-[#1C1917]">{item.headline}</span>
-                      </div>
-                      <p className="mt-0.5 font-prose text-[11.5px] leading-snug text-[#3F3A34]">
-                        {item.body}
-                      </p>
-                    </div>
-                  );
-                })}
+              <div className="mt-0.5 text-[11.5px] font-semibold text-[#1C1917]">
+                {sealedRegionEntries.map((s) => `${s.name} (${s.daysLeft} T.)`).join(', ')}
               </div>
             </div>
           )}
 
-          {/* Cited facilities & regional hotspots (clickable to jump!) */}
-          {(citedFacilities.length > 0 || activeHotspots.length > 0) && (
-            <div className="space-y-2 border-t border-[#C7BBA6] pt-2.5">
-              {citedFacilities.length > 0 && (
-                <div>
-                  <div className="mb-1 font-mono text-[10px] font-semibold text-[#57534E]">
-                    Auffällige Standorte ({citedFacilities.length})
-                  </div>
-                  <div className="space-y-1">
-                    {citedFacilities.map((fac) => {
-                      const facName =
-                        state.facilityNames?.[fac.id] ||
-                        FACILITY_TIER_LABELS[fac.tierKey] ||
-                        fac.tierKey;
-                      const regName = REGION_MAP[fac.regionId]?.name ?? fac.regionId;
-                      const cited = (fac.citationDays ?? 0) > 0;
-                      return (
-                        <button
-                          key={fac.id}
-                          type="button"
-                          onClick={() => {
-                            soundEngine.playClick();
-                            onClose();
-                            onJumpToFacility?.(fac.id, fac.regionId);
-                          }}
-                          className="flex w-full items-center justify-between gap-2 border border-[#C7BBA6] bg-[#DDD2BE]/60 px-2.5 py-1.5 text-left transition hover:border-[#854D0E]"
-                        >
-                          <span className="flex min-w-0 items-center gap-1.5">
-                            <Crosshair className="h-3 w-3 shrink-0 text-[#854D0E]" />
-                            <span className="truncate font-semibold text-[#1C1917]">{facName}</span>
-                            <span className="truncate text-[10.5px] text-[#57534E]">{regName}</span>
-                          </span>
-                          <span
-                            className={`shrink-0 font-mono text-[10.5px] font-semibold tabular-nums ${
-                              cited ? 'text-[#991B1B]' : 'text-[#854D0E]'
-                            }`}
-                          >
-                            {Math.round(fac.exposureScore ?? 0)}/100
-                            {cited ? ` · ${fac.citationDays}/8T` : ''}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {activeHotspots.length > 0 && (
-                <div>
-                  <div className="mb-1 font-mono text-[10px] font-semibold text-[#57534E]">
-                    Regionale Schwerpunkte ({activeHotspots.length})
-                  </div>
-                  <div className="space-y-1">
-                    {activeHotspots.map((hs) => {
-                      const regName = REGION_MAP[hs.regionId]?.name ?? hs.regionId;
-                      const isQuorum = hs.weightedScore >= 3.0;
-                      return (
-                        <button
-                          key={hs.regionId}
-                          type="button"
-                          onClick={() => {
-                            soundEngine.playClick();
-                            onClose();
-                            onJumpToRegion?.(hs.regionId);
-                          }}
-                          className="flex w-full items-center justify-between gap-2 border border-[#C7BBA6] bg-[#DDD2BE]/60 px-2.5 py-1.5 text-left transition hover:border-[#854D0E]"
-                        >
-                          <span className="font-semibold text-[#1C1917]">{regName}</span>
-                          <span
-                            className={`font-mono text-[10.5px] font-semibold tabular-nums ${
-                              isQuorum ? 'text-[#991B1B]' : 'text-[#854D0E]'
-                            }`}
-                          >
-                            Last {hs.weightedScore.toFixed(1).replace('.', ',')}/3,0 · {hs.streakDays}/5T
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+          {/* Active institutions list */}
+          {visibleInstitutions.length === 0 ? (
+            <div className="dossier-recessed px-3.5 py-4 text-center text-[#57534E]">
+              <p className="font-prose text-[12.5px] leading-relaxed">
+                Auf dem Schreibtisch liegt aktuell keine offene Akte. Die zuständigen Stellen
+                haben offenbar noch keinen Anlass für ein eigenes Aktenzeichen gefunden.
+              </p>
             </div>
-          )}
-
-          {/* Active measures */}
-          {governance.activeMeasures.length > 0 && (
-            <div className="border-t border-[#C7BBA6] pt-2.5">
-              <div className="mb-1 font-mono text-[10px] font-semibold text-[#57534E]">
-                Laufende Maßnahmen
-              </div>
-              <div className="space-y-1">
-                {governance.activeMeasures.map((active) => {
-                  const def = GOVERNANCE_MEASURE_DEFS[active.measureId];
-                  const isWarmup = active.warmupDaysLeft > 0;
-                  return (
-                    <div
-                      key={`${active.measureId}-${active.startedDay}`}
-                      className="flex items-baseline justify-between gap-2 border border-[#C7BBA6]/80 bg-[#EAE2D3]/60 px-2.5 py-1.5"
-                    >
-                      <span className="font-semibold text-[#1C1917]">{def.title}</span>
-                      <span
-                        className={`font-mono text-[10.5px] font-semibold tabular-nums ${
-                          isWarmup ? 'text-[#854D0E]' : 'text-[#14532D]'
-                        }`}
-                      >
-                        {isWarmup
-                          ? `Vorlauf ${active.warmupDaysLeft} T.`
-                          : `Aktiv ${active.activeDaysLeft} T.`}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Prevention measures */}
-          <div className="space-y-2 border-t border-[#C7BBA6] pt-2.5">
-            <div className="font-mono text-[10px] font-semibold text-[#57534E]">
-              Präventions-Maßnahmen anordnen
-            </div>
-            {MEASURE_ORDER.map((measureId) => {
-              const def = GOVERNANCE_MEASURE_DEFS[measureId];
-              const quote = getGovernanceMeasureQuote(state, measureId);
-              return (
-                <div
-                  key={measureId}
-                  className="flex items-start justify-between gap-3 border border-[#C7BBA6] bg-[#EAE2D3]/50 px-3 py-2"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-display text-[13px] font-semibold text-[#1C1917]">
-                      {def.title}
-                    </div>
-                    <div className="mt-0.5 font-mono text-[10px] text-[#57534E] tabular-nums">
-                      {fmtEur(quote.upfrontEur)}
-                      {quote.dailyUpkeepEur > 0 ? ` · ${fmtEur(quote.dailyUpkeepEur)}/T.` : ''}
-                      {` · ${quote.warmupDays}T Vorlauf / ${quote.activeDays}T`}
-                    </div>
-                    {!quote.canStart && quote.reason && (
-                      <div className="mt-0.5 text-[10px] text-[#991B1B]">{quote.reason}</div>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={!quote.canStart || !onStartPreventionMeasure}
-                    onClick={() => {
-                      soundEngine.playClick();
-                      onStartPreventionMeasure?.(measureId);
-                    }}
-                    className={`shrink-0 whitespace-nowrap border px-2.5 py-1.5 text-[10.5px] font-semibold transition ${
-                      quote.canStart && onStartPreventionMeasure
-                        ? 'border-[#1C1917] bg-[#1C1917] text-[#F5EFE4] hover:bg-[#312C27]'
-                        : 'cursor-not-allowed border-[#C7BBA6] bg-[#DDD2BE] text-[#78716C]'
+          ) : (
+            <div className="space-y-2">
+              {visibleInstitutions.map((inst) => {
+                const st = STAGE_LABEL_DE[inst.stage] ?? {
+                  label: inst.stage,
+                  tone: 'text-[#57534E]',
+                };
+                const isGeheimdienst = inst.id === 'geheimdienst';
+                return (
+                  <div
+                    key={inst.id}
+                    className={`border px-3 py-2.5 ${
+                      isGeheimdienst
+                        ? 'border-[#854D0E]/60 bg-[#EAE0CE]'
+                        : 'border-[#C7BBA6] bg-[#EAE2D3]/60'
                     }`}
                   >
-                    {quote.alreadyActive ? 'Aktiv' : 'Starten'}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-display text-[13.5px] font-bold text-[#1C1917]">
+                        {inst.name}
+                      </span>
+                      <span className={`shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wide ${st.tone}`}>
+                        {st.label}
+                      </span>
+                    </div>
+                    <p className="mt-1 font-prose text-[11.5px] leading-snug text-[#3F3A34]">
+                      Zuständigkeit: {inst.jurisdictionScope}. Anlass: {inst.primaryDriver}.
+                    </p>
+                    {inst.counteredByLabel && (
+                      <p className="mt-1 text-[10.5px] font-semibold text-[#14532D]">
+                        Ausgekontert durch: {inst.counteredByLabel}
+                      </p>
+                    )}
+                    {inst.stage === 'active' && onOpenUpgrades && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playClick();
+                          onClose();
+                          onOpenUpgrades();
+                        }}
+                        className="mt-1.5 inline-flex items-center gap-1 border border-[#854D0E]/50 bg-[#DDD2BE] px-2 py-1 text-[10.5px] font-semibold text-[#1C1917] transition hover:border-[#854D0E]"
+                      >
+                        <Crosshair className="h-3 w-3 text-[#854D0E]" />
+                        Konter im Upgrade-Baum prüfen
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Visible jurisdiction conflicts */}
+          {hasVisibleConflicts.length > 0 && (
+            <div className="space-y-1.5 border-t border-[#C7BBA6] pt-2.5">
+              <div className="font-mono text-[10px] font-semibold text-[#57534E]">
+                Laufende Zuständigkeitsstreits ({hasVisibleConflicts.length})
+              </div>
+              <div className="space-y-1">
+                {hasVisibleConflicts.map((c) => (
+                  <div
+                    key={c.id}
+                    className="border border-[#0E7490]/35 bg-[#E0F2FE]/25 px-3 py-1.5 text-[11px] text-[#1C1917]"
+                  >
+                    <span className="font-semibold">{c.topic}</span>
+                    <span className="text-[#57534E]"> · {c.dampingLabel}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Mysterious redacted footnote only at intelLevel >= 2 before reveal */}
+          {!intelRevealed && intelLevel >= 2 && (
+            <div className="border-t border-dashed border-[#C7BBA6] pt-2.5">
+              <div className="font-mono text-[10px] text-[#78716C]">
+                [Aktenzeichen entfernt] — Vorgang ██████ nicht einsehbar.
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

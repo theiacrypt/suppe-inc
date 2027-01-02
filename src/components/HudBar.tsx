@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { formatHeadlineForPlayer } from '../engine/auditFormatter';
 import { getEmpireTitle } from '../engine/reviewPressEngine';
+import { renderRedactedSegmentsText } from '../engine/intelEngine';
 import { soundEngine } from '../engine/sound';
 import type { ActiveView } from '../engine/pauseState';
 import type { GameState } from '../types/game';
@@ -136,24 +137,25 @@ export const HudBar: React.FC<HudBarProps> = ({
     !isInUpgrades &&
     (undersuppliedCount > 0 || showDirtyCashAlert || showSpoilageAlert);
 
-  const probationDays = state.governance?.probation?.daysRemaining ?? 0;
+  const intelRevealed = Boolean(state.sandboxEngines?.intel?.intelRevealed);
+  const visibleActiveInstitutions = state.sandboxEngines?.institutions
+    ? Object.values(state.sandboxEngines.institutions).filter((inst) => {
+        if (inst.id === 'geheimdienst' && !intelRevealed) return false;
+        return inst.stage === 'active' || inst.stage === 'conflict';
+      })
+    : [];
+  const visibleActiveCount = visibleActiveInstitutions.length;
+  const hasVisibleConflict = visibleActiveInstitutions.some((i) => i.stage === 'conflict');
 
-  const hasOversightAlert =
-    citedCount > 0 || activeHotspotCount > 0 || hasCriticalFinding || maxExposure >= 55 || findingsCount > 0;
+  const hasOversightAlert = visibleActiveCount > 0 || hasVisibleConflict;
 
-  const revisionTone =
-    citedCount > 0 || activeHotspotCount > 0 || hasCriticalFinding
-      ? 'border-[#991B1B]/75 bg-[#2A1414] text-[#FCA5A5] hover:border-[#DC2626]'
-      : maxExposure >= 55 || findingsCount > 0
-      ? 'border-[#854D0E]/75 bg-[#261D12] text-[#FDE68A] hover:border-[#D97706]'
-      : 'border-[#2E2A25] bg-[#1C1A17] text-[#C8C0B4] hover:border-[#854D0E]/70';
+  const revisionTone = hasVisibleConflict
+    ? 'border-[#0E7490]/75 bg-[#0C2630] text-[#67E8F9] hover:border-[#22D3EE]'
+    : visibleActiveCount > 0
+    ? 'border-[#991B1B]/75 bg-[#2A1414] text-[#FCA5A5] hover:border-[#DC2626]'
+    : 'border-[#2E2A25] bg-[#1C1A17] text-[#C8C0B4] hover:border-[#854D0E]/70';
 
-  const revisionLabel =
-    citedCount > 0
-      ? `${citedCount}`
-      : findingsCount > 0
-      ? `${findingsCount}`
-      : '';
+  const revisionLabel = visibleActiveCount > 0 ? `${visibleActiveCount}` : '';
 
   const handleFastClick = () => {
     soundEngine.playClick();
@@ -340,10 +342,10 @@ export const HudBar: React.FC<HudBarProps> = ({
           className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2 font-mono text-[11px] font-semibold tabular-nums transition ${revisionTone} ${
             hasOversightAlert ? '' : 'opacity-80 hover:opacity-100'
           }`}
-          title={`Aufsicht & Akteure öffnen · ${citedCount} aktive Auflagen${
-            probationDays > 0 ? ` · Bewährung (${probationDays}T)` : ''
+          title={`Behörden-Akte öffnen · ${visibleActiveCount} aktive ${
+            visibleActiveCount === 1 ? 'Stelle' : 'Stellen'
           }`}
-          aria-label="Aufsicht und Akteure öffnen"
+          aria-label="Behörden-Akte öffnen"
         >
           <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
           <span className="hidden md:inline">Aufsicht</span>
@@ -535,8 +537,14 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({
   onOpenNewsArchive,
 }) => {
   const latestNews = state.news[0] ?? null;
+  const intelRevealed = Boolean(state.sandboxEngines?.intel?.intelRevealed);
   const displayHeadline = latestNews
-    ? formatHeadlineForPlayer(latestNews.headline, state)
+    ? latestNews.redactedBodySegments && latestNews.redactedBodySegments.length > 0
+      ? `${formatHeadlineForPlayer(latestNews.headline, state)} — ${renderRedactedSegmentsText(
+          latestNews.redactedBodySegments,
+          intelRevealed
+        )}`
+      : formatHeadlineForPlayer(latestNews.headline, state)
     : null;
 
   return (
@@ -556,6 +564,17 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({
             <span className="shrink-0 font-mono text-[10px] font-semibold tabular-nums text-[#C8963E]">
               T{latestNews.day}
             </span>
+            {latestNews.hasRedactions && (
+              <span
+                className={`shrink-0 rounded border px-1 py-px font-mono text-[9px] font-semibold uppercase tracking-wide ${
+                  intelRevealed
+                    ? 'border-amber-500/45 bg-amber-950/50 text-amber-200'
+                    : 'border-stone-700 bg-stone-900 text-stone-400'
+                }`}
+              >
+                {intelRevealed ? 'Entschlüsselt' : 'Geschwärzt'}
+              </span>
+            )}
             <span className="min-w-0 flex-1 truncate font-prose text-[12px] text-[#EBE5D8] group-hover:text-white">
               {displayHeadline}
             </span>

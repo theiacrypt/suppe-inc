@@ -6,6 +6,7 @@ import {
   Star,
   X,
 } from 'lucide-react';
+import { renderRedactedSegmentsText } from '../engine/intelEngine';
 import {
   NEWS_DESK_META,
   NEWS_DESK_ORDER,
@@ -24,6 +25,7 @@ export interface NewsTickerProps {
   onCloseControlled?: () => void;
   hideFloatingToast?: boolean;
   formatHeadline?: (headline: string) => string;
+  intelRevealed?: boolean;
 }
 
 const AUTO_HIDE_MS = 5500;
@@ -37,6 +39,7 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
   onCloseControlled,
   hideFloatingToast = false,
   formatHeadline,
+  intelRevealed = false,
 }) => {
   const [internalOpen, setInternalOpen] = useState(false);
   const [feedTab, setFeedTab] = useState<'press' | 'reviews'>(controlledTab ?? 'press');
@@ -335,6 +338,17 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                                 <span className="font-mono text-[10px] tabular-nums text-slate-400">
                                   Tag {item.day}
                                 </span>
+                                {article.hasRedactions && (
+                                  <span
+                                    className={`rounded border px-1.5 py-px font-mono text-[9.5px] font-semibold uppercase tracking-wide ${
+                                      intelRevealed
+                                        ? 'border-amber-500/45 bg-amber-950/50 text-amber-200'
+                                        : 'border-stone-700 bg-stone-900 text-stone-400'
+                                    }`}
+                                  >
+                                    {intelRevealed ? 'Entschlüsselt' : 'Geschwärzt'}
+                                  </span>
+                                )}
                               </div>
                               <h3
                                 className={`font-serif leading-snug text-stone-100 ${
@@ -345,7 +359,12 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                               </h3>
                               {!expanded && (
                                 <p className="line-clamp-1 text-xs text-slate-400">
-                                  {article.lead}
+                                  {article.redactedBodySegments
+                                    ? renderRedactedSegmentsText(
+                                        article.redactedBodySegments,
+                                        intelRevealed
+                                      )
+                                    : article.lead}
                                 </p>
                               )}
                             </div>
@@ -372,10 +391,45 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                               </p>
 
                               <div className="mt-3 space-y-2.5 text-[13px] leading-relaxed text-stone-200/95">
-                                {article.body.map((paragraph, idx) => (
-                                  <p key={idx}>{paragraph}</p>
-                                ))}
+                                {article.redactedBodySegments &&
+                                article.redactedBodySegments.length > 0 ? (
+                                  <p>
+                                    {article.redactedBodySegments.map((seg, sIdx) =>
+                                      seg.redacted ? (
+                                        intelRevealed ? (
+                                          <mark
+                                            key={sIdx}
+                                            className="rounded-xs border-b border-amber-400/50 bg-amber-500/20 px-1 text-amber-200"
+                                            title="Rückwirkend entschlüsselt"
+                                          >
+                                            {seg.text}
+                                          </mark>
+                                        ) : (
+                                          <span
+                                            key={sIdx}
+                                            title="Stelle geschwärzt"
+                                            className="mx-0.5 inline-block select-none rounded-xs border border-stone-800 bg-stone-950 px-1 font-mono text-[11px] tracking-widest text-stone-700"
+                                          >
+                                            ██████
+                                          </span>
+                                        )
+                                      ) : (
+                                        <span key={sIdx}>{seg.text}</span>
+                                      )
+                                    )}
+                                  </p>
+                                ) : (
+                                  article.body.map((paragraph, idx) => (
+                                    <p key={idx}>{paragraph}</p>
+                                  ))
+                                )}
                               </div>
+
+                              {article.hasRedactions && intelRevealed && (
+                                <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-950/25 px-3 py-1.5 text-[11px] text-amber-200/90">
+                                  Entschlüsselt — zuvor geschwärzte Stellen wurden rückwirkend wiederhergestellt.
+                                </div>
+                              )}
 
                               {article.gameNote && (
                                 <div className="mt-3.5 rounded-lg border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-[11.5px] leading-snug text-amber-200/90">

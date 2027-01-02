@@ -6892,7 +6892,7 @@
             "targetPressure": "fahndungsDruck",
             "factor": 0.45
           },
-          "desc": "ZAHNRAD-SCHLÜSSEL: Entzieht Gesundheitsämtern & Polizei das Prüfrecht.",
+          "desc": "Entzieht Gesundheitsämtern & Polizei das Prüfrecht.",
           "tileKind": "secret",
           "clusterId": "specials_militaer",
           "pathId": "path_military",
@@ -8360,7 +8360,7 @@
             "targetPressure": "fahndungsDruck",
             "factor": 0.4
           },
-          "desc": "ZAHNRAD-SCHLÜSSEL: Entzieht Entwicklung und Zutaten irdischer Aufsicht.",
+          "desc": "Entzieht Entwicklung und Zutaten irdischer Aufsicht.",
           "tileKind": "secret",
           "clusterId": "specials_raumfahrt",
           "pathId": "path_space",
@@ -9888,7 +9888,7 @@
           "tags": [
             "auto_expansion"
           ],
-          "desc": "SCHLÜSSEL-UPGRADE: Aktiviert vollautomatische globale Filial-Expansion.",
+          "desc": "Aktiviert vollautomatische globale Filial-Expansion.",
           "tileKind": "standard",
           "clusterId": "infrastruktur_industrie",
           "pathId": "path_corporate",
@@ -11244,6 +11244,37 @@
           "costWeight": 2.4,
           "scalesWithLateGame": true,
           "fogLookahead": 2
+        },
+        {
+          "id": "intel_tech_line_scanner",
+          "domain": "tech",
+          "q": 2,
+          "r": 10,
+          "name": "Leitungs-Analyse & Frequenz-Scanner",
+          "cost": {
+            "eur": 42000,
+            "rnd": 0,
+            "inf": 0
+          },
+          "prereq": [
+            "rez_tech_soylent_basis"
+          ],
+          "secret": true,
+          "tileKind": "standard",
+          "clusterId": "rezept_tech",
+          "branchId": "tech_v4",
+          "tags": [
+            "tech_hype"
+          ],
+          "mods": {
+            "opCostMult": -2
+          },
+          "desc": "Prüft das leise Knacken in der Bestell-Hotline und durchleuchtet fremde Funkbänder rund um die Werke.",
+          "flavorText": "Das Knacken kam nicht vom alten Kupferkabel.",
+          "pathId": "path_techbro",
+          "scalesWithLateGame": true,
+          "costWeight": 1,
+          "fogLookahead": 1
         }
       ]
     },
@@ -12143,6 +12174,37 @@
           "costWeight": 2.4,
           "scalesWithLateGame": true,
           "fogLookahead": 2
+        },
+        {
+          "id": "intel_media_leak_desk",
+          "domain": "medien",
+          "q": -6,
+          "r": 17,
+          "name": "Investigative Leak-Redaktion",
+          "cost": {
+            "eur": 48000,
+            "rnd": 0,
+            "inf": 0
+          },
+          "prereq": [
+            "spc_med_casting_show"
+          ],
+          "secret": true,
+          "tileKind": "standard",
+          "clusterId": "specials_medien",
+          "branchId": "medien_v4",
+          "tags": [
+            "showbiz_glamour"
+          ],
+          "mods": {
+            "demand": 2
+          },
+          "desc": "Beschafft die ungeschwärzten Original-Druckfahnen aus dem Satzarchiv, bevor jemand sie abfordert.",
+          "flavorText": "Durchschlagpapier vergisst deutlich weniger als offizielle Protokolle.",
+          "pathId": "path_showbiz",
+          "scalesWithLateGame": true,
+          "costWeight": 1,
+          "fogLookahead": 1
         }
       ]
     },
@@ -13341,7 +13403,7 @@
             "targetPressure": "fahndungsDruck",
             "factor": 0.45
           },
-          "desc": "ZAHNRAD-SCHLÜSSEL: Steuerbefreiung und starker Schutz vor Behörden.",
+          "desc": "Steuerbefreiung und starker Schutz vor Behörden.",
           "tileKind": "keystone",
           "clusterId": "specials_guru",
           "pathId": "path_wellness_cult",
@@ -13651,6 +13713,36 @@
           "scalesWithLateGame": true,
           "costWeight": 2.4,
           "fogLookahead": 2
+        },
+        {
+          "id": "intel_guru_shield_hood",
+          "domain": "guru",
+          "q": -13,
+          "r": 15,
+          "name": "Abgeschirmte Aluhut-Kesselhaube",
+          "cost": {
+            "eur": 110000,
+            "rnd": 0,
+            "inf": 0
+          },
+          "prereq": [
+            "spc_guru_start"
+          ],
+          "secret": true,
+          "tileKind": "standard",
+          "clusterId": "specials_guru",
+          "tags": [
+            "kult_hingabe"
+          ],
+          "mods": {
+            "demand": 2
+          },
+          "desc": "Schirmt den Hauptkessel gegen ungebetene Fremdsignale ab und macht zurückgeworfene Wellen sichtbar.",
+          "flavorText": "Erst lachten alle über die Haube — bis der Bus vor Werk 2 plötzlich umparkte.",
+          "pathId": "path_wellness_cult",
+          "scalesWithLateGame": true,
+          "costWeight": 1,
+          "fogLookahead": 1
         }
       ]
     },
@@ -14660,6 +14752,36 @@
           "costWeight": 2.4,
           "scalesWithLateGame": true,
           "fogLookahead": 2
+        },
+        {
+          "id": "intel_mafia_counter_watch",
+          "domain": "mafia",
+          "q": -22,
+          "r": 15,
+          "name": "Gegenbeschattung",
+          "cost": {
+            "eur": 95000,
+            "rnd": 0,
+            "inf": 0
+          },
+          "prereq": [
+            "spc_mafia_kontakt"
+          ],
+          "secret": true,
+          "tileKind": "standard",
+          "clusterId": "specials_mafia",
+          "tags": [
+            "tarnung"
+          ],
+          "mods": {
+            "revenueMult": 2
+          },
+          "desc": "Klärt diskret, wem der Lieferwagen von „Blumenhof Krause“ vor dem Werkstor wirklich gehört.",
+          "flavorText": "Niemand liefert drei Tage lang Schnittblumen ohne eine einzige Blume.",
+          "pathId": "path_underworld",
+          "scalesWithLateGame": true,
+          "costWeight": 1,
+          "fogLookahead": 1
         }
       ]
     },
@@ -15962,6 +16084,36 @@
           "costWeight": 2.4,
           "scalesWithLateGame": true,
           "fogLookahead": 2
+        },
+        {
+          "id": "intel_bio_vent_rats",
+          "domain": "biologie",
+          "q": -8,
+          "r": -4,
+          "name": "Abhör-Ratten im Lüftungsschacht",
+          "cost": {
+            "eur": 62000,
+            "rnd": 0,
+            "inf": 0
+          },
+          "prereq": [
+            "spc_bio_laborratten"
+          ],
+          "secret": true,
+          "tileKind": "standard",
+          "clusterId": "specials_biologie",
+          "tags": [
+            "ratten_kueche"
+          ],
+          "mods": {
+            "prestige": 2
+          },
+          "desc": "Sammeln vergessene Gesprächsnotizen und lose Aktenblätter aus den Zwischendecken ein.",
+          "flavorText": "Überraschend gut im Sortieren von Papierkörben — diesmal für die eigene Seite.",
+          "pathId": "path_rats",
+          "scalesWithLateGame": true,
+          "costWeight": 1,
+          "fogLookahead": 1
         }
       ]
     },
