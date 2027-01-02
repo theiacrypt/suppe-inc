@@ -579,12 +579,18 @@ export function App() {
             ? 'world_dictatorship'
             : 'victory'
           : 'defeat';
+      const ensuredRunId = ensureRunId(gameState);
+      const stateWithRunId: GameState = {
+        ...gameState,
+        runId: ensuredRunId,
+      };
       const summary =
-        gameState.runSummary ?? buildRunChronicleSummary(gameState, endedKind);
-      const finalized: GameState = gameState.runSummary
-        ? gameState
-        : { ...gameState, runSummary: summary };
-      if (!gameState.runSummary) {
+        stateWithRunId.runSummary ?? buildRunChronicleSummary(stateWithRunId, endedKind);
+      const finalized: GameState =
+        stateWithRunId.runSummary && stateWithRunId.runId === gameState.runId
+          ? stateWithRunId
+          : { ...stateWithRunId, runSummary: summary };
+      if (!gameState.runSummary || gameState.runId !== ensuredRunId) {
         setGameState(finalized);
       }
       saveGame('autosave', finalized);
@@ -1757,6 +1763,24 @@ export function App() {
     };
     setGameState(nextState);
     void dispatchRunXpTransfer(nextState, resetSummary);
+  }, [gameState, dispatchRunXpTransfer]);
+
+  // Resume stuck `pending` XP transfer automatically when an ended run is loaded (e.g. after tab reload)
+  const autoRetriedPendingRunRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!gameState || !gameState.runSummary) return;
+    if (
+      gameState.phase !== 'victory' &&
+      gameState.phase !== 'defeat' &&
+      gameState.phase !== 'ended'
+    ) {
+      return;
+    }
+    const summary = gameState.runSummary;
+    if (summary.xpTransfer.status !== 'pending' || summary.suppenaura <= 0) return;
+    if (autoRetriedPendingRunRef.current === summary.runId) return;
+    autoRetriedPendingRunRef.current = summary.runId;
+    void dispatchRunXpTransfer(gameState, summary);
   }, [gameState, dispatchRunXpTransfer]);
 
   const handleReturnMenu = useCallback(() => {
@@ -2960,6 +2984,7 @@ export function App() {
           }}
           onMainMenu={handleReturnMenu}
           onRetryXpTransfer={handleRetryRunXpTransfer}
+          isAuthenticated={Boolean(ssoUser)}
         />
       )}
 

@@ -30,6 +30,7 @@ interface EndScreenModalProps {
   onNewGame: () => void;
   onMainMenu: () => void;
   onRetryXpTransfer?: () => void;
+  isAuthenticated?: boolean;
 }
 
 function getEndedHeading(endedKind: RunSummaryState['endedKind']): string {
@@ -51,6 +52,7 @@ export const EndScreenModal: React.FC<EndScreenModalProps> = ({
   onNewGame,
   onMainMenu,
   onRetryXpTransfer,
+  isAuthenticated = false,
 }) => {
   const fallbackKind: RunSummaryState['endedKind'] =
     state.phase === 'victory'
@@ -260,16 +262,48 @@ export const EndScreenModal: React.FC<EndScreenModalProps> = ({
                 </span>
               )}
               {xp.status === 'guest' && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3E372F] bg-[#1C1814] px-3 py-1 text-[#C8C0B4]">
-                  <UserCheck className="h-3.5 w-3.5 text-[#C8963E]" />
-                  Nicht angemeldet — Aura lokal festgehalten
-                </span>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3E372F] bg-[#1C1814] px-3 py-1 text-[#C8C0B4]">
+                    <UserCheck className="h-3.5 w-3.5 text-[#C8963E]" />
+                    {isAuthenticated
+                      ? 'Run im Gastmodus beendet — Aura kann jetzt übertragen werden'
+                      : 'Nicht angemeldet — Aura lokal festgehalten'}
+                  </span>
+                  {isAuthenticated && onRetryXpTransfer && summary.suppenaura > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        onRetryXpTransfer();
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#C8963E]/55 bg-[#2B2217] px-2.5 py-1 text-[11px] font-semibold text-[#FDE68A] transition hover:bg-[#3A2D1E] cursor-pointer"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Jetzt an Sidequest übertragen
+                    </button>
+                  )}
+                </div>
               )}
               {xp.status === 'pending' && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C8963E]/40 bg-[#261D12] px-3 py-1 text-[#FDE68A]">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Übertragung an Sidequest läuft …
-                </span>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C8963E]/40 bg-[#261D12] px-3 py-1 text-[#FDE68A]">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Übertragung an Sidequest läuft …
+                  </span>
+                  {onRetryXpTransfer && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        onRetryXpTransfer();
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#C8963E]/45 bg-[#241D15] px-2.5 py-1 text-[11px] font-semibold text-[#E3DAC9] transition hover:bg-[#3A2D1E] cursor-pointer"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Erneut versuchen
+                    </button>
+                  )}
+                </div>
               )}
               {xp.status === 'failed' && (
                 <div className="flex flex-wrap items-center justify-center gap-2">

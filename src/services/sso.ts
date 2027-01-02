@@ -101,6 +101,7 @@ export class SuppenstudiosSSO {
 
     try {
       const res = await fetch(`${this.authUrl}/api/auth/me`, {
+        credentials: 'include',
         headers: {
           Authorization: `Bearer ${token}`,
         },
