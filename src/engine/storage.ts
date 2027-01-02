@@ -19,6 +19,7 @@ import {
 } from './hexGrid';
 import { gridToLonLat } from './mapProjection';
 import { createInitialEquilibriumState, createInitialResourcePools } from './primitiveEngine';
+import { readStoredThemePreference } from './theme';
 import { GRID_H, GRID_W } from './worldGrid';
 
 const SAVE_SLOTS = ['autosave', 'slot_1', 'slot_2', 'slot_3'] as const;
@@ -65,6 +66,7 @@ export function createDefaultPersistentMeta(): PersistentMeta {
       highContrast: false,
       autoPauseInUpgradeTabs: true,
       devDiagnosticsEnabled: false,
+      theme: readStoredThemePreference(),
     },
   };
 }
@@ -521,6 +523,12 @@ export function loadPersistentMeta(): PersistentMeta {
           typeof parsed.settings?.devDiagnosticsEnabled === 'boolean'
             ? parsed.settings.devDiagnosticsEnabled
             : false,
+        theme:
+          parsed.settings?.theme === 'light' ||
+          parsed.settings?.theme === 'dark' ||
+          parsed.settings?.theme === 'system'
+            ? parsed.settings.theme
+            : readStoredThemePreference(),
       },
     };
   } catch {

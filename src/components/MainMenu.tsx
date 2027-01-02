@@ -180,42 +180,42 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   };
 
   return (
-    <div className="relative flex min-h-full w-full flex-col overflow-y-auto bg-[#0E1726] text-[#F1F5F9]">
+    <div className="relative flex min-h-full w-full flex-col overflow-y-auto bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Subtle Pixel Ocean Grid Background */}
       <div
         className="pointer-events-none fixed inset-0"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 68% 46%, rgba(56, 189, 248, 0.14), transparent 52%), radial-gradient(circle at 24% 30%, rgba(245, 158, 11, 0.11), transparent 46%), linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px)',
+            'radial-gradient(circle at 68% 46%, var(--accent-brass-soft), transparent 52%), linear-gradient(var(--hex-grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--hex-grid-line) 1px, transparent 1px)',
           backgroundSize: '100% 100%, 100% 100%, 24px 24px, 24px 24px',
         }}
       />
 
       {/* Top Game Bar */}
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 pt-4 pb-2 sm:px-6 sm:pt-5">
-        <div className="flex items-center gap-2 font-mono text-xs text-[#94A3B8]">
+        <div className="flex items-center gap-2 font-mono text-xs text-[var(--text-secondary)]">
           <img
             src="/buildings/stand.png"
             alt=""
             aria-hidden="true"
             className="pixel-art h-6 w-6 object-contain"
           />
-          <span className="font-semibold tracking-wider text-[#FBBF24]">SUPPENSTUDIOS</span>
+          <span className="font-semibold tracking-wider text-[var(--accent-brass)]">SUPPENSTUDIOS</span>
           <span aria-hidden="true">·</span>
-          <span className="tabular-nums text-[#64748B]">v{APP_VERSION}</span>
+          <span className="tabular-nums text-[var(--text-muted)]">v{APP_VERSION}</span>
         </div>
 
         {onSsoLogin && (
           <div>
             {ssoUser ? (
-              <div className="flex items-center gap-2.5 border-2 border-[#334155] bg-[#131F33] px-3 py-1.5 shadow-[3px_3px_0_0_#070B14]">
+              <div className="flex items-center gap-2.5 border-2 border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 shadow-sm">
                 <div className="flex items-center gap-2 text-xs">
-                  <User className="h-3.5 w-3.5 text-[#FBBF24]" />
-                  <span className="max-w-[130px] truncate font-semibold text-[#F8FAFC]">
+                  <User className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
+                  <span className="max-w-[130px] truncate font-semibold text-[var(--text-primary)]">
                     {ssoUser.username}
                   </span>
-                  <span className="hidden items-center gap-1 font-mono text-[10.5px] text-[#94A3B8] sm:inline-flex">
-                    <Cloud className="h-3 w-3 text-[#38BDF8]" />
+                  <span className="hidden items-center gap-1 font-mono text-[10.5px] text-[var(--text-secondary)] sm:inline-flex">
+                    <Cloud className="h-3 w-3 text-[var(--status-info)]" />
                     {cloudSyncStatus === 'syncing'
                       ? 'Sync…'
                       : cloudSyncStatus === 'error'
@@ -231,7 +231,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                       onSsoLogout();
                     }}
                     title="Abmelden"
-                    className="inline-flex items-center gap-1 border-l-2 border-[#334155] pl-2.5 font-mono text-[11px] text-[#94A3B8] transition hover:text-[#FCA5A5]"
+                    className="inline-flex items-center gap-1 border-l-2 border-[var(--border-subtle)] pl-2.5 font-mono text-[11px] text-[var(--text-secondary)] transition hover:text-[var(--status-danger)]"
                   >
                     <LogOut className="h-3 w-3" />
                     <span className="hidden sm:inline">Logout</span>
@@ -245,9 +245,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   soundEngine.playClick();
                   onSsoLogin();
                 }}
-                className="inline-flex items-center gap-2 border-2 border-[#334155] bg-[#131F33] px-3 py-1.5 text-xs font-semibold text-[#E2E8F0] shadow-[3px_3px_0_0_#070B14] transition hover:border-[#F59E0B] hover:text-[#FDE68A]"
+                className="inline-flex items-center gap-2 border-2 border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] shadow-sm transition hover:border-[var(--accent-brass)] hover:text-[var(--accent-brass)]"
               >
-                <LogIn className="h-3.5 w-3.5 text-[#FBBF24]" />
+                <LogIn className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
                 <span>Suppenstudios ID</span>
               </button>
             )}
@@ -269,30 +269,30 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                     textShadow: '0 4px 0 #92400E, 0 7px 0 rgba(7, 11, 20, 0.85)',
                   }}
                 >
-                  SUPPE <span className="text-[#FBBF24]">INC.</span>
+                  SUPPE <span className="text-[var(--accent-brass)]">INC.</span>
                 </h1>
               </div>
 
               <p className="mt-3 max-w-md text-sm leading-relaxed text-[#CBD5E1]">
                 Vom kleinen Suppenstand zum weltweiten Brühen-Imperium. Baue Pixel-Filialen
                 auf einer echten Hex-Weltkarte, verknüpfe Lieferketten und kombiniere{' '}
-                <strong className="font-semibold text-[#FDE68A]">unzählige Upgrades</strong> zu{' '}
+                <strong className="font-semibold text-[var(--accent-brass)]">unzählige Upgrades</strong> zu{' '}
                 <strong className="font-semibold text-[#5EEAD4]">überraschenden Symbiosen</strong>.
               </p>
 
               {/* Inline Progress Readout (Unboxed, Monospace — no total denominators) */}
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs text-[#94A3B8]">
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs text-[var(--text-secondary)]">
                 <span className="inline-flex items-center gap-1.5 tabular-nums">
                   <Sparkles className="h-3.5 w-3.5 text-[#2DD4BF]" />
-                  <strong className="text-[#F1F5F9]">{meta.discoveredSynergies.length}</strong>
+                  <strong className="text-[var(--text-primary)]">{meta.discoveredSynergies.length}</strong>
                   <span>Symbiosen</span>
                 </span>
                 <span aria-hidden="true" className="text-[#475569]">
                   ·
                 </span>
                 <span className="inline-flex items-center gap-1.5 tabular-nums">
-                  <Trophy className="h-3.5 w-3.5 text-[#FBBF24]" />
-                  <strong className="text-[#F1F5F9]">{meta.unlockedAchievements.length}</strong>
+                  <Trophy className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
+                  <strong className="text-[var(--text-primary)]">{meta.unlockedAchievements.length}</strong>
                   <span>Erfolge</span>
                 </span>
                 <span aria-hidden="true" className="text-[#475569]">
@@ -300,20 +300,20 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 </span>
                 <span className="tabular-nums">
                   Rekord:{' '}
-                  <strong className="text-[#FDE68A]">{meta.longestRunDays ?? 0} T.</strong>
+                  <strong className="text-[var(--accent-brass)]">{meta.longestRunDays ?? 0} T.</strong>
                 </span>
               </div>
             </div>
 
             {/* Tactile Pixel-Framed Menu Box */}
-            <div className="border-2 border-[#334155] bg-[#131F33]/95 p-5 shadow-[6px_6px_0_0_#070B14] sm:p-6">
+            <div className="border-2 border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 p-5 shadow-[6px_6px_0_0_#070B14] sm:p-6">
               {panel === 'none' && (
                 <div className="space-y-3.5">
                   <form onSubmit={handleStart} className="space-y-3">
                     <div>
                       <label
                         htmlFor="company-name-input"
-                        className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]"
+                        className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]"
                       >
                         Name deiner Suppenküche
                       </label>
@@ -324,7 +324,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                         value={companyName}
                         onChange={(e) => setCompanyName(e.target.value)}
                         placeholder="Suppe Inc."
-                        className="w-full border-2 border-[#334155] bg-[#0B1220] px-3.5 py-2.5 font-mono text-sm font-semibold text-[#F8FAFC] outline-none transition placeholder:text-[#475569] focus:border-[#F59E0B]"
+                        className="w-full border-2 border-[var(--border-subtle)] bg-[#0B1220] px-3.5 py-2.5 font-mono text-sm font-semibold text-[var(--text-primary)] outline-none transition placeholder:text-[#475569] focus:border-[#F59E0B]"
                       />
                     </div>
 
@@ -352,7 +352,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                             soundEngine.playClick();
                             onOpenLegal?.('agb');
                           }}
-                          className="text-[#FDE68A] underline underline-offset-2 hover:text-white"
+                          className="text-[var(--accent-brass)] underline underline-offset-2 hover:text-[var(--text-primary)]"
                         >
                           AGB (v{AGB_VERSION})
                         </button>{' '}
@@ -366,7 +366,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                                 soundEngine.playClick();
                                 onAcceptAgb();
                               }}
-                              className="font-bold text-[#FBBF24] underline underline-offset-2 hover:text-white"
+                              className="font-bold text-[var(--accent-brass)] underline underline-offset-2 hover:text-[var(--text-primary)]"
                             >
                               Direkt bestätigen
                             </button>
@@ -406,13 +406,13 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                         soundEngine.playClick();
                         setPanel('load');
                       }}
-                      className="flex flex-col items-center justify-center gap-1 border-2 border-[#334155] bg-[#1E293B] px-2 py-2.5 text-center transition hover:border-[#F59E0B] hover:bg-[#243247]"
+                      className="flex flex-col items-center justify-center gap-1 border-2 border-[var(--border-subtle)] bg-[#1E293B] px-2 py-2.5 text-center transition hover:border-[var(--accent-brass)] hover:bg-[#243247]"
                     >
-                      <FolderOpen className="h-4 w-4 text-[#FBBF24]" />
-                      <span className="font-mono text-[11px] font-bold text-[#F1F5F9]">
+                      <FolderOpen className="h-4 w-4 text-[var(--accent-brass)]" />
+                      <span className="font-mono text-[11px] font-bold text-[var(--text-primary)]">
                         Spielstände
                       </span>
-                      <span className="font-mono text-[10px] text-[#94A3B8] tabular-nums">
+                      <span className="font-mono text-[10px] text-[var(--text-secondary)] tabular-nums">
                         {existingSaveCount} / {saveSlots.length}
                       </span>
                     </button>
@@ -423,11 +423,11 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                         soundEngine.playClick();
                         onOpenCodex();
                       }}
-                      className="flex flex-col items-center justify-center gap-1 border-2 border-[#334155] bg-[#1E293B] px-2 py-2.5 text-center transition hover:border-[#2DD4BF] hover:bg-[#243247]"
+                      className="flex flex-col items-center justify-center gap-1 border-2 border-[var(--border-subtle)] bg-[#1E293B] px-2 py-2.5 text-center transition hover:border-[#2DD4BF] hover:bg-[#243247]"
                     >
                       <BookOpen className="h-4 w-4 text-[#2DD4BF]" />
-                      <span className="font-mono text-[11px] font-bold text-[#F1F5F9]">Codex</span>
-                      <span className="font-mono text-[10px] text-[#94A3B8] tabular-nums">
+                      <span className="font-mono text-[11px] font-bold text-[var(--text-primary)]">Codex</span>
+                      <span className="font-mono text-[10px] text-[var(--text-secondary)] tabular-nums">
                         {meta.discoveredSynergies.length} entdeckt
                       </span>
                     </button>
@@ -438,13 +438,13 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                         soundEngine.playClick();
                         setPanel('settings');
                       }}
-                      className="flex flex-col items-center justify-center gap-1 border-2 border-[#334155] bg-[#1E293B] px-2 py-2.5 text-center transition hover:border-[#94A3B8] hover:bg-[#243247]"
+                      className="flex flex-col items-center justify-center gap-1 border-2 border-[var(--border-subtle)] bg-[#1E293B] px-2 py-2.5 text-center transition hover:border-[#94A3B8] hover:bg-[#243247]"
                     >
                       <Settings className="h-4 w-4 text-[#CBD5E1]" />
-                      <span className="font-mono text-[11px] font-bold text-[#F1F5F9]">
+                      <span className="font-mono text-[11px] font-bold text-[var(--text-primary)]">
                         Optionen
                       </span>
-                      <span className="font-mono text-[10px] text-[#94A3B8]">
+                      <span className="font-mono text-[10px] text-[var(--text-secondary)]">
                         {meta.settings.muted ? 'Stumm' : 'Ton an'}
                       </span>
                     </button>
@@ -455,7 +455,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               {panel === 'load' && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between border-b-2 border-[#253349] pb-2.5">
-                    <h2 className="flex items-center gap-2 font-mono text-sm font-bold uppercase tracking-wider text-[#FBBF24]">
+                    <h2 className="flex items-center gap-2 font-mono text-sm font-bold uppercase tracking-wider text-[var(--accent-brass)]">
                       <FolderOpen className="h-4 w-4" />
                       Spielstände
                     </h2>
@@ -466,7 +466,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                         setPanel('none');
                       }}
                       aria-label="Zurück"
-                      className="border-2 border-[#334155] bg-[#1E293B] p-1 text-[#CBD5E1] hover:border-[#F59E0B]"
+                      className="border-2 border-[var(--border-subtle)] bg-[#1E293B] p-1 text-[#CBD5E1] hover:border-[var(--accent-brass)]"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -488,26 +488,26 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10.5px]">
-                              <span className="font-bold uppercase text-[#FBBF24]">
+                              <span className="font-bold uppercase text-[var(--accent-brass)]">
                                 {SLOT_LABELS[slot.slot] ?? slot.slot}
                               </span>
                               {slot.exists && slot.source === 'cloud' && (
-                                <span className="inline-flex items-center gap-1 text-[#38BDF8]">
+                                <span className="inline-flex items-center gap-1 text-[var(--status-info)]">
                                   · <Cloud className="h-2.5 w-2.5" /> Cloud
                                 </span>
                               )}
                               {isIncompatible && (
-                                <span className="text-[#FCA5A5]">
+                                <span className="text-[var(--status-danger)]">
                                   · {versionLabel} (inkompatibel)
                                 </span>
                               )}
                             </div>
                             {slot.exists ? (
-                              <div className="mt-0.5 truncate font-mono text-xs text-[#E2E8F0] tabular-nums">
+                              <div className="mt-0.5 truncate font-mono text-xs text-[var(--text-primary)] tabular-nums">
                                 {slot.companyName ?? 'Unbenannt'} · Tag {slot.day ?? 1}
                               </div>
                             ) : (
-                              <div className="mt-0.5 font-mono text-xs text-[#64748B]">Leer</div>
+                              <div className="mt-0.5 font-mono text-xs text-[var(--text-muted)]">Leer</div>
                             )}
                           </div>
 
@@ -528,8 +528,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                                 }
                                 className={`border-2 px-2.5 py-1 font-mono text-xs font-bold transition ${
                                   isIncompatible
-                                    ? 'cursor-not-allowed border-[#334155] bg-[#1E293B] text-[#64748B]'
-                                    : 'border-[#F59E0B] bg-[#F59E0B]/20 text-[#FDE68A] hover:bg-[#F59E0B] hover:text-[#0F172A]'
+                                    ? 'cursor-not-allowed border-[var(--border-subtle)] bg-[#1E293B] text-[var(--text-muted)]'
+                                    : 'border-[#F59E0B] bg-[#F59E0B]/20 text-[var(--accent-brass)] hover:bg-[#F59E0B] hover:text-[#0F172A]'
                                 }`}
                               >
                                 Laden
@@ -541,7 +541,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                                   onDeleteSlot(slot.slot);
                                 }}
                                 title="Spielstand löschen"
-                                className="border-2 border-[#334155] bg-[#1E293B] p-1.5 text-[#94A3B8] hover:border-[#EF4444] hover:text-[#FCA5A5]"
+                                className="border-2 border-[var(--border-subtle)] bg-[#1E293B] p-1.5 text-[var(--text-secondary)] hover:border-[#EF4444] hover:text-[var(--status-danger)]"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -557,7 +557,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               {panel === 'settings' && (
                 <div className="space-y-3.5">
                   <div className="flex items-center justify-between border-b-2 border-[#253349] pb-2.5">
-                    <h2 className="flex items-center gap-2 font-mono text-sm font-bold uppercase tracking-wider text-[#FBBF24]">
+                    <h2 className="flex items-center gap-2 font-mono text-sm font-bold uppercase tracking-wider text-[var(--accent-brass)]">
                       <Settings className="h-4 w-4" />
                       Einstellungen
                     </h2>
@@ -569,7 +569,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                         setConfirmReset(false);
                       }}
                       aria-label="Zurück"
-                      className="border-2 border-[#334155] bg-[#1E293B] p-1 text-[#CBD5E1] hover:border-[#F59E0B]"
+                      className="border-2 border-[var(--border-subtle)] bg-[#1E293B] p-1 text-[#CBD5E1] hover:border-[var(--accent-brass)]"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -578,7 +578,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   {/* Volume */}
                   <div className="border-2 border-[#253349] bg-[#0B1220] p-3">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-semibold text-[#E2E8F0]">
+                      <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
                         Lautstärke
                       </span>
                       <button
@@ -588,7 +588,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                         }}
                         className={`inline-flex items-center gap-1.5 border-2 px-2 py-0.5 font-mono text-[11px] font-bold ${
                           meta.settings.muted
-                            ? 'border-[#DC2626] bg-[#450A0A] text-[#FCA5A5]'
+                            ? 'border-[#DC2626] bg-[#450A0A] text-[var(--status-danger)]'
                             : 'border-[#10B981] bg-[#064E3B] text-[#A7F3D0]'
                         }`}
                       >
@@ -626,7 +626,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
 
                   {/* Animation Speed */}
                   <div className="border-2 border-[#253349] bg-[#0B1220] p-3">
-                    <div className="mb-2 font-mono text-xs font-semibold text-[#E2E8F0]">
+                    <div className="mb-2 font-mono text-xs font-semibold text-[var(--text-primary)]">
                       Simulationstempo
                     </div>
                     <div className="grid grid-cols-3 gap-2">
@@ -646,8 +646,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                           }}
                           className={`border-2 px-2 py-1.5 font-mono text-[11px] font-bold transition ${
                             meta.settings.animSpeed === opt.id
-                              ? 'border-[#F59E0B] bg-[#F59E0B]/20 text-[#FDE68A]'
-                              : 'border-[#334155] bg-[#1E293B] text-[#94A3B8] hover:text-white'
+                              ? 'border-[#F59E0B] bg-[#F59E0B]/20 text-[var(--accent-brass)]'
+                              : 'border-[var(--border-subtle)] bg-[#1E293B] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                           }`}
                         >
                           {opt.label}
@@ -659,10 +659,10 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   {/* High Contrast */}
                   <div className="flex items-center justify-between gap-3 border-2 border-[#253349] bg-[#0B1220] p-3">
                     <div>
-                      <div className="font-mono text-xs font-semibold text-[#E2E8F0]">
+                      <div className="font-mono text-xs font-semibold text-[var(--text-primary)]">
                         Hoher Kontrast
                       </div>
-                      <div className="text-[11px] text-[#94A3B8]">
+                      <div className="text-[11px] text-[var(--text-secondary)]">
                         Stärkere Kanten im Upgrade-Baum &amp; auf der Karte
                       </div>
                     </div>
@@ -699,7 +699,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                           soundEngine.playWarning();
                           setConfirmReset(true);
                         }}
-                        className="flex w-full items-center justify-center gap-2 border-2 border-[#B91C1C] bg-[#450A0A] px-3 py-2 font-mono text-xs font-bold text-[#FCA5A5] transition hover:bg-[#7F1D1D]"
+                        className="flex w-full items-center justify-center gap-2 border-2 border-[#B91C1C] bg-[#450A0A] px-3 py-2 font-mono text-xs font-bold text-[var(--status-danger)] transition hover:bg-[#7F1D1D]"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         Alle Spielstände &amp; Codex zurücksetzen
@@ -713,7 +713,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                           <button
                             type="button"
                             onClick={() => setConfirmReset(false)}
-                            className="flex-1 border-2 border-[#334155] bg-[#1E293B] py-1.5 font-mono text-xs font-bold text-[#E2E8F0]"
+                            className="flex-1 border-2 border-[var(--border-subtle)] bg-[#1E293B] py-1.5 font-mono text-xs font-bold text-[var(--text-primary)]"
                           >
                             Abbrechen
                           </button>
@@ -889,10 +889,10 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               </svg>
 
               {/* Crisp Interactive Diorama Caption */}
-              <div className="mt-2 flex flex-wrap items-center justify-center gap-2 font-mono text-xs text-[#94A3B8]">
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-2 font-mono text-xs text-[var(--text-secondary)]">
                 {activeShowcase?.label ? (
                   <>
-                    <span className="text-[#FBBF24] font-bold">{activeShowcase.label}</span>
+                    <span className="text-[var(--accent-brass)] font-bold">{activeShowcase.label}</span>
                     <span aria-hidden="true">·</span>
                     <span>Klicke Gebäude auf der Hex-Insel an</span>
                   </>
@@ -906,7 +906,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
       </main>
 
       {/* Compact Legal Footer */}
-      <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-[#1E293B] px-4 py-3.5 text-[11px] text-[#64748B] sm:px-6">
+      <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-[#1E293B] px-4 py-3.5 text-[11px] text-[var(--text-muted)] sm:px-6">
         <span className="font-mono">Suppe Inc. · Sandbox-Strategiespiel</span>
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <button
@@ -915,7 +915,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               soundEngine.playClick();
               onOpenLegal?.('impressum');
             }}
-            className="transition hover:text-[#FBBF24]"
+            className="transition hover:text-[var(--accent-brass)]"
           >
             Impressum
           </button>
@@ -926,7 +926,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               soundEngine.playClick();
               onOpenLegal?.('agb');
             }}
-            className="transition hover:text-[#FBBF24]"
+            className="transition hover:text-[var(--accent-brass)]"
           >
             AGB (v{AGB_VERSION})
           </button>
@@ -937,7 +937,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               soundEngine.playClick();
               onOpenLegal?.('datenschutz');
             }}
-            className="transition hover:text-[#FBBF24]"
+            className="transition hover:text-[var(--accent-brass)]"
           >
             Datenschutz
           </button>

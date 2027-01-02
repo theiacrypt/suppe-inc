@@ -629,26 +629,26 @@ export function isPathBlockedByDeclinedGate(
  * Returns how many hops ahead a frontier node reveals in the Fog of War.
  * Completely decoupled from pricing (`costWeight` / `scalesWithLateGame`).
  */
-export function getNodeFogLookahead(node: {
+export function getNodeFogLookahead(_node: {
   fogLookahead?: 1 | 2;
   isStarterPath?: boolean;
   pathDepth?: number;
 }): 1 | 2 {
-  if (node.fogLookahead === 1 || node.fogLookahead === 2) {
-    return node.fogLookahead;
-  }
-  return (node.pathDepth ?? 0) >= 2 ? 2 : 1;
+  return 1;
 }
 
 /**
- * Anti-Spoiler Fog of War (decoupled from pricing & legacy rings):
+ * Strict 1-ahead Fog of War (Single Source of Truth for map, search & buyableCount):
  * - Owned nodes: always visible
- * - Nodes belonging to a locked path: NEVER visible
- * - Anchor node (prereq=[]) of an unlocked/starter path: always visible
- * - Discarded exclusiveGroup siblings of an owned node: always visible
- * - Direct 1-step children of an owned node inside an unlocked path: visible as buyable frontier
- * - 2-step grandchildren inside an unlocked path when the 1-step parent has `fogLookahead === 2`:
- *   visible for strategic planning & comparison
+ * - Unowned nodes: visible ONLY if ALL non-price prerequisites are satisfied:
+ *   - intel reveal gate (intelLevel >= 1 for covert reveal nodes)
+ *   - unlocked path membership
+ *   - no blocking flags (requiresNoFlags)
+ *   - satisfied eventGate
+ *   - ALL prereq nodes owned (anchors with prereq=[] remain visible once their path is unlocked)
+ *   - unlockAnyOf satisfied (if declared)
+ * - Price (EUR) is deliberately NOT checked here: unaffordable frontier nodes stay visible
+ *   with a matte frame without glow, and do NOT count in buyableCount (checkNodePurchase.canBuy).
  */
 export function isNodeVisibleInFog(
   state: GameState,
@@ -659,10 +659,14 @@ export function isNodeVisibleInFog(
     fogLookahead?: 1 | 2;
     prereq: string[];
     unlockAnyOf?: string[];
+    eventGate?: string;
+    requiresNoFlags?: string[];
   }
 ): boolean {
   const owned = new Set(state.unlockedNodes);
   if (owned.has(node.id)) return true;
+
+  const fullNode = NODE_MAP[node.id] ?? node;
 
   // Covert intel reveal upgrades only appear once quiet anomalies have started (intelLevel >= 1)
   if (INTEL_REVEAL_NODE_IDS.has(node.id)) {
@@ -671,49 +675,41 @@ export function isNodeVisibleInFog(
   }
 
   const unlockedPaths = getEffectiveUnlockedPaths(state);
-  const pathId = node.pathId ?? NODE_PATH_MAP[node.id]?.id;
+  const pathId = fullNode.pathId ?? NODE_PATH_MAP[node.id]?.id;
   if (pathId && !unlockedPaths.has(pathId)) {
     return false;
   }
 
-  // Cross-path convergence upgrades require ALL prerequisite paths to be unlocked
-  // so no locked path is ever spoiled through a shared bridge.
-  if ((node.prereq?.length ?? 0) > 1) {
-    const allPrereqPathsUnlocked = node.prereq.every((pid) => {
-      const pNode = NODE_MAP[pid];
-      const pPathId = pNode?.pathId ?? NODE_PATH_MAP[pid]?.id;
-      return !pPathId || unlockedPaths.has(pPathId);
-    });
-    if (!allPrereqPathsUnlocked) {
+  // Blocked flags check
+  const requiresNoFlags =
+    'requiresNoFlags' in fullNode ? fullNode.requiresNoFlags : node.requiresNoFlags;
+  if (requiresNoFlags && requiresNoFlags.length > 0) {
+    const blockedSet = new Set(state.blockedFlags ?? []);
+    if (requiresNoFlags.some((flag) => blockedSet.has(flag))) {
       return false;
     }
   }
 
-  if ((node.prereq?.length ?? 0) === 0) {
-    return true;
+  // Event gate check
+  const eventGate = 'eventGate' in fullNode ? fullNode.eventGate : node.eventGate;
+  if (eventGate && !(state.unlockedEventGates ?? []).includes(eventGate)) {
+    return false;
   }
 
-  if (node.prereq.some((id) => owned.has(id))) return true;
-  if (node.unlockAnyOf && node.unlockAnyOf.some((id) => owned.has(id))) return true;
+  // Strict prereqs: EVERY prerequisite must already be owned (anchors with prereq=[] pass)
+  const prereqs = fullNode.prereq ?? [];
+  if (prereqs.some((id) => !owned.has(id))) {
+    return false;
+  }
 
-  // Decoupled 2-hop frontier preview: NEVER spoil children of an unowned anchor node!
-  // Only reveal grandchildren once the parent is itself unlocked by at least one owned prerequisite.
-  const candidateParents = [...(node.prereq ?? []), ...(node.unlockAnyOf ?? [])];
-  for (const parentId of candidateParents) {
-    const parent = NODE_MAP[parentId];
-    if (!parent || getNodeFogLookahead(parent) < 2) continue;
-    if ((parent.prereq?.length ?? 0) === 0 && !owned.has(parent.id)) continue;
-    const parentPathId = parent.pathId ?? NODE_PATH_MAP[parent.id]?.id;
-    if (parentPathId && !unlockedPaths.has(parentPathId)) continue;
-    const parentIsFrontier =
-      parent.prereq.some((gp) => owned.has(gp)) ||
-      Boolean(parent.unlockAnyOf?.some((gp) => owned.has(gp)));
-    if (parentIsFrontier) {
-      return true;
+  // unlockAnyOf check (if declared, at least one must be owned)
+  if (fullNode.unlockAnyOf && fullNode.unlockAnyOf.length > 0) {
+    if (!fullNode.unlockAnyOf.some((id) => owned.has(id))) {
+      return false;
     }
   }
 
-  return false;
+  return true;
 }
 
 /**

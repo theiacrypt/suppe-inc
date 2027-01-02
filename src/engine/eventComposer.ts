@@ -1018,7 +1018,6 @@ export function composeSynergyStoryItem(state: GameState, synergy: SynergyDef): 
     id: `story_syn_${synergy.id}`,
     day: state.day,
     title: synergy.name,
-    subtitle: isFriction ? 'Absurde Reibung entstanden' : 'Neue Symbiose entdeckt',
     body,
     accentColor: isFriction ? '#fb7185' : '#14b8a6',
     iconKeys: [...synergy.requiredNodes],

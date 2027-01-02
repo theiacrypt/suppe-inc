@@ -2,6 +2,9 @@ import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
+import { applyThemeToDocument, readStoredThemePreference } from './engine/theme';
+
+applyThemeToDocument(readStoredThemePreference());
 
 interface ErrorBoundaryState {
   error: Error | null;
@@ -21,15 +24,17 @@ class RootErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundary
   render() {
     if (this.state.error) {
       return (
-        <div className="flex h-screen w-screen flex-col items-center justify-center bg-slate-950 p-6 text-center text-slate-100">
-          <h1 className="text-lg font-bold text-amber-300">Suppe Inc. konnte nicht geladen werden</h1>
-          <p className="mt-2 max-w-md text-xs text-slate-400">
+        <div className="flex h-screen w-screen flex-col items-center justify-center bg-[var(--bg-canvas)] p-6 text-center text-[var(--text-primary)]">
+          <h1 className="font-display text-lg font-bold text-[var(--accent-brass)]">
+            Suppe Inc. konnte nicht geladen werden
+          </h1>
+          <p className="mt-2 max-w-md font-prose text-sm text-[var(--text-secondary)]">
             {this.state.error.message || 'Unbekannter Laufzeitfehler.'}
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-4 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400"
+            className="mt-4 bg-[var(--accent-brass)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-brass-hover)]"
           >
             Seite neu laden
           </button>

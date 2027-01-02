@@ -74,7 +74,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { ALL_NODES, NODE_MAP, NODE_PATH_MAP, POOL_DEF_MAP, UPGRADE_PATHS } from '../data';
+import { ALL_NODES, NODE_MAP, NODE_PATH_MAP, POOL_DEF_MAP, SYNERGY_MAP, UPGRADE_PATHS } from '../data';
 import {
   FACILITY_MODULES,
   FACILITY_SPECIALIZATIONS,
@@ -88,12 +88,14 @@ import {
   getSynergiesForNode,
 } from '../engine/synergyEngine';
 import { soundEngine } from '../engine/sound';
+import { DraggableBottomSheet } from './DraggableBottomSheet';
 import type {
   DomainId,
   GameSettings,
   GameState,
   PathRevealItem,
   SkillNodeData,
+  StoryModalItem,
   TileKind,
 } from '../types/game';
 
@@ -127,6 +129,8 @@ export interface HexSkillTreeProps {
   activeReveal?: PathRevealItem | null;
   revealReservedBottomPx?: number;
   revealReturnToken?: number;
+  activeSynergy?: StoryModalItem | null;
+  synergyReservedBottomPx?: number;
   animSpeed?: GameSettings['animSpeed'];
   onRevealReturnDone?: () => void;
   keyboardEnabled?: boolean;
@@ -317,11 +321,14 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   activeReveal = null,
   revealReservedBottomPx = 0,
   revealReturnToken = 0,
+  activeSynergy = null,
+  synergyReservedBottomPx = 0,
   animSpeed = 'normal',
   onRevealReturnDone,
   keyboardEnabled = true,
 }) => {
   const nodes = useMemo(() => ALL_NODES as V3SkillNode[], []);
+  const isSpotlightLocked = Boolean(activeReveal || activeSynergy);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [previousSelectedId, setPreviousSelectedId] = useState<string | null>(null);
@@ -616,7 +623,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     }
 
     if (!didInitialFitRef.current) {
-      if (!activeReveal) {
+      if (!activeReveal && !activeSynergy) {
         fitVisibleIslands(false);
       }
       didInitialFitRef.current = true;
@@ -632,6 +639,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     animateCameraTo,
     onFocusConsumed,
     activeReveal,
+    activeSynergy,
   ]);
 
   // Frame newly unlocked path centered in the FREE UPPER AREA above the PathRevealSpotlight card
@@ -737,7 +745,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     const el = svgWrapRef.current;
     if (!el) return;
     const onNativeWheel = (e: WheelEvent) => {
-      if (activeReveal) return;
+      if (isSpotlightLocked) return;
       e.preventDefault();
       e.stopPropagation();
       cancelCameraAnimation();
@@ -765,7 +773,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
 
     el.addEventListener('wheel', onNativeWheel, { passive: false });
     return () => el.removeEventListener('wheel', onNativeWheel);
-  }, [clientToSvg, activeReveal, cancelCameraAnimation]);
+  }, [clientToSvg, isSpotlightLocked, cancelCameraAnimation]);
 
   // Edges ONLY between visible nodes (solid intra-path prereqs)
   const edges = useMemo(() => {
@@ -958,7 +966,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
 
   // Keyboard shortcut: Enter buys selected node if affordable; Escape closes detail/popover first
   useEffect(() => {
-    if (!keyboardEnabled || activeReveal) return undefined;
+    if (!keyboardEnabled || isSpotlightLocked) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (searchOpen) {
@@ -984,11 +992,11 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [keyboardEnabled, activeReveal, selectedNode, selectedCheck, searchOpen, selectedId, onBuyNode]);
+  }, [keyboardEnabled, isSpotlightLocked, selectedNode, selectedCheck, searchOpen, selectedId, onBuyNode]);
 
   // Pointer drag + 2-finger pinch zoom handlers
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (activeReveal) return;
+    if (isSpotlightLocked) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     cancelCameraAnimation();
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1130,7 +1138,130 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   const ownedCount = visibleNodes.filter((n) => ownedSet.has(n.id)).length;
   const buyableCount = visibleNodes.filter((n) => !ownedSet.has(n.id) && nodeCheckMap[n.id]?.canBuy).length;
 
-  // Render Manila Vorstands-Vorlagenblatt (zero effect preview bullets, asymmetric effective costs, exclusive fork stamps)
+  // Isolated Synergy Spotlight layout (2 or 3+ involved nodes centered in free viewport above bottom sheet)
+  const synergySpotlight = useMemo(() => {
+    if (!activeSynergy || !activeSynergy.synergyId) return null;
+    const def = SYNERGY_MAP[activeSynergy.synergyId];
+    if (!def) return null;
+
+    const involvedNodes = def.requiredNodes
+      .map((id) => NODE_MAP[id] as V3SkillNode | undefined)
+      .filter((n): n is V3SkillNode => Boolean(n));
+
+    if (involvedNodes.length === 0) return null;
+
+    const isFriction = def.kind === 'friction';
+    const rawPts = involvedNodes.map((n) => nodePosMap[n.id] ?? { x: 0, y: 0 });
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const p of rawPts) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+    const rawCx = (minX + maxX) / 2;
+    const rawCy = (minY + maxY) / 2;
+    const rawSpan = Math.hypot(maxX - minX, maxY - minY);
+
+    let layoutPositions: Array<{ node: V3SkillNode; x: number; y: number }>;
+    if (involvedNodes.length === 1) {
+      layoutPositions = [{ node: involvedNodes[0], x: 0, y: 0 }];
+    } else if (involvedNodes.length === 2) {
+      // Bring far-apart or overlapping nodes comfortably close so both + connecting line are crisp on mobile
+      if (rawSpan > 240 || rawSpan < 130) {
+        layoutPositions = [
+          { node: involvedNodes[0], x: -102, y: 0 },
+          { node: involvedNodes[1], x: 102, y: 0 },
+        ];
+      } else {
+        layoutPositions = involvedNodes.map((n, i) => ({
+          node: n,
+          x: rawPts[i].x - rawCx,
+          y: rawPts[i].y - rawCy,
+        }));
+      }
+    } else {
+      // 3+ nodes: use balanced polygon when real tree positions are too wide or cramped
+      if (rawSpan > 280 || rawSpan < 150) {
+        const radius = involvedNodes.length === 3 ? 102 : 114;
+        layoutPositions = involvedNodes.map((n, i) => {
+          const angle = -Math.PI / 2 + (i * 2 * Math.PI) / involvedNodes.length;
+          return {
+            node: n,
+            x: Math.cos(angle) * radius,
+            y: Math.sin(angle) * radius,
+          };
+        });
+      } else {
+        layoutPositions = involvedNodes.map((n, i) => ({
+          node: n,
+          x: rawPts[i].x - rawCx,
+          y: rawPts[i].y - rawCy,
+        }));
+      }
+    }
+
+    // Bounding box of placed spotlight nodes (including labels below)
+    let bxMin = Infinity;
+    let bxMax = -Infinity;
+    let byMin = Infinity;
+    let byMax = -Infinity;
+    for (const item of layoutPositions) {
+      if (item.x < bxMin) bxMin = item.x;
+      if (item.x > bxMax) bxMax = item.x;
+      if (item.y < byMin) byMin = item.y;
+      if (item.y > byMax) byMax = item.y;
+    }
+
+    const padX = HEX_SIZE * 2.1;
+    const padTop = HEX_SIZE * 1.5;
+    const padBottom = HEX_SIZE * 2.35; // leave room for crisp 2-line node labels
+    const boxW = Math.max(220, bxMax - bxMin + padX * 2);
+    const boxH = Math.max(150, byMax - byMin + padTop + padBottom);
+    const boxCx = (bxMin + bxMax) / 2;
+    const boxCy = (byMin - padTop + byMax + padBottom) / 2;
+
+    const w = Math.max(300, containerSize.w);
+    const h = Math.max(240, containerSize.h);
+    const reserved = synergyReservedBottomPx > 0 ? synergyReservedBottomPx : Math.round(h * 0.38);
+    const freeTop = 16;
+    const freeH = Math.max(140, h - reserved - freeTop - 12);
+    const freeW = Math.max(240, w - 28);
+
+    const scale = clamp(Math.min(freeW / boxW, freeH / boxH), 0.62, 1.32);
+    const freeCenterYFromTop = freeTop + freeH / 2;
+    const offsetY = freeCenterYFromTop - h / 2;
+
+    // Connect all involved nodes cleanly (pair = single line, triple = triangle)
+    const connections: Array<{ id: string; x1: number; y1: number; x2: number; y2: number }> = [];
+    for (let i = 0; i < layoutPositions.length; i++) {
+      for (let j = i + 1; j < layoutPositions.length; j++) {
+        connections.push({
+          id: `${layoutPositions[i].node.id}--${layoutPositions[j].node.id}`,
+          x1: layoutPositions[i].x,
+          y1: layoutPositions[i].y,
+          x2: layoutPositions[j].x,
+          y2: layoutPositions[j].y,
+        });
+      }
+    }
+
+    return {
+      isFriction,
+      nodes: layoutPositions,
+      connections,
+      camera: {
+        scale,
+        tx: -boxCx * scale,
+        ty: offsetY - boxCy * scale,
+      },
+    };
+  }, [activeSynergy, nodePosMap, containerSize.w, containerSize.h, synergyReservedBottomPx]);
+
+  // Render Editorial Upgrade Detail Sheet (starts directly with icon + title, NO "Nach ..." or category label)
   const renderDetailBody = () => {
     if (!selectedNode || !selectedCheck) return null;
     const NodeIcon = getNodeIcon(selectedNode);
@@ -1144,33 +1275,24 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
     const poolLabel = poolId ? POOL_DEF_MAP[poolId]?.label ?? poolId : null;
     const totalAvailableEur = state.eur + poolAvailable;
 
-    const parentNodeNames = selectedNode.prereq
-      .map((pid) => NODE_MAP[pid]?.name)
-      .filter((name): name is string => Boolean(name));
-    const parentNodeLabel =
-      parentNodeNames.length > 0 ? parentNodeNames.join(' + ') : null;
-
     return (
       <>
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-[#1C1917]">
-          {/* Unboxed Upgrade Metadata Kicker (Zero-Pill Discipline) */}
-          <div className="flex items-start justify-between gap-2 border-b border-[#C7BBA6] pb-3">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-[var(--text-primary)]">
+          {/* Clean header starting directly with the upgrade title */}
+          <div className="flex items-start justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[#57534E]">
-                <span>{parentNodeLabel ? `Nach: ${parentNodeLabel}` : 'Einstieg'}</span>
-                {selectedOwned && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-[#14532D]">Freigeschaltet</span>
-                  </>
-                )}
-              </div>
-
-              <div className="mt-1.5 flex items-start gap-2.5">
-                <NodeIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#57534E]" />
-                <h2 className="font-display text-lg font-bold leading-snug text-[#1C1917]">
-                  {selectedNode.name}
-                </h2>
+              <div className="flex items-start gap-2.5">
+                <NodeIcon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--text-secondary)]" />
+                <div className="min-w-0">
+                  <h2 className="font-display text-lg font-bold leading-snug text-[var(--text-primary)]">
+                    {selectedNode.name}
+                  </h2>
+                  {selectedOwned && (
+                    <div className="mt-1 font-mono text-[11px] font-semibold tracking-wide text-[var(--status-success)]">
+                      Freigeschaltet
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -1180,7 +1302,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 setSelectedId(null);
                 setPreviousSelectedId(null);
               }}
-              className="shrink-0 rounded p-1 text-[#57534E] transition hover:bg-[#DDD2BE] hover:text-[#1C1917]"
+              className="shrink-0 p-1 text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface-recessed)] hover:text-[var(--text-primary)]"
               aria-label="Details schließen"
             >
               <X className="h-4 w-4" />
@@ -1196,32 +1318,32 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 setPreviousSelectedId(null);
                 jumpToPartnerNode(backId);
               }}
-              className="inline-flex items-center gap-1.5 border border-[#C7BBA6] bg-[#DDD2BE] px-2.5 py-1 text-xs font-medium text-[#1C1917] transition hover:border-[#854D0E]"
+              className="inline-flex items-center gap-1.5 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
             >
               <ArrowRight className="h-3 w-3 rotate-180" />
               Zurück zu {NODE_MAP[previousSelectedId].name}
             </button>
           )}
 
-          {/* Pure Editorial Prose (15px Source Serif 4, no thick left borders, zero effect bullets) */}
+          {/* Pure Editorial Prose */}
           <div className="space-y-3">
-            <p className="font-prose text-[15px] leading-[1.68] text-[#1C1917]">
+            <p className="font-prose text-[15px] leading-[1.68] text-[var(--text-primary)]">
               {selectedNode.desc}
             </p>
             {selectedNode.flavorText && (
-              <p className="border-t border-[#C7BBA6] pt-2.5 font-prose text-[14px] italic leading-relaxed text-[#57534E]">
+              <p className="border-t border-[var(--border-subtle)] pt-2.5 font-prose text-[14px] italic leading-relaxed text-[var(--text-secondary)]">
                 „{selectedNode.flavorText}“
               </p>
             )}
           </div>
 
-          {/* Unlocked Facility Specializations / Modules (unboxed text list) */}
+          {/* Unlocked Facility Specializations / Modules */}
           {NODE_FACILITY_UNLOCK_MAP[selectedNode.id] && (
-            <div className="border-t border-[#C7BBA6] pt-3 text-xs">
-              <div className="font-mono text-[11px] font-semibold text-[#57534E]">
+            <div className="border-t border-[var(--border-subtle)] pt-3 text-xs">
+              <div className="font-mono text-[11px] font-semibold text-[var(--text-secondary)]">
                 Bau- &amp; Ausstattungsfreigabe
               </div>
-              <div className="mt-1 font-prose text-[14px] text-[#1C1917]">
+              <div className="mt-1 font-prose text-[14px] text-[var(--text-primary)]">
                 {[
                   ...NODE_FACILITY_UNLOCK_MAP[selectedNode.id].specs.map(
                     (label) => `Standortrolle ${label}`
@@ -1234,16 +1356,16 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </div>
           )}
 
-          {/* Active Symbiosen & Reibungen (post-discovery narrative records, no numeric tags) */}
+          {/* Active Symbiosen & Reibungen */}
           {(selectedPositiveSynergies.length > 0 || selectedFrictions.length > 0) && (
-            <div className="space-y-2.5 border-t border-[#C7BBA6] pt-3">
+            <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-3">
               {selectedPositiveSynergies.map((entry) => (
                 <div key={entry.synergy.id} className="text-xs">
-                  <div className="font-mono text-[11px] text-[#14532D]">
+                  <div className="font-mono text-[11px] text-[var(--status-success)]">
                     Aktive Wechselwirkung · {entry.synergy.name}
                   </div>
                   {entry.synergy.comboName && (
-                    <div className="mt-0.5 font-prose text-[13.5px] italic text-[#57534E]">
+                    <div className="mt-0.5 font-prose text-[13.5px] italic text-[var(--text-secondary)]">
                       Hausrezeptur: {entry.synergy.comboName}
                     </div>
                   )}
@@ -1251,10 +1373,10 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
               ))}
               {selectedFrictions.map((entry) => (
                 <div key={entry.synergy.id} className="text-xs">
-                  <div className="font-mono text-[11px] font-semibold text-[#991B1B]">
+                  <div className="font-mono text-[11px] font-semibold text-[var(--status-danger)]">
                     Betriebliche Reibung · {entry.synergy.name}
                   </div>
-                  <p className="mt-0.5 font-prose text-[13.5px] leading-snug text-[#1C1917]">
+                  <p className="mt-0.5 font-prose text-[13.5px] leading-snug text-[var(--text-primary)]">
                     {entry.synergy.desc}
                   </p>
                 </div>
@@ -1264,8 +1386,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
 
           {/* Partner Cross-References */}
           {selectedPartners.length > 0 && (
-            <div className="border-t border-[#C7BBA6] pt-3 text-xs">
-              <div className="font-mono text-[11px] text-[#57534E]">
+            <div className="border-t border-[var(--border-subtle)] pt-3 text-xs">
+              <div className="font-mono text-[11px] text-[var(--text-secondary)]">
                 Verknüpfte Upgrades
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -1277,12 +1399,12 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       soundEngine.playClick();
                       jumpToPartnerNode(target.id);
                     }}
-                    className={`inline-flex items-center gap-1 border px-2 py-1 text-xs font-medium transition ${
+                    className={`inline-flex items-center gap-1 border bg-[var(--bg-surface-recessed)] px-2 py-1 text-xs font-medium transition ${
                       isFriction
-                        ? 'border-[#991B1B]/45 bg-[#DDD2BE] text-[#991B1B] hover:border-[#991B1B]'
+                        ? 'border-[var(--status-danger)]/50 text-[var(--status-danger)] hover:border-[var(--status-danger)]'
                         : isActive
-                        ? 'border-[#14532D]/45 bg-[#DDD2BE] text-[#14532D] hover:border-[#14532D]'
-                        : 'border-[#C7BBA6] bg-[#DDD2BE] text-[#1C1917] hover:border-[#854D0E]'
+                        ? 'border-[var(--status-success)]/50 text-[var(--status-success)] hover:border-[var(--status-success)]'
+                        : 'border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-brass)]'
                     }`}
                   >
                     <span className="max-w-[180px] truncate">{target.name}</span>
@@ -1295,8 +1417,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
 
           {/* Missing Convergence Path (unlockAnyOf) */}
           {!selectedOwned && missingAnyOf.length > 0 && (
-            <div className="border-t border-[#C7BBA6] pt-3 text-xs">
-              <div className="font-mono text-[11px] text-[#57534E]">
+            <div className="border-t border-[var(--border-subtle)] pt-3 text-xs">
+              <div className="font-mono text-[11px] text-[var(--text-secondary)]">
                 Benötigtes Upgrade (einer der Wege genügt)
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -1313,7 +1435,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                           soundEngine.playClick();
                           jumpToPartnerNode(id);
                         }}
-                        className="inline-flex items-center gap-1 border border-[#C7BBA6] bg-[#DDD2BE] px-2 py-1 text-xs font-medium text-[#1C1917] transition hover:border-[#854D0E]"
+                        className="inline-flex items-center gap-1 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2 py-1 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
                       >
                         {target.name}
                       </button>
@@ -1325,8 +1447,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
 
           {/* Missing Prerequisites */}
           {!selectedOwned && missingPrereqs.length > 0 && (
-            <div className="border-t border-[#C7BBA6] pt-3 text-xs">
-              <div className="font-mono text-[11px] text-[#57534E]">
+            <div className="border-t border-[var(--border-subtle)] pt-3 text-xs">
+              <div className="font-mono text-[11px] text-[var(--text-secondary)]">
                 {selectedNode.prereq.length > 1
                   ? 'Voraussetzungen (beide erforderlich)'
                   : 'Voraussetzungen'}
@@ -1343,14 +1465,14 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                         soundEngine.playClick();
                         jumpToPartnerNode(pid);
                       }}
-                      className="border border-[#C7BBA6] bg-[#DDD2BE] px-2 py-1 text-xs font-medium text-[#1C1917] transition hover:border-[#854D0E]"
+                      className="border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2 py-1 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
                     >
                       {target.name}
                     </button>
                   ) : (
                     <span
                       key={pid}
-                      className="font-prose text-[13.5px] italic text-[#57534E]"
+                      className="font-prose text-[13.5px] italic text-[var(--text-secondary)]"
                     >
                       Vorgelagerte Entwicklungsstufe erforderlich
                     </span>
@@ -1362,22 +1484,24 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
 
           {/* Soft Physics Advisory */}
           {!selectedOwned && selectedCheck.physicsWarnings.length > 0 && (
-            <div className="border-t border-[#C7BBA6] pt-3 font-prose text-[13.5px] italic text-[#854D0E]">
+            <div className="border-t border-[var(--border-subtle)] pt-3 font-prose text-[13.5px] italic text-[var(--accent-brass)]">
               Laborhinweis: {selectedCheck.physicsWarnings[0]}
             </div>
           )}
 
           {/* Asymmetric Effective Cost Ledger */}
           {!selectedOwned && (
-            <div className="border-t border-[#C7BBA6] pt-3">
-              <div className="font-mono text-[11px] text-[#57534E]">
+            <div className="border-t border-[var(--border-subtle)] pt-3">
+              <div className="font-mono text-[11px] text-[var(--text-secondary)]">
                 Kosten
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-sm font-semibold tabular-nums">
                 {effCost.eur > 0 && (
                   <span
                     className={
-                      totalAvailableEur >= effCost.eur ? 'text-[#1C1917]' : 'text-[#991B1B]'
+                      totalAvailableEur >= effCost.eur
+                        ? 'text-[var(--text-primary)]'
+                        : 'text-[var(--status-danger)]'
                     }
                   >
                     {effCost.eur.toLocaleString('de-DE')} €
@@ -1385,7 +1509,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 )}
               </div>
               {poolLabel && poolAvailable > 0 && (
-                <p className="mt-1 font-prose text-[13px] italic text-[#57534E]">
+                <p className="mt-1 font-prose text-[13px] italic text-[var(--text-secondary)]">
                   Nebenkasse anrechenbar ({poolLabel}: bis zu{' '}
                   {Math.round(poolAvailable).toLocaleString('de-DE')} €).
                 </p>
@@ -1395,9 +1519,9 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
         </div>
 
         {/* Sticky Primary Upgrade Action */}
-        <div className="shrink-0 border-t border-[#C7BBA6] bg-[#DDD2BE] px-5 py-3.5">
+        <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-5 py-3.5">
           {selectedOwned ? (
-            <div className="flex w-full items-center justify-center gap-2 border border-[#14532D]/50 py-2 font-mono text-xs font-semibold tracking-wide text-[#14532D]">
+            <div className="flex w-full items-center justify-center gap-2 border border-[var(--status-success)]/50 py-2 font-mono text-xs font-semibold tracking-wide text-[var(--status-success)]">
               <Check className="h-4 w-4" />
               FREIGESCHALTET
             </div>
@@ -1411,8 +1535,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
               }}
               className={`flex w-full items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold transition ${
                 selectedCheck.canBuy
-                  ? 'cursor-pointer bg-[#854D0E] text-[#FDFBF7] shadow-sm hover:bg-[#713F12] active:scale-[0.99]'
-                  : 'cursor-not-allowed border border-[#C7BBA6] bg-[#E3DAC9] text-[#57534E]'
+                  ? 'cursor-pointer bg-[var(--accent-brass)] text-[var(--text-on-accent)] hover:bg-[var(--accent-brass-hover)] active:scale-[0.99]'
+                  : 'cursor-not-allowed border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
               }`}
             >
               {selectedCheck.canBuy ? (
@@ -1433,7 +1557,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
   };
 
   return (
-    <div className="relative isolate z-0 flex h-full min-h-0 w-full overflow-hidden bg-transparent text-[#EBE5D8]">
+    <div className="relative isolate z-0 flex h-full min-h-0 w-full overflow-hidden bg-transparent text-[var(--text-primary)]">
       <style>{`
         @keyframes hexFogReveal {
           from { opacity: 0; }
@@ -1443,25 +1567,32 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           0%, 100% { opacity: 0.6; }
           50% { opacity: 1; }
         }
+        @keyframes synergyLineDraw {
+          from { opacity: 0; stroke-dashoffset: 24; }
+          to { opacity: 0.92; stroke-dashoffset: 0; }
+        }
         .hex-fog-node {
-          animation: hexFogReveal 380ms ease-out both;
+          animation: hexFogReveal 340ms ease-out both;
         }
         .hex-reveal-halo {
           animation: hexRevealPulse 1.6s ease-in-out infinite;
         }
+        .synergy-spotlight-line {
+          animation: synergyLineDraw 420ms ease-out both;
+        }
       `}</style>
 
-      {/* Main Full-Height Spacious Single-Tab Hex Canvas on #141311 Tactical Table */}
+      {/* Main Full-Height Spacious Single-Tab Hex Canvas */}
       <div
         ref={svgWrapRef}
         data-tour="skill-tree-canvas"
         className={`canvas-zoom-surface relative min-h-0 flex-1 select-none overflow-hidden ${
-          activeReveal ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
+          isSpotlightLocked ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
         }`}
         style={{
-          backgroundColor: 'rgba(20, 19, 17, 0.88)',
+          backgroundColor: 'var(--bg-canvas-backdrop)',
           backgroundImage:
-            'radial-gradient(ellipse at 50% 48%, rgba(44, 39, 33, 0.28) 0%, rgba(16, 15, 13, 0.78) 82%), linear-gradient(rgba(214, 206, 190, 0.048) 1px, transparent 1px), linear-gradient(90deg, rgba(214, 206, 190, 0.048) 1px, transparent 1px)',
+            'radial-gradient(ellipse at 50% 48%, var(--hex-vignette-center) 0%, var(--hex-vignette-edge) 82%), linear-gradient(var(--hex-grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--hex-grid-line) 1px, transparent 1px)',
           backgroundSize: '100% 100%, 48px 48px, 48px 48px',
         }}
       >
@@ -1474,7 +1605,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
           onClick={() => {
-            if (!activeReveal && !gestureRef.current.moved) {
+            if (!isSpotlightLocked && !gestureRef.current.moved) {
               setSelectedId(null);
               setPreviousSelectedId(null);
               setSearchOpen(false);
@@ -1504,7 +1635,15 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </filter>
           </defs>
 
-          <g transform={`translate(${camera.tx}, ${camera.ty}) scale(${camera.scale})`}>
+          {/* Normal Hex-Tree Graph (hidden completely while Synergy Spotlight is active) */}
+          <g
+            transform={`translate(${camera.tx}, ${camera.ty}) scale(${camera.scale})`}
+            style={{
+              opacity: synergySpotlight ? 0 : 1,
+              pointerEvents: synergySpotlight ? 'none' : 'auto',
+              transition: 'opacity 220ms ease',
+            }}
+          >
             {/* Nameless soft radial halos grouping related path clusters without any labels */}
             <g pointerEvents="none">
               {pathHalos.map((halo) => (
@@ -1519,14 +1658,14 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </g>
 
             {/* On-demand Symbiose-Fäden (dashed quadratic Bézier curves on hover/select) */}
-            {interactionThreads.length > 0 && (
+            {interactionThreads.length > 0 && !synergySpotlight && (
               <g pointerEvents="none">
                 {interactionThreads.map((t) => (
                   <path
                     key={t.id}
                     d={t.d}
                     fill="none"
-                    stroke={t.kind === 'friction' ? '#fb7185' : '#22d3ee'}
+                    stroke={t.kind === 'friction' ? 'var(--status-danger)' : 'var(--status-info)'}
                     strokeWidth={2.4}
                     strokeDasharray={t.kind === 'friction' ? '6 5' : '8 5'}
                     strokeOpacity={0.85}
@@ -1536,7 +1675,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
               </g>
             )}
 
-            {/* Intra-path edges (only between visible nodes) */}
+            {/* Intra-path edges (strictly between visible nodes only) */}
             <g pointerEvents="none">
               {edges.map((edge) => {
                 const isAnyOf = edge.kind === 'anyOf';
@@ -1544,8 +1683,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   edge.state === 'owned'
                     ? edge.color
                     : edge.state === 'available'
-                    ? '#94a3b8'
-                    : '#334155';
+                    ? 'var(--hex-edge-available)'
+                    : 'var(--hex-edge-locked)';
                 const width = edge.state === 'owned' ? 2.8 : edge.state === 'available' ? 2.0 : 1.4;
                 return (
                   <line
@@ -1564,7 +1703,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
               })}
             </g>
 
-            {/* Visible Icon-First Hex Nodes */}
+            {/* Visible Icon-First Hex Nodes (strict 1-ahead: owned, buyable glow, or unaffordable matte) */}
             <g>
               {visibleNodes.map((node) => {
                 const pos = nodePosMap[node.id];
@@ -1576,7 +1715,6 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 const isRevealTarget = revealHighlightIds.has(node.id);
                 const interactionKind = interactionPartnerMap.get(node.id) ?? null;
                 const isAffordable = Boolean(!owned && check?.canBuy);
-                const isLocked = Boolean(!owned && !isAffordable && check && !check.canBuy && check.reason !== 'Nicht genug Geld');
                 const dimmed =
                   activeReveal
                     ? !isRevealTarget
@@ -1590,64 +1728,44 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   : isRevealTarget
                   ? pal.color
                   : isAffordable
-                  ? '#26221D'
+                  ? 'var(--hex-node-affordable-bg)'
                   : kind === 'bridge'
-                  ? '#182126'
-                  : isLocked
-                  ? '#141311'
-                  : '#1B1916';
-                const fillOpacity = owned
-                  ? 0.28
-                  : isRevealTarget
-                  ? 0.22
-                  : isAffordable
-                  ? 0.96
-                  : isLocked
-                  ? 0.7
-                  : 0.92;
+                  ? 'var(--hex-node-bridge-bg)'
+                  : 'var(--hex-node-bg)';
+                const fillOpacity = owned ? 0.28 : isRevealTarget ? 0.24 : 0.96;
                 const stroke = owned
                   ? pal.border
                   : isRevealTarget
                   ? pal.color
                   : isAffordable
-                  ? '#FDE68A'
-                  : isLocked
-                  ? '#2E2A25'
+                  ? 'var(--accent-brass)'
                   : kind === 'bridge'
-                  ? '#164E63'
-                  : '#57534E';
-                const strokeWidth = isRevealTarget
-                  ? 3.4
-                  : owned
-                  ? 2.4
-                  : isAffordable
-                  ? 2.8
-                  : isLocked
-                  ? 1.2
-                  : 1.7;
+                  ? 'var(--status-info)'
+                  : 'var(--hex-node-stroke)';
+                const strokeWidth = isRevealTarget ? 3.4 : owned ? 2.4 : isAffordable ? 2.8 : 1.5;
 
                 return (
                   <g
                     key={node.id}
                     transform={`translate(${pos.x}, ${pos.y})`}
-                    opacity={dimmed ? (activeReveal ? 0.28 : 0.16) : isLocked ? 0.55 : 1}
+                    opacity={dimmed ? (activeReveal ? 0.25 : 0.16) : 1}
                     className="hex-fog-node cursor-pointer transition-opacity duration-300"
                     onMouseEnter={() => {
-                      if (!activeReveal) setHoveredId(node.id);
+                      if (!isSpotlightLocked) setHoveredId(node.id);
                     }}
                     onMouseLeave={() => {
-                      if (!activeReveal) setHoveredId((prev) => (prev === node.id ? null : prev));
+                      if (!isSpotlightLocked) setHoveredId((prev) => (prev === node.id ? null : prev));
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (activeReveal || gestureRef.current.moved) return;
+                      if (isSpotlightLocked || gestureRef.current.moved) return;
                       soundEngine.playClick();
                       setPreviousSelectedId(null);
                       setSelectedId(node.id);
                       setSearchOpen(false);
                     }}
                   >
-                    {/* Spotlight Reveal Pulsing Halo (native SVG scale centered at 0,0 to avoid WebKit fill-box offset bug) */}
+                    {/* Spotlight Reveal Pulsing Halo */}
                     {isRevealTarget && (
                       <polygon
                         points={HEX_POINTS}
@@ -1674,25 +1792,23 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       <polygon
                         points={HEX_POINTS}
                         fill="none"
-                        stroke="#E3DAC9"
-                        strokeWidth={3.8}
-                        strokeOpacity={0.94}
+                        stroke="var(--text-primary)"
+                        strokeWidth={3.2}
+                        strokeOpacity={0.92}
                         transform={`scale(${(tileScale * 1.14).toFixed(2)})`}
-                        filter="url(#hex-node-glow)"
                       />
                     )}
 
                     {/* Symbiose / Absurde Reibung Interaction Highlight Ring */}
-                    {interactionKind && !isSelected && !activeReveal && (
+                    {interactionKind && !isSelected && !isSpotlightLocked && (
                       <polygon
                         points={HEX_POINTS}
                         fill="none"
-                        stroke={interactionKind === 'friction' ? '#fb7185' : '#22d3ee'}
-                        strokeWidth={3.4}
+                        stroke={interactionKind === 'friction' ? 'var(--status-danger)' : 'var(--status-info)'}
+                        strokeWidth={3.2}
                         strokeOpacity={0.9}
                         strokeDasharray={interactionKind === 'friction' ? '5 3' : undefined}
                         transform={`scale(${(tileScale * 1.16).toFixed(2)})`}
-                        filter="url(#hex-node-glow)"
                         pointerEvents="none"
                       />
                     )}
@@ -1706,8 +1822,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       strokeWidth={strokeWidth}
                       strokeDasharray={kind === 'bridge' && !owned ? '6 3' : undefined}
                       transform={tileScale !== 1 ? `scale(${tileScale})` : undefined}
-                      className={isAffordable && !activeReveal ? 'hex-buyable-pulse' : undefined}
-                      filter={isAffordable && !activeReveal ? 'url(#hex-node-glow)' : undefined}
+                      className={isAffordable && !isSpotlightLocked ? 'hex-buyable-pulse' : undefined}
+                      filter={isAffordable && !isSpotlightLocked ? 'url(#hex-node-glow)' : undefined}
                     />
 
                     {/* Subtle inner rim */}
@@ -1717,22 +1833,12 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                       fillOpacity={owned || isRevealTarget ? 0.16 : 0}
                       stroke={
                         owned || isRevealTarget
-                          ? '#ffffff'
+                          ? 'var(--text-primary)'
                           : isAffordable
-                          ? '#f59e0b'
-                          : isLocked
-                          ? '#2E2A25'
-                          : '#44403C'
+                          ? 'var(--accent-brass)'
+                          : 'var(--border-subtle)'
                       }
-                      strokeOpacity={
-                        owned || isRevealTarget
-                          ? 0.24
-                          : isAffordable
-                          ? 0.55
-                          : isLocked
-                          ? 0.2
-                          : 0.35
-                      }
+                      strokeOpacity={owned || isRevealTarget ? 0.25 : isAffordable ? 0.55 : 0.6}
                       strokeWidth={0.9}
                       transform={tileScale !== 1 ? `scale(${tileScale})` : undefined}
                       pointerEvents="none"
@@ -1746,27 +1852,27 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                         height={24}
                         color={
                           owned || isRevealTarget
-                            ? '#f8fafc'
+                            ? 'var(--text-primary)'
                             : isAffordable
-                            ? '#fde68a'
-                            : '#A8A29E'
+                            ? 'var(--accent-brass)'
+                            : 'var(--hex-icon-muted)'
                         }
-                        strokeWidth={owned || isAffordable || isRevealTarget ? 2.1 : 1.8}
+                        strokeWidth={owned || isAffordable || isRevealTarget ? 2.1 : 1.75}
                       />
                     </g>
 
                     {/* Tiny Bridge badge dot */}
                     {kind === 'bridge' && (
                       <g transform="translate(0, 26)" pointerEvents="none">
-                        <circle r={6.5} fill="#0e7490" stroke="#141311" strokeWidth={1.6} />
-                        <GitMerge className="h-3 w-3" x={-4.5} y={-4.5} width={9} height={9} color="#cffafe" />
+                        <circle r={6.5} fill="var(--status-info)" stroke="var(--bg-canvas)" strokeWidth={1.6} />
+                        <GitMerge className="h-3 w-3" x={-4.5} y={-4.5} width={9} height={9} color="var(--bg-surface)" />
                       </g>
                     )}
 
                     {/* Tiny top-right check dot when owned */}
                     {owned && (
                       <g transform="translate(22, -22)" pointerEvents="none">
-                        <circle r={7} fill={pal.color} stroke="#141311" strokeWidth={2} />
+                        <circle r={7} fill={pal.color} stroke="var(--bg-canvas)" strokeWidth={2} />
                         <path
                           d="M -3 0.2 L -0.8 2.4 L 3.2 -2.2"
                           fill="none"
@@ -1794,8 +1900,8 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                           <title>{tooltipParts.join(' · ')}</title>
                           <circle
                             r={6.5}
-                            fill={hasSpec ? '#b45309' : '#0369a1'}
-                            stroke="#0b111c"
+                            fill={hasSpec ? 'var(--accent-brass)' : 'var(--status-info)'}
+                            stroke="var(--bg-canvas)"
                             strokeWidth={1.6}
                           />
                           {hasSpec ? (
@@ -1805,7 +1911,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                               y={-4.2}
                               width={8.4}
                               height={8.4}
-                              color="#fef3c7"
+                              color="var(--text-on-accent)"
                             />
                           ) : (
                             <Package
@@ -1814,13 +1920,12 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                               y={-4.2}
                               width={8.4}
                               height={8.4}
-                              color="#e0f2fe"
+                              color="var(--text-on-accent)"
                             />
                           )}
                         </g>
                       );
                     })()}
-
                   </g>
                 );
               })}
@@ -1845,7 +1950,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   <g
                     key={`lbl-${node.id}`}
                     transform={`translate(${pos.x}, ${pos.y})`}
-                    opacity={dimmed ? (activeReveal ? 0.28 : 0.16) : 1}
+                    opacity={dimmed ? (activeReveal ? 0.25 : 0.16) : 1}
                   >
                     {labelLines.map((line, idx) => (
                       <text
@@ -1853,17 +1958,15 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                         y={HEX_SIZE + (isRevealTarget ? 10 : 12) + idx * (isRevealTarget ? 10.5 : 11.5)}
                         textAnchor="middle"
                         fill={
-                          isRevealTarget
-                            ? '#ffffff'
-                            : owned
-                            ? '#f8fafc'
+                          isRevealTarget || owned
+                            ? 'var(--hex-label-fill)'
                             : isAffordable
-                            ? '#fef3c7'
-                            : '#cbd5e1'
+                            ? 'var(--accent-brass)'
+                            : 'var(--hex-label-muted)'
                         }
                         fontSize={isRevealTarget ? 9.5 : 10.5}
-                        fontWeight={isRevealTarget ? 700 : 600}
-                        stroke="#0b111c"
+                        fontWeight={isRevealTarget || isAffordable ? 700 : 600}
+                        stroke="var(--hex-label-stroke)"
                         strokeWidth={3.5}
                         paintOrder="stroke"
                         strokeLinejoin="round"
@@ -1876,10 +1979,119 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
               })}
             </g>
           </g>
+
+          {/* ISOLATED SYNERGY SPOTLIGHT — renders ONLY involved nodes and direct connecting line(s) */}
+          {synergySpotlight && (
+            <g
+              transform={`translate(${synergySpotlight.camera.tx}, ${synergySpotlight.camera.ty}) scale(${synergySpotlight.camera.scale})`}
+              className="hex-fog-node"
+              pointerEvents="none"
+            >
+              {/* Connecting lines between involved nodes */}
+              {synergySpotlight.connections.map((conn) => (
+                <g key={conn.id}>
+                  <line
+                    x1={conn.x1}
+                    y1={conn.y1}
+                    x2={conn.x2}
+                    y2={conn.y2}
+                    stroke={
+                      synergySpotlight.isFriction
+                        ? 'var(--status-danger)'
+                        : 'var(--accent-brass)'
+                    }
+                    strokeWidth={6}
+                    strokeOpacity={0.2}
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1={conn.x1}
+                    y1={conn.y1}
+                    x2={conn.x2}
+                    y2={conn.y2}
+                    stroke={
+                      synergySpotlight.isFriction
+                        ? 'var(--status-danger)'
+                        : 'var(--accent-brass)'
+                    }
+                    strokeWidth={2.6}
+                    strokeDasharray={synergySpotlight.isFriction ? '8 6' : undefined}
+                    strokeLinecap="round"
+                    className="synergy-spotlight-line"
+                  />
+                </g>
+              ))}
+
+              {/* Involved Hex Nodes */}
+              {synergySpotlight.nodes.map(({ node, x, y }) => {
+                const pal = getNodePalette(node.id);
+                const Icon = getNodeIcon(node);
+                const labelLines = shortenLabel(node.name);
+                const accentStroke = synergySpotlight.isFriction
+                  ? 'var(--status-danger)'
+                  : 'var(--accent-brass)';
+                return (
+                  <g key={`syn-spot-${node.id}`} transform={`translate(${x}, ${y})`}>
+                    <polygon
+                      points={HEX_POINTS}
+                      fill="none"
+                      stroke={accentStroke}
+                      strokeWidth={3}
+                      strokeOpacity={0.7}
+                      transform="scale(1.16)"
+                      className="hex-reveal-halo"
+                    />
+                    <polygon
+                      points={HEX_POINTS}
+                      fill="var(--bg-surface)"
+                      fillOpacity={0.98}
+                      stroke={accentStroke}
+                      strokeWidth={2.8}
+                      filter="url(#hex-node-glow)"
+                    />
+                    <polygon
+                      points={HEX_POINTS_INNER}
+                      fill={pal.color}
+                      fillOpacity={0.18}
+                      stroke={accentStroke}
+                      strokeOpacity={0.5}
+                      strokeWidth={1}
+                    />
+                    <g transform="translate(-13, -13)">
+                      <Icon
+                        className="h-[26px] w-[26px]"
+                        width={26}
+                        height={26}
+                        color="var(--text-primary)"
+                        strokeWidth={2.1}
+                      />
+                    </g>
+                    {labelLines.map((line, idx) => (
+                      <text
+                        key={idx}
+                        y={HEX_SIZE + 16 + idx * 13}
+                        textAnchor="middle"
+                        fill="var(--hex-label-fill)"
+                        fontSize={11.5}
+                        fontWeight={700}
+                        fontFamily="var(--font-display)"
+                        stroke="var(--hex-label-stroke)"
+                        strokeWidth={4}
+                        paintOrder="stroke"
+                        strokeLinejoin="round"
+                      >
+                        {line}
+                      </text>
+                    ))}
+                  </g>
+                );
+              })}
+            </g>
+          )}
         </svg>
 
-        {/* Minimal Floating Search Button & Status-Filter Popover (Top-Left, hidden during reveal) */}
-        {!activeReveal && (
+        {/* Minimal Floating Search Button & Status-Filter Popover (Top-Left, hidden during spotlight) */}
+        {!isSpotlightLocked && (
           <div
             className="absolute left-3 top-3 z-20"
             onPointerDown={(e) => e.stopPropagation()}
@@ -1891,10 +2103,10 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 soundEngine.playClick();
                 setSearchOpen((v) => !v);
               }}
-              className={`flex h-10 w-10 items-center justify-center rounded-xl border shadow-lg backdrop-blur-md transition ${
+              className={`flex h-10 w-10 items-center justify-center border shadow-md backdrop-blur-md transition ${
                 searchOpen || hasActiveFilter
-                  ? 'border-amber-400/70 bg-slate-900/95 text-amber-300'
-                  : 'border-slate-700/70 bg-slate-900/80 text-slate-200 hover:border-slate-500 hover:text-white'
+                  ? 'border-[var(--accent-brass)] bg-[var(--bg-surface)] text-[var(--accent-brass)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 text-[var(--text-secondary)] hover:border-[var(--accent-brass)] hover:text-[var(--text-primary)]'
               }`}
               aria-label="Suchen und filtern"
               title="Suchen & Filtern"
@@ -1903,22 +2115,22 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             </button>
 
             {searchOpen && (
-              <div className="mt-2 w-[264px] max-w-[calc(100vw-24px)] rounded-2xl border border-slate-700/80 bg-slate-900/95 p-3 shadow-2xl backdrop-blur-md">
+              <div className="mt-2 w-[264px] max-w-[calc(100vw-24px)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 shadow-xl">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
                   <input
                     ref={searchInputRef}
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Entwicklung suchen…"
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-7 text-xs text-slate-100 outline-none placeholder:text-slate-500 focus:border-amber-400"
+                    className="w-full border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] py-1.5 pl-8 pr-7 text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--accent-brass)]"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       aria-label="Suche leeren"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -1926,7 +2138,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   )}
                 </div>
 
-                {/* Nameless Status Filter Chips */}
+                {/* Nameless Status Filter Buttons */}
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {(
                     [
@@ -1942,10 +2154,10 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                         soundEngine.playClick();
                         setStatusFilter(chip.id);
                       }}
-                      className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      className={`border px-2.5 py-1 text-[11px] font-semibold transition ${
                         statusFilter === chip.id
-                          ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
-                          : 'border-slate-700 bg-slate-800/70 text-slate-300 hover:text-white'
+                          ? 'border-[var(--accent-brass)] bg-[var(--accent-brass-soft)] text-[var(--accent-brass)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       {chip.label}
@@ -1953,12 +2165,12 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                   ))}
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-between border-t border-slate-800 pt-2 text-[11px] text-slate-400">
+                <div className="mt-2.5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
                   <span>
-                    Aktiv: <strong className="text-emerald-300">{ownedCount}</strong>
+                    Aktiv: <strong className="text-[var(--status-success)]">{ownedCount}</strong>
                   </span>
                   <span>
-                    Bereit: <strong className="text-amber-300">{buyableCount}</strong>
+                    Bereit: <strong className="text-[var(--accent-brass)]">{buyableCount}</strong>
                   </span>
                 </div>
               </div>
@@ -1966,17 +2178,17 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           </div>
         )}
 
-        {/* Tiny Floating Zoom Controls (Bottom-Left, hidden during reveal) */}
-        {!activeReveal && (
+        {/* Tiny Floating Zoom Controls (Bottom-Left, hidden during spotlight) */}
+        {!isSpotlightLocked && (
           <div
-            className="absolute bottom-3 left-3 z-20 flex items-center gap-0.5 rounded-xl border border-slate-700/75 bg-slate-900/85 p-1 shadow-lg backdrop-blur-md"
+            className="absolute bottom-3 left-3 z-20 flex items-center gap-0.5 border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 p-1 shadow-md backdrop-blur-md"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => zoomAtCenter(1.25)}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-200 transition hover:bg-slate-800 hover:text-amber-300"
+              className="flex h-8 w-8 items-center justify-center text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface-recessed)] hover:text-[var(--accent-brass)]"
               title="Hineinzoomen"
               aria-label="Hineinzoomen"
             >
@@ -1985,7 +2197,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
             <button
               type="button"
               onClick={() => zoomAtCenter(0.8)}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-200 transition hover:bg-slate-800 hover:text-amber-300"
+              className="flex h-8 w-8 items-center justify-center text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface-recessed)] hover:text-[var(--accent-brass)]"
               title="Herauszoomen"
               aria-label="Herauszoomen"
             >
@@ -1997,7 +2209,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 soundEngine.playClick();
                 fitVisibleIslands(true);
               }}
-              className="ml-0.5 inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 hover:text-amber-200"
+              className="ml-0.5 inline-flex h-8 items-center gap-1 px-2 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface-recessed)] hover:text-[var(--text-primary)]"
               title="Zentrieren"
             >
               <Compass className="h-3.5 w-3.5" />
@@ -2006,10 +2218,10 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
           </div>
         )}
 
-        {/* Compact Minimap (Bottom-Right, hidden during reveal or on small portrait screens) */}
-        {!activeReveal && (
+        {/* Compact Minimap (Bottom-Right, hidden during spotlight or on small portrait screens) */}
+        {!isSpotlightLocked && (
           <div
-            className="absolute bottom-3 right-3 z-20 hidden overflow-hidden rounded-xl border border-slate-700/75 bg-slate-950/88 p-1 shadow-xl backdrop-blur-md md:block"
+            className="absolute bottom-3 right-3 z-20 hidden overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 p-1 shadow-md backdrop-blur-md md:block"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
             title="Übersicht — klicken oder ziehen"
@@ -2019,7 +2231,7 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
               width={142}
               height={88}
               viewBox={`${visibleBounds.minX} ${visibleBounds.minY} ${visibleBounds.w} ${visibleBounds.h}`}
-              className="block cursor-crosshair rounded-lg bg-slate-900/75 touch-none"
+              className="block cursor-crosshair bg-[var(--bg-surface-recessed)] touch-none"
               onPointerDown={(e) => {
                 e.stopPropagation();
                 minimapDraggingRef.current = true;
@@ -2054,9 +2266,9 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                     cx={p.x}
                     cy={p.y}
                     r={isSel ? 28 : owned ? 22 : 17}
-                    fill={owned ? pal.color : canBuy ? '#fbbf24' : '#475569'}
+                    fill={owned ? pal.color : canBuy ? 'var(--accent-brass)' : 'var(--border-strong)'}
                     opacity={owned ? 1 : canBuy ? 0.95 : 0.72}
-                    stroke={isSel ? '#ffffff' : 'none'}
+                    stroke={isSel ? 'var(--text-primary)' : 'none'}
                     strokeWidth={8}
                   />
                 );
@@ -2066,34 +2278,33 @@ export const HexSkillTree: React.FC<HexSkillTreeProps> = ({
                 y={svgViewportWorld.y}
                 width={Math.max(10, svgViewportWorld.w)}
                 height={Math.max(10, svgViewportWorld.h)}
-                fill="rgba(245, 158, 11, 0.08)"
-                stroke="#fbbf24"
+                fill="var(--accent-brass-soft)"
+                stroke="var(--accent-brass)"
                 strokeWidth={Math.max(4, visibleBounds.w * 0.012)}
-                rx={10}
                 pointerEvents="none"
               />
             </svg>
           </div>
         )}
 
-        {/* Portrait Bottom-Sheet Vorstands-Vorlagenblatt (< 768px) */}
-        {selectedNode && !activeReveal && (
-          <div
-            className="dossier-sheet dossier-modal-enter absolute inset-x-0 bottom-0 z-30 flex max-h-[64%] flex-col border-t border-[#C7BBA6] md:hidden"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-center pt-2 pb-1">
-              <div className="h-1 w-10 bg-[#C7BBA6]" />
-            </div>
-            {renderDetailBody()}
+        {/* Portrait Draggable Bottom-Sheet Upgrade Details (< 768px) */}
+        {selectedNode && !isSpotlightLocked && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 md:hidden">
+            <DraggableBottomSheet
+              compactRatio={0.38}
+              expandedRatio={0.82}
+              resetKey={selectedNode.id}
+              className="pointer-events-auto"
+            >
+              {renderDetailBody()}
+            </DraggableBottomSheet>
           </div>
         )}
       </div>
 
-      {/* Landscape Fixed 340px Right Manila Vorstands-Vorlagenblatt */}
-      {selectedNode && !activeReveal && (
-        <aside className="dossier-sheet dossier-modal-enter hidden w-[340px] shrink-0 flex-col border-l border-[#C7BBA6] md:flex">
+      {/* Landscape Fixed 340px Right Editorial Upgrade Details */}
+      {selectedNode && !isSpotlightLocked && (
+        <aside className="dossier-sheet dossier-modal-enter hidden w-[340px] shrink-0 flex-col border-l border-[var(--border-subtle)] md:flex">
           {renderDetailBody()}
         </aside>
       )}

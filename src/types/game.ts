@@ -965,6 +965,8 @@ export interface TelemetryState {
   diagnostics: TelemetryDiagnostics;
 }
 
+export type ThemePreference = 'light' | 'dark' | 'system';
+
 export interface GameSettings {
   volume: number; // 0..1
   muted: boolean;
@@ -972,6 +974,7 @@ export interface GameSettings {
   highContrast: boolean;
   autoPauseInUpgradeTabs: boolean;
   devDiagnosticsEnabled?: boolean;
+  theme?: ThemePreference;
 }
 
 export interface GameStats {

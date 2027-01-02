@@ -131,6 +131,7 @@ import {
   resolveGlobalBuildingVisuals,
   setBuildingSpriteLoadListener,
 } from './BuildingHexRenderer';
+import { DraggableBottomSheet } from './DraggableBottomSheet';
 import { FacilityInspectorDrawer } from './FacilityInspectorDrawer';
 import {
   buildSpatialStrokeChunks,
@@ -5990,9 +5991,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         {/* Loading Overlay (first runtime fetch only; cached globally thereafter) */}
         {isActive && !mapBundle && !mapLoadError && (
           <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-[#060d1a]/55">
-            <div className="flex items-center gap-3 rounded-2xl border border-slate-700/80 bg-[#0b1220]/95 px-5 py-3">
-              <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
-              <span className="text-sm font-semibold text-slate-100">
+            <div className="flex items-center gap-3  border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3">
+              <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-brass)]" />
+              <span className="text-sm font-semibold text-[var(--text-primary)]">
                 Weltkarte wird geladen…
               </span>
             </div>
@@ -6002,16 +6003,16 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         {/* Error Overlay with Retry */}
         {isActive && !mapBundle && mapLoadError && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#060d1a]/80 px-4">
-            <div className="w-full max-w-sm rounded-2xl border border-red-500/40 bg-[#0d121d]/95 p-5 text-center">
+            <div className="w-full max-w-sm  border border-red-500/40 bg-[#0d121d]/95 p-5 text-center">
               <AlertTriangle className="mx-auto h-6 w-6 text-red-400" />
-              <p className="mt-2 text-sm font-bold text-slate-100">
+              <p className="mt-2 text-sm font-bold text-[var(--text-primary)]">
                 Weltkarte konnte nicht geladen werden
               </p>
-              <p className="mt-1 text-xs text-slate-400">{mapLoadError}</p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">{mapLoadError}</p>
               <button
                 type="button"
                 onClick={() => setLoadAttempt((n) => n + 1)}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400 cursor-pointer"
+                className="mt-4 inline-flex items-center gap-1.5  bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400 cursor-pointer"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Erneut versuchen
@@ -6023,15 +6024,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         {/* HQ Selection Top Banner */}
         {isActive && isHqSelection && (
           <div className="pointer-events-none absolute top-14 left-1/2 z-30 w-[calc(100%-24px)] max-w-sm -translate-x-1/2 lg:top-3 lg:max-w-xs">
-            <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-amber-400/45 bg-[#0d121d]/96 px-3.5 py-2">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-500/20 text-amber-300">
+            <div className="pointer-events-auto flex items-center gap-2.5  border border-amber-400/45 bg-[#0d121d]/96 px-3.5 py-2">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center  border border-amber-400/40 bg-[var(--accent-brass-soft)] text-[var(--accent-brass)]">
                 <Crown className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-bold tracking-tight text-amber-200 sm:text-sm">
+                <p className="text-xs font-bold tracking-tight text-[var(--accent-brass)] sm:text-sm">
                   Wähle deinen Startort auf der Karte
                 </p>
-                <p className="text-[11px] text-slate-300/85">
+                <p className="text-[11px] text-[var(--text-primary)]/85">
                   Dein erster Suppenstand ist kostenlos.
                 </p>
               </div>
@@ -6049,30 +6050,30 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             <button
               type="button"
               onClick={() => setHeatmapOpen((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5  border px-3 py-2 text-xs font-bold transition cursor-pointer ${
                 heatmapOpen || activeHeatmap !== 'clean'
-                  ? 'border-amber-400/65 bg-[#0c111b]/95 text-amber-200'
-                  : 'border-slate-700/75 bg-[#0c111b]/95 text-slate-100 hover:border-slate-500'
+                  ? 'border-amber-400/65 bg-[var(--bg-surface)]/95 text-[var(--accent-brass)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 text-[var(--text-primary)] hover:border-[var(--accent-brass)]'
               }`}
             >
-              <Layers className="h-3.5 w-3.5 text-amber-400" />
+              <Layers className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
               <span>{activeLayerLabel}</span>
               {heatmapOpen ? (
-                <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+                <ChevronUp className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
               ) : (
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                <ChevronDown className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
               )}
             </button>
 
             <div
-              className="pointer-events-none hidden items-center gap-1.5 rounded-xl border border-slate-700/75 bg-[#0c111b]/95 px-2.5 py-2 text-[11px] font-semibold text-slate-200 sm:inline-flex"
+              className="pointer-events-none hidden items-center gap-1.5  border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-2.5 py-2 text-[11px] font-semibold text-[var(--text-primary)] sm:inline-flex"
               title="Aktive Hex-Auflösung (exakte aufrechte 1 / 49 / 2.401 Gruppierung)"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-              <span className="font-bold text-amber-200">Stufe {hexLod + 1}/{HEX_MAX_LOD + 1}</span>
-              <span className="text-slate-500">·</span>
-              <span className="text-slate-200">{HEX_LOD_CONFIGS[hexLod].label}</span>
-              <span className="text-[10px] text-slate-400">
+              <span className="font-bold text-[var(--accent-brass)]">Stufe {hexLod + 1}/{HEX_MAX_LOD + 1}</span>
+              <span className="text-[var(--text-muted)]">·</span>
+              <span className="text-[var(--text-primary)]">{HEX_LOD_CONFIGS[hexLod].label}</span>
+              <span className="text-[10px] text-[var(--text-secondary)]">
                 ({HEX_LOD_CONFIGS[hexLod].fineCount === 1
                   ? '1 Hex'
                   : `${HEX_LOD_CONFIGS[hexLod].fineCount.toLocaleString('de-DE')} Hexe`}{' '}
@@ -6082,7 +6083,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           </div>
 
           {heatmapOpen && (
-            <div className="mt-2 w-[256px] max-w-[calc(100vw-24px)] rounded-2xl border border-slate-700/85 bg-[#0c111b]/96 p-2.5 space-y-2">
+            <div className="mt-2 w-[256px] max-w-[calc(100vw-24px)]  border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 p-2.5 space-y-2">
               {/* Standard / Clean Map */}
               <button
                 type="button"
@@ -6090,21 +6091,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   setActiveHeatmap('clean');
                   setHeatmapOpen(false);
                 }}
-                className={`flex w-full items-center justify-between rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition cursor-pointer ${
+                className={`flex w-full items-center justify-between  border px-2.5 py-2 text-left text-xs font-semibold transition cursor-pointer ${
                   activeHeatmap === 'clean'
                     ? 'border-amber-400/65 bg-amber-500/18 text-amber-100'
-                    : 'border-slate-800 bg-slate-900/70 text-slate-200 hover:border-slate-600'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                 }`}
               >
                 <span>Standardkarte</span>
-                <span className="text-[10px] font-medium text-slate-400">
+                <span className="text-[10px] font-medium text-[var(--text-secondary)]">
                   {seasonInfo.monthName}
                 </span>
               </button>
 
               {/* 3 Base Layers + Abdeckung */}
               <div className="space-y-1">
-                <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   Ansichten
                 </div>
                 {BASE_LAYER_ITEMS.map((item) => {
@@ -6114,35 +6115,35 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       key={item.id}
                       type="button"
                       onClick={() => setActiveHeatmap(item.id)}
-                      className={`flex w-full flex-col rounded-lg border px-2.5 py-1.5 text-left transition cursor-pointer ${
+                      className={`flex w-full flex-col  border px-2.5 py-1.5 text-left transition cursor-pointer ${
                         active
                           ? 'border-amber-400/65 bg-amber-500/18 text-amber-100'
-                          : 'border-slate-800/80 bg-slate-900/55 text-slate-200 hover:border-slate-600'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)]/55 text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                       }`}
                     >
                       <span className="text-xs font-semibold">{item.label}</span>
-                      <span className="text-[10px] text-slate-400">{item.hint}</span>
+                      <span className="text-[10px] text-[var(--text-secondary)]">{item.hint}</span>
                     </button>
                   );
                 })}
                 <button
                   type="button"
                   onClick={() => setActiveHeatmap('coverage')}
-                  className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition cursor-pointer ${
+                  className={`flex w-full items-center justify-between  border px-2.5 py-1.5 text-left text-xs font-medium transition cursor-pointer ${
                     activeHeatmap === 'coverage'
                       ? 'border-amber-400/65 bg-amber-500/18 text-amber-100'
-                      : 'border-slate-800/80 bg-slate-900/55 text-slate-300 hover:border-slate-600'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)]/55 text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <span>Abdeckung</span>
-                  <span className="text-[10px] text-slate-500">Überschneidung</span>
+                  <span className="text-[10px] text-[var(--text-muted)]">Überschneidung</span>
                 </button>
               </div>
 
               {/* Discovered-Only Domain Layers (NO spoiler locks!) */}
               {visibleDomainLayers.length > 0 && (
-                <div className="space-y-1 border-t border-slate-800/80 pt-2">
-                  <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="space-y-1 border-t border-[var(--border-subtle)] pt-2">
+                  <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Entdeckte Zweige
                   </div>
                   <div className="flex flex-wrap gap-1">
@@ -6154,10 +6155,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                           type="button"
                           title={item.hint}
                           onClick={() => setActiveHeatmap(item.id)}
-                          className={`rounded-lg border px-2 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                          className={` border px-2 py-1 text-[11px] font-semibold transition cursor-pointer ${
                             active
-                              ? 'border-amber-400/65 bg-amber-500/20 text-amber-100'
-                              : 'border-slate-800 bg-slate-900/60 text-slate-300 hover:border-slate-600 hover:text-white'
+                              ? 'border-amber-400/65 bg-[var(--accent-brass-soft)] text-amber-100'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                           }`}
                         >
                           {item.label}
@@ -6170,12 +6171,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
               {/* Compact Scale Legend when an analytical layer is active */}
               {activeHeatmap !== 'clean' && activeHeatmapMeta && (
-                <div className="rounded-lg border border-slate-800/90 bg-slate-950/70 px-2.5 py-2">
+                <div className=" border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2.5 py-2">
                   <div
                     className="h-1.5 w-full rounded-full"
                     style={{ background: HEATMAP_LEGEND_GRADIENTS[activeHeatmap] }}
                   />
-                  <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                  <div className="mt-1 flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
                     <span>{activeHeatmapMeta.legendLow}</span>
                     <span>{activeHeatmapMeta.legendHigh}</span>
                   </div>
@@ -6183,14 +6184,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               )}
 
               {/* Route toggle */}
-              <div className="flex items-center justify-between border-t border-slate-800/80 pt-2 text-[10px] text-slate-400">
+              <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 text-[10px] text-[var(--text-secondary)]">
                 <button
                   type="button"
                   onClick={() => setShowRoutes((v) => !v)}
                   className={`flex items-center gap-1 rounded-md border px-2 py-1 font-semibold transition cursor-pointer ${
                     showRoutes
-                      ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-                      : 'border-slate-800 bg-slate-900 text-slate-400'
+                      ? 'border-amber-500/40 bg-[var(--accent-brass-soft)] text-[var(--accent-brass)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] text-[var(--text-secondary)]'
                   }`}
                 >
                   <Navigation className="h-3 w-3" />
@@ -6207,28 +6208,28 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         {isActive && hoverDetails && tooltipPos && (
           <div
             ref={tooltipRef}
-            className="pointer-events-none absolute left-0 top-0 z-30 w-[204px] rounded-xl border border-slate-700/90 bg-[#0b1019]/97 px-3 py-2"
+            className="pointer-events-none absolute left-0 top-0 z-30 w-[204px]  border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2"
             style={{
               transform: `translate3d(${tooltipPos.left}px, ${tooltipPos.top}px, 0)`,
               willChange: 'transform',
             }}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-[11px] font-bold text-slate-100">
+              <span className="truncate text-[11px] font-bold text-[var(--text-primary)]">
                 {hoverDetails.regName}
               </span>
             </div>
-            <div className="mt-0.5 text-[9.5px] text-slate-400">
+            <div className="mt-0.5 text-[9.5px] text-[var(--text-secondary)]">
               {formatLonLat(hoverDetails.lon, hoverDetails.lat)}
             </div>
-            <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] text-slate-300">
-              <span className="text-slate-400">Landschaft:</span>
+            <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] text-[var(--text-primary)]">
+              <span className="text-[var(--text-secondary)]">Landschaft:</span>
               <span className="text-right font-medium truncate">{hoverDetails.terrainLabel}</span>
-              <span className="text-slate-400">Temp.:</span>
-              <span className="text-right font-medium text-amber-200">
+              <span className="text-[var(--text-secondary)]">Temp.:</span>
+              <span className="text-right font-medium text-[var(--accent-brass)]">
                 {NUM_DEC1.format(hoverDetails.tempC)} °C
               </span>
-              <span className="text-slate-400">Dichte:</span>
+              <span className="text-[var(--text-secondary)]">Dichte:</span>
               <span className="text-right font-medium">{hoverDetails.popPct} %</span>
             </div>
             {!isSelectMode && !hoverDetails.valid && (
@@ -6242,7 +6243,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         {/* Top-Right Compact Zoom Controls (smoothly clears floating inspector; no zoom % readout) */}
         {isActive && (
         <div
-          className={`absolute top-3 z-20 flex items-center gap-1 rounded-xl border border-slate-700/80 bg-[#0c111b]/96 p-1 transition-[right] duration-200 ${
+          className={`absolute top-3 z-20 flex items-center gap-1  border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 p-1 transition-[right] duration-200 ${
             panelOpen ? 'right-3 md:right-[348px]' : 'right-3'
           }`}
           onPointerDown={(e) => e.stopPropagation()}
@@ -6250,7 +6251,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           <button
             type="button"
             onClick={() => zoomAtWorldPoint(1 / 1.35, WORLD_W / 2, WORLD_H / 2)}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-200 transition hover:bg-slate-800 hover:text-amber-300 cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center  text-[var(--text-primary)] transition hover:bg-[var(--bg-surface-hover)] hover:text-[var(--accent-brass)] cursor-pointer"
             title="Herauszoomen"
             aria-label="Herauszoomen"
           >
@@ -6259,7 +6260,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           <button
             type="button"
             onClick={() => zoomAtWorldPoint(1.35, WORLD_W / 2, WORLD_H / 2)}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-200 transition hover:bg-slate-800 hover:text-amber-300 cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center  text-[var(--text-primary)] transition hover:bg-[var(--bg-surface-hover)] hover:text-[var(--accent-brass)] cursor-pointer"
             title="Hineinzoomen"
             aria-label="Hineinzoomen"
           >
@@ -6268,7 +6269,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           <button
             type="button"
             onClick={resetCamera}
-            className="ml-0.5 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-semibold text-slate-300 transition hover:border-amber-500/50 hover:text-amber-200 cursor-pointer"
+            className="ml-0.5  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2 py-1 text-[10px] font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)] hover:text-[var(--accent-brass)] cursor-pointer"
             title="Ansicht zentrieren"
           >
             Zentrieren
@@ -6279,7 +6280,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         {/* Bottom-Right Interactive Minimap (skipped completely on mobile viewports; deduplicated markers on desktop!) */}
         {isActive && !isMobileViewport && mapBundle && (
           <div
-            className={`absolute bottom-3 z-20 hidden overflow-hidden rounded-xl border border-slate-700/80 bg-[#090e17]/96 p-1 transition-[right] duration-200 md:block ${
+            className={`absolute bottom-3 z-20 hidden overflow-hidden  border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 p-1 transition-[right] duration-200 md:block ${
               panelOpen ? 'right-[348px]' : 'right-3'
             }`}
             onPointerDown={(e) => e.stopPropagation()}
@@ -6289,7 +6290,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               width={MINIMAP_W}
               height={MINIMAP_H}
               viewBox={`0 0 ${MINIMAP_W} ${MINIMAP_H}`}
-              className="block cursor-pointer rounded-lg bg-[#07111e]"
+              className="block cursor-pointer  bg-[#07111e]"
               onPointerDown={(e) => {
                 minimapDragRef.current = true;
                 e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -6361,10 +6362,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 <button
                   type="button"
                   onClick={() => setBuildBarOpen(true)}
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-amber-500/60 bg-[#0c111b]/95 px-3.5 text-xs font-bold text-amber-100 shadow-lg shadow-black/45 backdrop-blur-md transition hover:border-amber-400 hover:bg-[#151d2d] cursor-pointer"
+                  className="inline-flex h-10 items-center gap-2  border border-[var(--accent-brass)] bg-[var(--bg-surface)]/95 px-3.5 text-xs font-bold text-amber-100 shadow-lg shadow-black/45 backdrop-blur-md transition hover:border-amber-400 hover:bg-[#151d2d] cursor-pointer"
                   title="Bauleiste öffnen"
                 >
-                  <Hammer className="h-4 w-4 text-amber-300" />
+                  <Hammer className="h-4 w-4 text-[var(--accent-brass)]" />
                   <span>Bauen</span>
                 </button>
               </div>
@@ -6374,7 +6375,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           return (
             <div
               data-tour="build-bar"
-              className="absolute bottom-3 left-3 z-20 flex max-w-[calc(100%-24px)] items-stretch gap-1.5 overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0c111b]/96 p-1.5 shadow-xl shadow-black/45 md:max-w-[calc(100%-206px)]"
+              className="absolute bottom-3 left-3 z-20 flex max-w-[calc(100%-24px)] items-stretch gap-1.5 overflow-x-auto  border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 p-1.5 shadow-xl shadow-black/45 md:max-w-[calc(100%-206px)]"
               onPointerDown={(e) => e.stopPropagation()}
             >
               {/* Collapse / Select Mode Button */}
@@ -6385,24 +6386,24 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   onSelectTier(null);
                   setBuildBarOpen(false);
                 }}
-                className={`flex min-w-[76px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-center transition cursor-pointer ${
+                className={`flex min-w-[76px] shrink-0 flex-col items-center justify-center gap-1  border px-2 py-1.5 text-center transition cursor-pointer ${
                   isSelectMode
                     ? 'border-amber-400/85 bg-amber-500/22 text-amber-100'
-                    : 'border-slate-700/90 bg-slate-900/80 text-slate-300 hover:border-slate-500 hover:text-white'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] text-[var(--text-primary)] hover:border-[var(--accent-brass)] hover:text-[var(--text-primary)]'
                 }`}
                 title="Bauleiste schließen (Auswählen & Inspizieren)"
               >
                 {isSelectMode ? (
-                  <X className="h-4 w-4 text-amber-300" />
+                  <X className="h-4 w-4 text-[var(--accent-brass)]" />
                 ) : (
-                  <MousePointer className="h-4 w-4 text-slate-400" />
+                  <MousePointer className="h-4 w-4 text-[var(--text-secondary)]" />
                 )}
                 <span className="text-[10.5px] font-bold leading-none">
                   {isSelectMode ? 'Schließen' : 'Auswählen'}
                 </span>
               </button>
 
-              <div className="my-1 w-px shrink-0 bg-slate-800" />
+              <div className="my-1 w-px shrink-0 bg-[var(--bg-surface-hover)]" />
 
               {unlockedTiers.map((tier) => {
                 const role: FacilityRole = tier.role ?? getFacilityRoleForTierKey(tier.key);
@@ -6418,15 +6419,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     key={tier.key}
                     type="button"
                     onClick={() => onSelectTier(selected ? null : tier.key)}
-                    className={`flex min-w-[116px] shrink-0 flex-col justify-between rounded-lg border px-2.5 py-1.5 text-left transition cursor-pointer ${
+                    className={`flex min-w-[116px] shrink-0 flex-col justify-between  border px-2.5 py-1.5 text-left transition cursor-pointer ${
                       selected
-                        ? 'border-amber-400/80 bg-amber-500/20'
-                        : 'border-slate-800 bg-slate-900/75 hover:border-slate-600'
+                        ? 'border-amber-400/80 bg-[var(--accent-brass-soft)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] hover:border-[var(--border-strong)]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span className="flex items-center gap-1 text-[11px] font-bold text-slate-100">
-                        <span className={selected ? 'text-amber-300' : 'text-slate-400'}>
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-[var(--text-primary)]">
+                        <span className={selected ? 'text-[var(--accent-brass)]' : 'text-[var(--text-secondary)]'}>
                           {getTierIcon(role)}
                         </span>
                         <span className="max-w-[88px] truncate">
@@ -6440,7 +6441,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       >
                         {roleMeta.short}
                       </span>
-                      <span className="text-[9px] text-slate-400">
+                      <span className="text-[9px] text-[var(--text-secondary)]">
                         Kap. {NUM_INT.format(tier.capacity)}
                       </span>
                     </div>
@@ -6450,13 +6451,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                           !canAfford
                             ? 'text-red-400'
                             : isDirty
-                            ? 'text-rose-300'
-                            : 'text-amber-300'
+                            ? 'text-[var(--status-danger)]'
+                            : 'text-[var(--accent-brass)]'
                         }`}
                       >
                         {EUR_FMT.format(tier.buildCostEur)} {isDirty ? 'Schatten-€' : '€'}
                       </span>
-                      <span className="text-[9px] text-slate-500">-{tier.upkeepEur} €/T</span>
+                      <span className="text-[9px] text-[var(--text-muted)]">-{tier.upkeepEur} €/T</span>
                     </div>
                   </button>
                 );
@@ -6494,31 +6495,18 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         />
       )}
 
-      {/* Floating Region Inspector Overlay (Compact/Expandable Portrait Bottom-Sheet <768px & Floating Glass Card md+; hidden outside map view) */}
-      {isActive && !selectedFacility && (activeCell || selectedRegion) && (
-        <aside
-          className={`absolute inset-x-0 bottom-0 z-30 flex ${
-            mobileSheetExpanded
-              ? 'max-h-[min(74dvh,calc(100%-8px))]'
-              : 'max-h-[min(42dvh,calc(100%-8px))]'
-          } overscroll-contain flex-col overflow-hidden rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/97 transition-[max-height] duration-200 md:inset-auto md:right-3 md:top-3 md:bottom-3 md:h-auto md:max-h-none md:w-[320px] md:rounded-2xl md:border md:border-slate-700/85`}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            onClick={() => setMobileSheetExpanded((v) => !v)}
-            className="flex w-full items-center justify-center gap-1.5 pt-2 pb-1 text-[10px] font-semibold text-slate-400 md:hidden cursor-pointer"
-            aria-label={mobileSheetExpanded ? 'Ansicht verkleinern' : 'Details ausklappen'}
-          >
-            <span className="h-1 w-10 rounded-full bg-slate-600" />
-          </button>
-          <div className="flex items-center justify-between border-b border-slate-800/90 bg-[#0e141f] px-4 py-2">
+      {/* Floating Region Inspector Overlay (Draggable Bottom-Sheet <768px & Floating Card md+; hidden outside map view) */}
+      {isActive && !selectedFacility && (activeCell || selectedRegion) && (() => {
+        const regionSheetResetKey = selectedRegion?.id ?? (activeCell ? `${activeCell.gx},${activeCell.gy}` : 'none');
+        const regionSheetContent = (
+          <>
+          <div className="shrink-0 flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-4 py-2">
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-400">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--accent-brass)]">
                 <Globe2 className="h-3.5 w-3.5" />
                 <span>{isHqSelection ? 'Startort' : 'Standort'}</span>
               </div>
-              <h2 className="mt-0.5 truncate text-sm font-black text-slate-100">
+              <h2 className="mt-0.5 truncate text-sm font-black text-[var(--text-primary)]">
                 {selectedRegion
                   ? selectedRegion.name
                   : activeCell
@@ -6536,10 +6524,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     return next;
                   });
                 }}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-semibold transition cursor-pointer ${
+                className={`inline-flex items-center gap-1  border px-2 py-1 text-[10px] font-semibold transition cursor-pointer ${
                   locationDetailsOpen
-                    ? 'border-amber-500/55 bg-amber-500/15 text-amber-200'
-                    : 'border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white'
+                    ? 'border-amber-500/55 bg-[var(--accent-brass-soft)] text-[var(--accent-brass)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] text-[var(--text-primary)] hover:text-[var(--text-primary)]'
                 }`}
                 aria-expanded={locationDetailsOpen}
               >
@@ -6563,7 +6551,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     setSelectedCell(null);
                     setMobileSheetExpanded(false);
                   }}
-                  className="rounded-lg border border-slate-700 bg-slate-800/80 p-1.5 text-slate-400 hover:text-white cursor-pointer"
+                  className=" border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                   title="Schließen"
                   aria-label="Standortpanel schließen"
                 >
@@ -6576,12 +6564,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y p-3.5 pb-6">
             {/* Empty state guard */}
             {!activeCell && !selectedRegion && (
-              <div className="rounded-xl border border-dashed border-slate-700/80 bg-slate-900/40 p-5 text-center">
-                <MapPin className="mx-auto h-7 w-7 text-amber-400/70" />
-                <p className="mt-2 text-xs font-semibold text-slate-200">
+              <div className=" border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] p-5 text-center">
+                <MapPin className="mx-auto h-7 w-7 text-[var(--accent-brass)]/70" />
+                <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">
                   Kein Standort ausgewählt
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">
                   Tippe auf einen beliebigen Ort auf der Weltkarte, um Klima, Kaufkraft,
                   Versorgung und Baukosten zu prüfen.
                 </p>
@@ -6596,7 +6584,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   : activeCellInfo.tempC <= 18
                   ? { label: 'Gemäßigtes Klima · gute Nachfrage', cls: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200' }
                   : activeCellInfo.tempC <= 26
-                  ? { label: 'Warmes Klima · solide Nachfrage', cls: 'border-amber-500/35 bg-amber-500/10 text-amber-200' }
+                  ? { label: 'Warmes Klima · solide Nachfrage', cls: 'border-amber-500/35 bg-[var(--accent-brass-soft)] text-[var(--accent-brass)]' }
                   : { label: 'Heißes Klima · eher kühl servieren', cls: 'border-orange-500/35 bg-orange-500/10 text-orange-200' };
               const wealthChip =
                 activeCellInfo.rentMult >= 1.35
@@ -6607,14 +6595,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   ? 'Mittlere Kaufkraft'
                   : 'Günstige Lage';
               return (
-                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+                <div className=" border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-200">
-                      <Crosshair className="h-3.5 w-3.5 text-amber-400" />
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-primary)]">
+                      <Crosshair className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
                       <span>{activeCellInfo.terrainLabel}</span>
                     </div>
                     {locationDetailsOpen && (
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9.5px] font-medium text-amber-300">
+                      <span className="rounded bg-[var(--bg-surface-hover)] px-1.5 py-0.5 text-[9.5px] font-medium text-[var(--accent-brass)]">
                         {formatLonLat(activeCellInfo.lon, activeCellInfo.lat)}
                       </span>
                     )}
@@ -6623,36 +6611,36 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     <span className={`rounded-md border px-2 py-0.5 text-[10.5px] font-medium ${climateChip.cls}`}>
                       {climateChip.label}
                     </span>
-                    <span className="rounded-md border border-slate-700/80 bg-slate-800/75 px-2 py-0.5 text-[10.5px] font-medium text-slate-200">
+                    <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--text-primary)]">
                       {wealthChip}
                     </span>
                   </div>
                   {locationDetailsOpen && (
-                    <div className="mt-2.5 grid grid-cols-3 gap-1.5 border-t border-slate-800/80 pt-2.5 text-center">
-                      <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
-                        <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
-                          <Thermometer className="h-2.5 w-2.5 text-amber-400" />
+                    <div className="mt-2.5 grid grid-cols-3 gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-center">
+                      <div className=" bg-[var(--bg-surface-recessed)] px-1.5 py-1.5">
+                        <div className="flex items-center justify-center gap-0.5 text-[9px] text-[var(--text-secondary)]">
+                          <Thermometer className="h-2.5 w-2.5 text-[var(--accent-brass)]" />
                           Temp.
                         </div>
-                        <div className="mt-0.5 text-[11px] font-bold text-slate-100">
+                        <div className="mt-0.5 text-[11px] font-bold text-[var(--text-primary)]">
                           {NUM_DEC1.format(activeCellInfo.tempC)} °C
                         </div>
                       </div>
-                      <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
-                        <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
+                      <div className=" bg-[var(--bg-surface-recessed)] px-1.5 py-1.5">
+                        <div className="flex items-center justify-center gap-0.5 text-[9px] text-[var(--text-secondary)]">
                           <Users className="h-2.5 w-2.5 text-teal-400" />
                           Dichte
                         </div>
-                        <div className="mt-0.5 text-[11px] font-bold text-slate-100">
+                        <div className="mt-0.5 text-[11px] font-bold text-[var(--text-primary)]">
                           {activeCellInfo.popPct} %
                         </div>
                       </div>
-                      <div className="rounded-lg bg-slate-950/70 px-1.5 py-1.5">
-                        <div className="flex items-center justify-center gap-0.5 text-[9px] text-slate-400">
-                          <Wallet className="h-2.5 w-2.5 text-emerald-400" />
+                      <div className=" bg-[var(--bg-surface-recessed)] px-1.5 py-1.5">
+                        <div className="flex items-center justify-center gap-0.5 text-[9px] text-[var(--text-secondary)]">
+                          <Wallet className="h-2.5 w-2.5 text-[var(--status-success)]" />
                           Miete
                         </div>
-                        <div className="mt-0.5 text-[11px] font-bold text-slate-100">
+                        <div className="mt-0.5 text-[11px] font-bold text-[var(--text-primary)]">
                           {activeCellInfo.rentMult.toFixed(2)}×
                         </div>
                       </div>
@@ -6664,10 +6652,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
             {/* HQ SELECTION MODE */}
             {isHqSelection && activeCellInfo && (
-              <div className="space-y-3 rounded-xl border border-amber-500/40 bg-amber-950/20 p-3.5">
+              <div className="space-y-3  border border-amber-500/40 bg-amber-950/20 p-3.5">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-300">Aufsicht</span>
-                  <span className="text-right font-bold text-amber-200">
+                  <span className="text-[var(--text-primary)]">Aufsicht</span>
+                  <span className="text-right font-bold text-[var(--accent-brass)]">
                     {activeCellInfo.controlPct >= 75
                       ? 'Streng (Aktenordner griffbereit)'
                       : activeCellInfo.controlPct >= 45
@@ -6676,7 +6664,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-300">Festkost-Szene</span>
+                  <span className="text-[var(--text-primary)]">Festkost-Szene</span>
                   <span className="text-right font-bold text-orange-300">
                     {activeCellInfo.compPct >= 65
                       ? 'Hart umkämpft'
@@ -6687,15 +6675,15 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 </div>
                 {selectedRegion && (
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-300">Region-Bevölkerung</span>
-                    <span className="font-bold text-slate-100">
+                    <span className="text-[var(--text-primary)]">Region-Bevölkerung</span>
+                    <span className="font-bold text-[var(--text-primary)]">
                       {NUM_INT.format(selectedRegion.populationM)} Mio.
                     </span>
                   </div>
                 )}
 
                 {!activeCellInfo.hqValid && (
-                  <div className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-200">
+                  <div className="flex items-start gap-2  border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-200">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
                     <span>
                       {activeCellInfo.hqReason ??
@@ -6715,10 +6703,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       });
                     }
                   }}
-                  className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
+                  className={`flex w-full items-center justify-center gap-2  px-4 py-2.5 text-xs font-extrabold transition ${
                     canConfirmHqHere
                       ? 'cursor-pointer bg-amber-500 text-slate-950 hover:bg-amber-400'
-                      : 'cursor-not-allowed border border-slate-700 bg-slate-800 text-slate-500'
+                      : 'cursor-not-allowed border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] text-[var(--text-muted)]'
                   }`}
                 >
                   <Crown className="h-4 w-4" />
@@ -6732,10 +6720,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               <>
                 {/* Live Build Preview Card */}
                 {buildPreview && (
-                  <div className="space-y-2.5 rounded-xl border border-amber-500/35 bg-[#121622] p-3">
+                  <div className="space-y-2.5  border border-amber-500/35 bg-[#121622] p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-200">
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--accent-brass)]">
                           {getTierIcon(buildPreview.role ?? activeRole)}
                           <span className="truncate">
                             {FACILITY_TIER_LABELS[buildPreview.tier.key] ?? buildPreview.tier.key}
@@ -6753,7 +6741,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                           <span
                             className={`rounded px-1.5 py-px text-[9px] font-bold ${
                               buildPreview.terrainValid
-                                ? 'bg-emerald-500/15 text-emerald-300'
+                                ? 'bg-emerald-500/15 text-[var(--status-success)]'
                                 : 'bg-red-500/20 text-red-300'
                             }`}
                           >
@@ -6762,13 +6750,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <div className="text-[9px] text-slate-400">Baukosten</div>
+                        <div className="text-[9px] text-[var(--text-secondary)]">Baukosten</div>
                         <div
                           className={`text-xs font-extrabold ${
                             buildPreview.payWithDirtyCash
-                              ? 'text-rose-300'
+                              ? 'text-[var(--status-danger)]'
                               : buildPreview.canAfford
-                              ? 'text-amber-300'
+                              ? 'text-[var(--accent-brass)]'
                               : 'text-red-400'
                           }`}
                         >
@@ -6786,7 +6774,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                           : buildPreview.localTempC <= 18
                           ? { label: 'Gemäßigtes Klima · gute Nachfrage', cls: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200' }
                           : buildPreview.localTempC <= 26
-                          ? { label: 'Warmes Klima · solide Nachfrage', cls: 'border-amber-500/35 bg-amber-500/10 text-amber-200' }
+                          ? { label: 'Warmes Klima · solide Nachfrage', cls: 'border-amber-500/35 bg-[var(--accent-brass-soft)] text-[var(--accent-brass)]' }
                           : { label: 'Heißes Klima · eher kühl servieren', cls: 'border-orange-500/35 bg-orange-500/10 text-orange-200' };
                       const wealthChip =
                         buildPreview.localRentMult >= 1.35
@@ -6800,14 +6788,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                         buildPreview.cannibalizationPct <= 8
                           ? { label: 'Kaum eigene Konkurrenz', cls: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200' }
                           : buildPreview.cannibalizationPct <= 25
-                          ? { label: 'Leichte Überschneidung', cls: 'border-amber-500/30 bg-amber-500/10 text-amber-200' }
+                          ? { label: 'Leichte Überschneidung', cls: 'border-amber-500/30 bg-[var(--accent-brass-soft)] text-[var(--accent-brass)]' }
                           : { label: 'Nah an eigener Filiale', cls: 'border-orange-500/35 bg-orange-500/12 text-orange-200' };
                       return (
                         <div className="flex flex-wrap gap-1.5">
                           <span className={`rounded-md border px-2 py-0.5 text-[10.5px] font-medium ${climateChip.cls}`}>
                             {climateChip.label}
                           </span>
-                          <span className="rounded-md border border-slate-700/80 bg-slate-800/75 px-2 py-0.5 text-[10.5px] font-medium text-slate-200">
+                          <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--text-primary)]">
                             {wealthChip}
                           </span>
                           {buildPreview.terrainValid && (
@@ -6821,10 +6809,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
                     {/* Prominent Expected Daily Profit (only when location is buildable) */}
                     {buildPreview.terrainValid ? (
-                      <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/90 px-3 py-2.5">
-                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-300">
+                      <div className="flex items-center justify-between  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3 py-2.5">
+                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-primary)]">
                           {buildPreview.estimatedDailyProfitEur >= 0 ? (
-                            <TrendingUp className="h-4 w-4 text-emerald-400" />
+                            <TrendingUp className="h-4 w-4 text-[var(--status-success)]" />
                           ) : (
                             <TrendingDown className="h-4 w-4 text-red-400" />
                           )}
@@ -6833,7 +6821,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                         <span
                           className={`text-base font-black tabular-nums ${
                             buildPreview.estimatedDailyProfitEur >= 0
-                              ? 'text-emerald-300'
+                              ? 'text-[var(--status-success)]'
                               : 'text-red-400'
                           }`}
                         >
@@ -6841,76 +6829,76 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                         </span>
                       </div>
                     ) : (
-                      <div className="flex items-center justify-between rounded-xl border border-slate-800/80 bg-slate-950/70 px-3 py-2 text-[11px] text-slate-400">
+                      <div className="flex items-center justify-between  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
                         <span>Standort nicht baubar</span>
-                        <span className="font-bold text-slate-500">—</span>
+                        <span className="font-bold text-[var(--text-muted)]">—</span>
                       </div>
                     )}
 
                     {/* Detailed Numeric Breakdown (collapsed by default behind Details button) */}
                     {locationDetailsOpen && (
-                      <div className="grid grid-cols-2 gap-1.5 border-t border-slate-800/80 pt-2.5 text-[10px]">
-                        <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                          <span className="text-slate-400">Landschaft</span>
-                          <span className="max-w-[74px] truncate font-semibold text-slate-200">
+                      <div className="grid grid-cols-2 gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-[10px]">
+                        <div className="flex justify-between rounded bg-[var(--bg-surface-recessed)] px-2 py-1">
+                          <span className="text-[var(--text-secondary)]">Landschaft</span>
+                          <span className="max-w-[74px] truncate font-semibold text-[var(--text-primary)]">
                             {buildPreview.terrainLabel}
                           </span>
                         </div>
-                        <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                          <span className="text-slate-400">Temp.</span>
-                          <span className="font-semibold text-amber-200">
+                        <div className="flex justify-between rounded bg-[var(--bg-surface-recessed)] px-2 py-1">
+                          <span className="text-[var(--text-secondary)]">Temp.</span>
+                          <span className="font-semibold text-[var(--accent-brass)]">
                             {NUM_DEC1.format(buildPreview.localTempC)} °C
                           </span>
                         </div>
-                        <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                          <span className="text-slate-400">Preisniveau</span>
-                          <span className="font-semibold text-slate-200">
+                        <div className="flex justify-between rounded bg-[var(--bg-surface-recessed)] px-2 py-1">
+                          <span className="text-[var(--text-secondary)]">Preisniveau</span>
+                          <span className="font-semibold text-[var(--text-primary)]">
                             {buildPreview.localRentMult.toFixed(2)}×
                           </span>
                         </div>
-                        <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                          <span className="text-slate-400">Kontrolle</span>
-                          <span className="font-semibold text-slate-200">
+                        <div className="flex justify-between rounded bg-[var(--bg-surface-recessed)] px-2 py-1">
+                          <span className="text-[var(--text-secondary)]">Kontrolle</span>
+                          <span className="font-semibold text-[var(--text-primary)]">
                             {Math.round(buildPreview.localControlPct)} %
                           </span>
                         </div>
                         {buildPreview.terrainValid && (
                           <>
-                            <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                              <span className="text-slate-400">Versorgung</span>
+                            <div className="flex justify-between rounded bg-[var(--bg-surface-recessed)] px-2 py-1">
+                              <span className="text-[var(--text-secondary)]">Versorgung</span>
                               <span
                                 className={`font-bold ${
-                                  buildPreview.hubSupplyRatio < 0.9 ? 'text-red-400' : 'text-emerald-300'
+                                  buildPreview.hubSupplyRatio < 0.9 ? 'text-red-400' : 'text-[var(--status-success)]'
                                 }`}
                               >
                                 {Math.round(buildPreview.hubSupplyRatio * 100)} %
                               </span>
                             </div>
-                            <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                              <span className="text-slate-400">Überschneid.</span>
+                            <div className="flex justify-between rounded bg-[var(--bg-surface-recessed)] px-2 py-1">
+                              <span className="text-[var(--text-secondary)]">Überschneid.</span>
                               <span
                                 className={`font-bold ${
                                   buildPreview.cannibalizationPct > 25
                                     ? 'text-orange-400'
-                                    : 'text-slate-200'
+                                    : 'text-[var(--text-primary)]'
                                 }`}
                               >
                                 {Math.round(buildPreview.cannibalizationPct)} %
                               </span>
                             </div>
-                            <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                              <span className="text-slate-400">Verderb</span>
+                            <div className="flex justify-between rounded bg-[var(--bg-surface-recessed)] px-2 py-1">
+                              <span className="text-[var(--text-secondary)]">Verderb</span>
                               <span
                                 className={`font-bold ${
-                                  buildPreview.spoilagePct > 20 ? 'text-red-400' : 'text-emerald-300'
+                                  buildPreview.spoilagePct > 20 ? 'text-red-400' : 'text-[var(--status-success)]'
                                 }`}
                               >
                                 {Math.round(buildPreview.spoilagePct)} %
                               </span>
                             </div>
-                            <div className="flex justify-between rounded bg-slate-950/70 px-2 py-1">
-                              <span className="text-slate-400">Lieferzeit</span>
-                              <span className="font-semibold text-slate-200">
+                            <div className="flex justify-between rounded bg-[var(--bg-surface-recessed)] px-2 py-1">
+                              <span className="text-[var(--text-secondary)]">Lieferzeit</span>
+                              <span className="font-semibold text-[var(--text-primary)]">
                                 {NUM_DEC1.format(buildPreview.deliveryDays)} T.
                               </span>
                             </div>
@@ -6925,9 +6913,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                         {buildPreview.warnings.map((w, idx) => (
                           <div
                             key={idx}
-                            className="flex items-start gap-1.5 rounded-lg border border-amber-500/35 bg-amber-950/30 px-2 py-1 text-[10px] leading-snug text-amber-200"
+                            className="flex items-start gap-1.5  border border-amber-500/35 bg-amber-950/30 px-2 py-1 text-[10px] leading-snug text-[var(--accent-brass)]"
                           >
-                            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-400" />
+                            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-[var(--accent-brass)]" />
                             <span>{w}</span>
                           </div>
                         ))}
@@ -6953,7 +6941,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                             )
                           );
                         }}
-                        className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-500/45 bg-amber-500/12 px-3 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/22 cursor-pointer"
+                        className="flex w-full items-center justify-center gap-1.5  border border-[var(--accent-brass)]/70 bg-amber-500/12 px-3 py-1.5 text-[11px] font-bold text-[var(--accent-brass)] transition hover:bg-amber-500/22 cursor-pointer"
                       >
                         <Crosshair className="h-3.5 w-3.5" />
                         Für Feinplatzierung zoomen
@@ -6972,10 +6960,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                           });
                         }
                       }}
-                      className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
+                      className={`flex w-full items-center justify-center gap-1.5  px-4 py-2.5 text-xs font-extrabold transition ${
                         canBuildAtSelected
                           ? 'cursor-pointer bg-amber-500 text-slate-950 hover:bg-amber-400'
-                          : 'cursor-not-allowed border border-slate-700 bg-slate-800 text-slate-500'
+                          : 'cursor-not-allowed border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] text-[var(--text-muted)]'
                       }`}
                     >
                       <CheckCircle2 className="h-4 w-4" />
@@ -6986,10 +6974,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
                 {/* Quick Build Picker when a hex is selected in Inspect mode */}
                 {!buildPreview && activeCell && unlockedTiers.length > 0 && (
-                  <div className="space-y-2 rounded-xl border border-amber-500/35 bg-[#121622] p-3">
+                  <div className="space-y-2  border border-amber-500/35 bg-[#121622] p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold text-amber-200">Hier bauen</span>
-                      <span className="text-[10px] text-slate-400">Filiale wählen</span>
+                      <span className="text-[11px] font-bold text-[var(--accent-brass)]">Hier bauen</span>
+                      <span className="text-[10px] text-[var(--text-secondary)]">Filiale wählen</span>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {unlockedTiers.map((tier) => {
@@ -6999,14 +6987,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                             key={tier.key}
                             type="button"
                             onClick={() => onSelectTier(tier.key)}
-                            className="flex items-center gap-1.5 rounded-lg border border-slate-700/90 bg-slate-950/75 px-2 py-2 text-left transition hover:border-amber-400/70 hover:bg-amber-500/10 cursor-pointer"
+                            className="flex items-center gap-1.5  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2 py-2 text-left transition hover:border-[var(--accent-brass)] hover:bg-[var(--accent-brass-soft)] cursor-pointer"
                           >
-                            <span className="shrink-0 text-amber-300">{getTierIcon(role)}</span>
+                            <span className="shrink-0 text-[var(--accent-brass)]">{getTierIcon(role)}</span>
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[10px] font-bold text-slate-100">
+                              <span className="block truncate text-[10px] font-bold text-[var(--text-primary)]">
                                 {FACILITY_TIER_LABELS[tier.key] ?? tier.key}
                               </span>
-                              <span className="block text-[9px] font-semibold text-amber-300/90">
+                              <span className="block text-[9px] font-semibold text-[var(--accent-brass)]/90">
                                 {formatEur(tier.buildCostEur)}
                               </span>
                             </span>
@@ -7017,12 +7005,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   </div>
                 )}
 
-                <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+                <div className="space-y-2.5  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-slate-200">Region-Status</span>
+                    <span className="text-[11px] font-bold text-[var(--text-primary)]">Region-Status</span>
                     <div className="flex items-center gap-1">
                       {state.hqRegionId === selectedRegion.id && (
-                        <span className="inline-flex items-center gap-0.5 rounded border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-200">
+                        <span className="inline-flex items-center gap-0.5 rounded border border-amber-400/50 bg-[var(--accent-brass-soft)] px-1.5 py-0.5 text-[9px] font-bold text-[var(--accent-brass)]">
                           <Crown className="h-2.5 w-2.5" /> HQ
                         </span>
                       )}
@@ -7045,16 +7033,16 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     return (
                       <div className="space-y-1">
                         {sealDaysLeft > 0 && (
-                          <div className="rounded-lg border border-red-500/55 bg-red-950/45 px-2.5 py-1.5 text-[10px] font-semibold text-red-200">
+                          <div className=" border border-red-500/55 bg-red-950/45 px-2.5 py-1.5 text-[10px] font-semibold text-red-200">
                             Behördlich versiegelt · noch {sealDaysLeft} T.
                           </div>
                         )}
                         {hotspot && (
                           <div
-                            className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-semibold ${
+                            className={` border px-2.5 py-1.5 text-[10px] font-semibold ${
                               hotspot.weightedScore >= 3.0
                                 ? 'border-red-500/50 bg-red-950/40 text-red-200'
-                                : 'border-amber-500/45 bg-amber-950/35 text-amber-200'
+                                : 'border-[var(--accent-brass)]/70 bg-amber-950/35 text-[var(--accent-brass)]'
                             }`}
                           >
                             {locationDetailsOpen
@@ -7069,12 +7057,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   {/* Market Share Progress */}
                   <div>
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-400">Marktanteil</span>
-                      <span className="font-bold text-amber-300">
+                      <span className="text-[var(--text-secondary)]">Marktanteil</span>
+                      <span className="font-bold text-[var(--accent-brass)]">
                         {NUM_DEC1.format(selectedRegionState.marketShare)} %
                       </span>
                     </div>
-                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-hover)]">
                       <div
                         className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all"
                         style={{ width: `${clamp(selectedRegionState.marketShare, 0, 100)}%` }}
@@ -7083,9 +7071,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   </div>
 
                   <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                      <div className="text-[9px] text-slate-400">Standorte</div>
-                      <div className="font-bold text-slate-100">
+                    <div className=" bg-[var(--bg-surface-recessed)] px-2 py-1.5">
+                      <div className="text-[9px] text-[var(--text-secondary)]">Standorte</div>
+                      <div className="font-bold text-[var(--text-primary)]">
                         {getRegionTotalFacilities(
                           selectedRegionState,
                           placedFacilities,
@@ -7093,12 +7081,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                         )}
                       </div>
                     </div>
-                    <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                      <div className="text-[9px] text-slate-400">Tagesprofit</div>
+                    <div className=" bg-[var(--bg-surface-recessed)] px-2 py-1.5">
+                      <div className="text-[9px] text-[var(--text-secondary)]">Tagesprofit</div>
                       <div
                         className={`font-bold ${
                           selectedRegionState.dailyProfitEur >= 0
-                            ? 'text-emerald-300'
+                            ? 'text-[var(--status-success)]'
                             : 'text-red-400'
                         }`}
                       >
@@ -7107,25 +7095,25 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     </div>
                     {locationDetailsOpen && (
                       <>
-                        <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                          <div className="text-[9px] text-slate-400">Versorgung</div>
+                        <div className=" bg-[var(--bg-surface-recessed)] px-2 py-1.5">
+                          <div className="text-[9px] text-[var(--text-secondary)]">Versorgung</div>
                           <div
                             className={`font-bold ${
                               (selectedRegionState.hubSupplyRatio ?? 1) < 0.9
                                 ? 'text-red-400'
-                                : 'text-emerald-300'
+                                : 'text-[var(--status-success)]'
                             }`}
                           >
                             {Math.round((selectedRegionState.hubSupplyRatio ?? 1) * 100)} %
                           </div>
                         </div>
-                        <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-                          <div className="text-[9px] text-slate-400">Überschneidung</div>
+                        <div className=" bg-[var(--bg-surface-recessed)] px-2 py-1.5">
+                          <div className="text-[9px] text-[var(--text-secondary)]">Überschneidung</div>
                           <div
                             className={`font-bold ${
                               (selectedRegionState.cannibalizationPct ?? 0) > 25
                                 ? 'text-orange-400'
-                                : 'text-slate-200'
+                                : 'text-[var(--text-primary)]'
                             }`}
                           >
                             {Math.round(selectedRegionState.cannibalizationPct ?? 0)} %
@@ -7142,11 +7130,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     return (
                       <div
                         data-tour="region-price"
-                        className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2"
+                        className=" border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2.5 py-2"
                       >
                         <div className="flex items-center justify-between text-[11px]">
-                          <span className="flex items-center gap-1 font-semibold text-slate-300">
-                            <Gauge className="h-3 w-3 text-amber-400" />
+                          <span className="flex items-center gap-1 font-semibold text-[var(--text-primary)]">
+                            <Gauge className="h-3 w-3 text-[var(--accent-brass)]" />
                             Regions-Preis
                           </span>
                           <span className={`font-mono font-bold ${sentiment.colorClass}`}>
@@ -7171,9 +7159,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                             const val = parseFloat((e.target as HTMLInputElement).value);
                             onSetRegionPrice?.(selectedRegion.id, val, true);
                           }}
-                          className="mt-1.5 h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-amber-500"
+                          className="mt-1.5 h-1.5 w-full cursor-pointer appearance-none  bg-[var(--bg-surface-hover)] accent-amber-500"
                         />
-                        <div className="mt-0.5 flex justify-between text-[9px] text-slate-500">
+                        <div className="mt-0.5 flex justify-between text-[9px] text-[var(--text-muted)]">
                           <span>0,70×</span>
                           <span>1,00×</span>
                           <span>1,60×</span>
@@ -7189,7 +7177,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       <button
                         type="button"
                         onClick={() => onExecuteCoup(selectedRegion.id)}
-                        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-500/70 bg-red-600/20 px-3 py-2 text-xs font-bold text-red-200 transition hover:bg-red-600 hover:text-white cursor-pointer"
+                        className="flex w-full items-center justify-center gap-1.5  border border-red-500/70 bg-red-600/20 px-3 py-2 text-xs font-bold text-red-200 transition hover:bg-red-600 hover:text-[var(--text-primary)] cursor-pointer"
                       >
                         <ShieldAlert className="h-3.5 w-3.5" />
                         Regierung stürzen (Suppen-Protektorat)
@@ -7197,13 +7185,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     )}
 
                   {selectedRegionState.regimeStatus === 'coup' && (
-                    <div className="rounded-lg border border-red-500/45 bg-red-950/40 px-2.5 py-1.5 text-[10px] font-bold text-red-200">
+                    <div className=" border border-red-500/45 bg-red-950/40 px-2.5 py-1.5 text-[10px] font-bold text-red-200">
                       Suppen-Protektorat aktiv · 0 % Steuer/Miete/Kontrolle
                     </div>
                   )}
 
                   {selectedRegionState.regimeStatus === 'embargo' && (
-                    <div className="rounded-lg border border-amber-500/45 bg-amber-950/40 px-2.5 py-1.5 text-[10px] font-semibold text-amber-200">
+                    <div className=" border border-[var(--accent-brass)]/70 bg-amber-950/40 px-2.5 py-1.5 text-[10px] font-semibold text-[var(--accent-brass)]">
                       Handelsembargo aktiv ({selectedRegionState.embargoDaysLeft ?? 0} Tage)
                     </div>
                   )}
@@ -7213,7 +7201,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     <button
                       type="button"
                       onClick={() => onClaimMilestone(selectedRegion.id)}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/70 bg-amber-500/20 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950 cursor-pointer"
+                      className="flex w-full items-center justify-center gap-1.5  border border-[var(--accent-brass)] bg-[var(--accent-brass-soft)] px-3 py-2 text-xs font-bold text-[var(--accent-brass)] transition hover:bg-amber-500 hover:text-slate-950 cursor-pointer"
                     >
                       <Trophy className="h-3.5 w-3.5" />
                       Regions-Meilenstein einfordern
@@ -7223,10 +7211,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
                 {/* Regional Placed Facilities List */}
                 {activeRegionFacilities.length > 0 && (
-                  <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-3">
-                    <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-slate-300">
+                  <div className=" border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] p-3">
+                    <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-[var(--text-primary)]">
                       <span className="flex items-center gap-1">
-                        <Activity className="h-3.5 w-3.5 text-amber-400" />
+                        <Activity className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
                         Standorte ({activeRegionFacilities.length})
                       </span>
                     </div>
@@ -7245,10 +7233,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                             onClick={() => {
                               jumpToFacility(f.id);
                             }}
-                            className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2 py-1.5 text-left transition hover:border-amber-500/40 cursor-pointer"
+                            className="flex w-full items-center justify-between gap-2  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2 py-1.5 text-left transition hover:border-amber-500/40 cursor-pointer"
                           >
                             <div className="min-w-0">
-                              <div className="flex items-center gap-1 text-[10px] font-bold text-slate-200">
+                              <div className="flex items-center gap-1 text-[10px] font-bold text-[var(--text-primary)]">
                                 <span
                                   className="h-2 w-2 shrink-0 rounded-full"
                                   style={{ backgroundColor: specDef?.color ?? rm.color }}
@@ -7257,7 +7245,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                                   {customName || FACILITY_TIER_LABELS[f.tierKey] || f.tierKey}
                                 </span>
                               </div>
-                              <div className="text-[9px] text-slate-500">
+                              <div className="text-[9px] text-[var(--text-muted)]">
                                 Vers. {Math.round(f.supplyRatio * 100)} %
                                 {specDef ? ` · ${specDef.shortLabel}` : ''}
                                 {f.sightingScore > 0
@@ -7267,7 +7255,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                             </div>
                             <span
                               className={`shrink-0 text-[10px] font-bold ${
-                                f.dailyProfitEur >= 0 ? 'text-emerald-300' : 'text-red-400'
+                                f.dailyProfitEur >= 0 ? 'text-[var(--status-success)]' : 'text-red-400'
                               }`}
                             >
                               {formatSignedEur(f.dailyProfitEur)}
@@ -7281,8 +7269,33 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               </>
             )}
           </div>
-        </aside>
-      )}
+          </>
+        );
+
+        return (
+          <>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 md:hidden">
+              <DraggableBottomSheet
+                compactRatio={0.4}
+                expandedRatio={0.82}
+                resetKey={regionSheetResetKey}
+                expanded={mobileSheetExpanded}
+                onExpandedChange={setMobileSheetExpanded}
+                className="pointer-events-auto"
+              >
+                {regionSheetContent}
+              </DraggableBottomSheet>
+            </div>
+            <aside
+              onPointerDown={(e) => e.stopPropagation()}
+              onWheel={(e) => e.stopPropagation()}
+              className="hidden md:flex md:absolute md:right-3 md:top-3 md:bottom-3 md:z-30 md:w-[320px] md:flex-col md:overflow-hidden md:border md:border-[var(--border-subtle)] md:bg-[var(--bg-surface)] md:text-[var(--text-primary)] md:shadow-2xl"
+            >
+              {regionSheetContent}
+            </aside>
+          </>
+        );
+      })()}
     </div>
   );
 };

@@ -114,7 +114,7 @@ test('only 2 starter paths exist and unupgraded unlocked paths show only their a
   assert.deepEqual(mktVisible, ['spc_start_flyer']);
 });
 
-test('cited facility triggers evt_ops_auflage_warnung and choosing recall starts chargen_rueckruf', () => {
+test('cited facility triggers evt_ops_auflage_warnung pointing to Behörden-Akte and Konter-Upgrades', () => {
   const de = REGIONS.find((r) => r.name === 'Deutschland')!;
   let state = selectHqRegion(createNewGameState('AuflageCheck', 'standard'), de.id);
   state = {
@@ -136,13 +136,16 @@ test('cited facility triggers evt_ops_auflage_warnung and choosing recall starts
   const auflageEv = evRes.triggeredEvents.find((e) => e.id === 'evt_ops_auflage_warnung');
   assert.ok(auflageEv, 'Expected evt_ops_auflage_warnung to trigger');
   assert.ok(auflageEv.body.includes('120'), 'Expected live fine figure in event body');
+  assert.ok(auflageEv.body.includes('Behörden-Akte'), 'Expected Behörden-Akte hint in event body');
+  assert.ok(auflageEv.body.includes('Konter-Upgrades'), 'Expected Konter-Upgrades hint in event body');
   const resolved = resolveActiveEvent(
     { ...state, activeEvent: auflageEv },
-    'opt_auflage_recall'
+    'opt_auflage_wait'
   );
+  assert.equal(resolved.activeEvent, null, 'Expected activeEvent to clear after acknowledging notice');
   assert.ok(
-    resolved.governance?.activeMeasures.some((m) => m.measureId === 'chargen_rueckruf'),
-    'Expected chargen_rueckruf prevention measure to start'
+    resolved.news.some((n) => n.headline.includes('Behörden-Beanstandung')),
+    'Expected news entry acknowledging Behörden-Beanstandung'
   );
 });
 
@@ -337,4 +340,217 @@ test('pruneExcessLaunderers trims overbuilt wash-kitchens down to 1.75x inflow b
   assert.equal(res.newCapacityPerDay, 380);
 });
 
+test('strict 1-ahead visibility hides 2-ahead, multi-prereq, eventGate, blockedFlag, and intel-locked nodes while keeping unaffordable frontier visible', async () => {
+  const { ALL_NODES } = await import('../data');
+  const { checkNodePurchase } = await import('./gearEngine');
+  const { INTEL_REVEAL_NODE_IDS } = await import('./intelEngine');
 
+  const base = createNewGameState('StrictFogTest', 'standard');
+  const allUnlockedPaths = UPGRADE_PATHS.map((p) => p.id);
+  const state = {
+    ...base,
+    unlockedPaths: allUnlockedPaths,
+    eur: 0, // intentionally unaffordable
+    unlockedNodes: [] as string[],
+    unlockedEventGates: [] as string[],
+    blockedFlags: [] as string[],
+  };
+
+  // Unlocked path anchors (prereq=[]) with no gate/intel restriction remain visible even when unaffordable
+  const logPath = UPGRADE_PATHS.find((p) => p.id === 'path_logistics')!;
+  const logAnchor = logPath.nodes.find((n) => n.prereq.length === 0)!;
+  assert.equal(isNodeVisibleInFog(state, logAnchor), true, 'Anchor of unlocked path must be visible');
+  assert.equal(checkNodePurchase(state, logAnchor.id).canBuy, false, 'Unaffordable anchor must NOT count as buyable');
+
+  // Strict 1-ahead: any child with an unowned prereq MUST be hidden (no 2-ahead ghosts)
+  for (const n of ALL_NODES) {
+    if (n.prereq.length > 0 && n.prereq.some((pid) => !state.unlockedNodes.includes(pid))) {
+      assert.equal(
+        isNodeVisibleInFog(state, n),
+        false,
+        `Expected node ${n.id} with missing prereq to stay hidden`
+      );
+    }
+  }
+
+  // Multi-prereq node stays hidden when only 1 of 2+ prereqs is owned
+  const multiPrereq = ALL_NODES.find((n) => n.prereq.length >= 2 && !n.eventGate && !INTEL_REVEAL_NODE_IDS.has(n.id));
+  if (multiPrereq) {
+    const partialState = { ...state, unlockedNodes: [multiPrereq.prereq[0]] };
+    assert.equal(
+      isNodeVisibleInFog(partialState, multiPrereq),
+      false,
+      `Expected multi-prereq node ${multiPrereq.id} to stay hidden with only 1 prereq owned`
+    );
+    const fullState = { ...state, unlockedNodes: [...multiPrereq.prereq] };
+    assert.equal(
+      isNodeVisibleInFog(fullState, multiPrereq),
+      true,
+      `Expected multi-prereq node ${multiPrereq.id} to appear once ALL prereqs are owned`
+    );
+  }
+
+  // Event-gated node stays hidden until its eventGate is unlocked
+  const gatedNode = ALL_NODES.find((n) => Boolean(n.eventGate) && !INTEL_REVEAL_NODE_IDS.has(n.id));
+  if (gatedNode && gatedNode.eventGate) {
+    const withoutGate = { ...state, unlockedNodes: [...gatedNode.prereq], unlockedEventGates: [] as string[] };
+    assert.equal(isNodeVisibleInFog(withoutGate, gatedNode), false, `Expected gated node ${gatedNode.id} to stay hidden without eventGate`);
+    const withGate = { ...withoutGate, unlockedEventGates: [gatedNode.eventGate] };
+    assert.equal(isNodeVisibleInFog(withGate, gatedNode), true, `Expected gated node ${gatedNode.id} to appear with eventGate`);
+  }
+
+  // Blocked flag hides requiresNoFlags node
+  const flaggedNode = ALL_NODES.find((n) => n.requiresNoFlags && n.requiresNoFlags.length > 0);
+  if (flaggedNode && flaggedNode.requiresNoFlags) {
+    const blockedState = {
+      ...state,
+      unlockedNodes: [...flaggedNode.prereq],
+      unlockedEventGates: flaggedNode.eventGate ? [flaggedNode.eventGate] : [],
+      blockedFlags: [flaggedNode.requiresNoFlags[0]],
+    };
+    assert.equal(isNodeVisibleInFog(blockedState, flaggedNode), false, `Expected blocked node ${flaggedNode.id} to stay hidden`);
+  }
+
+  // Intel reveal node stays hidden when intelLevel < 1
+  const intelId = Array.from(INTEL_REVEAL_NODE_IDS)[0];
+  const intelNode = ALL_NODES.find((n) => n.id === intelId);
+  if (intelNode) {
+    const noIntel = {
+      ...state,
+      unlockedNodes: [...intelNode.prereq],
+      sandboxEngines: {
+        ...state.sandboxEngines!,
+        intel: {
+          intelLevel: 0 as const,
+          intelRevealed: false,
+          triggeredIntelAnomalies: [] as string[],
+        },
+      },
+    };
+    assert.equal(isNodeVisibleInFog(noIntel, intelNode), false, `Expected intel node ${intelId} to stay hidden when intelLevel < 1`);
+  }
+});
+
+test('synergy story item has no duplicate subtitle and coexists cleanly with queued events', async () => {
+  const { SYNERGIES } = await import('../data');
+  const { composeSynergyStoryItem } = await import('./eventComposer');
+  const { dismissStoryModal, purchaseNode } = await import('./simulation');
+
+  const syn = SYNERGIES.find((s) => s.kind !== 'friction' && s.requiredNodes.length >= 2)!;
+  const de = REGIONS.find((r) => r.name === 'Deutschland')!;
+  const base = selectHqRegion(createNewGameState('QueueCheck', 'standard'), de.id);
+
+  // Check subtitle removed from composeSynergyStoryItem
+  const storyItem = composeSynergyStoryItem(base, syn);
+  assert.equal(storyItem.subtitle, undefined, 'Synergy story card must not duplicate eyebrow as italic subtitle');
+
+  // Pre-queue an event behind a synergy trigger and verify dismissing the synergy advances cleanly to the event
+  const dummyEvent = {
+    id: 'evt_queue_test',
+    title: 'Wartendes Ereignis',
+    body: 'Testtext',
+    category: 'followup' as const,
+    triggerReason: 'Test',
+    options: [{ id: 'opt_ok', label: 'Weiter', desc: 'Ok', effects: {} }],
+  };
+  const preNodes = syn.requiredNodes.slice(0, -1);
+  const triggerNodeId = syn.requiredNodes[syn.requiredNodes.length - 1];
+  const readyState = {
+    ...base,
+    eur: 10_000_000,
+    unlockedPaths: UPGRADE_PATHS.map((p) => p.id),
+    unlockedNodes: preNodes,
+    activeEvent: dummyEvent,
+    storyQueue: [
+      {
+        kind: 'event' as const,
+        id: dummyEvent.id,
+        day: base.day,
+        title: dummyEvent.title,
+        body: dummyEvent.body,
+        accentColor: '#f59e0b',
+        event: dummyEvent,
+      },
+    ],
+  };
+
+  // Ensure all prereqs of triggerNodeId are owned so purchaseNode succeeds
+  const { NODE_MAP } = await import('../data');
+  const triggerNode = NODE_MAP[triggerNodeId];
+  const needed = new Set<string>(readyState.unlockedNodes);
+  const addPrereqs = (id: string) => {
+    const n = NODE_MAP[id];
+    if (!n) return;
+    for (const pid of n.prereq ?? []) {
+      if (!needed.has(pid)) {
+        needed.add(pid);
+        addPrereqs(pid);
+      }
+    }
+  };
+  addPrereqs(triggerNodeId);
+  const purchasableState = {
+    ...readyState,
+    unlockedNodes: Array.from(needed),
+    unlockedEventGates: triggerNode?.eventGate ? [triggerNode.eventGate] : [],
+  };
+
+  const bought = purchaseNode(purchasableState, triggerNodeId);
+  assert.equal(bought.ok, true, 'Expected purchaseNode to succeed');
+  const queueAfterBuy = bought.state.storyQueue ?? [];
+  assert.ok(queueAfterBuy.some((i) => i.kind === 'synergy' && i.synergyId === syn.id), 'Synergy must be queued');
+  assert.ok(queueAfterBuy.some((i) => i.id === dummyEvent.id), 'Existing event must remain in storyQueue');
+
+  // Dismiss items until reaching the event, confirming it is never lost
+  let cur = bought.state;
+  let guard = 0;
+  while (cur.storyQueue && cur.storyQueue[0]?.kind === 'synergy' && guard < 10) {
+    cur = dismissStoryModal(cur);
+    guard++;
+  }
+  assert.equal(cur.storyQueue?.[0]?.id, dummyEvent.id, 'Event must surface immediately after synergy is dismissed');
+  assert.equal(cur.activeEvent?.id, dummyEvent.id, 'activeEvent must sync to the surfaced event');
+});
+
+test('loadPersistentMeta preserves stored suppe_inc_theme when older meta omits settings.theme', async () => {
+  const { loadPersistentMeta } = await import('./storage');
+  const prevStorage = (globalThis as { localStorage?: Storage }).localStorage;
+  const store = new Map<string, string>();
+  const mockStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      store.set(k, v);
+    },
+    removeItem: (k: string) => {
+      store.delete(k);
+    },
+    clear: () => store.clear(),
+    key: (i: number) => Array.from(store.keys())[i] ?? null,
+    get length() {
+      return store.size;
+    },
+  } as Storage;
+
+  try {
+    (globalThis as { localStorage?: Storage }).localStorage = mockStorage;
+    store.set('suppe_inc_theme', 'light');
+    store.set(
+      'suppe_inc_meta_v1',
+      JSON.stringify({
+        discoveredSynergies: [],
+        unlockedAchievements: [],
+        wins: 1,
+        gamesPlayed: 2,
+        settings: { volume: 0.5, muted: false, animSpeed: 'normal', highContrast: false, autoPauseInUpgradeTabs: true },
+      })
+    );
+    const meta = loadPersistentMeta();
+    assert.equal(meta.settings.theme, 'light', 'Existing localStorage theme choice must not be overwritten');
+  } finally {
+    if (prevStorage === undefined) {
+      delete (globalThis as { localStorage?: Storage }).localStorage;
+    } else {
+      (globalThis as { localStorage?: Storage }).localStorage = prevStorage;
+    }
+  }
+});

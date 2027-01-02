@@ -1,4 +1,56 @@
 import type { RunSummaryState } from '../types/game';
+import type { ResolvedTheme } from './theme';
+
+const CHRONICLE_PALETTES = {
+  dark: {
+    bgTop: '#141210',
+    bgMid: '#1C1916',
+    bgBot: '#141210',
+    borderOuter: 'rgba(200, 150, 62, 0.55)',
+    borderInner: 'rgba(236, 228, 214, 0.16)',
+    brass: '#C8963E',
+    brassLight: '#E0B86A',
+    ruleSoft: 'rgba(200, 150, 62, 0.35)',
+    sealFill: '#7F2E23',
+    sealStroke: '#E0B86A',
+    sealText: '#ECE4D6',
+    textPrimary: '#ECE4D6',
+    textSecondary: '#A89E8E',
+    textMuted: '#7D7467',
+    cardBg: '#24201C',
+    cardBgAlt: '#1C1916',
+    cardBorder: '#36312A',
+    quoteBg: 'rgba(236, 228, 214, 0.045)',
+    quoteBorder: '#36312A',
+    paradoxBorder: 'rgba(200, 150, 62, 0.65)',
+    counterBorder: 'rgba(110, 160, 125, 0.65)',
+    barTrack: '#36312A',
+  },
+  light: {
+    bgTop: '#F2ECE0',
+    bgMid: '#FAF6EE',
+    bgBot: '#EDE5D5',
+    borderOuter: 'rgba(154, 110, 36, 0.6)',
+    borderInner: 'rgba(30, 26, 21, 0.14)',
+    brass: '#9A6E24',
+    brassLight: '#7E581A',
+    ruleSoft: 'rgba(154, 110, 36, 0.4)',
+    sealFill: '#8C3326',
+    sealStroke: '#C8A565',
+    sealText: '#FAF6EE',
+    textPrimary: '#1E1A15',
+    textSecondary: '#665C4E',
+    textMuted: '#857A6A',
+    cardBg: '#FAF6EE',
+    cardBgAlt: '#E8DFCE',
+    cardBorder: '#CFC3AE',
+    quoteBg: 'rgba(30, 26, 21, 0.035)',
+    quoteBorder: '#CFC3AE',
+    paradoxBorder: 'rgba(154, 110, 36, 0.65)',
+    counterBorder: 'rgba(59, 110, 76, 0.65)',
+    barTrack: '#DDD2BE',
+  },
+} as const;
 
 function wrapTextLines(
   ctx: CanvasRenderingContext2D,
@@ -61,9 +113,13 @@ function formatXpFooterLabel(summary: RunSummaryState): string {
 
 /**
  * Dedicated crisp high-DPI Canvas renderer for the Konzern-Chronik share card.
- * Avoids flaky DOM-to-image hacks on mobile browsers.
+ * Matches the active Editorial Dark or Light theme.
  */
-export function renderChroniclePngBlob(summary: RunSummaryState): Promise<Blob | null> {
+export function renderChroniclePngBlob(
+  summary: RunSummaryState,
+  theme: ResolvedTheme = 'dark'
+): Promise<Blob | null> {
+  const pal = CHRONICLE_PALETTES[theme] ?? CHRONICLE_PALETTES.dark;
   return new Promise((resolve) => {
     if (typeof document === 'undefined') {
       resolve(null);
@@ -125,34 +181,32 @@ export function renderChroniclePngBlob(summary: RunSummaryState): Promise<Blob |
     }
     ctx.scale(scale, scale);
 
-    // Background gradient (warm dark editorial slate/parchment mood)
+    // Background gradient (active Editorial Dark / Light theme)
     const bgGrad = ctx.createLinearGradient(0, 0, 0, totalHeight);
-    bgGrad.addColorStop(0, '#141311');
-    bgGrad.addColorStop(0.5, '#191613');
-    bgGrad.addColorStop(1, '#12100E');
+    bgGrad.addColorStop(0, pal.bgTop);
+    bgGrad.addColorStop(0.5, pal.bgMid);
+    bgGrad.addColorStop(1, pal.bgBot);
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, totalHeight);
 
-    // Outer double brass border
-    ctx.strokeStyle = 'rgba(200, 150, 62, 0.55)';
-    ctx.lineWidth = 3;
-    drawRoundedRect(ctx, 26, 26, width - 52, totalHeight - 52, 22);
-    ctx.stroke();
+    // Outer double brass border (sharp editorial contours)
+    ctx.strokeStyle = pal.borderOuter;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(26, 26, width - 52, totalHeight - 52);
 
-    ctx.strokeStyle = 'rgba(227, 218, 201, 0.16)';
+    ctx.strokeStyle = pal.borderInner;
     ctx.lineWidth = 1;
-    drawRoundedRect(ctx, 38, 38, width - 76, totalHeight - 76, 16);
-    ctx.stroke();
+    ctx.strokeRect(38, 38, width - 76, totalHeight - 76);
 
     let y = 74;
 
     // Masthead
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#C8963E';
+    ctx.fillStyle = pal.brass;
     ctx.font = 'bold 18px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillText('SUPPDEUTSCHE ZEITUNG · SONDERAUSGABE · KONZERN-CHRONIK', width / 2, y + 18);
 
-    ctx.strokeStyle = 'rgba(200, 150, 62, 0.4)';
+    ctx.strokeStyle = pal.ruleSoft;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(pad, y + 38);
@@ -160,28 +214,28 @@ export function renderChroniclePngBlob(summary: RunSummaryState): Promise<Blob |
     ctx.stroke();
     y += 74;
 
-    // Crimson Wax Seal badge
+    // Wax Seal badge
     ctx.save();
-    ctx.fillStyle = '#7F1D1D';
+    ctx.fillStyle = pal.sealFill;
     ctx.beginPath();
     ctx.arc(width / 2, y + 26, 30, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#E5C98B';
+    ctx.strokeStyle = pal.sealStroke;
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.fillStyle = '#FDE68A';
+    ctx.fillStyle = pal.sealText;
     ctx.font = 'bold 26px Georgia, serif';
     ctx.fillText('§', width / 2, y + 35);
     ctx.restore();
     y += 82;
 
     // Company name & subtitle
-    ctx.fillStyle = '#F5EFE6';
+    ctx.fillStyle = pal.textPrimary;
     ctx.font = 'bold 52px Georgia, "Times New Roman", serif';
     ctx.fillText(summary.companyName.slice(0, 32), width / 2, y + 16);
     y += 42;
 
-    ctx.fillStyle = '#A8A095';
+    ctx.fillStyle = pal.textSecondary;
     ctx.font = '600 20px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillText(
       `Laufzeit: ${summary.closedAtDay} ${summary.closedAtDay === 1 ? 'Tag' : 'Tage'}  ·  ${summary.archetypeLabel}`,
@@ -191,22 +245,21 @@ export function renderChroniclePngBlob(summary: RunSummaryState): Promise<Blob |
     y += 66;
 
     // Suppenaura Hero Box
-    ctx.fillStyle = 'rgba(28, 25, 21, 0.96)';
-    drawRoundedRect(ctx, pad, y, innerW, 154, 18);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(200, 150, 62, 0.5)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.fillStyle = pal.cardBg;
+    ctx.fillRect(pad, y, innerW, 154);
+    ctx.strokeStyle = pal.borderOuter;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(pad, y, innerW, 154);
 
-    ctx.fillStyle = '#C8963E';
+    ctx.fillStyle = pal.brass;
     ctx.font = 'bold 16px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillText('SUPPENAURA', width / 2, y + 34);
 
-    ctx.fillStyle = '#FDE68A';
+    ctx.fillStyle = pal.textPrimary;
     ctx.font = 'bold 60px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillText(summary.suppenaura.toLocaleString('de-DE'), width / 2, y + 92);
 
-    ctx.fillStyle = '#E3DAC9';
+    ctx.fillStyle = pal.textSecondary;
     ctx.font = 'italic 23px Georgia, serif';
     ctx.fillText(`„${summary.auraTitle}“`, width / 2, y + 125);
 
@@ -214,30 +267,25 @@ export function renderChroniclePngBlob(summary: RunSummaryState): Promise<Blob |
     const barW = innerW - 120;
     const barX = pad + 60;
     const barY = y + 139;
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    drawRoundedRect(ctx, barX, barY, barW, 6, 3);
+    ctx.fillStyle = pal.barTrack;
+    drawRoundedRect(ctx, barX, barY, barW, 6, 0);
     ctx.fill();
     const fillW = Math.max(0, Math.min(barW, (summary.suppenaura / 10000) * barW));
     if (fillW > 0) {
-      const barGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-      barGrad.addColorStop(0, '#B45309');
-      barGrad.addColorStop(1, '#FDE68A');
-      ctx.fillStyle = barGrad;
-      drawRoundedRect(ctx, barX, barY, Math.max(8, fillW), 6, 3);
-      ctx.fill();
+      ctx.fillStyle = pal.brass;
+      ctx.fillRect(barX, barY, Math.max(8, fillW), 6);
     }
     y += 186;
 
     // 4-Beat Chronicle Quote Box
-    ctx.fillStyle = 'rgba(227, 218, 201, 0.055)';
-    drawRoundedRect(ctx, pad, y, innerW, chronicleBoxH, 16);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(227, 218, 201, 0.18)';
+    ctx.fillStyle = pal.quoteBg;
+    ctx.fillRect(pad, y, innerW, chronicleBoxH);
+    ctx.strokeStyle = pal.quoteBorder;
     ctx.lineWidth = 1;
-    ctx.stroke();
+    ctx.strokeRect(pad, y, innerW, chronicleBoxH);
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#EFE9DD';
+    ctx.fillStyle = pal.textPrimary;
     ctx.font = 'italic 27px Georgia, "Times New Roman", serif';
     chronicleLines.forEach((line, i) => {
       ctx.fillText(line, pad + 36, y + 48 + i * 40);
@@ -246,7 +294,7 @@ export function renderChroniclePngBlob(summary: RunSummaryState): Promise<Blob |
 
     // Highlights section
     if (summary.highlights.length > 0) {
-      ctx.fillStyle = '#C8963E';
+      ctx.fillStyle = pal.brass;
       ctx.font = 'bold 15px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.fillText('PRÄGENDE KOMBINATIONEN & PARADOXA', pad, y + 16);
       y += 32;
@@ -259,22 +307,21 @@ export function renderChroniclePngBlob(summary: RunSummaryState): Promise<Blob |
         const cx = pad + col * (chipW + gap);
         const cy = y + row * 74;
 
-        ctx.fillStyle = 'rgba(30, 27, 23, 0.95)';
-        drawRoundedRect(ctx, cx, cy, chipW, 60, 12);
-        ctx.fill();
+        ctx.fillStyle = pal.cardBgAlt;
+        ctx.fillRect(cx, cy, chipW, 60);
         ctx.strokeStyle =
           hl.kind === 'paradox'
-            ? 'rgba(245, 158, 11, 0.45)'
+            ? pal.paradoxBorder
             : hl.kind === 'counter'
-            ? 'rgba(52, 211, 153, 0.45)'
-            : 'rgba(200, 150, 62, 0.35)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+            ? pal.counterBorder
+            : pal.cardBorder;
+        ctx.lineWidth = 1.25;
+        ctx.strokeRect(cx, cy, chipW, 60);
 
-        ctx.fillStyle = '#F5EFE6';
+        ctx.fillStyle = pal.textPrimary;
         ctx.font = 'bold 20px Georgia, serif';
         ctx.fillText(hl.label.slice(0, 34), cx + 18, cy + 28);
-        ctx.fillStyle = '#A8A095';
+        ctx.fillStyle = pal.textSecondary;
         ctx.font = '14px system-ui, -apple-system, sans-serif';
         ctx.fillText(hl.detail.slice(0, 44), cx + 18, cy + 48);
       });
@@ -282,7 +329,7 @@ export function renderChroniclePngBlob(summary: RunSummaryState): Promise<Blob |
     }
 
     // Stats Grid
-    ctx.fillStyle = '#C8963E';
+    ctx.fillStyle = pal.brass;
     ctx.font = 'bold 15px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillText('BILANZ-KENNWERTE', pad, y + 16);
     y += 32;
@@ -295,23 +342,22 @@ export function renderChroniclePngBlob(summary: RunSummaryState): Promise<Blob |
       const sx = pad + col * (cardW + gap);
       const sy = y + row * 102;
 
-      ctx.fillStyle = 'rgba(20, 18, 16, 0.9)';
-      drawRoundedRect(ctx, sx, sy, cardW, 88, 12);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.fillStyle = pal.cardBg;
+      ctx.fillRect(sx, sy, cardW, 88);
+      ctx.strokeStyle = pal.cardBorder;
       ctx.lineWidth = 1;
-      ctx.stroke();
+      ctx.strokeRect(sx, sy, cardW, 88);
 
-      ctx.fillStyle = '#A8A095';
+      ctx.fillStyle = pal.textSecondary;
       ctx.font = 'bold 14px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.fillText(st.label.toUpperCase(), sx + 18, sy + 27);
 
-      ctx.fillStyle = '#F5EFE6';
+      ctx.fillStyle = pal.textPrimary;
       ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
       ctx.fillText(st.value.slice(0, 32), sx + 18, sy + 56);
 
       if (st.sublabel) {
-        ctx.fillStyle = '#9E9589';
+        ctx.fillStyle = pal.textMuted;
         ctx.font = '13px system-ui, -apple-system, sans-serif';
         ctx.fillText(st.sublabel.slice(0, 48), sx + 18, sy + 76);
       }
@@ -319,7 +365,7 @@ export function renderChroniclePngBlob(summary: RunSummaryState): Promise<Blob |
     y += statRows * 102 + 26;
 
     // Footer line
-    ctx.strokeStyle = 'rgba(200, 150, 62, 0.28)';
+    ctx.strokeStyle = pal.ruleSoft;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(pad, y);
@@ -327,12 +373,12 @@ export function renderChroniclePngBlob(summary: RunSummaryState): Promise<Blob |
     ctx.stroke();
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#C8963E';
+    ctx.fillStyle = pal.brass;
     ctx.font = '600 17px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillText(formatXpFooterLabel(summary), pad, y + 34);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#8A8277';
+    ctx.fillStyle = pal.textMuted;
     ctx.font = '16px Georgia, serif';
     ctx.fillText('Suppe Inc. · Konzern-Archiv', width - pad, y + 34);
 

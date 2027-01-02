@@ -10,12 +10,15 @@ import {
   FlaskConical,
   Home,
   Map as MapIcon,
+  Monitor,
+  Moon,
   Newspaper,
   Pause,
   Play,
   Save,
   Scale,
   Sparkles,
+  Sun,
   Terminal,
   Volume2,
   VolumeX,
@@ -112,7 +115,9 @@ import {
   type RunSummaryState,
   type SaveSlotMeta,
   type StoryModalItem,
+  type ThemePreference,
 } from './types/game';
+import { applyThemeToDocument, type ResolvedTheme } from './engine/theme';
 import { AlmanacModal } from './components/AlmanacModal';
 import { ChaosArcModal, CharacterDialogModal } from './components/CharacterDialogModal';
 import { CodexModal } from './components/CodexModal';
@@ -130,6 +135,7 @@ import { MissionDock } from './components/MissionDock';
 import { NewsTicker } from './components/NewsTicker';
 import { PathRevealSpotlight } from './components/PathRevealSpotlight';
 import { StoryModal } from './components/StoryModal';
+import { SynergyBottomSheet } from './components/SynergyBottomSheet';
 import { TelemetryDrawer } from './components/TelemetryDrawer';
 import { TourMenuModal } from './components/TourMenuModal';
 import { TourSpotlight } from './components/TourSpotlight';
@@ -163,7 +169,11 @@ export function App() {
 
   const [activeView, setActiveView] = useState<ActiveView>('map');
   const [revealCardHeight, setRevealCardHeight] = useState<number>(220);
+  const [synergySheetHeight, setSynergySheetHeight] = useState<number>(240);
   const [revealReturnToken, setRevealReturnToken] = useState<number>(0);
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
+    applyThemeToDocument(meta.settings.theme ?? 'dark')
+  );
   const [userPaused, setUserPaused] = useState<boolean>(false);
   const [userSpeed, setUserSpeed] = useState<1 | 2 | 4>(1);
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
@@ -214,6 +224,7 @@ export function App() {
   const lastCloudAutosaveAtRef = useRef<number>(0);
   const activePlaySecondsRef = useRef<number>(0);
   const revealOriginViewRef = useRef<ActiveView | null>(null);
+  const synergyOriginViewRef = useRef<ActiveView | null>(null);
 
   const lastSavedDayRef = useRef<number>(-1);
   const lastSyncedDayRef = useRef<number>(-1);
@@ -241,6 +252,19 @@ export function App() {
     soundEngine.setVolume(meta.settings.volume);
     soundEngine.setMuted(meta.settings.muted);
   }, [meta.settings.volume, meta.settings.muted]);
+
+  // Sync Editorial theme preference (dark / light / system) and listen for OS changes
+  useEffect(() => {
+    const pref: ThemePreference = meta.settings.theme ?? 'dark';
+    setResolvedTheme(applyThemeToDocument(pref));
+    if (pref !== 'system' || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onChange = () => setResolvedTheme(applyThemeToDocument('system'));
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, [meta.settings.theme]);
 
   // Global browser zoom blockers so UI stays locked razor-sharp at 100%
   useEffect(() => {
@@ -406,6 +430,32 @@ export function App() {
     }
     return [];
   }, [gameState]);
+
+  const activeSynergyStory = useMemo<StoryModalItem | null>(() => {
+    const front = effectiveStoryQueue[0];
+    return front && front.kind === 'synergy' ? front : null;
+  }, [effectiveStoryQueue]);
+
+  useEffect(() => {
+    if (!activeSynergyStory) {
+      if (synergyOriginViewRef.current !== null) {
+        const origin = synergyOriginViewRef.current;
+        synergyOriginViewRef.current = null;
+        const nextFront = effectiveStoryQueue[0];
+        // Restore origin view only when no path reveal or another synergy needs the HexSkillTree
+        if (origin !== activeView && !gameState?.pendingPathReveals?.length && nextFront?.kind !== 'synergy') {
+          setActiveView(origin);
+        }
+      }
+      return;
+    }
+    if (synergyOriginViewRef.current === null) {
+      synergyOriginViewRef.current = activeView;
+    }
+    if (activeView !== 'upgrades') {
+      setActiveView('upgrades');
+    }
+  }, [activeSynergyStory, activeView, effectiveStoryQueue, gameState?.pendingPathReveals?.length]);
 
   const activePathReveal = useMemo(() => {
     if (!gameState || gameState.phase !== 'playing') return null;
@@ -1933,7 +1983,7 @@ export function App() {
   if (!gameState || gameState.phase === 'menu') {
     return (
       <div
-        className={`h-screen w-screen overflow-hidden overscroll-none bg-[#141311] text-[#EBE5D8] ${highContrastClass}`}
+        className={`h-screen w-screen overflow-hidden overscroll-none bg-[var(--bg-canvas)] text-[var(--text-primary)] ${highContrastClass}`}
       >
         <MainMenu
           saveSlots={saveSlots}
@@ -1977,10 +2027,10 @@ export function App() {
         {toast && (
           <div className="pointer-events-none fixed bottom-6 left-1/2 z-[95] -translate-x-1/2">
             <div
-              className={`rounded-full border px-4 py-1.5 text-xs font-semibold shadow-xl backdrop-blur ${
+              className={`border px-4 py-1.5 font-mono text-xs font-semibold shadow-lg ${
                 toast.kind === 'warn'
-                  ? 'border-rose-500/50 bg-rose-950/90 text-rose-100'
-                  : 'border-amber-500/50 bg-slate-900/95 text-amber-100'
+                  ? 'border-[var(--status-danger)] bg-[var(--bg-surface)] text-[var(--status-danger)]'
+                  : 'border-[var(--accent-brass)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
               }`}
             >
               {toast.text}
@@ -1995,18 +2045,18 @@ export function App() {
   if (gameState.phase === 'select_hq') {
     return (
       <div
-        className={`flex h-screen w-screen flex-col overflow-hidden overscroll-none bg-[#141311] text-[#EBE5D8] ${highContrastClass}`}
+        className={`flex h-screen w-screen flex-col overflow-hidden overscroll-none bg-[var(--bg-canvas)] text-[var(--text-primary)] ${highContrastClass}`}
       >
-        <header className="flex h-11 shrink-0 items-center justify-between border-b border-[#2E2A25] bg-[#141311]/95 px-3 shadow-sm sm:px-4">
+        <header className="flex h-11 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="truncate font-display text-xs font-semibold tracking-tight text-[#EBE5D8] sm:text-sm">
+            <h1 className="truncate font-display text-xs font-semibold tracking-tight text-[var(--text-primary)] sm:text-sm">
               Standort für das Hauptquartier festlegen
             </h1>
           </div>
           <button
             type="button"
             onClick={handleReturnMenu}
-            className="shrink-0 rounded border border-[#3D362E] bg-[#1C1A17] px-3 py-1 text-xs font-semibold text-[#D6CFC2] transition hover:border-[#C8963E] hover:text-white"
+            className="shrink-0 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
           >
             Abbrechen
           </button>
@@ -2034,7 +2084,7 @@ export function App() {
 
   return (
     <div
-      className={`flex h-screen w-screen flex-col overflow-hidden overscroll-none bg-[#141311] text-[#EBE5D8] ${highContrastClass}`}
+      className={`flex h-screen w-screen flex-col overflow-hidden overscroll-none bg-[var(--bg-canvas)] text-[var(--text-primary)] ${highContrastClass}`}
     >
       {/* Top Dual-UI HUD Bar */}
       <HudBar
@@ -2110,15 +2160,15 @@ export function App() {
         }}
       />
 
-      {/* Transient Action Feedback Toast docked cleanly below HudBar/alerts (never overlaps map controls or warnings) */}
+      {/* Transient Action Feedback Toast docked cleanly below HudBar/alerts */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className={`flex w-full shrink-0 items-center justify-center border-b px-3 py-1 text-center text-[11px] font-semibold leading-snug ${
+          className={`flex w-full shrink-0 items-center justify-center border-b px-3 py-1 text-center font-mono text-[11px] font-semibold leading-snug ${
             toast.kind === 'warn'
-              ? 'border-rose-500/45 bg-rose-950/92 text-rose-100'
-              : 'border-amber-500/40 bg-[#1B1712] text-amber-200'
+              ? 'border-[var(--status-danger)] bg-[var(--status-danger-soft)] text-[var(--status-danger)]'
+              : 'border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] text-[var(--accent-brass)]'
           }`}
         >
           {toast.text}
@@ -2188,24 +2238,24 @@ export function App() {
         {/* Hauptansicht 2: Single-Tab Nameless Upgrades Overlay */}
         {activeView === 'upgrades' && (
           <div
-            className="absolute inset-0 z-[35] flex flex-col bg-[#141311]/88 backdrop-blur-[3px]"
+            className="absolute inset-0 z-[35] flex flex-col bg-[var(--bg-canvas-backdrop)] backdrop-blur-[3px]"
             role="region"
             aria-label="Upgrades und Entwicklung"
           >
             {/* Minimal 1-Tab Top Bar (NO path/domain tabs!) */}
-            <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[#2E2A25] bg-[#141311]/95 px-3.5 backdrop-blur-md">
+            <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5">
               <div className="flex items-center gap-2">
-                <span className="font-display text-sm font-semibold tracking-tight text-[#EBE5D8]">
+                <span className="font-display text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                   Upgrades &amp; Entwicklung
                 </span>
-                {buyableCount > 0 && (
-                  <span className="font-mono text-xs text-[#C8963E] tabular-nums">
+                {buyableCount > 0 && !activeSynergyStory && (
+                  <span className="font-mono text-xs text-[var(--accent-brass)] tabular-nums">
                     · {buyableCount} verfügbar
                   </span>
                 )}
               </div>
 
-              {!activePathReveal && (
+              {!activePathReveal && !activeSynergyStory && (
                 <button
                   type="button"
                   onClick={() => {
@@ -2214,7 +2264,7 @@ export function App() {
                   }}
                   aria-label="Zurück zur Karte"
                   title="Zurück zur Weltkarte (ESC oder U)"
-                  className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded border border-[#3D362E] bg-[#1C1A17] px-3 text-xs font-semibold text-[#EBE5D8] transition hover:border-[#C8963E]"
+                  className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
                 >
                   <X className="h-4 w-4" />
                   <span className="hidden sm:inline">Zurück zur Karte</span>
@@ -2222,7 +2272,7 @@ export function App() {
               )}
             </div>
 
-            {/* Airy Single-Tab Hex-Tree Canvas over shimmering WorldMap */}
+            {/* Airy Single-Tab Hex-Tree Canvas */}
             <div className="relative isolate z-0 min-h-0 flex-1 overflow-hidden">
               <HexSkillTree
                 state={gameState}
@@ -2232,6 +2282,8 @@ export function App() {
                 activeReveal={activePathReveal}
                 revealReservedBottomPx={revealCardHeight}
                 revealReturnToken={revealReturnToken}
+                activeSynergy={activeSynergyStory}
+                synergyReservedBottomPx={synergySheetHeight}
                 animSpeed={meta.settings.animSpeed}
                 keyboardEnabled={uiLayer.upgradesKeyboardEnabled}
               />
@@ -2242,6 +2294,14 @@ export function App() {
                   onOk={handlePathRevealOk}
                   onBack={handlePathRevealBack}
                   onCardHeightChange={setRevealCardHeight}
+                />
+              )}
+              {activeSynergyStory && (
+                <SynergyBottomSheet
+                  item={activeSynergyStory}
+                  queueLength={effectiveStoryQueue.length}
+                  onDismiss={handleDismissStory}
+                  onHeightChange={setSynergySheetHeight}
                 />
               )}
             </div>
@@ -2274,22 +2334,22 @@ export function App() {
       {/* Slide-Over Menü Drawer */}
       {menuOpen && (
         <div
-          className="fixed inset-0 z-[60] isolate flex justify-end bg-slate-950/65 backdrop-blur-xs"
+          className="fixed inset-0 z-[60] isolate flex justify-end bg-[var(--bg-overlay)] backdrop-blur-[2px]"
           onClick={() => setMenuOpen(false)}
           role="dialog"
           aria-modal="true"
           aria-label="Spielmenü"
         >
           <aside
-            className="flex h-full w-72 max-w-[85vw] flex-col border-l border-slate-800 bg-slate-950/98 shadow-2xl"
+            className="flex h-full w-72 max-w-[85vw] flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex h-12 shrink-0 items-center justify-between border-b border-slate-800/90 px-4">
+            <div className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-4">
               <div className="min-w-0">
-                <div className="truncate text-sm font-bold text-slate-100">
+                <div className="truncate font-display text-sm font-bold text-[var(--text-primary)]">
                   {gameState.companyName}
                 </div>
-                <div className="truncate font-mono text-[10px] text-amber-300/85">
+                <div className="truncate font-mono text-[10px] text-[var(--accent-brass)]">
                   {computeSuppenaura(gameState).auraTitle}
                 </div>
               </div>
@@ -2300,7 +2360,7 @@ export function App() {
                   setMenuOpen(false);
                 }}
                 aria-label="Menü schließen"
-                className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-300 transition hover:border-amber-500/50 hover:text-amber-200"
+                className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] transition hover:border-[var(--accent-brass)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -2314,9 +2374,9 @@ export function App() {
                   setMenuOpen(false);
                   setComboLabOpen(true);
                 }}
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+                className="flex w-full items-center gap-3 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3.5 py-2.5 text-left text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
               >
-                <FlaskConical className="h-4 w-4 shrink-0 text-amber-300" />
+                <FlaskConical className="h-4 w-4 shrink-0 text-[var(--accent-brass)]" />
                 <span>Kombo-Kessel</span>
               </button>
 
@@ -2327,13 +2387,13 @@ export function App() {
                   setMenuOpen(false);
                   setAlmanacOpen(true);
                 }}
-                className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+                className="flex w-full items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3.5 py-2.5 text-left text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
               >
                 <span className="flex items-center gap-3">
-                  <BookOpen className="h-4 w-4 shrink-0 text-amber-400" />
+                  <BookOpen className="h-4 w-4 shrink-0 text-[var(--accent-brass)]" />
                   <span>Almanach</span>
                 </span>
-                <span className="font-mono text-xs text-slate-400">
+                <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
                   {(gameState.almanac?.discoveredTrophies.length ?? 0) + gameState.activeSynergies.length}
                 </span>
               </button>
@@ -2345,9 +2405,9 @@ export function App() {
                   setMenuOpen(false);
                   setCodexOpen(true);
                 }}
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+                className="flex w-full items-center gap-3 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3.5 py-2.5 text-left text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
               >
-                <Sparkles className="h-4 w-4 shrink-0 text-emerald-400" />
+                <Sparkles className="h-4 w-4 shrink-0 text-[var(--status-success)]" />
                 <span>Codex &amp; Erfolge</span>
               </button>
 
@@ -2358,9 +2418,9 @@ export function App() {
                   setMenuOpen(false);
                   setTourMenuOpen(true);
                 }}
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+                className="flex w-full items-center gap-3 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3.5 py-2.5 text-left text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
               >
-                <Compass className="h-4 w-4 shrink-0 text-amber-300" />
+                <Compass className="h-4 w-4 shrink-0 text-[var(--accent-brass)]" />
                 <span>Hilfe &amp; Touren</span>
               </button>
 
@@ -2372,16 +2432,59 @@ export function App() {
                   setMenuOpen(false);
                   setSaveModalOpen(true);
                 }}
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/75 px-3.5 py-2.5 text-left text-sm font-semibold text-slate-100 transition hover:border-amber-500/55 hover:bg-slate-900"
+                className="flex w-full items-center gap-3 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3.5 py-2.5 text-left text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
               >
-                <Save className="h-4 w-4 shrink-0 text-amber-300" />
+                <Save className="h-4 w-4 shrink-0 text-[var(--accent-brass)]" />
                 <span>Spielstand speichern</span>
               </button>
 
-              <div className="my-2 border-t border-slate-800/80" />
+              <div className="my-2 border-t border-[var(--border-subtle)]" />
 
               {/* Settings */}
-              <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <div className="px-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Darstellung
+              </div>
+
+              <div
+                className="grid grid-cols-3 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] p-0.5"
+                role="radiogroup"
+                aria-label="Farbschema wählen"
+              >
+                {(
+                  [
+                    { id: 'light', label: 'Hell', icon: Sun },
+                    { id: 'dark', label: 'Dunkel', icon: Moon },
+                    { id: 'system', label: 'System', icon: Monitor },
+                  ] as const
+                ).map(({ id, label, icon: Icon }) => {
+                  const active = (meta.settings.theme ?? 'dark') === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => {
+                        soundEngine.playClick();
+                        updateMeta((prev) => ({
+                          ...prev,
+                          settings: { ...prev.settings, theme: id },
+                        }));
+                      }}
+                      className={`flex items-center justify-center gap-1 py-1.5 font-mono text-[11px] font-semibold transition ${
+                        active
+                          ? 'bg-[var(--accent-brass)] text-[var(--text-on-accent)]'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="px-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Einstellungen
               </div>
 
@@ -2392,21 +2495,21 @@ export function App() {
                     soundEngine.playClick();
                     handleToggleAutoExpansion();
                   }}
-                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2.5 text-left text-sm font-medium text-slate-200 transition hover:border-slate-700"
+                  className="flex w-full items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3.5 py-2.5 text-left text-sm font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
                 >
                   <span className="flex items-center gap-3">
                     {gameState.autoExpansionPaused ? (
-                      <Pause className="h-4 w-4 shrink-0 text-amber-400" />
+                      <Pause className="h-4 w-4 shrink-0 text-[var(--accent-brass)]" />
                     ) : (
-                      <Play className="h-4 w-4 shrink-0 text-emerald-400" />
+                      <Play className="h-4 w-4 shrink-0 text-[var(--status-success)]" />
                     )}
                     <span>Auto-Ausbau</span>
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    className={`font-mono text-[10px] font-semibold uppercase ${
                       gameState.autoExpansionPaused
-                        ? 'bg-amber-500/20 text-amber-200'
-                        : 'bg-emerald-500/20 text-emerald-300'
+                        ? 'text-[var(--accent-brass)]'
+                        : 'text-[var(--status-success)]'
                     }`}
                   >
                     {gameState.autoExpansionPaused ? 'Pause' : 'Aktiv'}
@@ -2420,21 +2523,21 @@ export function App() {
                 onClick={() => {
                   handleToggleMute();
                 }}
-                className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2.5 text-left text-sm font-medium text-slate-200 transition hover:border-slate-700"
+                className="flex w-full items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3.5 py-2.5 text-left text-sm font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
               >
                 <span className="flex items-center gap-3">
                   {meta.settings.muted ? (
-                    <VolumeX className="h-4 w-4 shrink-0 text-rose-400" />
+                    <VolumeX className="h-4 w-4 shrink-0 text-[var(--status-danger)]" />
                   ) : (
-                    <Volume2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                    <Volume2 className="h-4 w-4 shrink-0 text-[var(--status-success)]" />
                   )}
                   <span>Audio</span>
                 </span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                  className={`font-mono text-[10px] font-semibold uppercase ${
                     meta.settings.muted
-                      ? 'bg-rose-500/20 text-rose-300'
-                      : 'bg-emerald-500/20 text-emerald-300'
+                      ? 'text-[var(--status-danger)]'
+                      : 'text-[var(--status-success)]'
                   }`}
                 >
                   {meta.settings.muted ? 'Stumm' : 'An'}
@@ -2445,28 +2548,28 @@ export function App() {
               <button
                 type="button"
                 onClick={handleToggleMilestonePopups}
-                className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2.5 text-left text-sm font-medium text-slate-200 transition hover:border-slate-700"
+                className="flex w-full items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3.5 py-2.5 text-left text-sm font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
               >
                 <span className="flex items-center gap-3">
                   <Newspaper
                     className={`h-4 w-4 shrink-0 ${
-                      milestonePopupsOn ? 'text-sky-400' : 'text-slate-500'
+                      milestonePopupsOn ? 'text-[var(--status-info)]' : 'text-[var(--text-muted)]'
                     }`}
                   />
                   <span>Meilenstein-Popups</span>
                 </span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                  className={`font-mono text-[10px] font-semibold uppercase ${
                     milestonePopupsOn
-                      ? 'bg-sky-500/20 text-sky-200'
-                      : 'bg-slate-800 text-slate-400'
+                      ? 'text-[var(--status-info)]'
+                      : 'text-[var(--text-muted)]'
                   }`}
                 >
                   {milestonePopupsOn ? 'An' : 'Aus'}
                 </span>
               </button>
 
-              <div className="my-2 border-t border-slate-800/80" />
+              <div className="my-2 border-t border-[var(--border-subtle)]" />
 
               <button
                 type="button"
@@ -2475,9 +2578,9 @@ export function App() {
                   setMenuOpen(false);
                   setCreditsOpen(true);
                 }}
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2 text-left text-xs font-medium text-slate-300 transition hover:border-slate-700"
+                className="flex w-full items-center gap-3 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3.5 py-2 text-left text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-brass)] hover:text-[var(--text-primary)]"
               >
-                <MapIcon className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                <MapIcon className="h-3.5 w-3.5 shrink-0 text-[var(--status-info)]" />
                 <span>Karten- &amp; Datenquellen</span>
               </button>
 
@@ -2488,29 +2591,29 @@ export function App() {
                   setMenuOpen(false);
                   handleOpenLegal('impressum');
                 }}
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2 text-left text-xs font-medium text-slate-300 transition hover:border-slate-700"
+                className="flex w-full items-center gap-3 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3.5 py-2 text-left text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-brass)] hover:text-[var(--text-primary)]"
               >
-                <Scale className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <Scale className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                 <span>Impressum, AGB &amp; Datenschutz</span>
               </button>
 
-              {/* Collapsed Developer Section (default OFF — completely hidden from normal gameplay) */}
-              <details className="mt-3 rounded-xl border border-slate-800/70 bg-slate-950/60 px-3 py-2 text-xs text-slate-400">
-                <summary className="cursor-pointer select-none text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:text-slate-300">
+              {/* Collapsed Developer Section (default OFF) */}
+              <details className="mt-3 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                <summary className="cursor-pointer select-none font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                   Entwickler
                 </summary>
                 <div className="mt-2 space-y-1.5">
                   <button
                     type="button"
                     onClick={handleToggleDevDiagnostics}
-                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-2 text-left text-[11px] font-medium text-slate-300 transition hover:border-slate-700"
+                    className="flex w-full items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 text-left text-[11px] font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
                   >
                     <span>Engine-Diagnose</span>
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                      className={`font-mono text-[9px] font-semibold uppercase ${
                         meta.settings.devDiagnosticsEnabled
-                          ? 'bg-amber-500/20 text-amber-200'
-                          : 'bg-slate-800 text-slate-500'
+                          ? 'text-[var(--accent-brass)]'
+                          : 'text-[var(--text-muted)]'
                       }`}
                     >
                       {meta.settings.devDiagnosticsEnabled ? 'An' : 'Aus'}
@@ -2526,7 +2629,7 @@ export function App() {
                           setMenuOpen(false);
                           setDiagnosticsOpen(true);
                         }}
-                        className="flex w-full items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 text-left text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                        className="flex w-full items-center gap-2 border border-[var(--accent-brass)] bg-[var(--accent-brass-soft)] px-2.5 py-2 text-left text-[11px] font-semibold text-[var(--accent-brass)] transition"
                       >
                         <Activity className="h-3.5 w-3.5 shrink-0" />
                         <span>Diagnose-Ansicht öffnen</span>
@@ -2539,19 +2642,19 @@ export function App() {
                           setMenuOpen(false);
                           setTelemetryOpen(true);
                         }}
-                        className="flex w-full items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/75 px-2.5 py-2 text-left text-[11px] font-medium text-slate-200 transition hover:border-cyan-500/50"
+                        className="flex w-full items-center gap-2 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 text-left text-[11px] font-medium text-[var(--text-primary)] transition hover:border-[var(--status-info)]"
                       >
-                        <Terminal className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                        <Terminal className="h-3.5 w-3.5 shrink-0 text-[var(--status-info)]" />
                         <span>Live-Monitor (F9)</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={handleCopyBalancingLog}
-                        className="flex w-full items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/75 px-2.5 py-2 text-left text-[11px] font-medium text-slate-200 transition hover:border-amber-500/45"
+                        className="flex w-full items-center gap-2 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 text-left text-[11px] font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
                       >
                         {logCopied ? (
-                          <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                          <Check className="h-3.5 w-3.5 shrink-0 text-[var(--status-success)]" />
                         ) : (
                           <Copy className="h-3.5 w-3.5 shrink-0" />
                         )}
@@ -2561,7 +2664,7 @@ export function App() {
                       <button
                         type="button"
                         onClick={handleDownloadTelemetryJson}
-                        className="flex w-full items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/75 px-2.5 py-2 text-left text-[11px] font-medium text-slate-200 transition hover:border-cyan-500/45"
+                        className="flex w-full items-center gap-2 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 text-left text-[11px] font-medium text-[var(--text-primary)] transition hover:border-[var(--status-info)]"
                       >
                         <Download className="h-3.5 w-3.5 shrink-0" />
                         <span>Rohdaten (.json)</span>
@@ -2572,7 +2675,7 @@ export function App() {
               </details>
             </div>
 
-            <div className="shrink-0 space-y-2 border-t border-slate-800/90 p-3">
+            <div className="shrink-0 space-y-2 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] p-3">
               <button
                 type="button"
                 onClick={() => {
@@ -2580,7 +2683,7 @@ export function App() {
                   setMenuOpen(false);
                   setEndConfirmOpen(true);
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/45 bg-amber-950/30 px-4 py-2.5 text-sm font-bold text-amber-200 transition hover:border-amber-400 hover:bg-amber-900/40 cursor-pointer"
+                className="flex w-full cursor-pointer items-center justify-center gap-2 border border-[var(--accent-brass)] bg-[var(--accent-brass-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-brass)] transition hover:bg-[var(--accent-brass)] hover:text-[var(--text-on-accent)]"
               >
                 <Flag className="h-4 w-4" />
                 <span>Run beenden und bilanzieren</span>
@@ -2591,7 +2694,7 @@ export function App() {
                   soundEngine.playClick();
                   handleReturnMenu();
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-rose-500/50 hover:text-rose-200 cursor-pointer"
+                className="flex w-full cursor-pointer items-center justify-center gap-2 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--status-danger)] hover:text-[var(--status-danger)]"
               >
                 <Home className="h-4 w-4" />
                 <span>Hauptmenü</span>
@@ -2672,8 +2775,8 @@ export function App() {
         />
       )}
 
-      {/* Unified StoryModal Queue (events, synergies, domains, milestones) */}
-      {effectiveStoryQueue.length > 0 && gameState.phase === 'playing' && (
+      {/* Unified StoryModal Queue (events, domains, milestones; synergies render via SynergyBottomSheet) */}
+      {effectiveStoryQueue.length > 0 && !activeSynergyStory && gameState.phase === 'playing' && (
         <StoryModal
           queue={effectiveStoryQueue}
           state={gameState}
@@ -2709,22 +2812,25 @@ export function App() {
       {/* Save Slot Modal */}
       {saveModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-overlay)] p-4 backdrop-blur-[2px]"
           onClick={() => setSaveModalOpen(false)}
         >
           <div
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl"
+            className="dossier-sheet dossier-modal-enter w-full max-w-md overflow-hidden border border-[var(--border-subtle)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950/80 px-5 py-4">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-5 py-4">
               <div className="flex items-center gap-2">
-                <Save className="h-5 w-5 text-amber-400" />
-                <h2 className="text-base font-bold text-slate-100">Spielstand speichern</h2>
+                <Save className="h-4 w-4 text-[var(--accent-brass)]" />
+                <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+                  Spielstand speichern
+                </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setSaveModalOpen(false)}
-                className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-300 hover:text-white"
+                className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:border-[var(--accent-brass)] hover:text-[var(--text-primary)]"
+                aria-label="Schließen"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -2736,23 +2842,27 @@ export function App() {
                 return (
                   <div
                     key={slot}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-700/80 bg-slate-950/70 p-3.5"
+                    className="flex items-center justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] p-3.5"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-amber-200">{label}</div>
+                      <div className="font-display text-sm font-bold text-[var(--text-primary)]">
+                        {label}
+                      </div>
                       {info?.exists ? (
-                        <div className="mt-0.5 truncate text-xs text-slate-400">
+                        <div className="mt-0.5 truncate font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
                           {info.companyName} · Tag {info.day} ·{' '}
                           {(info.globalMarketShare ?? 0).toFixed(1)}%
                         </div>
                       ) : (
-                        <div className="mt-0.5 text-xs italic text-slate-500">Leerer Slot</div>
+                        <div className="mt-0.5 font-prose text-xs italic text-[var(--text-muted)]">
+                          Leerer Slot
+                        </div>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => handleSaveSlot(slot, label)}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-500/60 bg-amber-500/20 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950"
+                      className="inline-flex shrink-0 items-center gap-1.5 border border-[var(--accent-brass)] bg-[var(--accent-brass-soft)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--accent-brass)] transition hover:bg-[var(--accent-brass)] hover:text-[var(--text-on-accent)]"
                     >
                       <Check className="h-3.5 w-3.5" />
                       Speichern
@@ -2760,7 +2870,7 @@ export function App() {
                   </div>
                 );
               })}
-              <p className="pt-1 text-center text-[11px] text-slate-500">
+              <p className="pt-1 text-center font-mono text-[11px] text-[var(--text-muted)]">
                 Autosave wird alle 15 Spieltage sowie beim Beenden erstellt.
               </p>
             </div>
@@ -2927,38 +3037,38 @@ export function App() {
         const preview = computeSuppenaura(gameState);
         return (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-overlay)] p-4 backdrop-blur-[2px]"
             role="dialog"
             aria-modal="true"
             aria-label="Run beenden und bilanzieren"
             onClick={() => setEndConfirmOpen(false)}
           >
             <div
-              className="w-full max-w-md rounded-2xl border border-[#C8963E]/55 bg-[#161310] p-6 shadow-2xl"
+              className="dossier-sheet dossier-modal-enter w-full max-w-md border border-[var(--border-subtle)] p-6"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#C8963E]">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--accent-brass)]">
                 Abschluss-Vorschau
               </div>
-              <h2 className="mt-1 font-serif text-2xl font-bold text-[#F5EFE6]">
+              <h2 className="mt-1 font-display text-2xl font-bold text-[var(--text-primary)]">
                 Run beenden und bilanzieren?
               </h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#A8A095]">
-                Der Durchlauf von <strong className="text-[#F5EFE6]">{gameState.companyName}</strong>{' '}
+              <p className="mt-1.5 font-prose text-sm leading-relaxed text-[var(--text-secondary)]">
+                Der Durchlauf von <strong className="text-[var(--text-primary)]">{gameState.companyName}</strong>{' '}
                 (Tag {gameState.day}) wird endgültig abgeschlossen und in die Konzern-Chronik überführt.
               </p>
 
-              <div className="mt-4 rounded-xl border border-[#C8963E]/35 bg-[#12100D] px-4 py-3.5 text-center">
-                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#C8963E]">
+              <div className="mt-4 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-4 py-3.5 text-center">
+                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--accent-brass)]">
                   Aktuelle Suppenaura
                 </div>
-                <div className="mt-1 font-mono text-3xl font-black tabular-nums text-[#FDE68A]">
+                <div className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--text-primary)]">
                   {preview.suppenaura.toLocaleString('de-DE')}
                 </div>
-                <div className="mt-0.5 font-serif text-sm italic text-[#E3DAC9]">
+                <div className="mt-0.5 font-prose text-sm italic text-[var(--text-secondary)]">
                   „{preview.auraTitle}“
                 </div>
-                <div className="mt-2 font-mono text-[11px] text-[#A8A095]">
+                <div className="mt-2 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
                   {preview.upgradePercent} % freigeschaltet
                   {preview.suppenaura > 0
                     ? ssoUser
@@ -2975,14 +3085,14 @@ export function App() {
                     soundEngine.playClick();
                     setEndConfirmOpen(false);
                   }}
-                  className="rounded-xl border border-[#3E372F] bg-[#1C1814] px-4 py-2 text-xs font-semibold text-[#E3DAC9] transition hover:border-[#C8963E]/50 cursor-pointer"
+                  className="cursor-pointer border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
                 >
                   Weiterspielen
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmEndRun}
-                  className="rounded-xl border border-[#FDE68A]/50 bg-[#C8963E] px-4 py-2 text-xs font-black uppercase tracking-wide text-[#141311] transition hover:bg-[#E5B65C] cursor-pointer"
+                  className="cursor-pointer bg-[var(--accent-brass)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-on-accent)] transition hover:bg-[var(--accent-brass-hover)]"
                 >
                   Jetzt bilanzieren
                 </button>
@@ -2998,6 +3108,7 @@ export function App() {
         gameState.phase === 'ended') && (
         <EndScreenModal
           state={gameState}
+          theme={resolvedTheme}
           onNewGame={() => {
             launchFreshGame(gameState.companyName, false);
           }}

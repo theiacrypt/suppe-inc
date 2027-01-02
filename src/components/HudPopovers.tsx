@@ -71,29 +71,29 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] isolate flex items-start justify-center bg-[#0F0E0C]/55 px-3 pt-14 backdrop-blur-[2px] sm:justify-start sm:pl-4"
+      className="fixed inset-0 z-[60] isolate flex items-start justify-center bg-[var(--bg-overlay)] px-3 pt-14 backdrop-blur-[2px] sm:justify-start sm:pl-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Kasse und Tagesbilanz"
     >
       <div
-        className="dossier-sheet dossier-modal-enter flex max-h-[calc(100vh-80px)] w-full max-w-md flex-col overflow-hidden border border-[#C7BBA6] shadow-2xl"
+        className="dossier-sheet dossier-modal-enter flex max-h-[calc(100vh-80px)] w-full max-w-md flex-col overflow-hidden border border-[var(--border-subtle)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#C7BBA6] bg-[#DDD2BE]/80 px-4 py-3">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-4 py-3">
           <div>
-            <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold text-[#57534E]">
-              <Euro className="h-3.5 w-3.5 text-[#854D0E]" />
+            <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold text-[var(--text-secondary)]">
+              <Euro className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
               <span>Kasse &amp; Tagesbilanz · Tag {state.day}</span>
             </div>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
-              <span className="font-mono text-lg font-bold text-[#1C1917] tabular-nums">
+              <span className="font-mono text-lg font-bold text-[var(--text-primary)] tabular-nums">
                 {fmtEur(state.eur)}
               </span>
               <span
                 className={`inline-flex items-center gap-0.5 font-mono text-xs font-semibold tabular-nums ${
-                  finance.netProfitEur >= 0 ? 'text-[#14532D]' : 'text-[#991B1B]'
+                  finance.netProfitEur >= 0 ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'
                 }`}
               >
                 {finance.netProfitEur >= 0 ? (
@@ -112,7 +112,7 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
               onClose();
             }}
             aria-label="Schließen"
-            className="border border-[#C7BBA6] bg-[#E3DAC9] p-1 text-[#1C1917] transition hover:border-[#854D0E]"
+            className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -120,58 +120,58 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
 
         <div className="flex-1 space-y-3.5 overflow-y-auto px-4 py-3.5 text-xs">
           {/* Compact P&L */}
-          <dl className="divide-y divide-[#C7BBA6]/70">
+          <dl className="divide-y divide-[var(--border-subtle)]">
             <div className="flex items-center justify-between py-1">
-              <dt className="font-prose text-[#1C1917]">Bruttoumsatz</dt>
-              <dd className="font-mono font-semibold text-[#1C1917] tabular-nums">
+              <dt className="font-prose text-[var(--text-primary)]">Bruttoumsatz</dt>
+              <dd className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
                 {fmtEur(finance.grossRevenueEur)}
               </dd>
             </div>
             <div className="flex items-center justify-between py-1">
-              <dt className="font-prose text-[#991B1B]">
+              <dt className="font-prose text-[var(--status-danger)]">
                 Verderb ({(finance.avgSpoilageRate * 100).toFixed(1)} %)
               </dt>
-              <dd className="font-mono font-semibold text-[#991B1B] tabular-nums">
+              <dd className="font-mono font-semibold text-[var(--status-danger)] tabular-nums">
                 −{fmtEur(finance.spoilageLossEur)}
               </dd>
             </div>
-            <div className="flex items-center justify-between py-1 text-[11px] text-[#57534E]">
+            <div className="flex items-center justify-between py-1 text-[11px] text-[var(--text-secondary)]">
               <dt>Standortmieten &amp; Pacht</dt>
               <dd className="font-mono tabular-nums">−{fmtEur(finance.rentEur)}</dd>
             </div>
-            <div className="flex items-center justify-between py-1 text-[11px] text-[#57534E]">
+            <div className="flex items-center justify-between py-1 text-[11px] text-[var(--text-secondary)]">
               <dt>Personal &amp; Küchenbetrieb</dt>
               <dd className="font-mono tabular-nums">−{fmtEur(finance.staffEur)}</dd>
             </div>
-            <div className="flex items-center justify-between py-1 text-[11px] text-[#57534E]">
+            <div className="flex items-center justify-between py-1 text-[11px] text-[var(--text-secondary)]">
               <dt>Rohstoffe &amp; Rezeptur</dt>
               <dd className="font-mono tabular-nums">−{fmtEur(finance.ingredientsEur ?? 0)}</dd>
             </div>
-            <div className="flex items-center justify-between py-1 text-[11px] text-[#57534E]">
+            <div className="flex items-center justify-between py-1 text-[11px] text-[var(--text-secondary)]">
               <dt>Logistik &amp; Transport</dt>
               <dd className="font-mono tabular-nums">−{fmtEur(finance.logisticsEur)}</dd>
             </div>
             {(finance.tributeEur ?? 0) > 0 && (
-              <div className="flex items-center justify-between py-1 text-[11px] text-[#991B1B]">
+              <div className="flex items-center justify-between py-1 text-[11px] text-[var(--status-danger)]">
                 <dt>Sonderabgaben &amp; Schutzgelder</dt>
                 <dd className="font-mono tabular-nums">−{fmtEur(finance.tributeEur ?? 0)}</dd>
               </div>
             )}
             {(finance.oversightFinesEur ?? 0) > 0 && (
-              <div className="flex items-center justify-between py-1 text-[11px] text-[#991B1B]">
+              <div className="flex items-center justify-between py-1 text-[11px] text-[var(--status-danger)]">
                 <dt>Ordnungsbußgelder</dt>
                 <dd className="font-mono tabular-nums">−{fmtEur(finance.oversightFinesEur ?? 0)}</dd>
               </div>
             )}
             {(finance.overdraftInterestEur ?? 0) > 0 && (
-              <div className="flex items-center justify-between py-1 text-[11px] text-[#991B1B]">
+              <div className="flex items-center justify-between py-1 text-[11px] text-[var(--status-danger)]">
                 <dt>Dispozins</dt>
                 <dd className="font-mono tabular-nums">−{fmtEur(finance.overdraftInterestEur ?? 0)}</dd>
               </div>
             )}
             <div className="flex items-center justify-between py-1.5 font-semibold">
-              <dt className="font-prose text-[#1C1917]">Summe Aufwand</dt>
-              <dd className="font-mono text-[#991B1B] tabular-nums">
+              <dt className="font-prose text-[var(--text-primary)]">Summe Aufwand</dt>
+              <dd className="font-mono text-[var(--status-danger)] tabular-nums">
                 −{fmtEur(finance.totalCostsEur)}
               </dd>
             </div>
@@ -180,48 +180,48 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
           {/* Key operational metrics */}
           <div className="dossier-recessed grid grid-cols-3 gap-2 px-3 py-2.5">
             <div>
-              <div className="text-[10px] text-[#57534E]">Rendite</div>
+              <div className="text-[10px] text-[var(--text-secondary)]">Rendite</div>
               <div
                 className={`font-mono text-xs font-semibold tabular-nums ${
                   margin >= 10
-                    ? 'text-[#14532D]'
+                    ? 'text-[var(--status-success)]'
                     : margin >= 0
-                    ? 'text-[#854D0E]'
-                    : 'text-[#991B1B]'
+                    ? 'text-[var(--accent-brass)]'
+                    : 'text-[var(--status-danger)]'
                 }`}
               >
                 {margin.toFixed(1)} %
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-[#57534E]">Portionen/T.</div>
-              <div className="font-mono text-xs font-semibold text-[#1C1917] tabular-nums">
+              <div className="text-[10px] text-[var(--text-secondary)]">Portionen/T.</div>
+              <div className="font-mono text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                 {Math.round(finance.totalPortions).toLocaleString('de-DE')}
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-[#57534E]">Überlappung</div>
-              <div className="font-mono text-xs font-semibold text-[#1C1917] tabular-nums">
+              <div className="text-[10px] text-[var(--text-secondary)]">Überlappung</div>
+              <div className="font-mono text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                 {(finance.cannibalizationPct ?? 0).toFixed(1)} %
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-[#57534E]">Inkohärenz</div>
-              <div className="font-mono text-xs font-semibold text-[#1C1917] tabular-nums">
+              <div className="text-[10px] text-[var(--text-secondary)]">Inkohärenz</div>
+              <div className="font-mono text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                 {Math.round(state.sandboxEngines?.physics?.incoherence ?? 0)}
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-[#57534E]">Akteure aktiv</div>
-              <div className="font-mono text-xs font-semibold text-[#1C1917] tabular-nums">
+              <div className="text-[10px] text-[var(--text-secondary)]">Akteure aktiv</div>
+              <div className="font-mono text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                 {Object.values(state.sandboxEngines?.institutions ?? {}).filter((a) => a.stage === 'active' || a.stage === 'conflict').length}
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-[#57534E]">Hubs / Unterv.</div>
+              <div className="text-[10px] text-[var(--text-secondary)]">Hubs / Unterv.</div>
               <div
                 className={`font-mono text-xs font-semibold tabular-nums ${
-                  (finance.undersuppliedCount ?? 0) > 0 ? 'text-[#991B1B]' : 'text-[#1C1917]'
+                  (finance.undersuppliedCount ?? 0) > 0 ? 'text-[var(--status-danger)]' : 'text-[var(--text-primary)]'
                 }`}
               >
                 {(finance.avgHubUtilizationPct ?? 0).toFixed(0)} % · {finance.undersuppliedCount ?? 0}
@@ -230,45 +230,45 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
           </div>
 
           {/* Active market equilibria */}
-          <div className="grid grid-cols-3 gap-2 border-t border-[#C7BBA6] pt-2.5 text-[11px]">
+          <div className="grid grid-cols-3 gap-2 border-t border-[var(--border-subtle)] pt-2.5 text-[11px]">
             <div>
-              <div className="text-[10px] text-[#57534E]">Vertrauen</div>
+              <div className="text-[10px] text-[var(--text-secondary)]">Vertrauen</div>
               <div
                 className={`font-mono font-semibold tabular-nums ${
                   eq.trustFactor < 0.8
-                    ? 'text-[#991B1B]'
+                    ? 'text-[var(--status-danger)]'
                     : eq.trustFactor < 0.94
-                    ? 'text-[#854D0E]'
-                    : 'text-[#14532D]'
+                    ? 'text-[var(--accent-brass)]'
+                    : 'text-[var(--status-success)]'
                 }`}
               >
                 {Math.round(eq.trustFactor * 100)} %
               </div>
               {(mods.trustProtection ?? 0) > 0 && (
-                <div className="text-[9.5px] text-[#57534E]">
+                <div className="text-[9.5px] text-[var(--text-secondary)]">
                   Schutz −{Math.round((mods.trustProtection ?? 0) * 100)} %
                 </div>
               )}
             </div>
             <div>
-              <div className="text-[10px] text-[#57534E]">Konkurrenz</div>
+              <div className="text-[10px] text-[var(--text-secondary)]">Konkurrenz</div>
               <div
                 className={`font-mono font-semibold tabular-nums ${
                   eq.competitionFrictionPct >= 14
-                    ? 'text-[#991B1B]'
+                    ? 'text-[var(--status-danger)]'
                     : eq.competitionFrictionPct >= 6
-                    ? 'text-[#854D0E]'
-                    : 'text-[#1C1917]'
+                    ? 'text-[var(--accent-brass)]'
+                    : 'text-[var(--text-primary)]'
                 }`}
               >
                 +{eq.competitionFrictionPct.toFixed(1).replace('.', ',')} Pkt.
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-[#57534E]">Liquidität</div>
+              <div className="text-[10px] text-[var(--text-secondary)]">Liquidität</div>
               <div
                 className={`font-mono font-semibold tabular-nums ${
-                  eq.liquidityStress.active ? 'text-[#991B1B]' : 'text-[#14532D]'
+                  eq.liquidityStress.active ? 'text-[var(--status-danger)]' : 'text-[var(--status-success)]'
                 }`}
               >
                 {eq.liquidityStress.active
@@ -280,11 +280,11 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
 
           {/* Secondary resource pools (only when active) */}
           {activePools.length > 0 && (
-            <div className="border-t border-[#C7BBA6] pt-2.5">
-              <div className="mb-1.5 font-mono text-[10px] font-semibold text-[#57534E]">
+            <div className="border-t border-[var(--border-subtle)] pt-2.5">
+              <div className="mb-1.5 font-mono text-[10px] font-semibold text-[var(--text-secondary)]">
                 Sonderbestände &amp; Nebenkonten
               </div>
-              <div className="divide-y divide-[#C7BBA6]/60">
+              <div className="divide-y divide-[var(--border-subtle)]">
                 {activePools.map((entry) => {
                   const isShadowStall =
                     entry.def.poolId === 'shadow_cash' &&
@@ -294,24 +294,24 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
                     <div key={entry.def.poolId} className="py-1.5">
                       <div className="flex items-baseline justify-between gap-2">
                         <div>
-                          <span className="font-semibold text-[#1C1917]">{entry.def.label}</span>
+                          <span className="font-semibold text-[var(--text-primary)]">{entry.def.label}</span>
                           {entry.def.unsecuredOnCrackdown && (
-                            <span className="ml-1.5 text-[10px] text-[#991B1B]">pfändbar</span>
+                            <span className="ml-1.5 text-[10px] text-[var(--status-danger)]">pfändbar</span>
                           )}
                         </div>
                         <div className="text-right font-mono text-[10.5px] tabular-nums">
-                          <span className="font-semibold text-[#1C1917]">
+                          <span className="font-semibold text-[var(--text-primary)]">
                             {Math.round(entry.amount).toLocaleString('de-DE')} {entry.def.unit}
                           </span>
-                          <span className="ml-1 text-[#57534E]">
+                          <span className="ml-1 text-[var(--text-secondary)]">
                             (+{entry.dailyProduced.toFixed(0)}/−{entry.dailyOutflow.toFixed(0)})
                           </span>
                         </div>
                       </div>
                       {isShadowStall && (
-                        <div className="mt-1.5 border border-[#854D0E]/55 bg-[#EFE3C8] px-2.5 py-2 text-[11px] leading-snug text-[#1C1917]">
+                        <div className="mt-1.5 border border-[var(--accent-brass)]/60 bg-[var(--accent-brass-soft)] px-2.5 py-2 text-[11px] leading-snug text-[var(--text-primary)]">
                           <div className="flex items-start gap-1.5">
-                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#854D0E]" />
+                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-brass)]" />
                             <span>
                               <strong>Was tun?</strong> Es kommt mehr Schwarzgeld rein (+
                               {Math.round(entry.dailyProduced)} €/T.), als abgebaut wird (−
@@ -328,7 +328,7 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
                                   soundEngine.playClick();
                                   onAutoBuildLaundering();
                                 }}
-                                className="border border-[#B45309] bg-[#D97706] px-2.5 py-1 text-[10.5px] font-bold text-[#1C1917] transition hover:bg-[#F59E0B] cursor-pointer"
+                                className="border border-[var(--accent-brass)] bg-[var(--accent-brass)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--text-primary)] transition hover:bg-[var(--accent-brass-hover)] cursor-pointer"
                               >
                                 Wasch-Netz auto-ausbauen
                               </button>
@@ -341,7 +341,7 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
                                   onClose();
                                   onJumpToLaunderCandidate();
                                 }}
-                                className="border border-[#1C1917] bg-[#1C1917] px-2.5 py-1 text-[10.5px] font-semibold text-[#F5EFE4] transition hover:bg-[#312C27]"
+                                className="border border-[var(--border-strong)] bg-[var(--text-primary)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--bg-surface)] transition hover:bg-[var(--text-secondary)]"
                               >
                                 Filiale umrüsten
                               </button>
@@ -354,7 +354,7 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
                                   onClose();
                                   onOpenUpgrades();
                                 }}
-                                className="border border-[#854D0E]/60 bg-[#E3DAC9] px-2.5 py-1 text-[10.5px] font-semibold text-[#1C1917] transition hover:border-[#854D0E]"
+                                className="border border-[var(--accent-brass)]/60 bg-[var(--bg-surface)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
                               >
                                 Tarnungs-Upgrades
                               </button>
@@ -370,7 +370,7 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
           )}
 
           {/* Contextual direct actions */}
-          <div className="flex flex-wrap gap-2 border-t border-[#C7BBA6] pt-2.5">
+          <div className="flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-2.5">
             {onOpenRegionPriceHint && (
               <button
                 type="button"
@@ -379,7 +379,7 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
                   onClose();
                   onOpenRegionPriceHint();
                 }}
-                className="flex-1 border border-[#1C1917] bg-[#1C1917] px-3 py-1.5 text-[11px] font-semibold text-[#F5EFE4] transition hover:bg-[#312C27]"
+                className="flex-1 border border-[var(--border-strong)] bg-[var(--text-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--bg-surface)] transition hover:bg-[var(--text-secondary)]"
               >
                 Preise anpassen
               </button>
@@ -392,7 +392,7 @@ export const FinanceQuickPopover: React.FC<FinanceQuickPopoverProps> = ({
                   onClose();
                   onOpenComboLab();
                 }}
-                className="flex-1 border border-[#C7BBA6] bg-[#DDD2BE] px-3 py-1.5 text-[11px] font-semibold text-[#1C1917] transition hover:border-[#854D0E]"
+                className="flex-1 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
               >
                 Rezeptur &amp; Haltbarkeit
               </button>
@@ -508,30 +508,30 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] isolate flex items-start justify-center bg-[#0F0E0C]/55 px-3 pt-14 backdrop-blur-[2px] sm:justify-start sm:pl-16"
+      className="fixed inset-0 z-[60] isolate flex items-start justify-center bg-[var(--bg-overlay)] px-3 pt-14 backdrop-blur-[2px] sm:justify-start sm:pl-16"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Behörden-Akte"
     >
       <div
-        className="dossier-sheet dossier-modal-enter flex max-h-[calc(100vh-80px)] w-full max-w-lg flex-col overflow-hidden border border-[#C7BBA6] shadow-2xl"
+        className="dossier-sheet dossier-modal-enter flex max-h-[calc(100vh-80px)] w-full max-w-lg flex-col overflow-hidden border border-[var(--border-subtle)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#C7BBA6] bg-[#DDD2BE]/80 px-4 py-3">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-4 py-3">
           <div>
-            <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold text-[#57534E]">
-              <ShieldAlert className="h-3.5 w-3.5 text-[#991B1B]" />
+            <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold text-[var(--text-secondary)]">
+              <ShieldAlert className="h-3.5 w-3.5 text-[var(--status-danger)]" />
               <span>Behörden-Akte · {state.companyName}</span>
             </div>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
-              <span className="font-display text-base font-bold text-[#1C1917]">
+              <span className="font-display text-base font-bold text-[var(--text-primary)]">
                 {activeCount > 0
                   ? `${activeCount} ${activeCount === 1 ? 'aktive Stelle' : 'aktive Stellen'}`
                   : 'Keine akuten Ermittlungen'}
               </span>
               {sealedRegionEntries.length > 0 && (
-                <span className="text-xs font-medium text-[#991B1B]">
+                <span className="text-xs font-medium text-[var(--status-danger)]">
                   · {sealedRegionEntries.length} {sealedRegionEntries.length === 1 ? 'Sperrgebiet' : 'Sperrgebiete'}
                 </span>
               )}
@@ -544,7 +544,7 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
               onClose();
             }}
             aria-label="Schließen"
-            className="border border-[#C7BBA6] bg-[#E3DAC9] p-1 text-[#1C1917] transition hover:border-[#854D0E]"
+            className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -553,18 +553,18 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
         <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3.5 text-xs">
           {/* Sealed regions */}
           {sealedRegionEntries.length > 0 && (
-            <div className="dossier-recessed border border-[#991B1B]/30 px-3 py-2">
-              <div className="font-mono text-[10px] font-semibold text-[#991B1B]">
+            <div className="dossier-recessed border border-[var(--status-danger)]/30 px-3 py-2">
+              <div className="font-mono text-[10px] font-semibold text-[var(--status-danger)]">
                 Sperrgebiete
               </div>
-              <div className="mt-0.5 text-[11.5px] font-semibold text-[#1C1917]">
+              <div className="mt-0.5 text-[11.5px] font-semibold text-[var(--text-primary)]">
                 {sealedRegionEntries.map((s) => `${s.name} (${s.daysLeft} T.)`).join(', ')}
               </div>
             </div>
           )}
 
           {isEmpty && (
-            <div className="dossier-recessed px-3.5 py-4 text-center text-[#57534E]">
+            <div className="dossier-recessed px-3.5 py-4 text-center text-[var(--text-secondary)]">
               <p className="font-prose text-[12.5px] leading-relaxed">
                 Auf dem Schreibtisch liegt aktuell keine offene Akte. Die zuständigen Stellen
                 haben bislang keinen Anlass für ein eigenes Aktenzeichen gefunden.
@@ -575,7 +575,7 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
           {/* 1. Akute Ermittlungen (always open, actionable) */}
           {acuteInstitutions.length > 0 && (
             <div className="space-y-1.5">
-              <div className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[#991B1B]">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--status-danger)]">
                 Akute Ermittlungen
               </div>
               <div className="space-y-1.5">
@@ -584,19 +584,19 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
                     key={inst.id}
                     className={`border px-3 py-2.5 ${
                       inst.id === 'geheimdienst'
-                        ? 'border-[#854D0E]/65 bg-[#EAE0CE]'
-                        : 'border-[#991B1B]/35 bg-[#EAE2D3]/75'
+                        ? 'border-[var(--accent-brass)]/65 bg-[var(--bg-surface-hover)]'
+                        : 'border-[var(--status-danger)]/35 bg-[var(--bg-surface-hover)]/75'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-[13.5px] font-bold text-[#1C1917]">
+                      <span className="font-display text-[13.5px] font-bold text-[var(--text-primary)]">
                         {inst.name}
                       </span>
-                      <span className="shrink-0 font-mono text-[9.5px] font-semibold uppercase tracking-wide text-[#991B1B]">
+                      <span className="shrink-0 font-mono text-[9.5px] font-semibold uppercase tracking-wide text-[var(--status-danger)]">
                         Ermittelt
                       </span>
                     </div>
-                    <p className="mt-1 font-prose text-[11.5px] leading-snug text-[#3F3A34]">
+                    <p className="mt-1 font-prose text-[11.5px] leading-snug text-[var(--text-secondary)]">
                       {INSTITUTION_INWORLD_FLAVOR[inst.id]}
                     </p>
                     {onOpenUpgrades && (
@@ -607,9 +607,9 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
                           onClose();
                           onOpenUpgrades();
                         }}
-                        className="mt-2 inline-flex items-center gap-1 border border-[#854D0E]/55 bg-[#DDD2BE] px-2.5 py-1 text-[10.5px] font-semibold text-[#1C1917] transition hover:border-[#854D0E]"
+                        className="mt-2 inline-flex items-center gap-1 border border-[var(--accent-brass)]/60 bg-[var(--bg-surface-recessed)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
                       >
-                        <Crosshair className="h-3 w-3 text-[#854D0E]" />
+                        <Crosshair className="h-3 w-3 text-[var(--accent-brass)]" />
                         Konter im Upgrade-Baum prüfen
                       </button>
                     )}
@@ -622,10 +622,10 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
           {/* 2. Kompetenzstreits (deduplicated, shown once with varied dry reason) */}
           {visibleConflicts.length > 0 && (
             <div className="space-y-1.5">
-              <div className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[#0E7490]">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--status-info)]">
                 Kompetenzstreits ({visibleConflicts.length})
               </div>
-              <div className="divide-y divide-[#C7BBA6]/80 border border-[#C7BBA6] bg-[#EAE2D3]/60">
+              <div className="divide-y divide-[var(--border-subtle)]/80 border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)]/60">
                 {visibleConflicts.map((c, idx) => {
                   const key = `conflict_${c.id}`;
                   const isOpen = Boolean(expandedIds[key]);
@@ -636,24 +636,24 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
                       <button
                         type="button"
                         onClick={() => toggleExpanded(key)}
-                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition hover:bg-[#DDD2BE]/60"
+                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition hover:bg-[var(--bg-surface-recessed)]"
                       >
-                        <span className="truncate font-semibold text-[#1C1917]">
+                        <span className="truncate font-semibold text-[var(--text-primary)]">
                           {leftName} vs. {rightName}
                         </span>
                         <span className="flex shrink-0 items-center gap-1.5">
-                          <span className="font-mono text-[9.5px] font-semibold uppercase tracking-wide text-[#0E7490]">
+                          <span className="font-mono text-[9.5px] font-semibold uppercase tracking-wide text-[var(--status-info)]">
                             Blockiert sich
                           </span>
                           {isOpen ? (
-                            <ChevronUp className="h-3.5 w-3.5 text-[#57534E]" />
+                            <ChevronUp className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
                           ) : (
-                            <ChevronDown className="h-3.5 w-3.5 text-[#57534E]" />
+                            <ChevronDown className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
                           )}
                         </span>
                       </button>
                       {isOpen && (
-                        <div className="border-t border-[#C7BBA6]/50 bg-[#E3DAC9]/70 px-3 py-2 font-prose text-[11.5px] leading-snug text-[#3F3A34]">
+                        <div className="border-t border-[var(--border-subtle)]/50 bg-[var(--bg-surface)]/70 px-3 py-2 font-prose text-[11.5px] leading-snug text-[var(--text-secondary)]">
                           {getConflictFlavor(c.id, idx)}
                         </div>
                       )}
@@ -667,10 +667,10 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
           {/* 3. Unter Beobachtung (compact 1-line accordion) */}
           {watchingInstitutions.length > 0 && (
             <div className="space-y-1.5">
-              <div className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[#57534E]">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
                 Unter Beobachtung ({watchingInstitutions.length})
               </div>
-              <div className="divide-y divide-[#C7BBA6]/80 border border-[#C7BBA6] bg-[#EAE2D3]/50">
+              <div className="divide-y divide-[var(--border-subtle)]/80 border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)]/50">
                 {watchingInstitutions.map((inst) => {
                   const isOpen = Boolean(expandedIds[inst.id]);
                   return (
@@ -678,24 +678,24 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
                       <button
                         type="button"
                         onClick={() => toggleExpanded(inst.id)}
-                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition hover:bg-[#DDD2BE]/60"
+                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition hover:bg-[var(--bg-surface-recessed)]"
                       >
-                        <span className="truncate font-semibold text-[#1C1917]">
+                        <span className="truncate font-semibold text-[var(--text-primary)]">
                           {inst.name}
                         </span>
                         <span className="flex shrink-0 items-center gap-1.5">
-                          <span className="font-mono text-[9.5px] font-semibold uppercase tracking-wide text-[#854D0E]">
+                          <span className="font-mono text-[9.5px] font-semibold uppercase tracking-wide text-[var(--accent-brass)]">
                             Beobachtet
                           </span>
                           {isOpen ? (
-                            <ChevronUp className="h-3.5 w-3.5 text-[#57534E]" />
+                            <ChevronUp className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
                           ) : (
-                            <ChevronDown className="h-3.5 w-3.5 text-[#57534E]" />
+                            <ChevronDown className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
                           )}
                         </span>
                       </button>
                       {isOpen && (
-                        <div className="border-t border-[#C7BBA6]/50 bg-[#E3DAC9]/70 px-3 py-2 font-prose text-[11.5px] leading-snug text-[#3F3A34]">
+                        <div className="border-t border-[var(--border-subtle)]/50 bg-[var(--bg-surface)]/70 px-3 py-2 font-prose text-[11.5px] leading-snug text-[var(--text-secondary)]">
                           {INSTITUTION_INWORLD_FLAVOR[inst.id]}
                         </div>
                       )}
@@ -708,12 +708,12 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
 
           {/* 4. Erledigt / Ausgekontert (compact checked-off footer) */}
           {counteredInstitutions.length > 0 && (
-            <div className="border-t border-[#C7BBA6] pt-2.5">
+            <div className="border-t border-[var(--border-subtle)] pt-2.5">
               <div className="space-y-1">
                 {counteredInstitutions.map((inst) => (
                   <div
                     key={inst.id}
-                    className="flex items-center gap-1.5 text-[11px] text-[#14532D]"
+                    className="flex items-center gap-1.5 text-[11px] text-[var(--status-success)]"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">
@@ -728,9 +728,9 @@ export const OversightQuickPopover: React.FC<OversightQuickPopoverProps> = ({
 
           {/* 5. Geschwärzte Fußnote (ab intelLevel >= 2 vor Enttarnung) */}
           {!intelRevealed && intelLevel >= 2 && (
-            <div className="border-t border-dashed border-[#C7BBA6] pt-2.5">
-              <div className="font-mono text-[10px] text-[#78716C]">
-                [Aktenzeichen entfernt] — Vorgang ██████ nicht einsehbar.
+            <div className="border-t border-dashed border-[var(--border-subtle)] pt-2.5">
+              <div className="font-mono text-[10px] text-[var(--text-secondary)]">
+                [Aktenzeichen entfernt] — Vorgang <span className="intel-redacted-block inline-block px-1 align-middle">██████</span> nicht einsehbar.
               </div>
             </div>
           )}

@@ -16,19 +16,19 @@ const CATEGORY_META: Record<
 > = {
   crisis: {
     label: 'KRISENMELDUNG',
-    stampClass: 'text-[#991B1B]',
+    stampClass: 'text-[var(--status-danger)]',
   },
   domain_gate: {
     label: 'BESONDERE ANFRAGE',
-    stampClass: 'text-[#854D0E]',
+    stampClass: 'text-[var(--accent-brass)]',
   },
   followup: {
     label: 'FOLGEEREIGNIS',
-    stampClass: 'text-[#854D0E]',
+    stampClass: 'text-[var(--accent-brass)]',
   },
   milestone: {
     label: 'MEILENSTEIN',
-    stampClass: 'text-[#14532D]',
+    stampClass: 'text-[var(--status-success)]',
   },
 };
 
@@ -58,11 +58,11 @@ export const EventModal: React.FC<EventModalProps> = ({ event, state, onResolve 
   const meta = CATEGORY_META[event.category];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F0E0C]/82 p-4 backdrop-blur-sm">
-      <div className="dossier-sheet dossier-modal-enter flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden border border-[#C7BBA6]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-overlay)] p-4 backdrop-blur-[2px]">
+      <div className="dossier-sheet dossier-modal-enter flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden border border-[var(--border-subtle)]">
         {/* Header */}
-        <header className="border-b border-[#C7BBA6] bg-[#DDD2BE]/75 px-6 py-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#57534E]">
+        <header className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[var(--text-secondary)]">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className={`font-semibold tracking-wide ${meta.stampClass}`}>
                 {meta.label}
@@ -77,19 +77,19 @@ export const EventModal: React.FC<EventModalProps> = ({ event, state, onResolve 
             <span className="tabular-nums">Tag {state.day}</span>
           </div>
 
-          <h2 className="mt-2 font-display text-xl font-bold leading-snug text-[#1C1917] sm:text-2xl">
+          <h2 className="mt-2 font-display text-xl font-bold leading-snug text-[var(--text-primary)] sm:text-2xl">
             {event.title}
           </h2>
         </header>
 
-        {/* Body & Pure Diegetic Options (ZERO Effect Chips!) */}
+        {/* Body & Options */}
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-          <p className="max-w-prose font-prose text-[15.5px] leading-[1.68] text-[#1C1917]">
+          <p className="max-w-prose font-prose text-[15.5px] leading-[1.68] text-[var(--text-primary)]">
             {event.body}
           </p>
 
-          <div className="space-y-2.5 border-t border-[#C7BBA6] pt-4">
-            <h3 className="font-mono text-[11px] font-semibold text-[#57534E]">
+          <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
+            <h3 className="font-mono text-[11px] font-semibold text-[var(--text-secondary)]">
               Entscheidungsmöglichkeiten ({event.options.length})
             </h3>
 
@@ -110,19 +110,19 @@ export const EventModal: React.FC<EventModalProps> = ({ event, state, onResolve 
                   }}
                   className={`group w-full border px-4 py-3.5 text-left transition ${
                     disabled
-                      ? 'cursor-not-allowed border-[#C7BBA6] bg-[#DDD2BE]/45 opacity-60'
-                      : 'border-[#C7BBA6] bg-[#DDD2BE]/80 hover:border-[#854D0E] hover:bg-[#DDD2BE]'
+                      ? 'cursor-not-allowed border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)]/60 opacity-60'
+                      : 'cursor-pointer border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] hover:border-[var(--accent-brass)] hover:bg-[var(--bg-surface-hover)]'
                   }`}
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-display text-[15px] font-semibold text-[#1C1917] group-hover:text-[#854D0E]">
+                    <span className="font-display text-[15px] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-brass)]">
                       {String(idx + 1).padStart(2, '0')}. {opt.label}
                     </span>
 
                     {costParts.length > 0 && (
                       <span
                         className={`font-mono text-xs font-semibold tabular-nums ${
-                          disabled ? 'text-[#991B1B]' : 'text-[#57534E]'
+                          disabled ? 'text-[var(--status-danger)]' : 'text-[var(--text-secondary)]'
                         }`}
                       >
                         Kosten: {costParts.join(' · ')}
@@ -130,12 +130,12 @@ export const EventModal: React.FC<EventModalProps> = ({ event, state, onResolve 
                     )}
                   </div>
 
-                  <p className="mt-1 font-prose text-[14px] leading-relaxed text-[#3F3A34]">
+                  <p className="mt-1 font-prose text-[14px] leading-relaxed text-[var(--text-secondary)]">
                     {opt.desc}
                   </p>
 
                   {disabled && reasons.length > 0 && (
-                    <div className="mt-2 flex items-center gap-1.5 font-mono text-[11px] text-[#991B1B]">
+                    <div className="mt-2 flex items-center gap-1.5 font-mono text-[11px] text-[var(--status-danger)]">
                       <Lock className="h-3 w-3 shrink-0" />
                       <span>{reasons.join(' · ')}</span>
                     </div>

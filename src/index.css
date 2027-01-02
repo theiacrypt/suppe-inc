@@ -1,22 +1,165 @@
 @import "tailwindcss";
 
 @layer base {
-  :root {
+  :root,
+  [data-theme="dark"] {
     color-scheme: dark;
-    --stage-bg: #141311;
-    --stage-surface: #1D1B18;
-    --stage-border: #2E2A25;
-    --paper-bg: #E3DAC9;
-    --paper-recessed: #DDD2BE;
-    --paper-border: #C7BBA6;
-    --ink-primary: #1C1917;
-    --ink-muted: #57534E;
-    --stamp-brass: #854D0E;
-    --stamp-crimson: #991B1B;
-    --stamp-green: #14532D;
+    /* Editorial Dark Mode — warm obsidian / anthracite */
+    --bg-canvas: #141210;
+    --bg-surface: #1C1916;
+    --bg-surface-recessed: #24201C;
+    --bg-surface-hover: #2D2823;
+    --bg-overlay: rgba(10, 9, 8, 0.78);
+    --bg-canvas-backdrop: rgba(20, 18, 16, 0.90);
+
+    --text-primary: #ECE4D6;
+    --text-secondary: #A89E8E;
+    --text-muted: #7D7467;
+    --text-on-accent: #141210;
+
+    --border-subtle: #36312A;
+    --border-strong: #4A4238;
+
+    --accent-brass: #C8963E;
+    --accent-brass-hover: #E0B86A;
+    --accent-brass-soft: rgba(200, 150, 62, 0.16);
+
+    /* Muted editorial status colors */
+    --status-danger: #C86452;
+    --status-danger-soft: rgba(200, 100, 82, 0.16);
+    --status-success: #6EA07D;
+    --status-success-soft: rgba(110, 160, 125, 0.16);
+    --status-info: #6F9BB0;
+    --status-info-soft: rgba(111, 155, 176, 0.16);
+
+    /* Intel / Redacted block tokens (high contrast in dark mode) */
+    --intel-redacted-bg: #0B0A09;
+    --intel-redacted-border: #4A4238;
+    --intel-redacted-text: #4F473D;
+    --intel-revealed-bg: rgba(200, 150, 62, 0.22);
+    --intel-revealed-border: #C8963E;
+    --intel-revealed-text: #E8C987;
+
+    /* Hex tree canvas tokens */
+    --hex-grid-line: rgba(236, 228, 214, 0.045);
+    --hex-vignette-center: rgba(44, 39, 33, 0.28);
+    --hex-vignette-edge: rgba(14, 13, 11, 0.82);
+    --hex-node-bg: #1C1916;
+    --hex-node-affordable-bg: #26211A;
+    --hex-node-bridge-bg: #1C2327;
+    --hex-node-stroke: #4A4238;
+    --hex-edge-available: #8E8475;
+    --hex-edge-locked: #36312A;
+    --hex-label-fill: #ECE4D6;
+    --hex-label-muted: #A89E8E;
+    --hex-label-stroke: #141210;
+    --hex-icon-muted: #A89E8E;
+    --hex-spotlight-backdrop: rgba(12, 11, 9, 0.72);
+    --hex-spotlight-line: #6EA07D;
+
+    /* Shadows */
+    --shadow-sheet: 0 -12px 36px rgba(0, 0, 0, 0.55);
+    --shadow-modal: 0 22px 48px rgba(0, 0, 0, 0.65);
+
+    /* Legacy variable aliases mapped to editorial tokens so zero mixed surfaces remain */
+    --stage-bg: var(--bg-canvas);
+    --stage-surface: var(--bg-surface);
+    --stage-border: var(--border-subtle);
+    --paper-bg: var(--bg-surface);
+    --paper-recessed: var(--bg-surface-recessed);
+    --paper-border: var(--border-subtle);
+    --ink-primary: var(--text-primary);
+    --ink-muted: var(--text-secondary);
+    --stamp-brass: var(--accent-brass);
+    --stamp-crimson: var(--status-danger);
+    --stamp-green: var(--status-success);
+
+    /* Scrollbars */
+    --scrollbar-track: rgba(20, 18, 16, 0.45);
+    --scrollbar-thumb: rgba(125, 116, 103, 0.52);
+    --scrollbar-thumb-hover: #C8963E;
+
     --font-display: "Fraunces", Georgia, serif;
     --font-prose: "Source Serif 4", Georgia, serif;
     --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+    /* Editorial Light Mode — warm archival paper */
+    --bg-canvas: #F2ECE0;
+    --bg-surface: #FAF6EE;
+    --bg-surface-recessed: #E8DFCE;
+    --bg-surface-hover: #DFD4BF;
+    --bg-overlay: rgba(30, 26, 21, 0.45);
+    --bg-canvas-backdrop: rgba(242, 236, 224, 0.94);
+
+    --text-primary: #1E1A15;
+    --text-secondary: #665C4E;
+    --text-muted: #857A6A;
+    --text-on-accent: #FAF6EE;
+
+    --border-subtle: #CFC3AE;
+    --border-strong: #B5A68E;
+
+    --accent-brass: #9A6E24;
+    --accent-brass-hover: #7E581A;
+    --accent-brass-soft: rgba(154, 110, 36, 0.14);
+
+    /* Muted editorial status colors */
+    --status-danger: #9E3B2E;
+    --status-danger-soft: rgba(158, 59, 46, 0.12);
+    --status-success: #3B6E4C;
+    --status-success-soft: rgba(59, 110, 76, 0.12);
+    --status-info: #3D6478;
+    --status-info-soft: rgba(61, 100, 120, 0.12);
+
+    /* Intel / Redacted block tokens (high contrast in light mode) */
+    --intel-redacted-bg: #1E1A15;
+    --intel-redacted-border: #1E1A15;
+    --intel-redacted-text: #4F463B;
+    --intel-revealed-bg: rgba(154, 110, 36, 0.18);
+    --intel-revealed-border: #9A6E24;
+    --intel-revealed-text: #6E4B10;
+
+    /* Hex tree canvas tokens */
+    --hex-grid-line: rgba(30, 26, 21, 0.06);
+    --hex-vignette-center: rgba(250, 246, 238, 0.45);
+    --hex-vignette-edge: rgba(218, 206, 186, 0.68);
+    --hex-node-bg: #FAF6EE;
+    --hex-node-affordable-bg: #F5EBD6;
+    --hex-node-bridge-bg: #E6EDF0;
+    --hex-node-stroke: #B5A68E;
+    --hex-edge-available: #7E7261;
+    --hex-edge-locked: #CFC3AE;
+    --hex-label-fill: #1E1A15;
+    --hex-label-muted: #554C40;
+    --hex-label-stroke: #F2ECE0;
+    --hex-icon-muted: #665C4E;
+    --hex-spotlight-backdrop: rgba(242, 236, 224, 0.86);
+    --hex-spotlight-line: #3B6E4C;
+
+    /* Shadows */
+    --shadow-sheet: 0 -10px 28px rgba(30, 26, 21, 0.16);
+    --shadow-modal: 0 18px 42px rgba(30, 26, 21, 0.22);
+
+    /* Legacy variable aliases */
+    --stage-bg: var(--bg-canvas);
+    --stage-surface: var(--bg-surface);
+    --stage-border: var(--border-subtle);
+    --paper-bg: var(--bg-surface);
+    --paper-recessed: var(--bg-surface-recessed);
+    --paper-border: var(--border-subtle);
+    --ink-primary: var(--text-primary);
+    --ink-muted: var(--text-secondary);
+    --stamp-brass: var(--accent-brass);
+    --stamp-crimson: var(--status-danger);
+    --stamp-green: var(--status-success);
+
+    /* Scrollbars */
+    --scrollbar-track: rgba(232, 223, 206, 0.7);
+    --scrollbar-thumb: rgba(133, 122, 106, 0.45);
+    --scrollbar-thumb-hover: #9A6E24;
   }
 
   html,
@@ -28,7 +171,8 @@
     padding: 0;
     overflow: hidden;
     overscroll-behavior: none;
-    background-color: var(--stage-bg);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 }
@@ -48,15 +192,25 @@
 }
 
 .dossier-sheet {
-  background-color: var(--paper-bg);
-  color: var(--ink-primary);
-  box-shadow:
-    inset 0 0 38px rgba(92, 74, 48, 0.1),
-    0 22px 48px rgba(8, 7, 6, 0.62);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-modal);
 }
 
 .dossier-recessed {
-  background-color: var(--paper-recessed);
+  background-color: var(--bg-surface-recessed);
+}
+
+.intel-redacted-block {
+  background-color: var(--intel-redacted-bg);
+  border: 1px solid var(--intel-redacted-border);
+  color: var(--intel-redacted-text);
+}
+
+.intel-revealed-mark {
+  background-color: var(--intel-revealed-bg);
+  border-bottom: 1px solid var(--intel-revealed-border);
+  color: var(--intel-revealed-text);
 }
 
 @keyframes dossierSettle {
@@ -81,7 +235,7 @@
 }
 
 .high-contrast {
-  filter: contrast(1.15) saturate(1.1);
+  filter: contrast(1.12) saturate(1.06);
 }
 
 .canvas-zoom-surface {
@@ -103,26 +257,26 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(20, 19, 17, 0.45);
+  background: var(--scrollbar-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(120, 113, 108, 0.55);
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(154, 91, 8, 0.75);
+  background: var(--scrollbar-thumb-hover);
 }
 
 @keyframes pulse-border {
   0%, 100% {
     stroke-opacity: 1;
-    filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.75));
+    filter: drop-shadow(0 0 5px var(--accent-brass));
   }
   50% {
-    stroke-opacity: 0.45;
-    filter: drop-shadow(0 0 1px rgba(245, 158, 11, 0.25));
+    stroke-opacity: 0.55;
+    filter: drop-shadow(0 0 1px var(--accent-brass-soft));
   }
 }
 
@@ -142,7 +296,7 @@
 }
 
 .hex-buyable-pulse {
-  animation: pulse-border 2s ease-in-out infinite;
+  animation: pulse-border 2.1s ease-in-out infinite;
 }
 
 .route-flow {
@@ -187,4 +341,3 @@
 .pixel-steam-3 {
   animation: pixel-steam 2.4s steps(6, end) 1.7s infinite;
 }
-

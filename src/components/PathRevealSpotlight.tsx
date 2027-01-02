@@ -140,91 +140,63 @@ export const PathRevealSpotlight: React.FC<PathRevealSpotlightProps> = ({
       aria-labelledby="path-reveal-title"
       data-testid="path-reveal-spotlight"
     >
-      {/* Free transparent upper stage with soft outer vignette and accent corner frame */}
+      {/* Free transparent upper stage with subtle framing brackets */}
       <div
         className="relative flex-1 overflow-hidden"
         style={{
           background:
-            'radial-gradient(ellipse 68% 66% at 50% 50%, rgba(2,6,23,0) 42%, rgba(2,6,23,0.48) 78%, rgba(2,6,23,0.78) 100%)',
+            'radial-gradient(ellipse 68% 66% at 50% 50%, rgba(0,0,0,0) 46%, var(--bg-overlay) 100%)',
         }}
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[66%] w-[min(76vw,560px)] -translate-x-1/2 -translate-y-1/2 rounded-3xl transition-all duration-500"
-          style={{
-            boxShadow: `0 0 60px ${accent}22, inset 0 0 40px ${accent}14`,
-            border: `1px solid ${accent}38`,
-          }}
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[66%] w-[min(76vw,560px)] -translate-x-1/2 -translate-y-1/2 border border-[var(--border-subtle)] transition-all duration-500"
         >
-          {/* Four corner brackets */}
           <span
-            className="absolute -left-px -top-px h-7 w-7 rounded-tl-3xl border-l-2 border-t-2"
-            style={{ borderColor: `${accent}cc` }}
+            className="absolute -left-px -top-px h-6 w-6 border-l-2 border-t-2"
+            style={{ borderColor: accent }}
           />
           <span
-            className="absolute -right-px -top-px h-7 w-7 rounded-tr-3xl border-r-2 border-t-2"
-            style={{ borderColor: `${accent}cc` }}
+            className="absolute -right-px -top-px h-6 w-6 border-r-2 border-t-2"
+            style={{ borderColor: accent }}
           />
           <span
-            className="absolute -bottom-px -left-px h-7 w-7 rounded-bl-3xl border-b-2 border-l-2"
-            style={{ borderColor: `${accent}cc` }}
+            className="absolute -bottom-px -left-px h-6 w-6 border-b-2 border-l-2"
+            style={{ borderColor: accent }}
           />
           <span
-            className="absolute -bottom-px -right-px h-7 w-7 rounded-br-3xl border-b-2 border-r-2"
-            style={{ borderColor: `${accent}cc` }}
+            className="absolute -bottom-px -right-px h-6 w-6 border-b-2 border-r-2"
+            style={{ borderColor: accent }}
           />
         </div>
       </div>
 
-      {/* Bottom dark-glass discovery card (measured dynamically via ResizeObserver) */}
+      {/* Bottom Editorial discovery card */}
       <div className="pointer-events-auto relative mx-auto w-full max-w-2xl px-3 pb-4 pt-2 sm:px-5 sm:pb-6">
         <div
           ref={cardRef}
-          className="overflow-hidden rounded-2xl border bg-slate-950/92 shadow-2xl shadow-black/75 backdrop-blur-md"
-          style={{
-            borderColor: `${accent}66`,
-            boxShadow: `0 -10px 48px rgba(2,6,23,0.65), 0 0 28px ${accent}22`,
-          }}
+          className="dossier-sheet overflow-hidden border border-[var(--border-subtle)]"
         >
-          {/* Subtle top accent bar */}
-          <div
-            className="h-1 w-full"
-            style={{
-              background: `linear-gradient(90deg, transparent 0%, ${accent} 35%, ${accent} 65%, transparent 100%)`,
-            }}
-          />
+          <div className="h-[2px] w-full" style={{ backgroundColor: accent }} />
 
           <div className="flex flex-col gap-3.5 px-5 py-4 sm:px-6 sm:py-5">
             <div className="flex items-start gap-3.5">
               <div
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-slate-900/90 shadow-inner"
-                style={{
-                  borderColor: `${accent}77`,
-                  color: accent,
-                  boxShadow: `0 0 18px ${accent}33`,
-                }}
+                className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)]"
+                style={{ color: accent }}
               >
                 {renderRevealIcon(reveal.icon, 'h-5 w-5')}
               </div>
 
               <div className="min-w-0 flex-1">
-                <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-                    style={{
-                      borderColor: `${accent}66`,
-                      backgroundColor: `${accent}1e`,
-                      color: accent,
-                    }}
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    Neue Entwicklung
+                <div className="mb-1 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                  <span className="font-semibold tracking-wide text-[var(--accent-brass)]">
+                    NEUE ENTWICKLUNG
                   </span>
-                  <span className="font-mono text-[10.5px] tabular-nums text-slate-400">
-                    Tag {reveal.day}
-                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">Tag {reveal.day}</span>
                   {queueLength > 1 && (
-                    <span className="ml-auto rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-slate-200">
+                    <span className="ml-auto font-semibold tabular-nums text-[var(--text-primary)]">
                       1 / {queueLength}
                     </span>
                   )}
@@ -232,27 +204,29 @@ export const PathRevealSpotlight: React.FC<PathRevealSpotlightProps> = ({
 
                 <h2
                   id="path-reveal-title"
-                  className="text-lg font-extrabold leading-snug tracking-tight text-slate-50 sm:text-xl"
+                  className="font-display text-xl font-bold leading-snug text-[var(--text-primary)]"
                 >
                   {reveal.title}
                 </h2>
               </div>
             </div>
 
-            <p className="text-sm leading-relaxed text-slate-200">{reveal.body}</p>
+            <p className="font-prose text-[15px] leading-[1.65] text-[var(--text-primary)]">
+              {reveal.body}
+            </p>
 
-            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-800/80 pt-3">
+            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[var(--border-subtle)] pt-3">
               <button
                 type="button"
                 onClick={() => {
                   soundEngine.playClick();
                   onBack();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2 text-xs font-bold text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 hover:text-white"
+                className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)]"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Zurück
-                <kbd className="ml-0.5 hidden rounded border border-slate-700 bg-slate-950 px-1 py-0.5 font-mono text-[9px] text-slate-400 sm:inline">
+                <kbd className="ml-0.5 hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 py-0.5 font-mono text-[9px] text-[var(--text-muted)] sm:inline">
                   Esc
                 </kbd>
               </button>
@@ -263,13 +237,9 @@ export const PathRevealSpotlight: React.FC<PathRevealSpotlightProps> = ({
                   soundEngine.playClick();
                   onOk();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-sm font-extrabold text-slate-950 shadow-lg transition hover:brightness-110 active:scale-[0.98]"
-                style={{
-                  backgroundColor: accent,
-                  boxShadow: `0 6px 22px ${accent}44`,
-                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 bg-[var(--accent-brass)] px-5 py-2 text-sm font-semibold text-[var(--text-on-accent)] transition hover:bg-[var(--accent-brass-hover)] active:scale-[0.98]"
               >
-                <Check className="h-4 w-4 stroke-[2.6]" />
+                <Check className="h-4 w-4 stroke-[2.4]" />
                 OK
               </button>
             </div>

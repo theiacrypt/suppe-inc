@@ -38,6 +38,7 @@ import {
   drawReactiveBuildingPreviewCanvas,
   subscribeBuildingSpriteLoad,
 } from './BuildingHexRenderer';
+import { DraggableBottomSheet } from './DraggableBottomSheet';
 import type {
   FacilityModuleId,
   FacilityRole,
@@ -294,25 +295,16 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
       mafiaSys.launderingCapacityPerDay < mafiaSys.dailyDirtyIncomeEur * 0.9
   );
 
-  return (
-    <aside
-      data-tour="facility-inspector"
-      onPointerDown={(e) => e.stopPropagation()}
-      className="absolute inset-x-0 bottom-0 z-30 flex max-h-[min(62vh,calc(100%-8px))] flex-col overflow-hidden rounded-t-2xl border-t border-slate-700/90 bg-[#0b1018]/95 text-slate-100 shadow-2xl backdrop-blur-lg md:inset-auto md:right-3 md:top-3 md:bottom-3 md:h-auto md:max-h-none md:w-[336px] md:rounded-2xl md:border md:border-slate-700/85"
-    >
-      {/* Mobile drag handle */}
-      <div className="flex justify-center pt-2 pb-0.5 md:hidden">
-        <div className="h-1 w-10 rounded-full bg-slate-700" />
-      </div>
-
+  const drawerContent = (
+    <>
       {/* Header */}
-      <div className="border-b border-slate-800/90 bg-[#0e141f] px-4 py-2.5">
+      <div className="shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-4 py-2.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-400">
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--accent-brass)]">
               <span>{ROLE_LABELS[facility.role] ?? facility.role}</span>
               {facility.isAuto && (
-                <span className="rounded border border-sky-400/45 bg-sky-500/15 px-1 py-px text-[9px] font-bold tracking-normal text-sky-300">
+                <span className="rounded border border-[var(--status-info)]/55 bg-[var(--status-info-soft)] px-1 py-px text-[9px] font-bold tracking-normal text-[var(--status-info)]">
                   Auto-Bau
                 </span>
               )}
@@ -351,7 +343,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                       setNameDraft(customName);
                     }
                   }}
-                  className="w-full rounded-md border border-amber-400/70 bg-slate-950 px-2 py-0.5 text-sm font-bold text-slate-100 outline-none"
+                  className="w-full rounded-md border border-[var(--accent-brass)] bg-[var(--bg-surface-recessed)] px-2 py-0.5 text-sm font-bold text-[var(--text-primary)] outline-none"
                 />
                 <button
                   type="button"
@@ -365,7 +357,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
               </div>
             ) : (
               <div className="mt-0.5 flex items-center gap-1.5">
-                <h2 className="truncate text-sm font-black text-slate-100" title={displayName}>
+                <h2 className="truncate text-sm font-black text-[var(--text-primary)]" title={displayName}>
                   {displayName}
                 </h2>
                 {onRenameFacility && (
@@ -375,7 +367,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                       setNameDraft(customName);
                       setEditingName(true);
                     }}
-                    className="shrink-0 rounded p-0.5 text-slate-400 transition hover:bg-slate-800 hover:text-amber-300 cursor-pointer"
+                    className="shrink-0 rounded p-0.5 text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface-hover)] hover:text-[var(--accent-brass)] cursor-pointer"
                     title="Standort umbenennen"
                   >
                     <Pencil className="h-3 w-3" />
@@ -384,8 +376,8 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
               </div>
             )}
 
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-400">
-              <span className="font-semibold text-slate-300">{tierLabel}</span>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-[var(--text-secondary)]">
+              <span className="font-semibold text-[var(--text-primary)]">{tierLabel}</span>
               <span>·</span>
               <span className="truncate">{regionName}</span>
             </div>
@@ -394,7 +386,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 rounded-lg border border-slate-700 bg-slate-800/80 p-1.5 text-slate-400 transition hover:text-white cursor-pointer"
+            className="shrink-0  border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] p-1.5 text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] cursor-pointer"
             title="Schließen"
             aria-label="Inspektor schließen"
           >
@@ -403,14 +395,14 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
         </div>
 
         {/* Exact Coordinates & Built Day */}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[10px] text-slate-400">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[10px] text-[var(--text-secondary)]">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded bg-slate-900/90 px-1.5 py-0.5 font-mono text-amber-300">
+            <span className="inline-flex items-center gap-1 rounded bg-[var(--bg-surface-recessed)] px-1.5 py-0.5 font-mono text-[var(--accent-brass)]">
               <Crosshair className="h-2.5 w-2.5" />
               {formatLonLat(coords.lon, coords.lat)}
             </span>
             {facility.hexCol !== undefined && facility.hexRow !== undefined && (
-              <span className="inline-flex items-center rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 font-mono text-sky-300">
+              <span className="inline-flex items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-1.5 py-0.5 font-mono text-[var(--status-info)]">
                 Hex {facility.hexCol},{facility.hexRow}
               </span>
             )}
@@ -420,12 +412,12 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
       </div>
 
       {/* Scrollable Content */}
-      <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y p-3.5 pb-6">
         {/* Live 64×64 Pixel-Art Building Preview & Active Visual Upgrades */}
-        <section className="rounded-xl border border-slate-700/80 bg-gradient-to-br from-[#0f172a] via-[#0c1320] to-[#080d16] p-2.5 shadow-inner">
+        <section className=" border border-[var(--border-subtle)] bg-gradient-to-br from-[var(--bg-surface-recessed)] via-[var(--bg-surface-recessed)] to-[var(--bg-surface)] p-2.5 shadow-inner">
           <div className="flex items-start gap-3">
             <div
-              className="relative shrink-0 overflow-hidden rounded-xl border border-slate-600/75 bg-slate-950 shadow-md ring-1 ring-amber-400/15"
+              className="relative shrink-0 overflow-hidden  border border-[var(--border-strong)] bg-[var(--bg-surface-recessed)] shadow-md ring-1 ring-amber-400/15"
               title="Live-Ansicht inkl. aktiver Upgrades, Rollen & Module"
             >
               <canvas
@@ -439,10 +431,10 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
 
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                   Live-Ansicht
                 </span>
-                <span className="rounded bg-slate-900/90 px-1.5 py-px text-[9px] font-semibold text-slate-400">
+                <span className="rounded bg-[var(--bg-surface-recessed)] px-1.5 py-px text-[9px] font-semibold text-[var(--text-secondary)]">
                   {activeVisualBadges.length} {activeVisualBadges.length === 1 ? 'Effekt' : 'Effekte'}
                 </span>
               </div>
@@ -469,7 +461,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                   ))}
                 </div>
               ) : (
-                <p className="text-[10px] leading-snug text-slate-500">
+                <p className="text-[10px] leading-snug text-[var(--text-muted)]">
                   Keine zusätzlichen Optik-Upgrades aktiv.
                 </p>
               )}
@@ -478,11 +470,11 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
         </section>
 
         {/* Live P&L & Metrics */}
-        <section className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/65 p-3">
-          <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/85 px-2.5 py-2">
-            <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300">
+        <section className="space-y-2  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] p-3">
+          <div className="flex items-center justify-between  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2.5 py-2">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-primary)]">
               {facility.dailyProfitEur >= 0 ? (
-                <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+                <TrendingUp className="h-3.5 w-3.5 text-[var(--status-success)]" />
               ) : (
                 <TrendingDown className="h-3.5 w-3.5 text-red-400" />
               )}
@@ -490,7 +482,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
             </span>
             <span
               className={`text-sm font-black ${
-                facility.dailyProfitEur >= 0 ? 'text-emerald-300' : 'text-red-400'
+                facility.dailyProfitEur >= 0 ? 'text-[var(--status-success)]' : 'text-red-400'
               }`}
             >
               {formatSignedEur(facility.dailyProfitEur)}
@@ -498,71 +490,71 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
           </div>
 
           <div className="grid grid-cols-2 gap-1.5 text-[10px]">
-            <div className="flex items-center justify-between rounded-lg bg-slate-950/65 px-2 py-1.5">
-              <span className="text-slate-400">Portionen/T.</span>
-              <span className="font-bold text-slate-100">
+            <div className="flex items-center justify-between  bg-[var(--bg-surface-recessed)] px-2 py-1.5">
+              <span className="text-[var(--text-secondary)]">Portionen/T.</span>
+              <span className="font-bold text-[var(--text-primary)]">
                 {NUM_INT.format(facility.dailyPortions)}
               </span>
             </div>
-            <div className="flex items-center justify-between rounded-lg bg-slate-950/65 px-2 py-1.5">
-              <span className="text-slate-400">Auslastung</span>
+            <div className="flex items-center justify-between  bg-[var(--bg-surface-recessed)] px-2 py-1.5">
+              <span className="text-[var(--text-secondary)]">Auslastung</span>
               <span
                 className={`font-bold ${
                   utilizationPct > 100
                     ? 'text-orange-300'
                     : utilizationPct >= 65
-                    ? 'text-emerald-300'
-                    : 'text-slate-200'
+                    ? 'text-[var(--status-success)]'
+                    : 'text-[var(--text-primary)]'
                 }`}
               >
                 {utilizationPct} %
               </span>
             </div>
-            <div className="flex items-center justify-between rounded-lg bg-slate-950/65 px-2 py-1.5">
-              <span className="text-slate-400">Verderb</span>
+            <div className="flex items-center justify-between  bg-[var(--bg-surface-recessed)] px-2 py-1.5">
+              <span className="text-[var(--text-secondary)]">Verderb</span>
               <span
                 className={`font-bold ${
-                  spoilagePct > 20 ? 'text-red-400' : spoilagePct > 10 ? 'text-amber-300' : 'text-emerald-300'
+                  spoilagePct > 20 ? 'text-red-400' : spoilagePct > 10 ? 'text-[var(--accent-brass)]' : 'text-[var(--status-success)]'
                 }`}
               >
                 {spoilagePct} %
               </span>
             </div>
-            <div className="flex items-center justify-between rounded-lg bg-slate-950/65 px-2 py-1.5">
-              <span className="text-slate-400">Kannibalis.</span>
+            <div className="flex items-center justify-between  bg-[var(--bg-surface-recessed)] px-2 py-1.5">
+              <span className="text-[var(--text-secondary)]">Kannibalis.</span>
               <span
                 className={`font-bold ${
-                  cannibPct > 25 ? 'text-orange-400' : 'text-slate-200'
+                  cannibPct > 25 ? 'text-orange-400' : 'text-[var(--text-primary)]'
                 }`}
               >
                 {cannibPct} %
               </span>
             </div>
-            <div className="flex items-center justify-between rounded-lg bg-slate-950/65 px-2 py-1.5">
-              <span className="text-slate-400">Lieferzeit</span>
-              <span className="font-bold text-slate-100">
+            <div className="flex items-center justify-between  bg-[var(--bg-surface-recessed)] px-2 py-1.5">
+              <span className="text-[var(--text-secondary)]">Lieferzeit</span>
+              <span className="font-bold text-[var(--text-primary)]">
                 {NUM_DEC1.format(facility.deliveryDays)} T.
               </span>
             </div>
-            <div className="flex items-center justify-between rounded-lg bg-slate-950/65 px-2 py-1.5">
-              <span className="text-slate-400">Versorgung</span>
+            <div className="flex items-center justify-between  bg-[var(--bg-surface-recessed)] px-2 py-1.5">
+              <span className="text-[var(--text-secondary)]">Versorgung</span>
               <span
                 className={`font-bold ${
-                  supplyPct < 90 ? 'text-red-400' : 'text-emerald-300'
+                  supplyPct < 90 ? 'text-red-400' : 'text-[var(--status-success)]'
                 }`}
               >
                 {supplyPct} %
               </span>
             </div>
-            <div className="col-span-2 flex items-center justify-between rounded-lg bg-slate-950/65 px-2 py-1.5">
-              <span className="text-slate-400">Standort-Aufsicht</span>
+            <div className="col-span-2 flex items-center justify-between  bg-[var(--bg-surface-recessed)] px-2 py-1.5">
+              <span className="text-[var(--text-secondary)]">Standort-Aufsicht</span>
               <span
                 className={`font-mono font-bold tabular-nums ${
                   (facility.exposureScore ?? 0) >= 72
                     ? 'text-red-400'
                     : (facility.exposureScore ?? 0) >= 50
-                    ? 'text-amber-300'
-                    : 'text-slate-200'
+                    ? 'text-[var(--accent-brass)]'
+                    : 'text-[var(--text-primary)]'
                 }`}
               >
                 Exponiertheit {Math.round(facility.exposureScore ?? 0)} / 100
@@ -571,7 +563,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
           </div>
 
           {((facility.citationDays ?? 0) > 0 || (facility.dailyFineEur ?? 0) > 0) && (
-            <div className="flex items-start gap-1.5 rounded-lg border border-red-500/45 bg-red-950/40 px-2 py-1.5 text-[10px] leading-snug text-red-200">
+            <div className="flex items-start gap-1.5  border border-red-500/45 bg-red-950/40 px-2 py-1.5 text-[10px] leading-snug text-red-200">
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-red-400" />
               <span>
                 Ordnungsauflage aktiv: Tag {facility.citationDays ?? 0}/8
@@ -583,7 +575,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
           )}
 
           {facility.supplyBlockedReason && (
-            <div className="flex items-start gap-1.5 rounded-lg border border-red-500/40 bg-red-950/35 px-2 py-1.5 text-[10px] leading-snug text-red-200">
+            <div className="flex items-start gap-1.5  border border-red-500/40 bg-red-950/35 px-2 py-1.5 text-[10px] leading-snug text-red-200">
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-red-400" />
               <span>{facility.supplyBlockedReason}</span>
             </div>
@@ -595,11 +587,11 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
               type="button"
               onClick={() => onJumpToFacility?.(connectedHub.id)}
               disabled={!onJumpToFacility}
-              className="flex w-full items-center justify-between gap-2 rounded-lg border border-orange-500/35 bg-orange-500/10 px-2.5 py-1.5 text-left text-[10px] transition hover:border-orange-400/70 hover:bg-orange-500/18 disabled:cursor-default cursor-pointer"
+              className="flex w-full items-center justify-between gap-2  border border-orange-500/35 bg-orange-500/10 px-2.5 py-1.5 text-left text-[10px] transition hover:border-orange-400/70 hover:bg-orange-500/18 disabled:cursor-default cursor-pointer"
             >
               <span className="flex min-w-0 items-center gap-1.5">
                 <Link2 className="h-3 w-3 shrink-0 text-orange-400" />
-                <span className="truncate text-slate-300">
+                <span className="truncate text-[var(--text-primary)]">
                   Hub:{' '}
                   <strong className="text-orange-200">
                     {state.facilityNames?.[connectedHub.id] ||
@@ -618,24 +610,24 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
         </section>
 
         {/* Tier Upgrade Card */}
-        <section className="rounded-xl border border-amber-500/30 bg-[#121622] p-3">
-          <div className="flex items-center justify-between text-[11px] font-bold text-amber-200">
+        <section className=" border border-amber-500/30 bg-[#121622] p-3">
+          <div className="flex items-center justify-between text-[11px] font-bold text-[var(--accent-brass)]">
             <span className="flex items-center gap-1.5">
-              <ArrowUpCircle className="h-3.5 w-3.5 text-amber-400" />
+              <ArrowUpCircle className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
               Ausbaustufe
             </span>
-            <span className="text-[10px] font-semibold text-slate-400">{tierLabel}</span>
+            <span className="text-[10px] font-semibold text-[var(--text-secondary)]">{tierLabel}</span>
           </div>
 
           {nextTierKey && nextTier ? (
             <div className="mt-2 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-100">
+                <span className="font-bold text-[var(--text-primary)]">
                   → {FACILITY_TIER_LABELS[nextTierKey] ?? nextTierKey}
                 </span>
                 <span
                   className={`font-extrabold ${
-                    canAffordUpgrade ? 'text-amber-300' : 'text-red-400'
+                    canAffordUpgrade ? 'text-[var(--accent-brass)]' : 'text-red-400'
                   }`}
                 >
                   {formatEur(upgradeCostEur)}
@@ -643,23 +635,23 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
               </div>
 
               <div className="grid grid-cols-2 gap-1.5 text-[10px]">
-                <div className="rounded bg-slate-950/75 px-2 py-1">
-                  <span className="text-slate-400">Kapazität: </span>
-                  <span className="font-bold text-emerald-300">
+                <div className="rounded bg-[var(--bg-surface-recessed)] px-2 py-1">
+                  <span className="text-[var(--text-secondary)]">Kapazität: </span>
+                  <span className="font-bold text-[var(--status-success)]">
                     +{NUM_INT.format(nextTier.capacity - (curTier?.capacity ?? 0))}
                   </span>
                 </div>
-                <div className="rounded bg-slate-950/75 px-2 py-1">
-                  <span className="text-slate-400">Unterhalt: </span>
-                  <span className="font-bold text-slate-200">
+                <div className="rounded bg-[var(--bg-surface-recessed)] px-2 py-1">
+                  <span className="text-[var(--text-secondary)]">Unterhalt: </span>
+                  <span className="font-bold text-[var(--text-primary)]">
                     {formatSignedEur(nextTier.upkeepEur - (curTier?.upkeepEur ?? 0))}/T.
                   </span>
                 </div>
               </div>
 
               {!upgradeUnlocked && (
-                <div className="flex items-start gap-1.5 rounded-lg border border-slate-700/90 bg-slate-900/80 px-2 py-1.5 text-[10px] text-slate-300">
-                  <Lock className="mt-0.5 h-3 w-3 shrink-0 text-amber-400" />
+                <div className="flex items-start gap-1.5  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2 py-1.5 text-[10px] text-[var(--text-primary)]">
+                  <Lock className="mt-0.5 h-3 w-3 shrink-0 text-[var(--accent-brass)]" />
                   <span>
                     Benötigt Upgrade „{upgradeUnlockNode?.name ?? nextTier.unlockNodeId}“.
                   </span>
@@ -670,10 +662,10 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                 type="button"
                 disabled={!canUpgrade}
                 onClick={() => onUpgradeFacility?.(facility.id)}
-                className={`flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition ${
+                className={`flex w-full items-center justify-center gap-1.5  px-3 py-2 text-xs font-extrabold transition ${
                   canUpgrade
                     ? 'cursor-pointer bg-amber-500 text-slate-950 shadow hover:bg-amber-400'
-                    : 'cursor-not-allowed border border-slate-700 bg-slate-800 text-slate-500'
+                    : 'cursor-not-allowed border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] text-[var(--text-muted)]'
                 }`}
               >
                 <ArrowUpCircle className="h-3.5 w-3.5" />
@@ -685,10 +677,10 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                   type="button"
                   disabled={maxBulkUpgradeCount <= 1}
                   onClick={() => onBulkUpgradeFacilities(facility.regionId, facility.tierKey)}
-                  className={`flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
+                  className={`flex w-full items-center justify-center gap-1.5  px-3 py-1.5 text-[11px] font-bold transition ${
                     maxBulkUpgradeCount > 1
-                      ? 'cursor-pointer border border-amber-400/60 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
-                      : 'cursor-not-allowed border border-slate-800 bg-slate-900 text-slate-500'
+                      ? 'cursor-pointer border border-amber-400/60 bg-[var(--accent-brass-soft)] text-[var(--accent-brass)] hover:bg-amber-500/25'
+                      : 'cursor-not-allowed border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] text-[var(--text-muted)]'
                   }`}
                 >
                   <ArrowUpCircle className="h-3 w-3" />
@@ -699,7 +691,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
               )}
             </div>
           ) : (
-            <p className="mt-1.5 text-[10px] text-slate-400">
+            <p className="mt-1.5 text-[10px] text-[var(--text-secondary)]">
               Maximale Ausbaustufe erreicht.
             </p>
           )}
@@ -707,9 +699,9 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
 
         {/* Specialization Selection */}
         {roleSpecializations.length > 0 && (
-          <section className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+          <section className="space-y-2  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-200">
+              <span className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-primary)]">
                 <Sparkles className="h-3.5 w-3.5 text-purple-400" />
                 Spezialrolle
               </span>
@@ -717,7 +709,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                 <button
                   type="button"
                   onClick={() => onAssignSpecialization(facility.id, 'none')}
-                  className="rounded border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-300 transition hover:border-slate-500 hover:text-white cursor-pointer"
+                  className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-1.5 py-0.5 text-[9.5px] font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-brass)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   Standard
                 </button>
@@ -761,10 +753,10 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                 return (
                   <div
                     key={spec.id}
-                    className={`rounded-lg border p-2 transition ${
+                    className={` border p-2 transition ${
                       isActive
-                        ? 'bg-slate-950/90'
-                        : 'border-slate-800/90 bg-slate-950/55'
+                        ? 'bg-[var(--bg-surface-recessed)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)]'
                     }`}
                     style={
                       isActive
@@ -779,38 +771,38 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                             className="h-2 w-2 shrink-0 rounded-full"
                             style={{ backgroundColor: spec.color }}
                           />
-                          <span className="text-[11px] font-bold text-slate-100">
+                          <span className="text-[11px] font-bold text-[var(--text-primary)]">
                             {spec.name}
                           </span>
                           {isActive && (
-                            <span className="rounded bg-emerald-500/20 px-1 py-px text-[9px] font-bold text-emerald-300">
+                            <span className="rounded bg-emerald-500/20 px-1 py-px text-[9px] font-bold text-[var(--status-success)]">
                               Aktiv
                             </span>
                           )}
                           {!isActive && dirtyCashStalled && spec.id === 'schatten_waschkueche' && (
-                            <span className="rounded border border-amber-400/60 bg-amber-500/20 px-1 py-px text-[9px] font-bold text-amber-200">
+                            <span className="rounded border border-amber-400/60 bg-[var(--accent-brass-soft)] px-1 py-px text-[9px] font-bold text-[var(--accent-brass)]">
                               Löst Stau
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 text-[9.5px] leading-snug text-slate-400">
+                        <p className="mt-0.5 text-[9.5px] leading-snug text-[var(--text-secondary)]">
                           {spec.description}
                         </p>
                       </div>
                     </div>
 
                     <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[9.5px]">
-                      <div className="flex flex-wrap items-center gap-1.5 text-slate-300">
-                        <span className={state.eur >= spec.costEur ? 'text-amber-300' : 'text-red-400'}>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[var(--text-primary)]">
+                        <span className={state.eur >= spec.costEur ? 'text-[var(--accent-brass)]' : 'text-red-400'}>
                           {formatEur(spec.costEur)}
                         </span>
                         {spec.maxGlobal !== undefined && (
-                          <span className="rounded bg-slate-800 px-1 py-px text-[9px] text-slate-400">
+                          <span className="rounded bg-[var(--bg-surface-hover)] px-1 py-px text-[9px] text-[var(--text-secondary)]">
                             Global {globalUsed + (isActive ? 1 : 0)}/{spec.maxGlobal}
                           </span>
                         )}
                         {spec.maxPerRegion !== undefined && (
-                          <span className="rounded bg-slate-800 px-1 py-px text-[9px] text-slate-400">
+                          <span className="rounded bg-[var(--bg-surface-hover)] px-1 py-px text-[9px] text-[var(--text-secondary)]">
                             Region {regionUsed + (isActive ? 1 : 0)}/{spec.maxPerRegion}
                           </span>
                         )}
@@ -824,7 +816,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                           className={`rounded-md px-2 py-1 text-[10px] font-bold transition ${
                             canAssign
                               ? 'cursor-pointer bg-amber-500 text-slate-950 hover:bg-amber-400'
-                              : 'cursor-not-allowed border border-slate-800 bg-slate-900 text-slate-500'
+                              : 'cursor-not-allowed border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] text-[var(--text-muted)]'
                           }`}
                         >
                           Zuweisen
@@ -833,8 +825,8 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                     </div>
 
                     {!unlock.unlocked && !isActive && (
-                      <div className="mt-1 flex items-center gap-1 text-[9.5px] text-slate-400">
-                        <Lock className="h-2.5 w-2.5 shrink-0 text-amber-400/80" />
+                      <div className="mt-1 flex items-center gap-1 text-[9.5px] text-[var(--text-secondary)]">
+                        <Lock className="h-2.5 w-2.5 shrink-0 text-[var(--accent-brass)]/80" />
                         <span>{unlock.reason ?? 'Noch nicht freigeschaltet.'}</span>
                       </div>
                     )}
@@ -847,7 +839,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                 );
               })}
               {visibleSpecializations.unlocked.length === 0 && !showLockedSpecs && (
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[10px] text-[var(--text-secondary)]">
                   Noch keine Spezialrolle freigeschaltet.
                 </p>
               )}
@@ -855,7 +847,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                 <button
                   type="button"
                   onClick={() => setShowLockedSpecs((v) => !v)}
-                  className="w-full rounded-lg border border-slate-800 bg-slate-950/60 px-2 py-1 text-[10px] font-semibold text-slate-400 transition hover:border-slate-700 hover:text-slate-200 cursor-pointer"
+                  className="w-full  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2 py-1 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:border-[var(--border-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   {showLockedSpecs
                     ? 'Gesperrte ausblenden'
@@ -868,17 +860,17 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
 
         {/* Module Slots */}
         {slotLimit > 0 && (
-          <section className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-            <div className="flex items-center justify-between text-[11px] font-bold text-slate-200">
+          <section className="space-y-2  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] p-3">
+            <div className="flex items-center justify-between text-[11px] font-bold text-[var(--text-primary)]">
               <span className="flex items-center gap-1.5">
-                <Puzzle className="h-3.5 w-3.5 text-sky-400" />
+                <Puzzle className="h-3.5 w-3.5 text-[var(--status-info)]" />
                 Modul-Slots
               </span>
               <span
                 className={`rounded border px-1.5 py-px text-[10px] font-bold ${
                   installedModules.length >= slotLimit
-                    ? 'border-amber-500/50 bg-amber-500/15 text-amber-200'
-                    : 'border-slate-700 bg-slate-950 text-slate-300'
+                    ? 'border-[var(--accent-brass)] bg-[var(--accent-brass-soft)] text-[var(--accent-brass)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] text-[var(--text-primary)]'
                 }`}
               >
                 {installedModules.length} / {slotLimit}
@@ -895,17 +887,17 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                   return (
                     <div
                       key={modId}
-                      className="flex items-start justify-between gap-2 rounded-lg border border-slate-700/80 bg-slate-950/80 px-2.5 py-2"
+                      className="flex items-start justify-between gap-2  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2.5 py-2"
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-100">
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-primary)]">
                           <span
                             className="h-2 w-2 shrink-0 rounded-full"
                             style={{ backgroundColor: mod.color }}
                           />
                           <span className="truncate">{mod.name}</span>
                         </div>
-                        <p className="mt-0.5 text-[9.5px] leading-snug text-slate-400">
+                        <p className="mt-0.5 text-[9.5px] leading-snug text-[var(--text-secondary)]">
                           {mod.description}
                         </p>
                       </div>
@@ -913,7 +905,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                         <button
                           type="button"
                           onClick={() => onRemoveModule(facility.id, modId)}
-                          className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[9.5px] font-semibold text-slate-300 transition hover:border-red-500/60 hover:text-red-300 cursor-pointer"
+                          className="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2 py-1 text-[9.5px] font-semibold text-[var(--text-primary)] transition hover:border-red-500/60 hover:text-red-300 cursor-pointer"
                           title={`Entfernen (+${formatEur(refundEur)} Rückerstattung)`}
                         >
                           +{formatEur(refundEur)}
@@ -927,8 +919,8 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
 
             {/* Available Modules */}
             {roleModules.length > 0 && (
-              <div className="space-y-1.5 border-t border-slate-800/80 pt-2">
-                <div className="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">
+              <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2">
+                <div className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   Verfügbare Module
                 </div>
                 {(showLockedMods
@@ -949,23 +941,23 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                   return (
                     <div
                       key={mod.id}
-                      className="rounded-lg border border-slate-800/90 bg-slate-950/50 p-2"
+                      className=" border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] p-2"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
+                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-primary)]">
                             <span
                               className="h-2 w-2 shrink-0 rounded-full"
                               style={{ backgroundColor: mod.color }}
                             />
                             <span className="truncate">{mod.name}</span>
                             {dirtyCashStalled && mod.id === 'hinterzimmer_safe' && (
-                              <span className="shrink-0 rounded border border-amber-400/60 bg-amber-500/20 px-1 py-px text-[9px] font-bold text-amber-200">
+                              <span className="shrink-0 rounded border border-amber-400/60 bg-[var(--accent-brass-soft)] px-1 py-px text-[9px] font-bold text-[var(--accent-brass)]">
                                 Löst Stau
                               </span>
                             )}
                           </div>
-                          <p className="mt-0.5 text-[9.5px] leading-snug text-slate-400">
+                          <p className="mt-0.5 text-[9.5px] leading-snug text-[var(--text-secondary)]">
                             {mod.description}
                           </p>
                         </div>
@@ -976,7 +968,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                           className={`inline-flex shrink-0 items-center gap-0.5 rounded-md px-2 py-1 text-[10px] font-bold transition ${
                             canInstall
                               ? 'cursor-pointer bg-sky-500 text-slate-950 hover:bg-sky-400'
-                              : 'cursor-not-allowed border border-slate-800 bg-slate-900 text-slate-500'
+                              : 'cursor-not-allowed border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] text-[var(--text-muted)]'
                           }`}
                         >
                           <Plus className="h-3 w-3" />
@@ -984,18 +976,18 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                         </button>
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[9.5px]">
-                        <span className={state.eur >= mod.costEur ? 'text-amber-300' : 'text-red-400'}>
+                        <span className={state.eur >= mod.costEur ? 'text-[var(--accent-brass)]' : 'text-red-400'}>
                           {formatEur(mod.costEur)}
                         </span>
                       </div>
                       {!unlock.unlocked && (
-                        <div className="mt-1 flex items-center gap-1 text-[9.5px] text-slate-400">
-                          <Lock className="h-2.5 w-2.5 shrink-0 text-amber-400/80" />
+                        <div className="mt-1 flex items-center gap-1 text-[9.5px] text-[var(--text-secondary)]">
+                          <Lock className="h-2.5 w-2.5 shrink-0 text-[var(--accent-brass)]/80" />
                           <span>{unlock.reason ?? 'Noch gesperrt.'}</span>
                         </div>
                       )}
                       {unlock.unlocked && slotsFull && (
-                        <div className="mt-1 text-[9.5px] text-amber-300/90">
+                        <div className="mt-1 text-[9.5px] text-[var(--accent-brass)]/90">
                           Alle Slots belegt – erst aufwerten oder Modul entfernen.
                         </div>
                       )}
@@ -1003,7 +995,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                   );
                 })}
                 {visibleModules.unlocked.length === 0 && !showLockedMods && (
-                  <p className="text-[10px] text-slate-400">
+                  <p className="text-[10px] text-[var(--text-secondary)]">
                     Noch keine Module freigeschaltet.
                   </p>
                 )}
@@ -1011,7 +1003,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                   <button
                     type="button"
                     onClick={() => setShowLockedMods((v) => !v)}
-                    className="w-full rounded-lg border border-slate-800 bg-slate-950/60 px-2 py-1 text-[10px] font-semibold text-slate-400 transition hover:border-slate-700 hover:text-slate-200 cursor-pointer"
+                    className="w-full  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2 py-1 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:border-[var(--border-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
                   >
                     {showLockedMods
                       ? 'Gesperrte ausblenden'
@@ -1024,16 +1016,16 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
         )}
 
         {/* Demolish (2-Click Confirmation) */}
-        <section className="rounded-xl border border-red-500/25 bg-red-950/15 p-3">
+        <section className=" border border-red-500/25 bg-red-950/15 p-3">
           {!confirmDemolish ? (
             <button
               type="button"
               disabled={!canDemolish}
               onClick={() => setConfirmDemolish(true)}
-              className={`flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition ${
+              className={`flex w-full items-center justify-center gap-1.5  border px-3 py-2 text-xs font-bold transition ${
                 canDemolish
                   ? 'cursor-pointer border-red-500/45 bg-red-500/10 text-red-300 hover:bg-red-500/20'
-                  : 'cursor-not-allowed border-slate-800 bg-slate-900/60 text-slate-500'
+                  : 'cursor-not-allowed border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] text-[var(--text-muted)]'
               }`}
               title={
                 state.placedFacilities.length <= 1
@@ -1054,7 +1046,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                 <button
                   type="button"
                   onClick={() => setConfirmDemolish(false)}
-                  className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 hover:text-white cursor-pointer"
+                  className="flex-1  border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   Abbrechen
                 </button>
@@ -1064,7 +1056,7 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
                     setConfirmDemolish(false);
                     onDemolishFacility?.(facility.id);
                   }}
-                  className="flex-1 rounded-lg bg-red-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-red-500 cursor-pointer"
+                  className="flex-1  bg-red-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-red-500 cursor-pointer"
                 >
                   Bestätigen
                 </button>
@@ -1072,13 +1064,37 @@ export const FacilityInspectorDrawer: React.FC<FacilityInspectorDrawerProps> = (
             </div>
           )}
           {state.placedFacilities.length <= 1 && (
-            <p className="mt-1.5 text-center text-[9.5px] text-slate-500">
+            <p className="mt-1.5 text-center text-[9.5px] text-[var(--text-muted)]">
               Die letzte verbleibende Filiale kann nicht abgerissen werden.
             </p>
           )}
         </section>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 md:hidden">
+        <DraggableBottomSheet
+          compactRatio={0.42}
+          expandedRatio={0.82}
+          resetKey={facility.id}
+          className="pointer-events-auto"
+        >
+          {drawerContent}
+        </DraggableBottomSheet>
+      </div>
+
+      <aside
+        data-tour="facility-inspector"
+        onPointerDown={(e) => e.stopPropagation()}
+        onWheel={(e) => e.stopPropagation()}
+        className="hidden md:flex md:absolute md:right-3 md:top-3 md:bottom-3 md:z-30 md:w-[336px] md:flex-col md:overflow-hidden md:border md:border-[var(--border-subtle)] md:bg-[var(--bg-surface)] md:text-[var(--text-primary)] md:shadow-2xl"
+      >
+        {drawerContent}
+      </aside>
+    </>
   );
 };
 

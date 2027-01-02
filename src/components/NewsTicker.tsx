@@ -184,46 +184,46 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
       {/* Slide-up Suppdeutsche Zeitung / Gäste-Stimmen Modal */}
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/75 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--bg-overlay)] p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
           onClick={() => setOpen(false)}
           role="dialog"
           aria-modal="true"
           aria-label="Suppdeutsche Zeitung"
         >
           <div
-            className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-slate-700/90 bg-slate-900 shadow-2xl sm:rounded-2xl"
+            className="dossier-sheet dossier-modal-enter flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden border border-[var(--border-subtle)]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Masthead */}
-            <div className="flex items-center justify-between border-b border-slate-800 bg-[#0d1118] px-5 py-3.5">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] px-5 py-3.5">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-500/35 bg-amber-500/10 text-amber-300">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--accent-brass)]">
                   {feedTab === 'press' ? (
                     <Newspaper className="h-4.5 w-4.5" />
                   ) : (
-                    <Star className="h-4.5 w-4.5 text-amber-300" />
+                    <Star className="h-4.5 w-4.5" />
                   )}
                 </div>
                 <div>
-                  <h2 className="font-serif text-lg font-bold tracking-tight text-stone-100">
+                  <h2 className="font-display text-lg font-bold tracking-tight text-[var(--text-primary)]">
                     {feedTab === 'press' ? 'Suppdeutsche Zeitung' : 'Gäste-Stimmen'}
                   </h2>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="font-mono text-[10.5px] tabular-nums text-[var(--text-secondary)]">
                     {feedTab === 'press'
-                      ? `${news.length} ${news.length === 1 ? 'Artikel' : 'Artikel'} · Ausgabe bis Tag ${maxDay}`
+                      ? `${news.length} Artikel · Ausgabe bis Tag ${maxDay}`
                       : `${reviews.length} echte Kundenrezensionen`}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[11px] font-bold">
+                <div className="flex border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 font-mono text-[11px] font-semibold">
                   <button
                     type="button"
                     onClick={() => setFeedTab('press')}
-                    className={`rounded-md px-2.5 py-1 transition cursor-pointer ${
+                    className={`cursor-pointer px-2.5 py-1 transition ${
                       feedTab === 'press'
-                        ? 'bg-amber-500 text-slate-950'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-[var(--accent-brass)] text-[var(--text-on-accent)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     Zeitung
@@ -231,10 +231,10 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                   <button
                     type="button"
                     onClick={() => setFeedTab('reviews')}
-                    className={`rounded-md px-2.5 py-1 transition cursor-pointer ${
+                    className={`cursor-pointer px-2.5 py-1 transition ${
                       feedTab === 'reviews'
-                        ? 'bg-amber-500 text-slate-950'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-[var(--accent-brass)] text-[var(--text-on-accent)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     Gäste ({reviews.length})
@@ -246,7 +246,7 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                     soundEngine.playClick();
                     setOpen(false);
                   }}
-                  className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-300 transition hover:border-amber-500/50 hover:text-amber-300 cursor-pointer"
+                  className="cursor-pointer border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] transition hover:border-[var(--accent-brass)] hover:text-[var(--text-primary)]"
                   aria-label="Zeitung schließen"
                 >
                   <X className="h-4 w-4" />
@@ -256,23 +256,22 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
 
             {feedTab === 'press' ? (
               <>
-                {/* Dynamic Desk Filter Pills (empty desks hidden) */}
+                {/* Dynamic Desk Filter Bar */}
                 {availableDesks.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 border-b border-slate-800/80 bg-slate-900/95 px-5 py-2.5">
+                  <div className="flex flex-wrap gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)]/70 px-5 py-2.5">
                     <button
                       type="button"
                       onClick={() => {
                         soundEngine.playClick();
                         setDeskFilter('all');
                       }}
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition cursor-pointer ${
+                      className={`cursor-pointer border px-2.5 py-0.5 font-mono text-[10.5px] font-semibold transition ${
                         deskFilter === 'all'
-                          ? 'border-amber-500/70 bg-amber-500/20 text-amber-200'
-                          : 'border-slate-700/80 bg-slate-800/60 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                          ? 'border-[var(--accent-brass)] bg-[var(--accent-brass-soft)] text-[var(--accent-brass)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      Alle{' '}
-                      <span className="ml-0.5 font-mono tabular-nums opacity-70">{news.length}</span>
+                      Alle <span className="ml-0.5 tabular-nums opacity-75">{news.length}</span>
                     </button>
                     {availableDesks.map(({ desk, count }) => {
                       const meta = NEWS_DESK_META[desk];
@@ -285,15 +284,15 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                             soundEngine.playClick();
                             setDeskFilter(desk);
                           }}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition cursor-pointer ${
+                          className={`inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-0.5 font-mono text-[10.5px] font-semibold transition ${
                             active
-                              ? 'border-amber-500/70 bg-amber-500/20 text-amber-200'
-                              : 'border-slate-700/80 bg-slate-800/60 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                              ? 'border-[var(--accent-brass)] bg-[var(--accent-brass-soft)] text-[var(--accent-brass)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                           }`}
                         >
-                          <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
+                          <span className={`h-1.5 w-1.5 ${meta.dotClass}`} />
                           <span>{meta.shortLabel}</span>
-                          <span className="font-mono tabular-nums opacity-70">{count}</span>
+                          <span className="tabular-nums opacity-75">{count}</span>
                         </button>
                       );
                     })}
@@ -301,9 +300,9 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                 )}
 
                 {/* Expandable Article Feed */}
-                <div className="flex-1 space-y-2.5 overflow-y-auto p-4 sm:p-5">
+                <div className="flex-1 space-y-2.5 overflow-y-auto bg-[var(--bg-canvas)] p-4 sm:p-5">
                   {filteredEntries.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/50 px-4 py-10 text-center text-sm text-slate-400">
+                    <div className="border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-10 text-center font-prose text-sm text-[var(--text-secondary)]">
                       Noch keine Artikel in dieser Rubrik erschienen.
                     </div>
                   ) : (
@@ -315,35 +314,34 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                       return (
                         <article
                           key={item.id}
-                          className={`overflow-hidden rounded-xl border transition ${
+                          className={`overflow-hidden border transition ${
                             expanded
-                              ? 'border-amber-500/45 bg-[#12161f]'
-                              : 'border-slate-800 bg-slate-950/65 hover:border-slate-700'
+                              ? 'border-[var(--accent-brass)] bg-[var(--bg-surface)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
                           }`}
                         >
                           <button
                             type="button"
                             onClick={() => toggleArticle(item.id)}
                             aria-expanded={expanded}
-                            className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left cursor-pointer"
+                            className="flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-3 text-left"
                           >
                             <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span
-                                  className={`inline-flex items-center gap-1 rounded border px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide ${meta.badgeClass}`}
-                                >
-                                  <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
+                              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                                <span className="inline-flex items-center gap-1 font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+                                  <span className={`h-1.5 w-1.5 ${meta.dotClass}`} />
                                   {meta.label}
                                 </span>
-                                <span className="font-mono text-[10px] tabular-nums text-slate-400">
+                                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                                <span className="tabular-nums text-[var(--text-secondary)]">
                                   Tag {item.day}
                                 </span>
                                 {article.hasRedactions && (
                                   <span
-                                    className={`rounded border px-1.5 py-px font-mono text-[9.5px] font-semibold uppercase tracking-wide ${
+                                    className={`px-1.5 py-px font-mono text-[9.5px] font-semibold uppercase tracking-wide ${
                                       intelRevealed
-                                        ? 'border-amber-500/45 bg-amber-950/50 text-amber-200'
-                                        : 'border-stone-700 bg-stone-900 text-stone-400'
+                                        ? 'intel-revealed-mark border border-[var(--intel-revealed-border)]'
+                                        : 'intel-redacted-block text-[#ECE4D6]'
                                     }`}
                                   >
                                     {intelRevealed ? 'Entschlüsselt' : 'Geschwärzt'}
@@ -351,14 +349,14 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                                 )}
                               </div>
                               <h3
-                                className={`font-serif leading-snug text-stone-100 ${
+                                className={`font-display leading-snug text-[var(--text-primary)] ${
                                   expanded ? 'text-base font-bold sm:text-lg' : 'text-sm font-semibold'
                                 }`}
                               >
                                 {article.headline}
                               </h3>
                               {!expanded && (
-                                <p className="line-clamp-1 text-xs text-slate-400">
+                                <p className="line-clamp-1 font-prose text-xs text-[var(--text-secondary)]">
                                   {article.redactedBodySegments
                                     ? renderRedactedSegmentsText(
                                         article.redactedBodySegments,
@@ -368,9 +366,9 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                                 </p>
                               )}
                             </div>
-                            <span className="mt-1 shrink-0 rounded-md border border-slate-800 bg-slate-900/90 p-1 text-slate-400">
+                            <span className="mt-1 shrink-0 border border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)] p-1 text-[var(--text-secondary)]">
                               {expanded ? (
-                                <ChevronUp className="h-3.5 w-3.5 text-amber-300" />
+                                <ChevronUp className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
                               ) : (
                                 <ChevronDown className="h-3.5 w-3.5" />
                               )}
@@ -378,19 +376,21 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                           </button>
 
                           {expanded && (
-                            <div className="border-t border-slate-800/90 bg-[#0f131b] px-4 pt-3 pb-4 sm:px-5">
-                              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/70 pb-2 text-[11px] text-slate-400">
-                                <span className="font-medium text-stone-300">{article.byline}</span>
-                                <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                            <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface-recessed)]/50 px-4 pb-4 pt-3 sm:px-5">
+                              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2 text-[11px] text-[var(--text-secondary)]">
+                                <span className="font-prose font-medium text-[var(--text-primary)]">
+                                  {article.byline}
+                                </span>
+                                <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                                   Suppdeutsche Zeitung · Tag {article.day}
                                 </span>
                               </div>
 
-                              <p className="font-serif text-[13.5px] font-medium leading-relaxed text-amber-100/90 italic">
+                              <p className="font-prose text-[14px] font-medium italic leading-relaxed text-[var(--text-primary)]">
                                 {article.lead}
                               </p>
 
-                              <div className="mt-3 space-y-2.5 text-[13px] leading-relaxed text-stone-200/95">
+                              <div className="mt-3 space-y-2.5 font-prose text-[14px] leading-relaxed text-[var(--text-primary)]">
                                 {article.redactedBodySegments &&
                                 article.redactedBodySegments.length > 0 ? (
                                   <p>
@@ -399,7 +399,7 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                                         intelRevealed ? (
                                           <mark
                                             key={sIdx}
-                                            className="rounded-xs border-b border-amber-400/50 bg-amber-500/20 px-1 text-amber-200"
+                                            className="intel-revealed-mark px-1 font-medium"
                                             title="Rückwirkend entschlüsselt"
                                           >
                                             {seg.text}
@@ -408,7 +408,7 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                                           <span
                                             key={sIdx}
                                             title="Stelle geschwärzt"
-                                            className="mx-0.5 inline-block select-none rounded-xs border border-stone-800 bg-stone-950 px-1 font-mono text-[11px] tracking-widest text-stone-700"
+                                            className="intel-redacted-block mx-0.5 inline-block select-none px-1 font-mono text-[11px] tracking-widest"
                                           >
                                             ██████
                                           </span>
@@ -426,13 +426,13 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                               </div>
 
                               {article.hasRedactions && intelRevealed && (
-                                <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-950/25 px-3 py-1.5 text-[11px] text-amber-200/90">
+                                <div className="intel-revealed-mark mt-3 border border-[var(--intel-revealed-border)] px-3 py-1.5 font-mono text-[11px]">
                                   Entschlüsselt — zuvor geschwärzte Stellen wurden rückwirkend wiederhergestellt.
                                 </div>
                               )}
 
                               {article.gameNote && (
-                                <div className="mt-3.5 rounded-lg border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-[11.5px] leading-snug text-amber-200/90">
+                                <div className="mt-3.5 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-prose text-[12.5px] italic leading-snug text-[var(--text-secondary)]">
                                   {article.gameNote}
                                 </div>
                               )}
@@ -445,28 +445,30 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({
                 </div>
               </>
             ) : (
-              <div className="flex-1 space-y-2.5 overflow-y-auto p-4 sm:p-5">
+              <div className="flex-1 space-y-2.5 overflow-y-auto bg-[var(--bg-canvas)] p-4 sm:p-5">
                 {reviews.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/50 px-4 py-10 text-center text-sm text-slate-400">
+                  <div className="border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-10 text-center font-prose text-sm text-[var(--text-secondary)]">
                     Noch keine Kundenrezensionen. Koch weiter – das Internet vergisst nie!
                   </div>
                 ) : (
                   reviews.map((r) => (
                     <article
                       key={r.id}
-                      className="rounded-xl border border-slate-800 bg-slate-950/65 p-3.5"
+                      className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="tracking-wider text-amber-400">
+                        <span className="tracking-wider text-[var(--accent-brass)]">
                           {'★'.repeat(r.stars)}
-                          <span className="text-slate-700">{'★'.repeat(5 - r.stars)}</span>
+                          <span className="text-[var(--border-strong)]">{'★'.repeat(5 - r.stars)}</span>
                         </span>
-                        <span className="text-[10.5px] text-slate-400">
+                        <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-secondary)]">
                           {r.author} · {r.city} · Tag {r.day}
                         </span>
                       </div>
-                      <p className="mt-1.5 text-sm leading-snug text-slate-100">„{r.text}“</p>
-                      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-amber-300/70">
+                      <p className="mt-1.5 font-prose text-sm leading-snug text-[var(--text-primary)]">
+                        „{r.text}“
+                      </p>
+                      <div className="mt-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--accent-brass)]">
                         Getestet: {r.soupName}
                       </div>
                     </article>
